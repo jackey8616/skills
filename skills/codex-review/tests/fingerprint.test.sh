@@ -18,7 +18,8 @@ bad()  { fail=$((fail + 1)); echo "  FAIL $1 — got: $2"; }
 
 # The first ```bash block after the heading.
 awk '/^### Guard the working tree/ {h=1} h && /^```bash$/ {f=1; next} f && /^```$/ {exit} f' "$SKILL" > "$WORK/fingerprint.sh"
-fp() { (cd "$WORK/repo" && bash "$WORK/fingerprint.sh" 2>&1); }
+# stdout only: an error's text would make two runs differ for the wrong reason.
+fp() { (cd "$WORK/repo" && bash "$WORK/fingerprint.sh" 2>/dev/null); }
 
 echo "fingerprint"
 [ -s "$WORK/fingerprint.sh" ] && ok "SKILL.md has the block" || bad "SKILL.md has the block" "nothing under Guard the working tree"
@@ -42,6 +43,14 @@ printf 'a' > "$WORK/repo/u1.txt"; printf 'b' > "$WORK/repo/u2.txt"; f3="$(fp)"
 
 printf 'b' > "$WORK/repo/u1.txt"; printf 'a' > "$WORK/repo/u2.txt"; f4="$(fp)"
 [ "$f4" != "$f3" ] && ok "untracked contents swapped change it" || bad "untracked contents swapped change it" "$f4"
+
+# A path it can't read (a broken symlink, one to a directory) is listed as
+# unreadable and the rest are still hashed, as shasum went on past an error.
+ln -s missing-target "$WORK/repo/a-broken"; ln -s . "$WORK/repo/a-dir"; echo one > "$WORK/repo/z.txt"
+(cd "$WORK/repo" && bash "$WORK/fingerprint.sh" >/dev/null 2>"$WORK/err"); f5="$(fp)"
+[[ "$f5" =~ ^[0-9a-f]{64}$ ]] && [ ! -s "$WORK/err" ] && ok "unreadable paths: still one sha256, nothing on stderr" || bad "unreadable paths: still one sha256, nothing on stderr" "$f5 $(cat "$WORK/err")"
+echo two > "$WORK/repo/z.txt"; f6="$(fp)"
+[ "$f6" != "$f5" ] && ok "a file after an unreadable path, edited, changes it" || bad "a file after an unreadable path, edited, changes it" "$f6"
 
 echo
 echo "$pass passed, $fail failed"
