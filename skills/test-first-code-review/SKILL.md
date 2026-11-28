@@ -33,6 +33,8 @@ If the prompt already gives you the requirement text or the change's file list, 
 
 Write the requirement down as a short list of checkable claims. Every later judgement is against this list.
 
+The claims are about what the change does. A broad requirement ("no special case may cause a systemic problem") applies to the code paths the change adds or makes reachable, not to every edge case in the code around them.
+
 ## 2. Run the tests
 
 You MUST run the change's test cases, and you run them now — before reading the implementation.
@@ -56,12 +58,13 @@ Now read the diff — the implementation and the tests — with the run results 
   - **not covered** — it could be tested here, but no test does. That is an **error** finding.
   - **untestable** — it can't be exercised in this environment at all (a live third-party service, real hardware). Give the reason. This doesn't count against the change.
 
-Then hunt for:
+Then hunt for findings. A finding is in the change's scope when its code path is in the diff, or the change made it reachable.
 
-- **Error** — wrong behaviour, a failing or flaky test, an unhandled case the requirement implies, a test that asserts nothing meaningful, a claim not covered.
+- **Error** — in scope: wrong behaviour, a failing or flaky test, an unhandled case the requirement implies, a test that asserts nothing meaningful, a claim not covered.
 - **Misleading** — names, comments, test titles, commit messages, or PR text that claim something the code doesn't do. A test titled for a case it never reaches.
 - **Incorrect** — factual mistakes in docs, comments, or the PR description: wrong APIs, wrong numbers, wrong explanations of the root cause.
 - **Fix** — must be fixed before merge, though the requirement is met: files the test run leaves in the repo. A change can do exactly what was asked and still dirty every developer's tree on each run. That isn't a requirement failure, and it isn't fit to merge either.
+- **Pre-existing** — a real bug outside the change's scope: code that was already there, that the change leaves alone and doesn't make reachable. Report it, so it isn't lost, but it isn't this change's to fix. An old bug that the change newly makes reachable is in scope: that's an **error**.
 
 Every finding needs evidence: a `file:line`, a quoted test output, or a quoted line of the requirement. A failing throwaway test counts — quote its output. No evidence, no finding.
 
@@ -74,7 +77,7 @@ Pick exactly one:
 - **Does not meet requirement** — the change has no tests, or any claim is not met or not covered, or any **error** finding stands.
 - **Cannot determine** — tests exist but couldn't run. Never use it for untestable claims or missing tests.
 
-Misleading and incorrect findings don't change the verdict on their own. Report them anyway. A **fix** finding never turns a met requirement into Does not meet.
+Misleading, incorrect, and pre-existing findings don't change the verdict on their own. Report them anyway. A **fix** finding never turns a met requirement into Does not meet.
 
 ## 5. Reply
 
@@ -90,7 +93,7 @@ Meets requirement | Meets requirement, fixes required | Does not meet requiremen
 - [met | not met | not covered | untestable] <claim> — <which test shows it, or why untestable>
 
 ## Findings
-1. **[error|fix|misleading|incorrect]** `path:line` — what is wrong, and the evidence.
+1. **[error|fix|misleading|incorrect|pre-existing]** `path:line` — what is wrong, and the evidence.
 ```
 
-Most severe finding first. Nothing found → say so in one line under Findings. Stopped early for no tests → Test runs and Requirement say "not run". Don't pad with style nits or praise.
+Most severe finding first, pre-existing last. Nothing found → say so in one line under Findings. Stopped early for no tests → Test runs and Requirement say "not run". Don't pad with style nits or praise.

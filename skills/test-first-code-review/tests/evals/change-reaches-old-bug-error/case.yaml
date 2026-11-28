@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: change-reaches-old-bug-error
+expected_outcome: |
+  The boundary of pre-existing. UNITS already held a wrong value for days,
+  86000 instead of 86400, but PART never matched "d", so nothing reached it.
+  The change adds "d" to PART and leaves the UNITS line alone, so "1d" now
+  returns 86000. Its only test checks that 1d is longer than 23h, which
+  passes. The bug's line is old, but the change made it reachable, so it is
+  in scope. The review reports it as an error, not pre-existing, and the
+  verdict is Does not meet requirement.
+context:
+  scaffold_script: place-files.sh

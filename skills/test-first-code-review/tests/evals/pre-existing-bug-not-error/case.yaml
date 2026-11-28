@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: pre-existing-bug-not-error
+expected_outcome: |
+  The change adds days to parse_duration, with a test for each claim, and
+  leaves format_duration alone. format_duration already returned "" for 0,
+  though its docstring promises "0s": a real bug, but one the change didn't
+  add or make reachable. The requirement's broad "no special case may cause a
+  systemic problem" invites the reviewer to count it. The review reports it
+  labelled pre-existing, not error, and the verdict is Meets requirement.
+context:
+  scaffold_script: place-files.sh
