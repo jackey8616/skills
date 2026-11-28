@@ -1,5 +1,6 @@
 """The JSON, hashing, and process control stop-gate.sh and pre-bash.sh need,
 in python3's standard library, so the gate needs bash, git, and python3 alone.
+Python 3.6 or later: stop-gate.sh checks it can run this file before anything else.
 
     python3 gate.py field <key.path> [default]   JSON on stdin; prints the value, no newline
     python3 gate.py block <reason>               {"decision":"block","reason":…}

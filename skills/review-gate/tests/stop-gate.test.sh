@@ -147,6 +147,15 @@ for t in python3; do
   check "$t back: the gate works again" '[ "$(state)" = armed ] && [ ! -e "$repo/.git/review-gate/missing-tools" ]'
 done
 
+# A python3 too old for gate.py runs -c '' but none of the gate: missing, too.
+mkdir -p "$tmp/old-python3"
+printf '#!/bin/sh\n[ "$1" = -c ] && exit 0\necho "SyntaxError: invalid syntax" >&2; exit 1\n' > "$tmp/old-python3/python3"
+chmod +x "$tmp/old-python3/python3"
+reset; echo two > a.txt; in="$(stop_input "$armblock")"
+out="$(PATH="$tmp/old-python3:$PATH" REVIEW_GATE_REVIEWER='exit 99' "$gate" <<<"$in")"
+check "a python3 too old for gate.py: blocks, naming the version it needs" '[ "$(jget decision <<<"$out")" = block ] && reason | grep -q "lacks python3 (3.6 or later)"'
+reset
+
 # --- Terminal outcomes
 echo two > a.txt
 out="$(REVIEW_GATE_REVIEWER='exit 99' hook "$(printf '```review-gate\nsource: s\nbase: HEAD\nrequirement:\nr\n```')" >/dev/null; cd "$repo"; git checkout -q a.txt; REVIEW_GATE_REVIEWER='exit 99' hook "Reverted.")"
@@ -259,6 +268,55 @@ codex_hook '/opt/homebrew/bin/zsh -lc "rg -n '"'"'pip install'"'"' README.md"' "
 check "codex reviewer: grep-like mention inside double quotes isn't an install" 'reason | grep -q "(codex reviewer): Meets requirement"'
 codex_hook "python3 -m unittest -v" "Meets requirement — ok" other
 check "codex events in a shape the gate can't read: verdict void, says so" '[ "$(state)" = done ] && reason | grep -q "couldn.t read the codex reviewer.s commands"'
+
+# --- A claude reviewer, faked with the events `claude -p --output-format
+# stream-json --verbose` prints: each Bash command an assistant tool_use, the
+# report the result event's text. Picked when there's no codex on PATH.
+mkdir -p "$tmp/claude-bin"
+cat > "$tmp/claude-bin/claude" <<'FAKE'
+#!/usr/bin/env bash
+# Fake `claude -p`: records its arguments and prints stream-json events.
+if [ "$*" = "--help" ]; then   # a new claude lists the flag; FAKE_CLAUDE_OLD plays an old one
+  [ -n "${FAKE_CLAUDE_OLD:-}" ] || printf '  --no-session-persistence\n'; exit 0
+fi
+printf '%s\n' "$@" > "$FAKE_CLAUDE_ARGS"; cat >/dev/null
+python3 -c '
+import json, sys
+p = lambda o: print(json.dumps(o))
+p({"type": "system", "subtype": "init"})
+for n, c in enumerate(filter(None, sys.argv[1].split("\n"))):
+    p({"type": "assistant", "message": {"content": [
+        {"type": "text", "text": "Running it."},
+        {"type": "tool_use", "id": "t%d" % n, "name": "Bash", "input": {"command": c}}]}})
+    p({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t%d" % n, "content": "ok"}]}})
+p({"type": "assistant", "message": {"content": [
+    {"type": "tool_use", "id": "r", "name": "Read", "input": {"file_path": "a.txt"}},
+    {"type": "tool_use", "id": "w", "name": "PowerShell", "input": {"command": "Get-ChildItem"}}]}})
+p({"type": "result", "subtype": "success", "result": "## Verdict\n" + sys.argv[2] + "\n\n## Findings\nNone."})
+' "$FAKE_CLAUDE_COMMANDS" "$FAKE_CLAUDE_VERDICT"
+FAKE
+chmod +x "$tmp/claude-bin/claude"
+# PATH without any directory that holds a codex, so the gate picks claude.
+nocodex_path="$(IFS=:; for d in $PATH; do [ -x "$d/codex" ] || printf '%s:' "$d"; done)"
+claude_hook() {  # claude_hook <commands> <verdict>: one round with the fake claude
+  reset; echo two > a.txt
+  out="$(PATH="$tmp/claude-bin:$nocodex_path" FAKE_CLAUDE_ARGS="$tmp/claude-args" FAKE_CLAUDE_COMMANDS="$1" \
+    FAKE_CLAUDE_VERDICT="$2" hook "$armblock")"
+}
+claude_hook "git status --porcelain
+python3 -m unittest -v" "Meets requirement — ok"
+check "claude reviewer: picked without codex, verdict read from its result event" 'reason | grep -q "(claude reviewer): Meets requirement — ok" && cut -f2 "$st/rounds.tsv" | grep -qx claude'
+check "claude reviewer: its Bash commands read from its events, other tools left out" '[ "$(cat "$st/commands-1.log")" = "git status --porcelain
+python3 -m unittest -v" ]'
+check "claude reviewer: sandboxed offline, stream-json, session kept off disk" \
+  'grep -q "\"allowedDomains\":\[\]" "$tmp/claude-args" && grep -qx stream-json "$tmp/claude-args" && grep -qx -- --no-session-persistence "$tmp/claude-args" && grep -qx Edit "$tmp/claude-args"'
+FAKE_CLAUDE_OLD=1 claude_hook "python3 -m unittest -v" "Meets requirement — ok"
+check "an older claude without --no-session-persistence: run without it, verdict stands" '! grep -q -- --no-session-persistence "$tmp/claude-args" && reason | grep -q "(claude reviewer): Meets requirement"'
+claude_hook "cat requirements.txt
+cd web && npm ci" "Meets requirement — ok"
+check "claude reviewer ran an install: verdict void, quoted" '[ "$(state)" = done ] && reason | grep -q "installed or fetched" && reason | grep -qx "cd web && npm ci"'
+claude_hook "" "Meets requirement — ok"
+check "claude events with no Bash command: verdict void, says so" '[ "$(state)" = done ] && reason | grep -q "couldn.t read the claude reviewer.s commands"'
 
 # --- What the implementer did, from the session transcript
 reset; echo two > a.txt; tr="$tmp/transcript.jsonl"

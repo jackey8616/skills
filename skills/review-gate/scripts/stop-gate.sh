@@ -36,7 +36,10 @@ set -uo pipefail
 # be the one that's missing. After that it stays out of the way.
 missing=
 command -v git >/dev/null 2>&1 || missing="$missing git"
-python3 -c '' >/dev/null 2>&1 || missing="$missing python3"
+# gate.py needs Python 3.6 or later. An older python3 runs `-c ''` fine and
+# fails every gate.py call after, block() included, so run gate.py itself.
+[ "$(python3 "$_rg_dir/gate.py" block ok 2>/dev/null)" = '{"decision": "block", "reason": "ok"}' ] \
+  || missing="$missing python3 (3.6 or later)"
 if [ -n "$missing" ]; then
   cat >/dev/null
   gd="$(git rev-parse --absolute-git-dir 2>/dev/null)" || exit 0
