@@ -24,7 +24,6 @@ A skill is instructions for a model, and it works only if a model reading it doe
 
   It prints skill-creator's directory, `<sc>` from here on. Nothing printed → tell the user this needs skill-creator installed, or `SKILL_CREATOR=<dir>`, and stop.
 - **The base directory**, `<base>`: your scratchpad, or a temp directory, never inside a repository. The workspace fills with runs, transcripts, and viewer pages; in a repo they'd show up in every diff, and a repo lint reads any directory under `skills/` as a skill. Tell the user where it is: it goes when the session does.
-- `prepare.py` needs PyYAML (`pip install pyyaml`).
 
 ## 2. Structure
 

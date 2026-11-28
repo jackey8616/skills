@@ -234,9 +234,8 @@ expect_fail "allow_implicit_invocation from a merge key" "policy.allow_implicit_
 fake="$WORK/no-yaml"
 mkdir -p "$fake/yaml"
 echo 'raise ImportError("no yaml here")' > "$fake/yaml/__init__.py"
-rc=0; got="$(PYTHONPATH="$fake" python3 "$LINT" 2>&1)" || rc=$?
-[ "$rc" -eq 2 ] && [ "$got" = "PyYAML not found. Install it: pip install pyyaml" ] \
-  && ok "no PyYAML: exit 2 with the install command" || bad "no PyYAML" "exit $rc, output: $got"
+got="$(PYTHONPATH="$fake" python3 "$LINT" "$ROOT" 2>&1)" \
+  && ok "uses its vendored PyYAML, not one on the path" || bad "vendored PyYAML" "$got"
 
 out="$(python3 "$LINT" 2>&1)" && ok "this repo passes" || bad "this repo passes" "$out"
 

@@ -3,7 +3,8 @@
 
     python3 lint-skills.py [repo-root]
 
-Frontmatter and agents/openai.yaml are read with PyYAML, so quotes,
+Frontmatter and agents/openai.yaml are read with PyYAML (vendored in
+skills/skills-audit/scripts/_vendor/, so nothing to install), so quotes,
 comments, and continuation lines mean what PyYAML (YAML 1.1) reads them as.
 Where parsers disagree, the lint asks for the form they all read alike: no
 key written twice at any depth, and the two booleans the rules depend on
@@ -32,18 +33,15 @@ Repo-wide:
     hidden, where CI's glob finds it, and is listed in CLAUDE.md
 
 Prints one FAIL line per broken rule and exits 1 if there is any. WARN lines
-don't change the exit status. Exits 2 if PyYAML isn't installed.
+don't change the exit status.
 """
 
 import re
 import sys
 from pathlib import Path
 
-try:
-    import yaml
-except ImportError:
-    print("PyYAML not found. Install it: pip install pyyaml", file=sys.stderr)
-    sys.exit(2)
+sys.path.insert(0, str(Path(__file__).resolve().parent / "skills/skills-audit/scripts/_vendor"))
+import yaml
 
 MAX_LINES = 500
 MAX_DESCRIPTION = 1024

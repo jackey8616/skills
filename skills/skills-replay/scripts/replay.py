@@ -61,11 +61,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-try:
-    import yaml
-except ImportError:
-    print("PyYAML not found. Install it: pip install pyyaml", file=sys.stderr)
-    sys.exit(2)
+sys.path.insert(0, str(Path(__file__).resolve().parent / "_vendor"))
+import yaml
 
 STRIP = [".claude/skills", ".agents/skills"]
 ALLOWED = ["Bash", "Read", "Edit", "Write", "Glob", "Grep", "Skill", "Agent", "TodoWrite", "NotebookEdit"]

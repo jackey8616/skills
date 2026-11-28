@@ -3,7 +3,7 @@ Agent skills, written from scratch. Markdown, plus a few scripts and their tests
 Tests are offline. Run the one for whatever you changed, and `python3 lint-skills.py` for any change under `skills/`. CI (`.github/workflows/test.yml`) runs the lint and every test on each pull request and each push to `main`.
 
 - `bash install.test.sh` — `install.sh`
-- `bash lint-skills.test.sh` — `lint-skills.py`. Needs PyYAML (`pip install pyyaml`); only for working on this repo, since `install.sh` doesn't install it. It checks frontmatter, `agents/openai.yaml`, invocation set the same way in both, a README row per skill, the paths SKILL.md points at, and that every test sits where Layout says and is listed here. Its docstring lists each check. Description phrasing is checked only for the words "use when".
+- `bash lint-skills.test.sh` — `lint-skills.py`. It reads YAML with the PyYAML vendored in `skills/skills-audit/scripts/_vendor/`, so it needs python3 alone. It checks frontmatter, `agents/openai.yaml`, invocation set the same way in both, a README row per skill, the paths SKILL.md points at, and that every test sits where Layout says and is listed here. Its docstring lists each check. Description phrasing is checked only for the words "use when".
 - `bash skills/codex-review/tests/detect.test.sh` — `skills/codex-review/scripts/detect.sh`
 - `bash skills/deepen/tests/evals.test.sh` — the cases in `skills/deepen/tests/evals/`: that each loads, and that its prompt fits its case
 - `bash skills/mine-deviation/tests/evals.test.sh` — the cases in `skills/mine-deviation/tests/evals/`: that each loads, that its fixture holds the failing app and the skills source its case says, and that each post-check passes and fails where it should

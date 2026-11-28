@@ -34,7 +34,13 @@ git worktree add -q --detach "$tree" "$base" || { echo "ledger exit 1"; exit 1; 
   cd "$tree" &&
     { git grep -n -G 'ast-grep[-]ignore' > "$dir/suppressions.txt" || [ $? = 1 ]; } &&
     { git grep -lz -G 'ast-grep[-]ignore' > "$dir/suppressed" || [ $? = 1 ]; } &&
-    xargs -0 -r perl -pi -e 's/ast-grep-ignore/ast-grep_ignore/g' < "$dir/suppressed" &&
+    python3 -c '
+import sys
+for f in open(sys.argv[1], "rb").read().split(b"\0"):
+    if f:
+        b = open(f, "rb").read()
+        open(f, "wb").write(b.replace(b"ast-grep-ignore", b"ast-grep_ignore"))
+' "$dir/suppressed" &&
     ast-grep scan -c "$repo/sgconfig.yml" --no-ignore hidden --globs '!.git' \
       --filter '^no-(comments|docstrings)-' --info --json=stream > "$dir/removed-comments.jsonl"
 ) || rc=$?

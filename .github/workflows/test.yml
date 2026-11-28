@@ -22,10 +22,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install ast-grep, PyYAML, and zsh
+      - name: Install ast-grep and zsh
         run: |
           npm install -g @ast-grep/cli@0.39.5
-          pip install pyyaml==6.0.3
           sudo apt-get update -q
           sudo apt-get install -y -q zsh
 
