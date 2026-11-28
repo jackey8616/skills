@@ -73,7 +73,7 @@ Round 2 onward, append before the last line:
 
 - **Fixed** — each finding you fixed, one line.
 - **Disputed** — each finding you reject, with your reason and what you checked.
-- **Out of scope** — each finding about code the change didn't introduce or make reachable. Don't report these again.
+- **Out of scope** — each finding about code the change didn't introduce or make reachable, and the requirement doesn't ask to change. Don't report these again.
 - **Drafted for after push** — findings about text outside the working tree (section 5), with what you drafted.
 
 Then: "Review again from scratch; don't trust the lists above."
@@ -178,7 +178,7 @@ Different → Codex touched the codebase. Stop the loop. Show the user what chan
 ### Each round
 
 1. Triage each finding before you fix anything. Answer these in order; the first that rules it out decides:
-   1. **In scope?** Is the code path in the diff, or did the change make it reachable? Code that was already there and that the change leaves alone → **Out of scope**. Don't fix it; list it for the user. A finding the report labels **pre-existing** is Out of scope already: `test-first-code-review` draws the same line.
+   1. **In scope?** Is the code path in the diff, did the change make it reachable, or does the requirement ask for it to change? None of these → **Out of scope**. Don't fix it; list it for the user. A finding the report labels **pre-existing** is Out of scope already: `test-first-code-review` draws the same line. A finding behind a claim the report marks not met or not covered is never Out of scope: it's what the change has to do.
    2. **Does the case occur?** For a data shape, an input, or a rare path, look up what the environments the change runs in actually hold — the real config, schema, fixtures, stored data, callers — before you fix. It can't occur there → **Disputed**, citing what you checked. Can't check → say so, and ask the user rather than fix on a guess.
    3. **Worth the cost?** A fix that adds branches, options, or special cases needs a case that passed the two checks above. A broad requirement ("no special case may cause a systemic problem") doesn't by itself bring every edge case into scope. Not worth it → **Disputed**, naming what the fix would add and why the case doesn't justify it.
 2. Act on each finding that passed triage:

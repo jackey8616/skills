@@ -58,13 +58,13 @@ Now read the diff — the implementation and the tests — with the run results 
   - **not covered** — it could be tested here, but no test does. That is an **error** finding.
   - **untestable** — it can't be exercised in this environment at all (a live third-party service, real hardware). Give the reason. This doesn't count against the change.
 
-Then hunt for findings. A finding is in the change's scope when its code path is in the diff, or the change made it reachable.
+Then hunt for findings. A finding is in the change's scope when its code path is in the diff, the change made it reachable, or the requirement asks for it to change.
 
 - **Error** — in scope: wrong behaviour, a failing or flaky test, an unhandled case the requirement implies, a test that asserts nothing meaningful, a claim not covered.
 - **Misleading** — names, comments, test titles, commit messages, or PR text that claim something the code doesn't do. A test titled for a case it never reaches.
 - **Incorrect** — factual mistakes in docs, comments, or the PR description: wrong APIs, wrong numbers, wrong explanations of the root cause.
 - **Fix** — must be fixed before merge, though the requirement is met: files the test run leaves in the repo. A change can do exactly what was asked and still dirty every developer's tree on each run. That isn't a requirement failure, and it isn't fit to merge either.
-- **Pre-existing** — a real bug outside the change's scope: code that was already there, that the change leaves alone and doesn't make reachable. Report it, so it isn't lost, but it isn't this change's to fix. An old bug that the change newly makes reachable is in scope: that's an **error**.
+- **Pre-existing** — a real bug outside the change's scope: code that was already there, that the change leaves alone and doesn't make reachable, and that the requirement doesn't ask to change. Report it, so it isn't lost, but it isn't this change's to fix. An old bug that the change newly makes reachable, or the bug the requirement asks to fix, is in scope: that's an **error**.
 
 Every finding needs evidence: a `file:line`, a quoted test output, or a quoted line of the requirement. A failing throwaway test counts — quote its output. No evidence, no finding.
 
