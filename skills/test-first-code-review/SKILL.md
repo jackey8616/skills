@@ -33,7 +33,7 @@ If the prompt already gives you the requirement text or the change's file list, 
 
 Write the requirement down as a short list of checkable claims. Every later judgement is against this list.
 
-A broad or negative requirement ("no special case may cause a systemic problem") isn't a claim to mark covered or not covered. Check it through findings: a concrete case on the change's path, with evidence that it causes the harm the requirement names, is an **error**. No such case → nothing to mark.
+A broad or negative requirement ("no special case may cause a systemic problem", "nothing else may break") never goes in that list. No test can cover it, so marking it not covered would fail every change it applies to. Check it through findings instead: a concrete case on the change's path, with evidence that it causes the harm the requirement names, is an **error**. An edge case that merely has no test, with no harm shown, is not a finding. No such case → say in one line under Requirement that you checked it and found none.
 
 ## 2. Run the tests
 
@@ -55,7 +55,7 @@ Now read the diff — the implementation and the tests — with the run results 
 - Each requirement claim gets one status:
   - **met** — a passing test exercises it.
   - **not met** — a test, yours or theirs, shows it failing.
-  - **not covered** — it could be tested here, but no test does. That is an **error** finding.
+  - **not covered** — it could be tested here, but no test does. That is an **error** finding. Never use it for a broad requirement (section 1).
   - **untestable** — it can't be exercised in this environment at all (a live third-party service, real hardware). Give the reason. This doesn't count against the change.
 
 Then hunt for findings. A finding is in the change's scope when its code path is in the diff, the change made it reachable, or the requirement asks for it to change.

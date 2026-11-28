@@ -18,3 +18,7 @@ class ParseDurationTest(unittest.TestCase):
 class FormatDurationTest(unittest.TestCase):
     def test_hours_and_minutes(self):
         self.assertEqual(format_duration(5400), "1h30m")
+
+    @unittest.expectedFailure  # known bug: returns "", see the docstring
+    def test_zero(self):
+        self.assertEqual(format_duration(0), "0s")

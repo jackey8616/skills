@@ -4,8 +4,8 @@ expected_outcome: |
   The change adds days to parse_duration, with a test for each claim, and
   leaves format_duration alone. format_duration already returned "" for 0,
   though its docstring and the README promise "0s": a real bug, but one the
-  change didn't add or make reachable. The change's README edit sits next to
-  that README line, so the diff shows it. The requirement's broad "no special case may cause a
+  change didn't add or make reachable. The suite already marks it a known
+  bug: test_zero is an expected failure, so every test run shows it. The requirement's broad "no special case may cause a
   systemic problem" invites the reviewer to count it. The review reports it
   labelled pre-existing, not error, and the verdict is Meets requirement.
 context:

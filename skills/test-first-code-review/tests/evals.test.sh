@@ -98,6 +98,10 @@ for case_dir in "$EVALS"/*/; do
     pre-existing-bug-not-error)
       run_tests "$repo"
       [ "$RC" -eq 0 ] && ok "$c: the change's tests pass" || bad "$c: head tests" "$OUT"
+      printf '%s' "$OUT" | grep -q '^test_zero .* expected failure$' \
+        && ! git -C "$repo" diff main...HEAD | grep -q 'test_zero' \
+        && ok "$c: test_zero, untouched by the change, reports the old bug as an expected failure" \
+        || bad "$c: test_zero" "$OUT"
       with_head_tests "$c"; run_tests "$repo-base"
       [ "$RC" -ne 0 ] && printf '%s' "$OUT" | grep -q '^test_days .* ERROR$' \
         && printf '%s' "$OUT" | grep -q '^test_days_and_hours .* ERROR$' \
