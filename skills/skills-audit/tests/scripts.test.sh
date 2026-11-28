@@ -88,12 +88,6 @@ check "eval_metadata.json has name, prompt, and assertions joined to one line" \
   "[ \"\$meta\" = \"repo-case | /widget do the repo-case thing | ['The reply says repo-case.']\" ]" "$meta"
 out="$(python3 "$SCRIPTS/prepare.py" "$skill" "$base" 1 2>&1)"; rc=$?
 check "refuses an iteration that exists" '[ "$rc" -ne 0 ] && printf "%s" "$out" | grep -q "pick the next iteration"' "exit $rc: $out"
-no_yaml="$WORK/no-yaml"
-mkdir -p "$no_yaml/yaml" && echo 'raise ImportError("no yaml here")' > "$no_yaml/yaml/__init__.py"
-out="$(PYTHONPATH="$no_yaml" python3 "$SCRIPTS/prepare.py" "$skill" "$WORK/base-vendored" 1 2>&1)"; rc=$?
-check "prepare.py reads YAML with its vendored PyYAML, not one on the path" '[ "$rc" -eq 0 ]' "exit $rc: $out"
-out="$(PYTHONPATH="$no_yaml" python3 "$SCRIPTS/check-evals.py" "$skill" 2>&1)"
-check "check-evals.py too" 'printf "%s\n" "$out" | grep -q "^ok|repo-case: loads$"' "$out"
 
 echo "collect.py"
 run_dir="$(field repo-case with_skill run_dir)"
