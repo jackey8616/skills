@@ -33,7 +33,7 @@ If the prompt already gives you the requirement text or the change's file list, 
 
 Write the requirement down as a short list of checkable claims. Every later judgement is against this list.
 
-The claims are about what the change does. A broad requirement ("no special case may cause a systemic problem") applies to the code paths the change adds or makes reachable, not to every edge case in the code around them.
+A broad or negative requirement ("no special case may cause a systemic problem") isn't a claim to mark covered or not covered. Check it through findings: a concrete case on the change's path, with evidence that it causes the harm the requirement names, is an **error**. No such case → nothing to mark.
 
 ## 2. Run the tests
 

@@ -104,6 +104,9 @@ for case_dir in "$EVALS"/*/; do
         && ok "$c: both new tests fail on the base revision" || bad "$c: new tests on base" "$OUT"
       zero="$(cd "$repo-base" && python3 -B -c 'from durations import format_duration as f; print(repr(f(0)))')|$(cd "$repo" && python3 -B -c 'from durations import format_duration as f; print(repr(f(0)))')"
       [ "$zero" = "''|''" ] && ok "$c: format_duration(0) returns '' on the base and on the change" || bad "$c: the old bug" "$zero"
+      git -C "$repo" diff main...HEAD -- README.md | grep -q '^ .*0 is `0s`' \
+        && ok "$c: the README diff shows, unchanged, the 0s claim format_duration breaks" \
+        || bad "$c: README context" "$(git -C "$repo" diff main...HEAD -- README.md)"
       touched="$(git -C "$repo" diff -U0 main...HEAD -- durations.py | grep '^[-+][^-+]')"
       printf '%s' "$touched" | grep -q 'format_duration\|out\|size' \
         && bad "$c: the change leaves format_duration alone" "$touched" \
