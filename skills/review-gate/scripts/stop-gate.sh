@@ -32,16 +32,11 @@ set -uo pipefail
 [ -n "${REVIEW_GATE_INSIDE:-}" ] && exit 0   # we are the reviewer's own hook
 
 # The gate needs these. Without one it would let every stop through without a
-# word, so it says so instead: once per repo, as fixed JSON, since jq may be
-# the one that's missing. After that it stays out of the way.
+# word, so it says so instead: once per repo, as fixed JSON, since python3 may
+# be the one that's missing. After that it stays out of the way.
 missing=
-for t in git jq perl shasum; do
-  case "$t" in
-    jq)     jq -n 1 >/dev/null 2>&1 || missing="$missing $t" ;;
-    shasum) printf x | shasum -a 256 >/dev/null 2>&1 || missing="$missing $t" ;;
-    *)      command -v "$t" >/dev/null 2>&1 || missing="$missing $t" ;;
-  esac
-done
+command -v git >/dev/null 2>&1 || missing="$missing git"
+python3 -c '' >/dev/null 2>&1 || missing="$missing python3"
 if [ -n "$missing" ]; then
   cat >/dev/null
   gd="$(git rev-parse --absolute-git-dir 2>/dev/null)" || exit 0
@@ -54,50 +49,37 @@ fi
 in="$(cat)"
 gd="$(git rev-parse --absolute-git-dir 2>/dev/null)" || exit 0
 rm -f "$gd/review-gate/missing-tools"   # the tools are back: report a missing one afresh next time
-sid="$(jq -j '.session_id // "none"' <<<"$in" | tr -c 'A-Za-z0-9_-' _)"
+sid="$(gate field session_id none <<<"$in" | tr -c 'A-Za-z0-9_-' _)"
 st="$gd/review-gate/$sid"
-msg="$(jq -r '.last_assistant_message // ""' <<<"$in")"
+msg="$(gate field last_assistant_message <<<"$in")"
 timeout_s="${REVIEW_GATE_TIMEOUT:-1500}"
 max="${REVIEW_GATE_MAX_ROUNDS:-10}"
 cwd="$(pwd)"
 
-block() { jq -n --arg r "$1" '{decision:"block", reason:$r}'; exit 0; }
+block() { gate block "$1"; exit 0; }
 finish() { echo done > "$st/state"; block "$1"; }   # last block; the gate is off after it
 # Where this turn's commands start in the session transcript: the last prompt
 # the user typed, as of the first stop after the skill was invoked. Hook
 # feedback is isMeta, tool results aren't typed, so neither moves it.
-typed_prompt_line() {
-  jq -nR 'foreach (inputs | fromjson? // null) as $x (0; . + 1; [., $x])
-    | select(.[1].type? == "user" and (.[1].isMeta | not)
-             and ((.[1].message.content | type) == "string"
-                  or ([.[1].message.content[]?.type] | index("tool_result") | not)))
-    | .[0]' "$1" 2>/dev/null | tail -1
-}
+typed_prompt_line() { gate typed-line "$1" 2>/dev/null; }
 # implementer_installs: the Bash commands run since then that install or
 # fetch, read from the transcript Claude Code wrote, not from any reply.
 # Commands pre-bash.sh denied never ran, so they don't count.
 implementer_installs() {
-  local tp; tp="$(jq -r '.transcript_path // ""' <<<"$in")"
+  local tp; tp="$(gate field transcript_path <<<"$in")"
   [ -f "$tp" ] || return 0
   [ -s "$gd/review-gate/$sid.scan-from" ] || { mkdir -p "$gd/review-gate"; typed_prompt_line "$tp" > "$gd/review-gate/$sid.scan-from"; }
-  tail -n +"$(cat "$gd/review-gate/$sid.scan-from" 2>/dev/null || echo 1)" "$tp" | jq -nrR '
-    [inputs | fromjson? // empty] as $m
-    | [$m[] | select(.type == "user") | .message.content | arrays | .[]
-       | select(.type == "tool_result" and ((.content | tostring) | test("review-gate: blocked")))
-       | .tool_use_id] as $denied
-    | $m[] | select(.type == "assistant") | .message.content | arrays | .[]
-    | select(.type == "tool_use" and .name == "Bash") | select(.id as $i | $denied | index($i) | not)
-    | .input.command // empty' 2>/dev/null | install_lines
+  tail -n +"$(cat "$gd/review-gate/$sid.scan-from" 2>/dev/null || echo 1)" "$tp" | gate bash-commands 2>/dev/null | install_lines
 }
 # The ledger: a sha256 for each record the gate writes, checked at every stop
 # while armed, so a record changed or deleted afterwards is caught. It catches
 # edits, not a forger who rewrites the ledger too (SKILL.md says so). Under
 # Claude Code's Bash sandbox, .git is read-only to the implementer anyway.
-ledger_add() { (cd "$st" && for f in "$@"; do [ -e "$f" ] && shasum -a 256 "$f"; done) >> "$st/ledger.sha256"; }
-ledger_bad() { [ -s "$st/ledger.sha256" ] && (cd "$st" && shasum -a 256 -c ledger.sha256 2>/dev/null | grep -v ': OK$' | sed 's/: [^:]*$//'); return 0; }
+ledger_add() { (cd "$st" && for f in "$@"; do [ -e "$f" ] && gate sha256 "$f"; done) >> "$st/ledger.sha256"; }
+ledger_bad() { [ -s "$st/ledger.sha256" ] && (cd "$st" && gate sha256-check ledger.sha256 2>/dev/null); return 0; }
 fingerprint() {
   { git rev-parse HEAD; git status --porcelain; git diff HEAD;
-    git ls-files -oz --exclude-standard | xargs -0 shasum; } | shasum | cut -d' ' -f1
+    git ls-files -oz --exclude-standard | gate sha256 -z; } | gate sha256
 }
 
 # The implementer's reply can turn the gate off, or (re)arm it.
@@ -240,31 +222,22 @@ case "$kind" in
           out="$events" ;;
 esac
 # No helper process may keep our stdout open: Claude Code waits for it to close.
-# perl stands in for setsid + timeout, which macOS doesn't ship: it leads a new
-# process group, and on the deadline kills that group and exits 124. Esc sends
-# us SIGTERM, and the trap takes the whole group down with us.
-REVIEW_GATE_INSIDE=1 REVIEW_GATE_COMMAND_LOG="$log" perl -e '
-  my $t = shift; setpgrp(0, 0);
-  my $pid = fork() // die "fork: $!";
-  if (!$pid) { exec @ARGV or die "exec $ARGV[0]: $!" }
-  $SIG{ALRM} = sub {
-    $SIG{TERM} = "IGNORE"; kill "TERM", -$$;
-    for (1 .. 10) { last if waitpid($pid, 1) > 0; sleep 1 }   # 1 = WNOHANG
-    kill "KILL", -$$ if kill 0, $pid; exit 124;
-  };
-  alarm $t; waitpid $pid, 0; exit($? & 127 ? 128 + ($? & 127) : $? >> 8);
-' "$timeout_s" "${cmd[@]}" < "$prompt" > "$out" 2> "$report.err" &
+# gate.py run leads a new process group, and on the deadline kills that group
+# and exits 124. Esc sends us SIGTERM, and the trap takes the whole group down
+# with us. Called directly, not through gate(): a backgrounded function runs in
+# a subshell, so $! would be that subshell, not the group's leader.
+REVIEW_GATE_INSIDE=1 REVIEW_GATE_COMMAND_LOG="$log" python3 "$_rg_dir/gate.py" run "$timeout_s" "${cmd[@]}" < "$prompt" > "$out" 2> "$report.err" &
 pid=$!
 trap 'kill -TERM -- -"$pid" 2>/dev/null; echo done > "$st/state"; exit 0' TERM INT
 wait "$pid"; rc=$?
 [ "$rc" -eq 124 ] && echo "review-gate: reviewer timed out after ${timeout_s}s" >> "$report.err"
 case "$kind" in
   claude)
-    jq -r 'select(.type == "result") | .result // empty' "$events" 2>/dev/null | tail -c 1000000 > "$report"
-    jq -r 'select(.type == "assistant") | .message.content[]? | select(.type == "tool_use" and .name == "Bash") | .input.command // empty' "$events" > "$log" 2>/dev/null ;;
+    gate claude-report "$events" 2>/dev/null | tail -c 1000000 > "$report"
+    gate claude-commands "$events" > "$log" 2>/dev/null ;;
   codex)
-    jq -r --argjson all false -f "$(dirname "$0")/codex-commands.jq" "$events" > "$log" 2>/dev/null
-    [ -s "$log" ] || jq -r --argjson all true -f "$(dirname "$0")/codex-commands.jq" "$events" > "$log" 2>/dev/null ;;
+    gate codex-commands "$events" > "$log" 2>/dev/null
+    [ -s "$log" ] || gate codex-commands "$events" --all > "$log" 2>/dev/null ;;
 esac
 # A test-first review runs commands. None read from a log that exists means
 # the log's shape changed and the gate can't see what the reviewer did.

@@ -9,6 +9,16 @@ pass=0; fail=0
 ok()  { pass=$((pass+1)); echo "ok   $1"; }
 bad() { fail=$((fail+1)); echo "FAIL $1"; [ -n "${2:-}" ] && printf '     %s\n' "$2"; }
 check() { if eval "$2"; then ok "$1"; else bad "$1" "${3:-}"; fi; }
+# json <python expression> [args…]: compact JSON of the expression, with the
+# arguments as a[0], a[1], …. jget <key.path>: that field of the JSON on stdin,
+# empty when it's missing or the input isn't JSON. No jq: the gate doesn't need it.
+json() { python3 -c 'import json,signal,sys; signal.signal(signal.SIGPIPE, signal.SIG_DFL); a=sys.argv[2:]; print(json.dumps(eval(sys.argv[1]), ensure_ascii=False))' "$@"; }
+jget() { python3 -c '
+import json,sys
+try: v = json.loads(sys.stdin.read())
+except ValueError: v = None
+for k in sys.argv[1].split("."): v = v.get(k) if isinstance(v, dict) else None
+print("" if v is None else v)' "$1"; }
 # Dead, or a zombie its new parent hasn't reaped yet.
 gone() { case "$(ps -o stat= -p "$1" 2>/dev/null)" in ""|Z*) true ;; *) false ;; esac; }
 
@@ -32,21 +42,22 @@ Keep it one line.
 \`\`\`"
 
 hook() {  # hook [last_message] [session] [transcript]
-  jq -n --arg m "${1:-}" --arg s "${2:-S1}" --arg t "${3:-}" \
-    '{session_id:$s, hook_event_name:"Stop", stop_hook_active:false, last_assistant_message:$m}
-     + (if $t == "" then {} else {transcript_path:$t} end)' \
-    | "$gate"
+  stop_input "$@" | "$gate"
+}
+stop_input() {  # the Stop hook's JSON: stop_input [last_message] [session] [transcript]
+  json 'dict(session_id=a[1], hook_event_name="Stop", stop_hook_active=False, last_assistant_message=a[0], **({"transcript_path": a[2]} if a[2] else {}))' \
+    "${1:-}" "${2:-S1}" "${3:-}"
 }
 pre_bash() {  # pre_bash <command> [session]
-  jq -n --arg c "$1" --arg s "${2:-S1}" '{session_id:$s, hook_event_name:"PreToolUse", tool_name:"Bash", tool_input:{command:$c}}' | "$pre"
+  json 'dict(session_id=a[1], hook_event_name="PreToolUse", tool_name="Bash", tool_input={"command": a[0]})' "$1" "${2:-S1}" | "$pre"
 }
 # transcript <file> <lines…>: a session transcript, one JSON record per argument.
-typed() { jq -nc --arg t "$1" '{type:"user", message:{role:"user", content:$t}}'; }
-bash_call() { jq -nc --arg i "$1" --arg c "$2" '{type:"assistant", message:{content:[{type:"tool_use", id:$i, name:"Bash", input:{command:$c}}]}}'; }
-result() { jq -nc --arg i "$1" --arg r "$2" '{type:"user", message:{content:[{type:"tool_result", tool_use_id:$i, content:$r}]}}'; }
-feedback() { jq -nc '{type:"user", isMeta:true, message:{content:[{type:"text", text:"Stop hook feedback:\nreview-gate round 1"}]}}'; }
+typed() { json 'dict(type="user", message={"role": "user", "content": a[0]})' "$1"; }
+bash_call() { json 'dict(type="assistant", message={"content": [{"type": "tool_use", "id": a[0], "name": "Bash", "input": {"command": a[1]}}]})' "$1" "$2"; }
+result() { json 'dict(type="user", message={"content": [{"type": "tool_result", "tool_use_id": a[0], "content": a[1]}]})' "$1" "$2"; }
+feedback() { json 'dict(type="user", isMeta=True, message={"content": [{"type": "text", "text": "Stop hook feedback:\nreview-gate round 1"}]})'; }
 report() { printf 'cat >/dev/null; printf "## Verdict\\n%s — reason\\n\\n## Findings\\n1. **[error]** a.txt:1 — FINDING\\n"' "$1"; }
-reason() { jq -r .reason <<<"$out"; }
+reason() { jget reason <<<"$out"; }
 state() { cat "$st/state" 2>/dev/null; }
 reset() { rm -rf "$repo/.git/review-gate" "$pkgs"/*; git -C "$repo" checkout -q a.txt; }
 
@@ -72,7 +83,7 @@ out="$(REVIEW_GATE_INSIDE=1 REVIEW_GATE_REVIEWER='exit 99' hook "$armblock")"
 check "inside the reviewer: allows" '[ -z "$out" ] && [ ! -e "$st" ]'
 
 out="$(REVIEW_GATE_REVIEWER="$(report 'Does not meet requirement')" hook "$armblock")"
-check "block arms the gate and reviews at once" '[ "$(jq -r .decision <<<"$out")" = block ] && [ "$(state)" = armed ] && [ "$(cat "$st/round")" = 1 ]'
+check "block arms the gate and reviews at once" '[ "$(jget decision <<<"$out")" = block ] && [ "$(state)" = armed ] && [ "$(cat "$st/round")" = 1 ]'
 check "state: base resolved, source, multi-line requirement" \
   '[ "$(cat "$st/base")" = "$(git rev-parse HEAD)" ] && [ "$(cat "$st/source")" = "make it two" ] && [ "$(cat "$st/requirement.md")" = "Make a.txt say two.
 Keep it one line." ]'
@@ -87,10 +98,10 @@ check "another session has its own state: S1 untouched, S2 only reminded" \
 out="$(REVIEW_GATE_REVIEWER="$(report 'Meets requirement, fixes required')" hook "### Disputed
 - FINDING: wrong because XYZZY")"
 check "round 2 prompt carries the implementer's reply" 'grep -q XYZZY "$st/prompt-2.md"'
-check "fixes-required verdict: blocks, stays armed" '[ "$(jq -r .decision <<<"$out")" = block ] && [ "$(state)" = armed ]'
+check "fixes-required verdict: blocks, stays armed" '[ "$(jget decision <<<"$out")" = block ] && [ "$(state)" = armed ]'
 
 out="$(REVIEW_GATE_REVIEWER="$(report 'Meets requirement')" hook "Fixed it.")"
-check "pass verdict: one last block, then off" '[ "$(jq -r .decision <<<"$out")" = block ] && [ "$(state)" = done ]'
+check "pass verdict: one last block, then off" '[ "$(jget decision <<<"$out")" = block ] && [ "$(state)" = done ]'
 check "rounds log" '[ "$(wc -l < "$st/rounds.tsv")" = 3 ] && grep -q "^3	custom	Meets requirement — reason" "$st/rounds.tsv"'
 out="$(REVIEW_GATE_REVIEWER='exit 99' hook "Summary.")"
 check "after pass: allows, no reminder" '[ -z "$out" ]'
@@ -123,12 +134,14 @@ out="$(REVIEW_GATE_REVIEWER="$(report 'Meets requirement')" hook "Fixed.")"
 check "records left alone: the ledger checks out and round 2 runs" 'reason | grep -q "round 2/10 (custom reviewer): Meets requirement"'
 
 # --- A tool the gate needs is missing: say so once, as valid JSON, never pass silently
-for t in jq shasum; do
+# The hook's input is built first: the helpers that build it use python3 too.
+for t in python3; do
   reset; echo two > a.txt
   mkdir -p "$tmp/broken-$t"; printf '#!/bin/sh\nexit 127\n' > "$tmp/broken-$t/$t"; chmod +x "$tmp/broken-$t/$t"
-  out="$(PATH="$tmp/broken-$t:$PATH" REVIEW_GATE_REVIEWER='exit 99' hook "$armblock")"
-  check "no working $t: blocks once, with valid JSON naming it" '[ "$(jq -r .decision <<<"$out")" = block ] && jq -r .reason <<<"$out" | grep -q "lacks $t"'
-  out="$(PATH="$tmp/broken-$t:$PATH" REVIEW_GATE_REVIEWER='exit 99' hook "$armblock")"
+  in="$(stop_input "$armblock")"
+  out="$(PATH="$tmp/broken-$t:$PATH" REVIEW_GATE_REVIEWER='exit 99' "$gate" <<<"$in")"
+  check "no working $t: blocks once, with valid JSON naming it" '[ "$(jget decision <<<"$out")" = block ] && reason | grep -q "lacks $t"'
+  out="$(PATH="$tmp/broken-$t:$PATH" REVIEW_GATE_REVIEWER='exit 99' "$gate" <<<"$in")"
   check "no working $t: the second stop goes through quietly" '[ -z "$out" ]'
   out="$(REVIEW_GATE_REVIEWER="$(report 'Does not meet requirement')" hook "$armblock")"
   check "$t back: the gate works again" '[ "$(state)" = armed ] && [ ! -e "$repo/.git/review-gate/missing-tools" ]'
@@ -163,7 +176,7 @@ out="$(REVIEW_GATE_MAX_ROUNDS=1 REVIEW_GATE_REVIEWER='exit 99' hook "Fixed.")"
 check "round limit: last block, off, no review" '[ "$(state)" = done ] && reason | grep -q "after 1 rounds"'
 
 reset; echo two > a.txt
-jq -n --arg m "$armblock" '{session_id:"S1", last_assistant_message:$m}' \
+json 'dict(session_id="S1", last_assistant_message=a[0])' "$armblock" \
   | REVIEW_GATE_REVIEWER="cat >/dev/null; echo \$\$ > $tmp/rpid; sleep 30" "$gate" > "$tmp/out" &
 gpid=$!; for _ in $(seq 50); do [ -s "$tmp/rpid" ] && break; sleep 0.1; done
 kill -TERM "$gpid"; wait "$gpid"; sleep 0.5
@@ -204,10 +217,11 @@ while IFS= read -r c; do
   if [ "${FAKE_CODEX_SHAPE:-}" = raw ]; then w="$c"   # already wrapped, as codex wrote it
   else w="/opt/homebrew/bin/zsh -lc '${c//\'/\'\\\'\'}'"; fi
   if [ "${FAKE_CODEX_SHAPE:-}" = other ]; then
-    jq -nc --arg c "$w" '{type:"item.started", item:{type:"shell_call", argv:$c}}'
+    python3 -c 'import json,sys; print(json.dumps({"type": "item.started", "item": {"type": "shell_call", "argv": sys.argv[1]}}))' "$w"
   else
-    jq -nc --arg c "$w" '{type:"item.started", item:{type:"command_execution", command:$c, status:"in_progress"}}'
-    jq -nc --arg c "$w" '{type:"item.completed", item:{type:"command_execution", command:$c, status:"completed", exit_code:0}}'
+    python3 -c 'import json,sys; c=sys.argv[1]
+print(json.dumps({"type": "item.started", "item": {"type": "command_execution", "command": c, "status": "in_progress"}}))
+print(json.dumps({"type": "item.completed", "item": {"type": "command_execution", "command": c, "status": "completed", "exit_code": 0}}))' "$w"
   fi
 done <<<"$FAKE_CODEX_COMMANDS"
 echo '{"type":"turn.completed"}'
@@ -268,12 +282,12 @@ check "an install after hook feedback, later in the turn, counts" '[ "$(state)" 
 # --- pre-bash.sh
 reset
 out="$(pre_bash "pip install acme-testkit")"
-check "pre-bash: invoked, not armed yet: denies an install" '[ "$(jq -r .hookSpecificOutput.permissionDecision <<<"$out")" = deny ]'
+check "pre-bash: invoked, not armed yet: denies an install" '[ "$(jget hookSpecificOutput.permissionDecision <<<"$out")" = deny ]'
 out="$(pre_bash "python3 -m unittest -v")"
 check "pre-bash: allows an ordinary command" '[ -z "$out" ]'
 echo two > a.txt; REVIEW_GATE_REVIEWER="$(report 'Does not meet requirement')" hook "$armblock" >/dev/null
 out="$(pre_bash "npm ci")"
-check "pre-bash: armed: denies" 'jq -r .hookSpecificOutput.permissionDecisionReason <<<"$out" | grep -q "npm ci"'
+check "pre-bash: armed: denies" 'jget hookSpecificOutput.permissionDecisionReason <<<"$out" | grep -q "npm ci"'
 out="$(REVIEW_GATE_INSIDE=1 pre_bash "npm ci")"
 check "pre-bash: inside the reviewer: allows (its sandbox fences it)" '[ -z "$out" ]'
 echo done > "$st/state"

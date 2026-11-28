@@ -1,5 +1,9 @@
 # Shared by stop-gate.sh and pre-bash.sh. Sourced, not run.
 
+# gate <subcommand> …: gate.py, beside this file (its docstring lists them).
+_rg_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+gate() { python3 "$_rg_dir/gate.py" "$@"; }
+
 # A package manager verb that installs or fetches, at the start of a command
 # or after ; & | ( ` or $( — so `grep "pip install" README` doesn't count and
 # `cd x && pip install y` does. Extended regex.
