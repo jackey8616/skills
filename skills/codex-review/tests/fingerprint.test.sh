@@ -52,6 +52,14 @@ ln -s missing-target "$WORK/repo/a-broken"; ln -s . "$WORK/repo/a-dir"; echo one
 echo two > "$WORK/repo/z.txt"; f6="$(fp)"
 [ "$f6" != "$f5" ] && ok "a file after an unreadable path, edited, changes it" || bad "a file after an unreadable path, edited, changes it" "$f6"
 
+# Names that aren't UTF-8 or aren't ASCII, with stdio that is ASCII (Python
+# 3.6 under a C locale): still hashed, and the files after them too.
+printf 'x' > "$WORK/repo/$(printf 'b-\377')"; printf 'x' > "$WORK/repo/b-café"
+(cd "$WORK/repo" && PYTHONIOENCODING=ascii bash "$WORK/fingerprint.sh" >/dev/null 2>"$WORK/err"); f7="$(PYTHONIOENCODING=ascii fp)"
+[[ "$f7" =~ ^[0-9a-f]{64}$ ]] && [ ! -s "$WORK/err" ] && ok "odd names, ASCII stdio: still one sha256, nothing on stderr" || bad "odd names, ASCII stdio: still one sha256, nothing on stderr" "$f7 $(cat "$WORK/err")"
+echo three > "$WORK/repo/z.txt"; f8="$(PYTHONIOENCODING=ascii fp)"
+[ "$f8" != "$f7" ] && ok "odd names, ASCII stdio: a file after them, edited, changes it" || bad "odd names, ASCII stdio: a file after them, edited, changes it" "$f8"
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

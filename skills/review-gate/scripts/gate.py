@@ -17,6 +17,7 @@ Python 3.6 or later: stop-gate.sh checks it can run this file before anything el
     python3 gate.py run <seconds> <command>…     run it as a new process group; 124 on timeout
 """
 import hashlib
+import io
 import json
 import os
 import re
@@ -201,8 +202,16 @@ def sha256(args):
     if not args:
         print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())
         return
-    names = [n.decode() for n in sys.stdin.buffer.read().split(b"\0") if n] if args == ["-z"] else args
-    for n in names:
+    if args == ["-z"]:
+        # Names stay bytes: a file name needn't be UTF-8, and one that isn't
+        # mustn't stop the rest being hashed.
+        for n in filter(None, sys.stdin.buffer.read().split(b"\0")):
+            try:
+                sys.stdout.buffer.write(digest(n).encode() + b"  " + n + b"\n")
+            except OSError:
+                pass
+        return
+    for n in args:
         try:
             print(f"{digest(n)}  {n}")
         except OSError:
@@ -256,6 +265,11 @@ def run(seconds, cmd):
 def main(argv):
     if not argv:
         sys.exit(__doc__)
+    # Claude Code's JSON is UTF-8 whatever the locale. Python 3.6 under a C
+    # locale, or PYTHONIOENCODING, would read and write ASCII, and block()
+    # would fail on the first non-ASCII character, letting the stop through.
+    sys.stdin = io.TextIOWrapper(sys.stdin.buffer, encoding="utf-8", errors="replace")
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace", newline="\n")
     cmd, args = argv[0], argv[1:]
     if cmd == "field":
         field(*args)

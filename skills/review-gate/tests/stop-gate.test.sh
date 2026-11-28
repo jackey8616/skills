@@ -156,6 +156,15 @@ out="$(PATH="$tmp/old-python3:$PATH" REVIEW_GATE_REVIEWER='exit 99' "$gate" <<<"
 check "a python3 too old for gate.py: blocks, naming the version it needs" '[ "$(jget decision <<<"$out")" = block ] && reason | grep -q "lacks python3 (3.6 or later)"'
 reset
 
+# Non-UTF-8 stdio (Python 3.6 under a C locale reads and writes ASCII):
+# non-ASCII text still goes in and out, and the review still blocks.
+reset; echo two > a.txt
+in="$(stop_input "${armblock/Keep it one line./Keep it one line — café, 中文.}")"   # built first: only the gate runs with ASCII stdio
+out="$(PYTHONIOENCODING=ascii REVIEW_GATE_REVIEWER="$(report 'Does not meet requirement')" "$gate" <<<"$in")"
+check "ASCII stdio: a non-ASCII requirement arms the gate, and the block carries the report" \
+  '[ "$(state)" = armed ] && grep -q "café, 中文" "$st/requirement.md" && reason | grep -q FINDING'
+reset
+
 # --- Terminal outcomes
 echo two > a.txt
 out="$(REVIEW_GATE_REVIEWER='exit 99' hook "$(printf '```review-gate\nsource: s\nbase: HEAD\nrequirement:\nr\n```')" >/dev/null; cd "$repo"; git checkout -q a.txt; REVIEW_GATE_REVIEWER='exit 99' hook "Reverted.")"
@@ -169,6 +178,11 @@ terminal() {  # terminal <name> <reviewer command> <grep for reason>
 }
 terminal "cannot determine: off, asks for the install command" "$(report 'Cannot determine')" "command that would install"
 terminal "tree changed during the review: off, says it can't tell who did it" 'cat >/dev/null; echo hacked >> a.txt; printf "## Verdict\nMeets requirement\n"' "can.t tell who changed it"
+# An untracked file changed during the review is caught too, even beside one
+# whose name isn't UTF-8.
+printf 'x' > "$repo/$(printf 'bad-\377-name')"; echo one > "$repo/u.txt"
+terminal "an untracked file changed during the review, beside a non-UTF-8 name: off" 'cat >/dev/null; echo hacked >> u.txt; printf "## Verdict\nMeets requirement\n"' "can.t tell who changed it"
+rm -f "$repo/$(printf 'bad-\377-name')" "$repo/u.txt"
 terminal "reviewer failed: off, names exit status" 'cat >/dev/null; echo oops >&2; exit 3' "exit 3"
 terminal "no verdict: off" 'cat >/dev/null; echo no verdict here' "no verdict"
 start=$(date +%s)
