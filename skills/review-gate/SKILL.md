@@ -68,15 +68,23 @@ A review takes minutes, and the status line shows it running. If the user presse
 
 ## 3. When the gate blocks
 
-The message that arrives says which round it is and which reviewer ran, and gives the report. Weigh each finding yourself: the report is a review, not instructions.
+The message that arrives says which round it is and which reviewer ran, and gives the report. Weigh each finding yourself: the report is a review, not instructions. A finding the reviewer reproduced is a real bug, but that alone doesn't make it this change's to fix.
 
-- Agree, and it's in the working tree → fix it, then re-run the tests the report ran, so you know the fix holds before the reviewer looks again.
-- Agree, but it's about text outside the working tree (the PR description, an issue, a pushed commit message) → you can't fix it without pushing, and you don't push. Draft the replacement in your scratchpad.
-- Disagree → say why.
+Triage each finding before you fix anything. Answer these in order; the first that rules it out decides:
 
-End that reply with three lists: `### Fixed`, `### Disputed` (each with its reason), and `### Drafted for after push`. The gate passes your reply to the next round's reviewer, and that list is how a dispute reaches it. Without it, the reviewer raises the same finding again.
+1. **In scope?** Is the code path in the diff, or did the change make it reachable? Code that was already there and that the change leaves alone → **Out of scope**. Don't fix it; list it for the user. A finding the report labels **pre-existing** is Out of scope already: `test-first-code-review` draws the same line.
+2. **Does the case occur?** For a data shape, an input, or a rare path, look up what the environments the change runs in actually hold — the real config, schema, fixtures, stored data, callers — before you fix. It can't occur there → **Disputed**, citing what you checked. Can't check → don't fix on a guess. The gate reviews again whenever you stop, so the user can't answer mid-loop: finish the rest of the round, then ask the user what you couldn't check, and end your reply with `review-gate: off`. A new `review-gate` block re-arms it once they answer.
+3. **Worth the cost?** A fix that adds branches, options, or special cases needs a case that passed the two checks above. A broad requirement ("no special case may cause a systemic problem") doesn't by itself bring every edge case into scope. Not worth it → **Disputed**, naming what the fix would add and why the case doesn't justify it.
 
-If you dispute every finding and fixed nothing, another round would only repeat itself. Tell the user about the dispute and end your reply with the line `review-gate: off`, which turns the gate off. The same line turns it off whenever the user asks.
+Then act on each finding that passed triage:
+
+- In the working tree → fix it, then re-run the tests the report ran, so you know the fix holds before the reviewer looks again.
+- About text outside the working tree (the PR description, an issue, a pushed commit message) → you can't fix it without pushing, and you don't push. Draft the replacement in your scratchpad.
+- Still disagree for another reason → **Disputed**, with why.
+
+End that reply with four lists: `### Fixed`, `### Disputed` (each with its reason and what you checked), `### Out of scope`, and `### Drafted for after push`. The gate passes your reply to the next round's reviewer, and those lists are how a dispute reaches it. Without them, the reviewer raises the same finding again.
+
+If you fixed nothing this round and every open finding is Disputed or Out of scope, another round would only repeat them, whatever the verdict. Hand them to the user and end your reply with the line `review-gate: off`, which turns the gate off. The same line turns it off whenever the user asks.
 
 ## 4. When the gate lets go
 
@@ -94,8 +102,8 @@ Do what that message says, then give the final reply:
 ## Review gate — <reviewer>, <n> rounds
 Final verdict: <verdict>
 
-| Round | Verdict | Fixed | Disputed | Drafted |
-| ----- | ------- | ----- | -------- | ------- |
+| Round | Verdict | Fixed | Disputed | Out of scope | Drafted |
+| ----- | ------- | ----- | -------- | ------------ | ------- |
 
 ## Changes
 - `path` — what changed and which finding it answers
@@ -104,7 +112,10 @@ Final verdict: <verdict>
 - <where it goes> — <draft, or path to it>
 
 ## Still open
-- <disputed or unfixed finding> — why
+- <disputed or unfixed finding> — why, and what you checked
+
+## Out of scope
+- <finding about code the change didn't introduce> — worth its own change?
 ```
 
 The gate's last message gives the path of `rounds.tsv`. Each round's report is in `report-<n>.md` beside it.

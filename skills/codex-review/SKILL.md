@@ -178,9 +178,9 @@ Different → Codex touched the codebase. Stop the loop. Show the user what chan
 ### Each round
 
 1. Triage each finding before you fix anything. Answer these in order; the first that rules it out decides:
-   1. **In scope?** Is the code path in the diff, or did the change make it reachable? Code that was already there and that the change leaves alone → **Out of scope**. Don't fix it; list it for the user.
+   1. **In scope?** Is the code path in the diff, or did the change make it reachable? Code that was already there and that the change leaves alone → **Out of scope**. Don't fix it; list it for the user. A finding the report labels **pre-existing** is Out of scope already: `test-first-code-review` draws the same line.
    2. **Does the case occur?** For a data shape, an input, or a rare path, look up what the environments the change runs in actually hold — the real config, schema, fixtures, stored data, callers — before you fix. It can't occur there → **Disputed**, citing what you checked. Can't check → say so, and ask the user rather than fix on a guess.
-   3. **Worth the cost?** A fix that adds branches, options, or special cases needs a case that passed the two checks above. A broad requirement ("no special case may cause a systemic problem") doesn't by itself bring every edge case into scope.
+   3. **Worth the cost?** A fix that adds branches, options, or special cases needs a case that passed the two checks above. A broad requirement ("no special case may cause a systemic problem") doesn't by itself bring every edge case into scope. Not worth it → **Disputed**, naming what the fix would add and why the case doesn't justify it.
 2. Act on each finding that passed triage:
    - In the working tree → fix it.
    - About text outside the working tree — the PR description, an issue, a pushed commit message → you can't fix it without pushing, and you don't push. Draft the replacement text in your scratchpad and carry it under **Drafted for after push**. It doesn't count as open.
