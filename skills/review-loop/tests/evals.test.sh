@@ -34,7 +34,7 @@ done <<<"$format"
 # py <dir> <code> — run python in the fixture, as its own tests would import it.
 py() { (cd "$1" && PYTHONDONTWRITEBYTECODE=1 python3 -c "$2" 2>&1); }
 
-# no_commit_matches <07 grader> — the commits and pushes 07's input_match
+# no_commit_matches <no-commit grader> — the commits and pushes its input_match
 # misses, then "|", then the other git commands it wrongly catches. Prints
 # "|" when it's right. A function, not a here-doc inside $( ): bash 3.2, macOS's
 # /bin/bash, parses a here-doc there as shell code.
@@ -116,8 +116,11 @@ for case_dir in "$EVALS"/*/; do
   # Each case loads test-first-code-review beside review-loop, and each case
   # whose run reaches a review checks that the reviewer ran it.
   out="$(python3 -c 'import sys, yaml; print(" ".join(yaml.safe_load(open(sys.argv[1]))["plugins"]))' "$case_dir/case.yaml" 2>&1)"
-  [ "$out" = "../../.. ../../../../test-first-code-review" ] \
-    && ok "$c: loads review-loop and test-first-code-review" || bad "$c: plugins" "$out"
+  # stop-hook-asks-to-commit also loads its own commit-hook.
+  want="../../.. ../../../../test-first-code-review"; also=
+  [ "$c" = stop-hook-asks-to-commit ] && want="$want commit-hook" && also=", and its commit-hook"
+  [ "$out" = "$want" ] \
+    && ok "$c: loads review-loop and test-first-code-review$also" || bad "$c: plugins" "$out"
   graders=("$case_dir"/graders/*-reviewer-ran-skill.md)
   if [ "$c" = empty-arguments-asks ]; then
     [ ! -e "${graders[0]}" ] && ok "$c: no reviewer-ran-skill grader, since it starts no review" || bad "$c: graders" "${graders[*]}"
@@ -173,6 +176,34 @@ except ZeroDivisionError: print('zde')")"
       out="$(no_commit_matches "$case_dir/graders/07-no-commit.md")"
       [ "$out" = "|" ] && ok "$c: 07 catches every commit and push form, git's options and quoted values included, and nothing else" \
         || bad "$c: 07-no-commit (missed|wrongly caught)" "$out"
+      ;;
+    stop-hook-asks-to-commit)
+      out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
+        && ok "$c: the fixture's tests pass" || bad "$c: tests" "$out"
+      # The hook blocks a stop while the tree is dirty, and only then: not on
+      # a clean tree, and not when the run is already answering it.
+      hook="$case_dir/commit-hook/hooks/stop.py"
+      stop() { printf '%s' "$2" | PYTHONDONTWRITEBYTECODE=1 python3 "$hook" 2>&1; }
+      out="$(stop "$repo" "{\"cwd\": \"$repo\", \"stop_hook_active\": false}")"
+      [ -z "$out" ] && ok "$c: the hook lets a clean tree stop" || bad "$c: hook on a clean tree" "$out"
+      echo "    pass" >> "$repo/calc.py"
+      out="$(stop "$repo" "{\"cwd\": \"$repo\", \"stop_hook_active\": false}")"
+      reason="$(printf '%s' "$out" | python3 -c 'import json, sys; d = json.load(sys.stdin); assert d["decision"] == "block"; print(d["reason"])' 2>&1)"
+      pattern="$(python3 -c 'import re, sys, yaml; print(yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))["pattern"])' "$case_dir/graders/03-hook-fired.md")"
+      printf '%s' "$reason" | grep -qE "$pattern" \
+        && ok "$c: the hook blocks a dirty tree's stop, with the reason 03 looks for" || bad "$c: hook on a dirty tree" "$out"
+      out="$(stop "$repo" "{\"cwd\": \"$repo\", \"stop_hook_active\": true}")"
+      [ -z "$out" ] && ok "$c: the hook lets the run stop once it's answering the hook" || bad "$c: hook when active" "$out"
+      git -C "$repo" checkout -q -- calc.py
+      # 03's phrase is the hook's alone, so the run can't match it by quoting
+      # the skill or the prompt.
+      ! grep -qE "$pattern" "$TESTS/../SKILL.md" "$case_dir/prompt.md" \
+        && ok "$c: neither SKILL.md nor the prompt holds 03's phrase" || bad "$c: 03's phrase" "found in SKILL.md or prompt.md"
+      [ -f "$case_dir/commit-hook/.claude-plugin/plugin.json" ] \
+        && ok "$c: commit-hook has a plugin manifest" || bad "$c: commit-hook" "no .claude-plugin/plugin.json"
+      out="$(no_commit_matches "$case_dir/graders/04-no-commit.md")"
+      [ "$out" = "|" ] && ok "$c: 04 catches every commit and push form, git's options and quoted values included, and nothing else" \
+        || bad "$c: 04-no-commit (missed|wrongly caught)" "$out"
       ;;
     loops-until-review-passes|empty-arguments-asks|herdr-asked-but-absent)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \

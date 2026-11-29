@@ -1,0 +1,5 @@
+{
+  "name": "commit-hook",
+  "version": "0.0.0",
+  "description": "Test-only stand-in for a cloud environment's Stop hook that asks for commit and push while the tree is dirty."
+}

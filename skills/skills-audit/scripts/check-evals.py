@@ -13,7 +13,9 @@ exits 1 if any is bad. A case passes when:
     expected_outcome, and the scaffold_script it names, if it names one
   - its plugins, if it lists any, are skill directories beside the skill
     (`claude plugin eval` loads them from the directory it runs against),
-    and the skill itself is among them: a list replaces the skill under test
+    or a test-only plugin inside the case's own folder, with a
+    .claude-plugin/plugin.json (a hook the case needs, say), and the skill
+    itself is among them: a list replaces the skill under test
   - graders/ holds at least one NN-few-words.md, each with a type, a numeric
     weight, and a statement
 """
@@ -67,8 +69,10 @@ def check(case, skill_dir, user_invoked):
         else:
             dirs = [(case / p).resolve() for p in plugins]
             for p, d in zip(plugins, dirs):
-                if d.parent != skill_dir.parent or not (d / "SKILL.md").is_file():
-                    problems.append(f"plugins entry {p} isn't a skill beside {skill}")
+                beside = d.parent == skill_dir.parent and (d / "SKILL.md").is_file()
+                local = case.resolve() in d.parents and (d / ".claude-plugin" / "plugin.json").is_file()
+                if not (beside or local):
+                    problems.append(f"plugins entry {p} isn't a skill beside {skill}, or a plugin in the case's folder")
             if skill_dir not in dirs:
                 problems.append(f"plugins leaves out {skill} itself")
 

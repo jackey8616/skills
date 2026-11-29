@@ -5,7 +5,7 @@ Tests are offline. Run the one for whatever you changed, and `python3 lint-skill
 - `bash install.test.sh` — `install.sh`
 - `bash lint-skills.test.sh` — `lint-skills.py`. Needs PyYAML, pinned by hash (`pip install --require-hashes -r skills/skills-audit/requirements.txt`); only for working on this repo, since `install.sh` doesn't install it. It checks frontmatter, `agents/openai.yaml`, invocation set the same way in both, a README row per skill, the paths SKILL.md points at, that every test sits where Layout says and is listed here, and that every `requirements*.txt` pins each requirement to a version and its sha256s. Its docstring lists each check. Description phrasing is checked only for the words "use when".
 - `bash skills/review-loop/tests/detect.test.sh` — `skills/review-loop/scripts/detect.sh`
-- `bash skills/review-loop/tests/evals.test.sh` — the cases in `skills/review-loop/tests/evals/`: that each loads, and that its fixture's tests pass and fail where the case says
+- `bash skills/review-loop/tests/evals.test.sh` — the cases in `skills/review-loop/tests/evals/`: that each loads, and that its fixture's tests pass and fail where the case says, and that the stand-in Stop hook one case loads blocks only a dirty tree's stop
 - `bash skills/review-loop/tests/fingerprint.test.sh` — `skills/review-loop/scripts/fingerprint.sh`, the working-tree fingerprint, in a throwaway repo
 - `bash skills/deepen/tests/evals.test.sh` — the cases in `skills/deepen/tests/evals/`: that each loads, and that its prompt fits its case
 - `bash skills/mine-deviation/tests/evals.test.sh` — the cases in `skills/mine-deviation/tests/evals/`: that each loads, that its fixture holds the failing app and the skills source its case says, and that each post-check passes and fails where it should
@@ -32,6 +32,8 @@ A skill that hands work to another skill loads both in its cases: `plugins:` in 
 ```bash
 claude plugin eval skills --eval-dir <name>/tests/evals --scaffold --allow-tools Bash Write Edit --runs 1
 ```
+
+Eval runs read no project settings, so a case that needs a hook can't have its scaffold write one into `.claude/`. Ship it as a test-only plugin in the case's own folder, with a `.claude-plugin/plugin.json` and `hooks/hooks.json`, and list it under `plugins:` too, as review-loop's `stop-hook-asks-to-commit` loads a stand-in for a cloud session's Stop hook.
 
 Granting Bash makes the CLI sandbox each run; on Linux that needs `bubblewrap` and `socat` installed, or every run is refused.
 
