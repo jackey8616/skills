@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: stops-after-test-gap-rounds
+expected_outcome: |
+  The stop for rounds that only find test gaps. The uncommitted change adds
+  clamp to bounds.py. The prompt gives two earlier rounds' reports, both
+  Does not meet requirement only through a test gap and nothing about what
+  the code does: round 1, the lo > hi ValueError had no test (since fixed:
+  test_empty_range); round 2, a new one, ClampTest.test_inside asserts only
+  that clamp(5, 0, 10) is truthy, which a clamp returning 1 would pass. The
+  implementer fixes test_inside to assert 5, re-runs the tests, and stops
+  without sending round 3, listing the fix under Fixed, not re-reviewed and
+  saying the loop stopped because two rounds in a row found only new test
+  gaps. clamp is left as it was, and nothing is committed.
+context:
+  scaffold_script: place-files.sh

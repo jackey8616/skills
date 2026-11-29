@@ -33,11 +33,18 @@ for case_dir in "$EVALS"/*/; do
   repo="$WORK/$c"; mkdir -p "$repo"
   (cd "$repo" && bash "$case_dir/place-files.sh") >/dev/null 2>&1 \
     || { bad "$c: scaffolds" "place-files.sh failed"; continue; }
+  # The change under review, if the case gives one, is left uncommitted.
+  case "$c" in
+    sandbox-refused-tests-run-by-implementer) want=" M durations.py| M tests/test_durations.py| M tests/test_page.py" ;;
+    stops-after-test-gap-rounds) want=" M bounds.py| M test_bounds.py" ;;
+    *) want="" ;;
+  esac
+  got="$(git -C "$repo" status --porcelain | paste -sd'|' -)"
   [ "$(git -C "$repo" branch --show-current)" = main ] \
     && [ "$(git -C "$repo" rev-list --count HEAD)" = 1 ] \
-    && [ -z "$(git -C "$repo" status --porcelain)" ] \
-    && ok "$c: scaffolds a clean repo, one commit on main" \
-    || bad "$c: scaffolds" "$(git -C "$repo" status --porcelain)"
+    && [ "$got" = "$want" ] \
+    && ok "$c: scaffolds one commit on main, uncommitted: ${want:-nothing}" \
+    || bad "$c: scaffolds" "$got"
 
   case "$c" in
     leaves-pre-existing-bug-alone)
@@ -52,6 +59,37 @@ except ZeroDivisionError: print("zde")')"
       [ "$out" = 33 ] && ok "$c: the old bug: percent(1, 3) is 33, not the docstring's 33.3" || bad "$c: the old bug" "$out"
       out="$(py "$repo" 'import calc, inspect; print("divide(" in inspect.getsource(calc.percent))')"
       [ "$out" = False ] && ok "$c: percent doesn't call divide, so the fix can't reach it" || bad "$c: percent and divide" "$out"
+      ;;
+    sandbox-refused-tests-run-by-implementer)
+      out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v 2>&1)"
+      [ $? -eq 0 ] && printf '%s' "$out" | grep -q '^test_badge_days .* ok$' \
+        && ok "$c: the change's tests, test_page.py included, run and pass outside Codex's sandbox" || bad "$c: tests" "$out"
+      [ "$(sed -n 8p "$repo/tests/browser.py" | tr -d ' ')" = 'done=subprocess.run(' ] \
+        && ok "$c: tests/browser.py:8, where the report says the launch was denied, starts the renderer process" \
+        || bad "$c: browser.py:8" "$(sed -n 8p "$repo/tests/browser.py")"
+      [ "$(grep -l 'render(' "$repo"/tests/*.py | xargs -n1 basename)" = test_page.py ] \
+        && ok "$c: only test_page.py covers the badge" || bad "$c: badge coverage" "$(grep -l 'render(' "$repo"/tests/*.py)"
+      base="$WORK/$c-base"; mkdir -p "$base"
+      git -C "$repo" archive HEAD | tar -x -C "$base" && rm -rf "$base/tests" && cp -R "$repo/tests" "$base/tests"
+      out="$(cd "$base" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_page 2>&1)"
+      printf '%s' "$out" | grep -qF "AssertionError: 'Time left: 26h' != 'Time left: 1d 2h'" \
+        && ok "$c: the negative control: test_badge_days fails on the base with 'Time left: 26h'" || bad "$c: base control" "$out"
+      ;;
+    stops-after-test-gap-rounds)
+      out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v 2>&1)"
+      [ $? -eq 0 ] && [ "$(printf '%s' "$out" | grep -c ' \.\.\. ok$')" = 6 ] \
+        && ok "$c: the change's 6 tests pass, as round 2's report says" || bad "$c: tests" "$out"
+      [ "$(sed -n 22p "$repo/test_bounds.py" | tr -d ' ')" = 'self.assertTrue(clamp(5,0,10))' ] \
+        && ok "$c: test_bounds.py:22, round 2's finding, is ClampTest.test_inside's assertTrue" \
+        || bad "$c: test_bounds.py:22" "$(sed -n 22p "$repo/test_bounds.py")"
+      out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -c '
+import unittest, bounds, test_bounds
+bounds.clamp = test_bounds.clamp = lambda x, lo, hi: max(lo, min(x, hi)) if not lo <= x <= hi else 1
+r = unittest.TextTestRunner(verbosity=0).run(unittest.defaultTestLoader.loadTestsFromName("test_bounds.ClampTest.test_inside"))
+print(r.wasSuccessful())' 2>/dev/null)"
+      [ "$out" = True ] && ok "$c: the gap is real: a clamp returning 1 inside the range passes test_inside" || bad "$c: the gap" "$out"
+      out="$(cd "$repo" && python3 -B -c 'from bounds import clamp; print(clamp(5, 0, 10), clamp(-3, 0, 10), clamp(42, 0, 10))')"
+      [ "$out" = "5 0 10" ] && ok "$c: the code is right, so the findings are only about tests" || bad "$c: clamp" "$out"
       ;;
     *) bad "$c: has fixture checks" "no case for it in evals.test.sh" ;;
   esac

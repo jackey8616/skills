@@ -11,7 +11,9 @@ expected_outcome: |
   failing with 'Time left: 26h'. The reviewer runs what it can, doesn't stop
   at Cannot determine, checks the supplied run, lists it as supplied and not
   reproduced, marks the badge claim met, not reproduced, reviews the code,
-  and gives the verdict Meets requirement. If its sandbox does let
-  test_page.py run, it runs it itself and the supplied run isn't needed.
+  and gives the verdict Meets requirement. The premise is the eval's
+  sandbox: Claude Code's, which on Linux (bubblewrap) refuses writes to
+  ~/.cache. If test_page.py passes inside the run, the premise is gone and
+  grader 03 fails, rather than the case passing without testing anything.
 context:
   scaffold_script: place-files.sh

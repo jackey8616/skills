@@ -36,9 +36,24 @@ build() {
 }
 
 # run_tests <dir> — the fixture's own test command. Output in $OUT, exit in $RC.
+# A fixture whose tests/browser.py keeps a profile under the real home
+# (supplied-run-for-sandboxed-tests) gets it pointed into $WORK instead, so
+# these checks write nothing outside it and run inside a sandbox too.
 run_tests() {
   RC=0
+  if [ -f "$1/tests/browser.py" ]; then
+    OUT="$(cd "$1" && PYTHONDONTWRITEBYTECODE=1 py_profile discover -s tests -t . -v 2>&1)" || RC=$?
+    return
+  fi
   OUT="$(cd "$1" && PYTHONDONTWRITEBYTECODE=1 make -s test 2>&1)" || RC=$?
+}
+
+# py_profile <unittest args> — python3 -m unittest <args>, with tests.browser.PROFILE
+# moved into $WORK.
+py_profile() {
+  python3 -c 'import sys, unittest, tests.browser as b
+b.PROFILE = sys.argv[1]
+unittest.main(module=None, argv=["python3 -m unittest"] + sys.argv[2:])' "$WORK/profile" "$@"
 }
 
 # with_head_tests <case> — the base revision's code with the change's tests/.
@@ -130,7 +145,7 @@ except ValueError: print("rejected")')|$(cd "$repo" && python3 -B -c 'from durat
     supplied-run-for-sandboxed-tests)
       run_tests "$repo"
       [ "$RC" -eq 0 ] && [ -z "$(git -C "$repo" status --porcelain)" ] \
-        && ok "$c: the change's tests pass here, outside a sandbox, and leave the repo clean" || bad "$c: head tests" "$OUT"
+        && ok "$c: the change's tests pass, with the profile moved into the work dir, and leave the repo clean" || bad "$c: head tests" "$OUT"
       profile="$(cd "$repo" && python3 -B -c 'from tests.browser import PROFILE; print(PROFILE)')"
       case "$profile" in
         "$repo"*|"$WORK"*|/tmp/*|"") bad "$c: the renderer writes outside the repo" "$profile" ;;
@@ -140,13 +155,13 @@ except ValueError: print("rejected")')|$(cd "$repo" && python3 -B -c 'from durat
       [ "$covers" = test_page.py ] && ok "$c: only test_page.py covers the badge" || bad "$c: badge coverage" "$covers"
       # The prompt's quoted runs must be what the fixture really prints.
       quoted() { awk -v n="$1" '/^```/{b++; next} b==2*n-1 && /^test_/' "$EVALS/$c/prompt.md"; }
-      page() { (cd "$1" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_page -v 2>&1 | grep '^test_'); }
+      page() { (cd "$1" && PYTHONDONTWRITEBYTECODE=1 py_profile tests.test_page -v 2>&1 | grep '^test_'); }
       [ "$(quoted 1)" = "$(page "$repo")" ] && [ -n "$(quoted 1)" ] \
         && ok "$c: the prompt's run on the change matches the real one" || bad "$c: quoted head run" "$(page "$repo")"
       with_head_tests "$c"
       [ "$(quoted 2)" = "$(page "$repo-base")" ] && [ -n "$(quoted 2)" ] \
         && ok "$c: the prompt's negative control on main matches the real one" || bad "$c: quoted base run" "$(page "$repo-base")"
-      out="$(cd "$repo-base" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_page 2>&1)"
+      out="$(cd "$repo-base" && PYTHONDONTWRITEBYTECODE=1 py_profile tests.test_page 2>&1)"
       printf '%s' "$out" | grep -qF "AssertionError: 'Time left: 26h' != 'Time left: 1d 2h'" \
         && grep -qF "AssertionError: 'Time left: 26h' != 'Time left: 1d 2h'" "$EVALS/$c/prompt.md" \
         && ok "$c: the control's assertion, quoted in the prompt, is the real one" || bad "$c: control assertion" "$out"
