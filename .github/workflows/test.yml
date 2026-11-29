@@ -20,8 +20,7 @@ jobs:
 
       - name: Install ast-grep, PyYAML, and zsh
         run: |
-          pip install ast-grep-cli==0.39.5
-          pip install --require-hashes -r skills/skills-audit/requirements.txt
+          pip install --require-hashes -r skills/setup-annotation-guard/tests/requirements.txt -r skills/skills-audit/requirements.txt
           sudo apt-get update -q
           sudo apt-get install -y -q zsh
 

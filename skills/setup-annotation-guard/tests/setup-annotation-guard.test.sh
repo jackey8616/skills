@@ -23,7 +23,7 @@ bad()  { fail=$((fail + 1)); echo "  FAIL $1 — got: $2"; }
 # PATH as `ast-grep`.
 sg_bin="$(command -v "${AST_GREP:-ast-grep}" || true)"
 if [ -z "$sg_bin" ]; then
-  echo "ast-grep not found. Install it, or set AST_GREP to its path." >&2
+  echo "ast-grep not found. Install it, pinned by hash: pip install --require-hashes -r $(dirname "$0")/requirements.txt, or set AST_GREP to its path." >&2
   exit 1
 fi
 mkdir -p "$WORK/bin"

@@ -30,6 +30,9 @@ Repo-wide:
     reference-style, with or without a leading ./
   - every *.test.sh sits at the repo root or in skills/<name>/tests/, not
     hidden, where CI's glob finds it, and is listed in CLAUDE.md
+  - every requirements*.txt pins each requirement to an exact version and at
+    least one sha256, as pip --require-hashes needs; the eval fixtures under
+    skills/<name>/tests/evals/ are other projects' files, so they're left out
 
 Prints one FAIL line per broken rule and exits 1 if there is any. WARN lines
 don't change the exit status. Exits 2 if PyYAML isn't installed.
@@ -233,6 +236,16 @@ def check_skill(readme, skill_dir):
         warn(f"{at}/SKILL.md: {lines} lines; past {MAX_LINES}, move detail into references/ and point at it")
 
 
+PINNED = re.compile(r"[A-Za-z0-9._-]+(\[[^\]]*\])?==[^\s;]+( +--hash=sha256:[0-9a-f]{64})+")
+
+
+def unpinned(text):
+    """The requirements in a requirements file that pip --require-hashes would refuse."""
+    joined = re.sub(r"\\\n", " ", text)
+    reqs = [" ".join(l.split("#")[0].split()) for l in joined.splitlines()]
+    return [r for r in reqs if r and not PINNED.fullmatch(r)]
+
+
 def main():
     root = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parent)
     skills = root / "skills"
@@ -264,6 +277,13 @@ def main():
             fail(f"{rel}: tests sit at the repo root or in skills/<name>/tests/, where CI runs them")
         if f"bash {rel}`" not in claude:
             fail(f"{rel}: not listed under the tests in CLAUDE.md")
+
+    for req in sorted(root.rglob("requirements*.txt")):
+        rel = req.relative_to(root)
+        if rel.parts[0] == ".git" or (rel.parts[0] == "skills" and rel.parts[2:4] == ("tests", "evals")):
+            continue
+        for line in unpinned(req.read_text(encoding="utf-8")):
+            fail(f"{rel.as_posix()}: {line} isn't pinned to an exact version and its sha256s")
 
     if failures:
         print(f"{len(failures)} failed")

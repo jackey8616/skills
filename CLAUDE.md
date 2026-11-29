@@ -3,7 +3,7 @@ Agent skills, written from scratch. Markdown, plus a few scripts and their tests
 Tests are offline. Run the one for whatever you changed, and `python3 lint-skills.py` for any change under `skills/`. CI (`.github/workflows/test.yml`) runs the lint and every test on each pull request and each push to `main`.
 
 - `bash install.test.sh` — `install.sh`
-- `bash lint-skills.test.sh` — `lint-skills.py`. Needs PyYAML, pinned by hash (`pip install --require-hashes -r skills/skills-audit/requirements.txt`); only for working on this repo, since `install.sh` doesn't install it. It checks frontmatter, `agents/openai.yaml`, invocation set the same way in both, a README row per skill, the paths SKILL.md points at, and that every test sits where Layout says and is listed here. Its docstring lists each check. Description phrasing is checked only for the words "use when".
+- `bash lint-skills.test.sh` — `lint-skills.py`. Needs PyYAML, pinned by hash (`pip install --require-hashes -r skills/skills-audit/requirements.txt`); only for working on this repo, since `install.sh` doesn't install it. It checks frontmatter, `agents/openai.yaml`, invocation set the same way in both, a README row per skill, the paths SKILL.md points at, that every test sits where Layout says and is listed here, and that every `requirements*.txt` pins each requirement to a version and its sha256s. Its docstring lists each check. Description phrasing is checked only for the words "use when".
 - `bash skills/codex-review/tests/detect.test.sh` — `skills/codex-review/scripts/detect.sh`
 - `bash skills/codex-review/tests/fingerprint.test.sh` — the working-tree fingerprint in `skills/codex-review/SKILL.md`, read out of it and run in a throwaway repo
 - `bash skills/deepen/tests/evals.test.sh` — the cases in `skills/deepen/tests/evals/`: that each loads, and that its prompt fits its case
@@ -16,7 +16,7 @@ Tests are offline. Run the one for whatever you changed, and `python3 lint-skill
 - `bash skills/review-gate/tests/evals.test.sh` — the cases in `skills/review-gate/tests/evals/`: that each loads, and that its fixture's tests pass and fail where the case says
 - `bash skills/setup-annotation-guard/tests/tidy.test.sh` — `skills/setup-annotation-guard/scripts/tidy.py`
 - `bash skills/setup-annotation-guard/tests/evals.test.sh` — the cases in `skills/setup-annotation-guard/tests/evals/`: that each loads, and that its fixture holds the comments, directives, and state its graders count on. Needs ast-grep, as below.
-- `bash skills/setup-annotation-guard/tests/setup-annotation-guard.test.sh` — the ast-grep claims in `skills/setup-annotation-guard/SKILL.md`, and its `ledger.sh`, `remove.sh`, and `checks.sh`. Needs ast-grep on PATH or `AST_GREP=<path>`.
+- `bash skills/setup-annotation-guard/tests/setup-annotation-guard.test.sh` — the ast-grep claims in `skills/setup-annotation-guard/SKILL.md`, and its `ledger.sh`, `remove.sh`, and `checks.sh`. Needs ast-grep on PATH or `AST_GREP=<path>`: the version its tables were checked against, pinned by hash, is `pip install --require-hashes -r skills/setup-annotation-guard/tests/requirements.txt`.
 
 ## Layout
 

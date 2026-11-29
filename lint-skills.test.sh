@@ -231,6 +231,15 @@ expect_fail "disable-model-invocation from a merge key" "disable-model-invocatio
 expect_fail "allow_implicit_invocation from a merge key" "policy.allow_implicit_invocation is merged in; write it as false" \
   "printf 'interface:\n  display_name: \"Alpha\"\n  short_description: \"x\"\nbase: &b {allow_implicit_invocation: false}\npolicy:\n  <<: *b\n' > skills/alpha/agents/openai.yaml"
 
+expect_fail "a requirements file without hashes" "requirements.txt: pyyaml==6.0.3 isn't pinned" \
+  "printf 'pyyaml==6.0.3\\n' > skills/alpha/requirements.txt"
+expect_fail "a requirement pinned to a range, with a hash" "requirements-dev.txt: pyyaml>=6 --hash" \
+  "printf 'pyyaml>=6 \\\\\\n    --hash=sha256:%064d\\n' 0 > requirements-dev.txt"
+expect_pass "a requirement pinned to a version and its sha256s" \
+  "printf '# c\\npyyaml==6.0.3 \\\\\\n    --hash=sha256:%064d \\\\\\n    --hash=sha256:%064d\\n' 0 1 > skills/alpha/requirements.txt"
+expect_pass "an eval fixture's requirements file is another project's: left alone" \
+  "mkdir -p skills/alpha/tests/evals/c/files && printf 'requests\\n' > skills/alpha/tests/evals/c/files/requirements.txt"
+
 fake="$WORK/no-yaml"
 mkdir -p "$fake/yaml"
 echo 'raise ImportError("no yaml here")' > "$fake/yaml/__init__.py"
