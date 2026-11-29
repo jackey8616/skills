@@ -43,7 +43,7 @@ bash "$HOME/.agents/skills/review-loop/scripts/detect.sh"
 
 In Codex, run this skill's scripts from the `scripts/` directory next to this SKILL.md, wherever the skill was loaded from, such as a repository's `.agents/skills/review-loop/`. `$HOME/.agents/skills/review-loop/` is only the default.
 
-- `herdr <workspace-id> <reviewer>` → the reviewer is the other vendor's agent in its own Herdr tab, named from `<reviewer>` and its kind as section 4 says. Section 4.
+- `herdr <workspace-id> <reviewer>` → the reviewer is the other vendor's agent in its own Herdr tab, named from `<reviewer>` and its kind as section 4 says. Section 4. `<workspace-id>` is the workspace your pane is in now, as Herdr reports it. Use it, not `$HERDR_WORKSPACE_ID`: a pane moved to another workspace keeps the variable from where it started. On a Herdr older than 0.8.2, or when Herdr can't say, `detect.sh` falls back to that variable, so a reviewer tab can still open in the workspace the pane started in.
 - `standalone` → there's no Herdr here. Tell the user, use a subagent, and say in the final reply that the review wasn't cross-vendor.
 
 Don't reach for a reviewer CLI (`codex exec`, `claude -p`) instead. It needs its own install and sign-in, which a cloud container often lacks, and the user asked for Herdr or the default.
@@ -132,7 +132,7 @@ Look for the name in `herdr agent list`.
 - Absent → open a tab and start the reviewer there, keeping the user's focus where it is:
 
   ```bash
-  herdr tab create --workspace "$HERDR_WORKSPACE_ID" --label reviewer --cwd "$PWD" --no-focus
+  herdr tab create --workspace <workspace-id> --label reviewer --cwd "$PWD" --no-focus
   herdr agent start <reviewer> --kind <kind> --pane <.result.root_pane.pane_id> -- <its arguments>
   ```
 
