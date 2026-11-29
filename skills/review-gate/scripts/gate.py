@@ -9,6 +9,7 @@ Python 3.6 or later: stop-gate.sh checks it can run this file before anything el
     python3 gate.py bash-commands                transcript lines on stdin; Bash commands not denied
     python3 gate.py claude-report <events>       a claude -p stream-json run's result text
     python3 gate.py claude-commands <events>     the Bash commands it ran
+    python3 gate.py codex-errors <events>   CLI error messages from a codex exec --json run
     python3 gate.py codex-commands <events> [--all]   the commands a codex exec --json run ran
     python3 gate.py sha256 <file>…               `<hex>  <file>` per file, as shasum -a 256 prints
     python3 gate.py sha256 -z                    the same, for NUL-separated names on stdin
@@ -190,6 +191,19 @@ def codex_commands(path, everything=False):
             print(unwrap(c))
 
 
+def codex_errors(path):
+    for event in stream(path):
+        event_type = get(event, "type")
+        if event_type == "error":
+            message = get(event, "message")
+        elif event_type == "turn.failed":
+            message = get(event, "error", "message")
+        else:
+            continue
+        if isinstance(message, str):
+            print(message)
+
+
 def digest(path):
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -288,6 +302,8 @@ def main(argv):
         claude_report(args[0])
     elif cmd == "claude-commands":
         claude_commands(args[0])
+    elif cmd == "codex-errors":
+        codex_errors(args[0])
     elif cmd == "codex-commands":
         codex_commands(args[0], args[1:] == ["--all"])
     elif cmd == "sha256":

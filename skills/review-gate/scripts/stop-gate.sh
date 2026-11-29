@@ -25,7 +25,7 @@
 # Reviewer, first that applies:
 #   REVIEW_GATE_REVIEWER  command; prompt on stdin, report on stdout (tests)
 #   codex on PATH         codex exec (cross-vendor)
-#   otherwise             claude -p in a fresh context (same vendor)
+#   claude on PATH        claude -p in a fresh context (same vendor)
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -41,7 +41,10 @@ reviewer_kind() {
 check_reviewer() {
   [ "$1" = claude ] || return 0
   local missing=()
-  command -v claude >/dev/null 2>&1 || missing+=(claude)
+  if ! command -v claude >/dev/null 2>&1; then
+    echo "review-gate: neither the codex nor the claude reviewer CLI was found on PATH. The gate is off. An independent review needs an available reviewer CLI." >&2
+    return 1
+  fi
   if [ "$(uname -s)" = Linux ]; then
     command -v bwrap >/dev/null 2>&1 || missing+=("bubblewrap (bwrap)")
     command -v socat >/dev/null 2>&1 || missing+=(socat)
@@ -291,7 +294,15 @@ if [ "$(fingerprint)" != "$fp_before" ]; then
 fi
 if [ "$rc" -ne 0 ] || [ ! -s "$report" ]; then
   hint=
-  grep -qi sandbox "$report.err" 2>/dev/null && hint=" Its sandbox couldn't start, and the gate won't run a reviewer without one: on Linux it needs bubblewrap and socat installed."
+  errors="$(cat "$report.err"
+    if [ "$kind" = codex ]; then gate codex-errors "$events"; fi)"
+  if grep -Eqi '403 Forbidden.*Domain forbidden' <<< "$errors"; then
+    hint=" The host network policy blocked access to the reviewer's model endpoint."
+  elif grep -Eqi '401 Unauthorized|Could not parse your authentication token' <<< "$errors"; then
+    hint=" The model endpoint rejected or could not parse the reviewer CLI's credentials."
+  elif [ "$kind" = claude ] && grep -qi sandbox "$report.err" 2>/dev/null; then
+    hint=" Its sandbox couldn't start, and the gate won't run a reviewer without one: on Linux it needs bubblewrap and socat installed."
+  fi
   finish "review-gate: the $kind reviewer failed in round $n (exit $rc).$hint Tell the user, quoting the tail of $report.err, and stop. Don't retry."
 fi
 

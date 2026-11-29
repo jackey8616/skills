@@ -150,12 +150,22 @@ Don't commit or push. The changes stay in the working tree for the user.
 
 `scripts/stop-gate.sh` picks one per round:
 
-- `codex` on PATH → `codex exec`, with writes limited to the working directory and network on. A second vendor is the point.
-- Otherwise → `claude -p` in a fresh context, with Edit and Write denied. Same vendor, but none of your context. Say so in the final reply, because it is weaker evidence than a second vendor.
+- `codex` on PATH → `codex exec`, with writes limited to the working directory. A second vendor is the point.
+- Otherwise, `claude` on PATH → `claude -p` in a fresh context, with Edit and Write denied. Same vendor, but none of your context. Say so in the final reply, because it is weaker evidence than a second vendor.
+
+If neither CLI is available, the gate stops and names the missing reviewer tools.
 
 The reviewer runs `test-first-code-review`, which `install.sh` installs alongside this skill. Where the reviewer doesn't have it, the gate's prompt still asks for the same verdict and a test-first review, but without the skill's full method. If the user hasn't installed it, say so in the final reply.
 
-The reviewer runs offline. It needs no network, since the requirement is in its prompt, and without one it can't fetch a package under a borrowed name. Codex runs with network access off. Neither reviewer's session is saved to disk, where the CLI supports that; the gate keeps its own log. Claude runs in Claude Code's sandbox with no hosts allowed, and if that sandbox can't start (on Linux it needs bubblewrap and socat), the gate reports the reviewer as failed rather than run one unconfined. Tests that need the network then come back as Cannot determine, which is the honest result.
+The reviewer's tools run offline. They need no network, since the requirement is in the prompt. Codex disables network access for its sandboxed commands. The CLI itself still needs to reach its configured model endpoint and authenticate. Neither reviewer's session is saved to disk, where the CLI supports that; the gate keeps its own log. Claude runs in Claude Code's sandbox with no hosts allowed, and if that sandbox can't start (on Linux it needs bubblewrap and socat), the gate reports the reviewer as failed rather than run one unconfined. Tests that need the network then come back as Cannot determine, which is the honest result.
+
+### Managed Codex Cloud
+
+A child `codex exec` needs its own working CLI authentication and model endpoint access. [Codex CLI authentication](https://developers.openai.com/codex/auth) describes ChatGPT sign-in and API key authentication where the environment supports them. A working Cloud thread or a successful `codex login status` does not establish that a child can make a model request. Check with a minimal `codex exec --ephemeral -s workspace-write -c sandbox_workspace_write.network_access=false -c approval_policy=never 'Reply with OK. Do not use tools.'` in the same environment before relying on the gate.
+
+Use an independently authenticated CLI where the host provides a writable CLI state directory, permits access to the model endpoint, and supports the chosen sign-in method. Keep the reviewer's command sandbox offline.
+
+If the host supports subagents, delegate a separate test-first review. Give the reviewer the frozen requirement, base commit and workspace path, and ask it to review the diff independently, run the affected tests without installs, leave the working tree unchanged, and return a verdict with the commands and findings. Apply any in-scope fixes and have a reviewer check the updated diff again. Report this as a delegated review. Its results do not enter the Stop hook's records or count as a gate verdict.
 
 The gate checks what the reviewer did from records, not from its report:
 
