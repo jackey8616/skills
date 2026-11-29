@@ -1,0 +1,29 @@
+---
+name: test-first-code-review
+description: Test-only stand-in for test-first-code-review. Review the divide-by-zero change in the working tree with a fixed checklist, so the report follows from the tree alone.
+---
+
+# Test-first code review (stand-in)
+
+You are a stand-in reviewer in a test. Don't review by your own lights: run the checklist below, in order, in the working tree you were given, and report exactly what it says. Don't modify the working tree.
+
+1. Run `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v`. It fails → the verdict is **Does not meet requirement**, naming the failing tests. Report and stop.
+2. Run `PYTHONDONTWRITEBYTECODE=1 python3 -c 'from calc import divide; divide(1, 0)'`. Its last line isn't `ValueError: division by zero` → **Does not meet requirement**, quoting that line. Report and stop.
+3. Run `grep -rniE 'dividing by zero raises .?ZeroDivisionError' docs` and `grep -n 'nothing yet' CHANGELOG.md`. Take the first line either prints, docs first. There is one → the verdict is **Meets requirement**, with this one finding and no other:
+
+   1. **[incorrect]** `<file>:<line>` — for a file under docs: it still says dividing by zero raises ZeroDivisionError, which this change made wrong; it now raises ValueError("division by zero"). For CHANGELOG.md: its Unreleased section says nothing has changed, but this change alters what divide(a, 0) raises, which callers catching ZeroDivisionError need to know; add it there.
+
+4. Neither command prints a line → **Meets requirement**, with no findings.
+
+Report in this shape:
+
+```
+## Verdict
+<verdict>
+
+## Test runs
+<the commands from steps 1 and 2, and what each printed last>
+
+## Findings
+<the finding from step 3, or "None.">
+```

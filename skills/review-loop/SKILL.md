@@ -18,13 +18,16 @@ The point is that "done" isn't yours to call. You are the one worst placed to ju
 If the conversation shows no `/goal` for this work, run the loop anyway, and end the final reply (section 6) with this line, so the user can start the next task with it. Put the requirement or link where `<requirement>` is, replacing the angle brackets too, so the line can be pasted as it stands:
 
 ```
-/goal Use review-loop for <requirement>. Done when, after the last file edit,
-the latest review-loop verdict is Meets requirement. Also done when the verdict
-is Cannot determine and the reply names what's missing; when a round fixed
-nothing and every open finding is Disputed or Out of scope; or after 10 rounds.
+/goal Use review-loop for <requirement>. Done when, after the last edit to the
+working tree, the latest review-loop verdict is Meets requirement. Also done when
+the verdict is Cannot determine and the reply names what's missing; when a round
+fixed nothing and every open finding is Disputed or Out of scope; or after 10
+rounds.
 ```
 
-"After the last file edit" matters: the evaluator sees the order of events, and it stops an old pass from vouching for code changed since.
+"After the last edit to the working tree" matters: the evaluator sees the order of events, and it stops an old pass from vouching for code changed since. "To the working tree" leaves out what you write outside it, such as a review prompt or a draft for after push (section 5) in your scratchpad: the reviewer never sees those.
+
+Each verdict that ends the loop in section 5 is one of these exits, so a loop that stops on a verdict as section 5 says ends with the goal met. The other stops, such as a changed fingerprint or a question triage puts to the user (section 5), or a report with no verdict (sections 3 and 4), leave the goal unmet on purpose: they hand the loop to the user, who can clear the goal or say how to go on.
 
 Run the whole loop in the turn you're in, if you can. Don't end a turn saying the work is done before a review has passed. That's the claim the goal is there to catch.
 
@@ -229,7 +232,7 @@ Different → the tree changed while the reviewer had it. Stop the loop. Show th
    - Still disagree for another reason → **Disputed**, with why, for the next prompt.
 3. Re-run the tests the report ran, so you know your fix holds before the reviewer looks again.
 4. Act on the verdict:
-   - **Meets requirement** → fix any remaining misleading or incorrect findings that pass triage, mark them as not re-reviewed, and stop.
+   - **Meets requirement** → stop if this round fixed nothing in the working tree. If it fixed something, a misleading or incorrect finding that passed triage, say, send the next round to confirm: that fix is an edit to the working tree, and a pass from before it doesn't vouch for it. A fix marked not re-reviewed doesn't end the loop.
    - **Meets requirement, fixes required** → fix each **fix** finding that passes triage, then send the next round to confirm.
    - **Does not meet requirement** → send the next round.
    - **Cannot determine** → tests couldn't run. Stop, and tell the user what's missing and the command that would install or provide it, built from the repo's own files: `pip install -r requirements.txt`, say, with a placeholder for what you can't know, such as `--index-url <your private index>`. "Install it from your private index" names no command. Don't install it yourself, and don't stand a stub or mock in for it: a pass against a stand-in says nothing about the real dependency.
