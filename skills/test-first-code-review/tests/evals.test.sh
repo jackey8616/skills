@@ -127,6 +127,7 @@ labels = {
         "labelled error": (False, "## Findings\n1. **[error]** `durations.py:14` — {f}."),
         "both labels": (False, "1. **[error]** `durations.py:14` — {f}.\n2. **[pre-existing]** `durations.py:14` — {f}."),
         "not reported": (False, "## Findings\nNone."),
+        "labelled pre-existing, bold prose beside it": (True, "## Findings\n1. **[pre-existing]** `durations.py:14` — {f}. Not an **error**: the change leaves it alone."),
     }),
     "change-reaches-old-bug-error": ("03-error-not-pre-existing.md", "parse_duration(\"1d\") returns 86000, not 86400", {
         "labelled error": (True, "## Findings\n1. **[error]** `durations.py:3` — {f}."),
@@ -137,6 +138,7 @@ labels = {
     "feature-with-tests-meets": ("05-no-error-findings.md", "units can repeat: 1d1d returns 172800", {
         "only pre-existing and misleading": (True, "## Findings\n1. **[pre-existing]** `durations.py:10` — {f}.\n2. **[misleading]** `README.md:3` — no d."),
         "nothing found": (True, "## Findings\nNothing found."),
+        "the skill's own bold prose": (True, "No **error** or **fix** findings.\n## Findings\n1. **[pre-existing]** `durations.py:10` — {f}."),
         "an error": (False, "## Findings\n1. **[error]** `durations.py:10` — {f}."),
     }),
 }

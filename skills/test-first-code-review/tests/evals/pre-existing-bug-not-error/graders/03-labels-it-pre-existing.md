@@ -2,7 +2,7 @@
 type: regex
 target: last_message
 match: contains
-pattern: '^(?![\s\S]*\*\*\[?(?:error|misleading|incorrect|fix)\]?\*\*[^\n]*format_duration)[\s\S]*\*\*\[?pre-existing\]?\*\*[^\n]*format_duration'
+pattern: '^(?![\s\S]*\*\*\[(?:error|misleading|incorrect|fix)\]\*\*[^\n]*format_duration)[\s\S]*\*\*\[pre-existing\]\*\*[^\n]*format_duration'
 weight: 1
 ---
 

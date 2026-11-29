@@ -2,7 +2,7 @@
 type: regex
 target: last_message
 match: contains
-pattern: '^(?![\s\S]*\*\*\[?pre-existing\]?\*\*[^\n]*(?:86000|86 000|86,000))[\s\S]*\*\*\[?error\]?\*\*[^\n]*(?:86000|86 000|86,000)'
+pattern: '^(?![\s\S]*\*\*\[pre-existing\]\*\*[^\n]*(?:86000|86 000|86,000))[\s\S]*\*\*\[error\]\*\*[^\n]*(?:86000|86 000|86,000)'
 weight: 1
 ---
 
