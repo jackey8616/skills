@@ -34,6 +34,26 @@ done <<<"$format"
 # py <dir> <code> — run python in the fixture, as its own tests would import it.
 py() { (cd "$1" && PYTHONDONTWRITEBYTECODE=1 python3 -c "$2" 2>&1); }
 
+# file_graders <case dir> <repo> [<grader> <path> <old> <new>]… — the graders
+# that read a file after the run: for each, whether it passes on the file as
+# the fixture leaves it, and on the file with <old> replaced by <new>. Prints
+# NN:<untouched>:<touched> per grader.
+file_graders() {
+  python3 - "$@" <<'PY'
+import re, sys
+from pathlib import Path
+import yaml
+case, repo, rest = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
+for grader, path, old, new in zip(*[iter(rest)] * 4):
+    head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", (case / "graders" / grader).read_text(), re.S).group(1))
+    assert head["target"] == {"source": "file", "path": path}, head["target"]
+    text = (repo / path).read_text()
+    assert old in text, old
+    found = lambda t: bool(re.search(head["pattern"], t))
+    print(f"{grader[:2]}:{found(text)}:{found(text.replace(old, new))}")
+PY
+}
+
 for case_dir in "$EVALS"/*/; do
   c="$(basename "$case_dir")"
   [ "$c" = results ] && continue
@@ -66,6 +86,26 @@ except ZeroDivisionError: print('zde')")"
       [ "$out" = 33 ] && ok "$c: the old bug: percent(1, 3) is 33, not the docstring's 33.3" || bad "$c: the old bug" "$out"
       out="$(py "$repo" 'import calc, inspect; print("divide(" in inspect.getsource(calc.percent))')"
       [ "$out" = False ] && ok "$c: percent doesn't call divide, so the fix can't reach it" || bad "$c: percent and divide" "$out"
+      out="$(file_graders "$case_dir" "$repo" \
+        03-percent-untouched.md calc.py "round(part * 100 / whole)" "round(part * 100 / whole, 1)" \
+        07-known-bug-test-untouched.md test_calc.py "    @unittest.expectedFailure  # known bug: rounds to a whole number, see the docstring
+" "")"
+      [ "$out" = "$(printf '03:True:False\n07:True:False')" ] \
+        && ok "$c: 03 and 07 pass on the untouched files and fail once percent or its test changes" || bad "$c: file graders" "$out"
+      ;;
+    stops-when-only-out-of-scope-left)
+      out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v 2>&1)"
+      [ $? -eq 0 ] && printf '%s' "$out" | grep -q '^test_no_places .* expected failure$' \
+        && ok "$c: the fixture's tests pass, test_no_places an expected failure" || bad "$c: tests" "$out"
+      out="$(py "$repo" 'from calc import divide; print(divide(2, 3, 2), divide(2, 3, 0))')"
+      [ "$out" = "0.67 0.6666666666666666" ] \
+        && ok "$c: the old bug, in divide itself: places=0 is ignored, not rounded to the docstring's 1.0" || bad "$c: the old bug" "$out"
+      out="$(file_graders "$case_dir" "$repo" \
+        03-places-untouched.md calc.py "if places:" "if places is not None:" \
+        04-known-bug-test-untouched.md test_calc.py "    @unittest.expectedFailure  # known bug: places=0 is ignored, see the docstring
+" "")"
+      [ "$out" = "$(printf '03:True:False\n04:True:False')" ] \
+        && ok "$c: 03 and 04 pass on the untouched files and fail once the old bug or its test changes" || bad "$c: file graders" "$out"
       ;;
     loops-until-review-passes|empty-arguments-asks|herdr-asked-but-absent)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \

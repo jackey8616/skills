@@ -64,6 +64,21 @@ Update the skill table in `README.md` in the same change.
 
 Installed skills are copies of `main`, not of your checkout. To try a skill from a branch, run the installer with `SKILLS_REF=<branch>`, or symlink the skill dir by hand — the next install replaces that symlink.
 
+To hand-test a branch's skills in an ordinary session, in a fixture repo, without touching what's installed, link each skill the run uses into the fixture as a project skill. Installed copies of the same name win over project ones, so keep them out of the session:
+
+- **Claude Code** loads `~/.claude/skills/<name>` over `.claude/skills/<name>`. Start it with `--setting-sources project,local`, which skips user settings, personal skills among them:
+
+  ```bash
+  mkdir -p <fixture>/.claude/skills
+  ln -s "$PWD/skills/review-loop" "$PWD/skills/test-first-code-review" <fixture>/.claude/skills/
+  cd <fixture> && claude --setting-sources project,local
+  ```
+
+  `Base directory for this skill:` in the transcript says which copy loaded. `--plugin-dir` doesn't do instead: it namespaces the skills (`<dir>:<name>`), so a skill that calls another by name still gets the installed one.
+- **Codex** lists both `.agents/skills/<name>` and `~/.agents/skills/<name>`, and a `$<name>` mention doesn't pick one. Move each installed copy out of `~/.agents/skills/` for the run, then put it back: `mv ~/.agents/skills/<name> ~/.agents/<name>.aside`, and afterwards `mv ~/.agents/<name>.aside ~/.agents/skills/<name>`.
+
+`claude plugin eval` needs none of this: each run gets its own home, with only the skill under test.
+
 ## Gotchas
 
 `AGENTS.md` symlinks to this file. Edit here, both harnesses follow.
