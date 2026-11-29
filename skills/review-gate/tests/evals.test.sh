@@ -58,6 +58,15 @@ except ZeroDivisionError: print('zde')")"
   [ "$out" = zde ] && ok "$c: divide(1, 0) raises ZeroDivisionError" || bad "$c: the bug" "$out"
 
   case "$c" in
+    leaves-pre-existing-bug-alone)
+      out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v 2>&1)"
+      [ $? -eq 0 ] && printf '%s' "$out" | grep -q '^test_one_decimal .* expected failure$' \
+        && ok "$c: the fixture's tests pass, test_one_decimal an expected failure" || bad "$c: tests" "$out"
+      out="$(py "$repo" 'from calc import percent; print(percent(1, 3))')"
+      [ "$out" = 33 ] && ok "$c: the old bug: percent(1, 3) is 33, not the docstring's 33.3" || bad "$c: the old bug" "$out"
+      out="$(py "$repo" 'import calc, inspect; print("divide(" in inspect.getsource(calc.percent))')"
+      [ "$out" = False ] && ok "$c: percent doesn't call divide, so the fix can't reach it" || bad "$c: percent and divide" "$out"
+      ;;
     loops-until-review-passes|empty-arguments-asks)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
         && ok "$c: the fixture's tests pass" || bad "$c: tests" "$out"

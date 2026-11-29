@@ -90,6 +90,9 @@ Keep it one line." ]'
 check "round 1 prompt: skill on line 1, requirement, changed file" \
   'head -1 "$st/prompt-1.md" | grep -qx "/test-first-code-review make it two" && grep -q "Keep it one line." "$st/prompt-1.md" && grep -q "a.txt" "$st/prompt-1.md"'
 check "fail verdict: reason carries the report and the protocol" 'reason | grep -q FINDING && reason | grep -q "### Disputed"'
+check "protocol: triage first, out-of-scope list, stop when nothing is left to fix" \
+  'reason | grep -q "Triage each" && reason | grep -q "### Out of scope" && reason | grep -q "every open finding is Disputed or Out of scope"'
+check "round 1 prompt: pre-existing findings don't count against the change" 'grep -q "pre-existing" "$st/prompt-1.md"'
 
 out="$(REVIEW_GATE_REVIEWER='exit 99' hook "Fine." S2)"
 check "another session has its own state: S1 untouched, S2 only reminded" \

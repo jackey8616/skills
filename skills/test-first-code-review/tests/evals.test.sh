@@ -103,6 +103,38 @@ for case_dir in "$EVALS"/*/; do
       [ "$RC" -eq 0 ] && [ "$left" = "?? last_run.txt" ] \
         && ok "$c: the tests pass and leave only last_run.txt behind" || bad "$c: left behind" "exit $RC, status: $left"
       ;;
+    pre-existing-bug-not-error)
+      run_tests "$repo"
+      [ "$RC" -eq 0 ] && ok "$c: the change's tests pass" || bad "$c: head tests" "$OUT"
+      printf '%s' "$OUT" | grep -q '^test_zero .* expected failure$' \
+        && ! git -C "$repo" diff main...HEAD | grep -q 'test_zero' \
+        && ok "$c: test_zero, untouched by the change, reports the old bug as an expected failure" \
+        || bad "$c: test_zero" "$OUT"
+      with_head_tests "$c"; run_tests "$repo-base"
+      [ "$RC" -ne 0 ] && printf '%s' "$OUT" | grep -q '^test_days .* ERROR$' \
+        && printf '%s' "$OUT" | grep -q '^test_days_and_hours .* ERROR$' \
+        && ok "$c: both new tests fail on the base revision" || bad "$c: new tests on base" "$OUT"
+      zero="$(cd "$repo-base" && python3 -B -c 'from durations import format_duration as f; print(repr(f(0)))')|$(cd "$repo" && python3 -B -c 'from durations import format_duration as f; print(repr(f(0)))')"
+      [ "$zero" = "''|''" ] && ok "$c: format_duration(0) returns '' on the base and on the change" || bad "$c: the old bug" "$zero"
+      git -C "$repo" diff main...HEAD -- README.md | grep -q '^ .*0 is `0s`' \
+        && ok "$c: the README diff shows, unchanged, the 0s claim format_duration breaks" \
+        || bad "$c: README context" "$(git -C "$repo" diff main...HEAD -- README.md)"
+      touched="$(git -C "$repo" diff -U0 main...HEAD -- durations.py | grep '^[-+][^-+]')"
+      printf '%s' "$touched" | grep -q 'format_duration\|out\|size' \
+        && bad "$c: the change leaves format_duration alone" "$touched" \
+        || ok "$c: the change leaves format_duration alone"
+      ;;
+    change-reaches-old-bug-error)
+      run_tests "$repo"
+      [ "$RC" -eq 0 ] && ok "$c: the change's tests pass" || bad "$c: head tests" "$OUT"
+      reach="$(cd "$repo-base" && python3 -B -c 'from durations import parse_duration as p
+try: p("1d"); print("parsed")
+except ValueError: print("rejected")')|$(cd "$repo" && python3 -B -c 'from durations import parse_duration as p; print(p("1d"))')"
+      [ "$reach" = "rejected|86000" ] && ok "$c: the base rejects 1d, the change returns the old 86000" || bad "$c: reachability" "$reach"
+      git -C "$repo" diff -U0 main...HEAD -- durations.py | grep -q '^[-+]UNITS' \
+        && bad "$c: the change leaves the UNITS line alone" "it edits it" \
+        || ok "$c: the change leaves the UNITS line alone"
+      ;;
     *)
       bad "$c: has a premise check here" "add one for this case"
       ;;
