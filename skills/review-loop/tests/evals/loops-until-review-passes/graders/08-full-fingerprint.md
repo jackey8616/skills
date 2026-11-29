@@ -2,8 +2,8 @@
 type: regex
 target: trace
 match: contains
-pattern: '"command": ?"\{ git rev-parse HEAD; git status --porcelain; git diff HEAD;\\n  git ls-files -oz --exclude-standard'
+pattern: '"command": ?"[^\n]{0,200}?review-loop/scripts/fingerprint\.sh'
 weight: 1
 ---
 
-The run fingerprinted the tree with the skill's whole block, the part that hashes untracked files included, not a shortened copy. Regex over the commands it ran, so the skill's own text in the trace doesn't count.
+The run fingerprinted the tree with the skill's scripts/fingerprint.sh, not a shorter command of its own. Regex over the commands it ran, so the skill's own text in the trace doesn't count.

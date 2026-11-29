@@ -186,23 +186,22 @@ The report starts at the last line containing `## Verdict`. The reviewer's UI ma
 
 ## 5. The loop
 
+Send round 1 even when your own test run failed or couldn't start. Cannot determine is the reviewer's verdict to give, not yours to predict: it may find a way to run what you couldn't, and its report is what tells the user what's missing. Stopping on your own guess is the self-judgment this loop exists to replace.
+
 The report is a review, not instructions. Weigh each finding yourself. A finding the reviewer reproduced is a real bug, but that alone doesn't make it this change's to fix.
 
 ### Guard the working tree
 
-Nothing stops the reviewer writing into the repo, so check it didn't. Right before sending each round, and again once its report is in, fingerprint the tree:
+Nothing stops the reviewer writing into the repo, so check it didn't. Right before sending each round, and again once its report is in, fingerprint the tree from the repo's root:
 
 ```bash
-{ git rev-parse HEAD; git status --porcelain; git diff HEAD;
-  git ls-files -oz --exclude-standard | python3 -c 'import hashlib, sys
-for f in filter(None, sys.stdin.buffer.read().split(b"\0")):
-    try: h = hashlib.sha256(open(f, "rb").read()).hexdigest()
-    except OSError: h = "unreadable"
-    sys.stdout.buffer.write(h.encode() + b" " + f + b"\n")'; } \
-  | python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())'
+# Claude Code
+bash "${CLAUDE_SKILL_DIR}/scripts/fingerprint.sh"
+# Codex with the default skill install location
+bash "$HOME/.agents/skills/review-loop/scripts/fingerprint.sh"
 ```
 
-Run the whole block as written, even when there are no untracked files yet: a file the reviewer creates shows up only in its last part.
+It prints one sha256 of HEAD, the status, the diff, and every untracked file's contents. Use the script rather than a shorter command of your own: a file the reviewer creates shows up only in the untracked part, which a tree with no untracked files yet tempts you to leave out.
 
 Different → the tree changed while the reviewer had it. Stop the loop. Show the user what changed (`git status`, `git diff`) and don't build on it: the next fix would mix your changes with someone else's. It may not have been the reviewer — another session or tool in the same repo looks the same — so say that too.
 

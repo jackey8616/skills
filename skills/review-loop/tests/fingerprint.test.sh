@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Tests for the working-tree fingerprint in skills/review-loop/SKILL.md
-# ("Guard the working tree"), run as SKILL.md writes it: the bash block is
-# read out of SKILL.md, so the test checks the command the skill tells the
-# model to run. Offline, in a throwaway repo.
+# Tests for skills/review-loop/scripts/fingerprint.sh, the working-tree
+# fingerprint SKILL.md's "Guard the working tree" runs. Offline, in a
+# throwaway repo.
 #
 #   bash skills/review-loop/tests/fingerprint.test.sh
 set -uo pipefail
 
-SKILL="$(cd "$(dirname "$0")/.." && pwd)/SKILL.md"
+SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -16,13 +15,12 @@ fail=0
 ok()   { pass=$((pass + 1)); echo "  ok   $1"; }
 bad()  { fail=$((fail + 1)); echo "  FAIL $1 — got: $2"; }
 
-# The first ```bash block after the heading.
-awk '/^### Guard the working tree/ {h=1} h && /^```bash$/ {f=1; next} f && /^```$/ {exit} f' "$SKILL" > "$WORK/fingerprint.sh"
+cp "$SKILL_DIR/scripts/fingerprint.sh" "$WORK/fingerprint.sh"
 # stdout only: an error's text would make two runs differ for the wrong reason.
 fp() { (cd "$WORK/repo" && bash "$WORK/fingerprint.sh" 2>/dev/null); }
 
 echo "fingerprint"
-[ -s "$WORK/fingerprint.sh" ] && ok "SKILL.md has the block" || bad "SKILL.md has the block" "nothing under Guard the working tree"
+grep -q 'scripts/fingerprint.sh' "$SKILL_DIR/SKILL.md" && ok "SKILL.md runs the script" || bad "SKILL.md runs the script" "no scripts/fingerprint.sh in SKILL.md"
 
 mkdir -p "$WORK/repo" && cd "$WORK/repo" && git init -q && echo one > a.txt && git add a.txt \
   && git -c user.name=t -c user.email=t@t commit -qm init && cd - >/dev/null
