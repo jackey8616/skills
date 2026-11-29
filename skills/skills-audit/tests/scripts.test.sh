@@ -51,6 +51,9 @@ out="$(python3 "$SCRIPTS/prepare.py" "$skill" "$base" 1 --old "$old" 2>&1)"; rc=
 ws="$base/widget-workspace"
 it="$ws/iteration-1"
 check "exits 0" '[ "$rc" -eq 0 ]' "exit $rc: $out"
+# Everything below works in the run dirs prepare.py writes. Without them each
+# path reads as empty, and git and mkdir would act on the current directory.
+if [ "$rc" -ne 0 ]; then echo; echo "$pass passed, $fail failed (prepare.py failed; the rest needs its output)"; exit 1; fi
 runs="$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "$it/runs.json" 2>&1)"
 check "one run per case and config, results/ skipped" '[ "$runs" = 6 ]' "$runs runs"
 check "prints runs.json" '[ "$(printf "%s" "$out" | python3 -c "import json,sys; print(len(json.load(sys.stdin)))")" = 6 ]' "$out"

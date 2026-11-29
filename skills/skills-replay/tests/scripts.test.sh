@@ -221,6 +221,14 @@ sed -i 's/^test_command: .*/test_command: "true"/' "$repo/replays/app/app-pr7/no
 python3 "$REPLAY" run "$repo/replays/app/app-pr7/no-op.yaml" "$WORK/y" --model m --runs 0 >/dev/null 2>&1
 check "warns when the hidden tests pass on the base" 'python3 "$REPLAY" summarize "$WORK/y/app-pr7/"* | grep -q "already pass on the base"' "$(python3 "$REPLAY" summarize "$WORK/y/app-pr7/"*)"
 
+req="$(dirname "$REPLAY")/../requirements.txt"
+check "requirements.txt is skills-audit's, so the two pins can't drift" 'cmp -s "$req" "$(dirname "$REPLAY")/../../skills-audit/requirements.txt"' "$(diff "$req" "$(dirname "$REPLAY")/../../skills-audit/requirements.txt" 2>&1 | head -3)"
+no_yaml="$WORK/no-yaml"
+mkdir -p "$no_yaml/yaml" && echo 'raise ImportError("no yaml here")' > "$no_yaml/yaml/__init__.py"
+out=$(PYTHONPATH="$no_yaml" python3 "$REPLAY" doctor 2>&1); code=$?
+named="$(printf '%s' "$out" | sed -n 's/.*--require-hashes -r //p')"
+check "without PyYAML: exit 2, naming the hash-pinned install and a file that exists" '[ "$code" -eq 2 ] && [ -f "$named" ] && cmp -s "$named" "$req"' "exit $code: $out"
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

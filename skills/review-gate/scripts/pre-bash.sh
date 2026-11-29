@@ -10,10 +10,9 @@ set -uo pipefail
 [ -n "${REVIEW_GATE_INSIDE:-}" ] && exit 0
 in="$(cat)"
 gd="$(git rev-parse --absolute-git-dir 2>/dev/null)" || exit 0
-sid="$(jq -j '.session_id // "none"' <<<"$in" | tr -c 'A-Za-z0-9_-' _)"
+sid="$(gate field session_id none <<<"$in" | tr -c 'A-Za-z0-9_-' _)"
 [ "$(cat "$gd/review-gate/$sid/state" 2>/dev/null)" = done ] && exit 0
 
-hit="$(jq -r '.tool_input.command // ""' <<<"$in" | install_lines | head -3)"
+hit="$(gate field tool_input.command <<<"$in" | install_lines | head -3)"
 [ -n "$hit" ] || exit 0
-jq -n --arg h "$hit" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny",
-  permissionDecisionReason: ("review-gate: blocked a command that installs or fetches a package: " + $h + "\nDon'\''t set up the environment to make tests run; say what is missing and let the review report Cannot determine.")}}'
+gate deny "$hit"

@@ -19,9 +19,17 @@ ok()  { pass=$((pass + 1)); echo "  ok   $1"; }
 bad() { fail=$((fail + 1)); echo "  FAIL $1 — got: $2"; }
 
 echo "format"
+# Read its output after it exits, not through < <(…), which drops its exit
+# status: a crash (PyYAML missing, say) would print nothing and pass.
+format="$(python3 "$TESTS/../../skills-audit/scripts/check-evals.py" "$(dirname "$TESTS")")"; rc=$?
+before=$fail
 while IFS='|' read -r verdict name why; do
-  if [ "$verdict" = ok ]; then ok "$name"; else bad "$name" "$why"; fi
-done < <(python3 "$TESTS/../../skills-audit/scripts/check-evals.py" "$(dirname "$TESTS")")
+  case "$verdict" in
+    ok) ok "$name" ;;
+    bad) bad "$name" "$why" ;;
+  esac
+done <<<"$format"
+[ "$rc" -eq 0 ] || [ "$fail" -gt "$before" ] || bad "check-evals.py ran" "exit $rc"
 
 # py <dir> <code> — run python in the fixture, as its own tests would import it.
 py() { (cd "$1" && PYTHONDONTWRITEBYTECODE=1 python3 -c "$2" 2>&1); }

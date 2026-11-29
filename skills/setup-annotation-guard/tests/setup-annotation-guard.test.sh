@@ -23,7 +23,7 @@ bad()  { fail=$((fail + 1)); echo "  FAIL $1 — got: $2"; }
 # PATH as `ast-grep`.
 sg_bin="$(command -v "${AST_GREP:-ast-grep}" || true)"
 if [ -z "$sg_bin" ]; then
-  echo "ast-grep not found. Install it, or set AST_GREP to its path." >&2
+  echo "ast-grep not found. Install it, pinned by hash: pip install --require-hashes -r $(dirname "$0")/requirements.txt, or set AST_GREP to its path." >&2
   exit 1
 fi
 mkdir -p "$WORK/bin"
@@ -469,10 +469,10 @@ if command -v zsh >/dev/null; then
   [ "$ledger_out" = "ledger exit 0" ] && ! git -C "$plain" worktree list | grep -q "$WORK/lp/base-tree" \
     && ok "ledger runs in zsh and removes its worktree" || bad "ledger in zsh" "$ledger_out"
 fi
-mkdir -p "$WORK/noperl"
-printf '#!/bin/sh\nexit 42\n' > "$WORK/noperl/perl"; chmod +x "$WORK/noperl/perl"
-ledger_out="$(cd "$led" && PATH="$WORK/noperl:$PATH" eval "$ledger_run" 2>/dev/null | tail -1)"
-[ "$ledger_out" != "ledger exit 0" ] && ok "ledger stops when it can't unhide suppressed files" || bad "perl failure" "$ledger_out"
+mkdir -p "$WORK/nounhide"
+printf '#!/bin/sh\nexit 42\n' > "$WORK/nounhide/python3"; chmod +x "$WORK/nounhide/python3"
+ledger_out="$(cd "$led" && PATH="$WORK/nounhide:$PATH" eval "$ledger_run" 2>/dev/null | tail -1)"
+[ "$ledger_out" != "ledger exit 0" ] && ok "ledger stops when it can't unhide suppressed files" || bad "unhide failure" "$ledger_out"
 git -C "$led" worktree list | grep -q "$WORK/ls/base-tree" && bad "ledger removes its worktree" "still listed" \
   || ok "ledger removes its worktree"
 

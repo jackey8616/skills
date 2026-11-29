@@ -21,7 +21,7 @@ bad()  { fail=$((fail + 1)); echo "  FAIL $1"; }
 check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 
 # sha_of <name> — a stable fake 40-char commit sha.
-sha_of() { printf '%s' "$1" | shasum | cut -c1-40; }
+sha_of() { python3 -c 'import hashlib, sys; print(hashlib.sha1(sys.argv[1].encode()).hexdigest())' "$1"; }
 
 # tarball <sha> <name> <skill>... — serve a GitHub-shaped tarball at
 # codeload/<repo>/tar.gz/<sha>, holding skills/<skill>/SKILL.md.

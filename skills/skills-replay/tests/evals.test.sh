@@ -26,9 +26,17 @@ bad()  { fail=$((fail + 1)); echo "  FAIL $1 — got: $2"; }
 check() { if eval "$2"; then ok "$1"; else bad "$1" "$3"; fi; }
 
 echo "format"
+# Read its output after it exits, not through < <(…), which drops its exit
+# status: a crash (PyYAML missing, say) would print nothing and pass.
+format="$(python3 "$TESTS/../../skills-audit/scripts/check-evals.py" "$(dirname "$TESTS")")"; rc=$?
+before=$fail
 while IFS='|' read -r verdict name why; do
-  if [ "$verdict" = ok ]; then ok "$name"; else bad "$name" "$why"; fi
-done < <(python3 "$TESTS/../../skills-audit/scripts/check-evals.py" "$(dirname "$TESTS")")
+  case "$verdict" in
+    ok) ok "$name" ;;
+    bad) bad "$name" "$why" ;;
+  esac
+done <<<"$format"
+[ "$rc" -eq 0 ] || [ "$fail" -gt "$before" ] || bad "check-evals.py ran" "exit $rc"
 
 prompt_of() {
   python3 -c 'import re,sys; print(re.match(r"---\n.*?\n---\n(.*)", open(sys.argv[1]).read(), re.S).group(1).strip())' \

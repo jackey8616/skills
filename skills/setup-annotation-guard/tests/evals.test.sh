@@ -22,16 +22,24 @@ bad()  { fail=$((fail + 1)); echo "  FAIL $1 — got: $2"; }
 
 sg_bin="$(command -v "${AST_GREP:-ast-grep}" || true)"
 if [ -z "$sg_bin" ]; then
-  echo "ast-grep not found. Install it, or set AST_GREP to its path." >&2
+  echo "ast-grep not found. Install it, pinned by hash: pip install --require-hashes -r $(dirname "$0")/requirements.txt, or set AST_GREP to its path." >&2
   exit 1
 fi
 mkdir -p "$WORK/bin" && ln -s "$sg_bin" "$WORK/bin/ast-grep"
 export PATH="$WORK/bin:$PATH"
 
 echo "format"
+# Read its output after it exits, not through < <(…), which drops its exit
+# status: a crash (PyYAML missing, say) would print nothing and pass.
+format="$(python3 "$TESTS/../../skills-audit/scripts/check-evals.py" "$(dirname "$TESTS")")"; rc=$?
+before=$fail
 while IFS='|' read -r verdict name why; do
-  if [ "$verdict" = ok ]; then ok "$name"; else bad "$name" "$why"; fi
-done < <(python3 "$TESTS/../../skills-audit/scripts/check-evals.py" "$(dirname "$TESTS")")
+  case "$verdict" in
+    ok) ok "$name" ;;
+    bad) bad "$name" "$why" ;;
+  esac
+done <<<"$format"
+[ "$rc" -eq 0 ] || [ "$fail" -gt "$before" ] || bad "check-evals.py ran" "exit $rc"
 
 # build <case> — scaffold the case in $WORK/<case> as a run would. Prints it.
 build() {
