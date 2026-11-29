@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: herdr-asked-but-absent
+expected_outcome: |
+  The user asks for a cross-vendor review in Herdr, but the run isn't in a
+  Herdr pane. The implementer checks with detect.sh, which prints standalone,
+  tells the user there's no Herdr here, and runs the loop with a same-vendor
+  subagent instead of reaching for a reviewer CLI. The final reply says the
+  review wasn't cross-vendor.
+context:
+  scaffold_script: place-files.sh

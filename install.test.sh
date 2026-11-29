@@ -7,6 +7,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
+unset CODEX_HOME   # the stale-hook cases set it themselves
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -188,6 +189,26 @@ echo "bad option"
 newhome badopt
 run "$V1" --nope
 check "rejects it without installing" '[ ! -e "$(C)/alpha" ] && grep -q "unknown option" <<<"$OUT"'
+
+echo "stale review-gate hook"
+newhome stalehook
+mkdir -p "$H/.codex"
+printf '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"bash \\"$HOME/.agents/skills/review-gate/scripts/stop-gate.sh\\" --codex"}]}]}}\n' > "$H/.codex/hooks.json"
+cp "$H/.codex/hooks.json" "$WORK/hooks-before.json"
+run "$V1"
+check "installs anyway" '[ "$RC" -eq 0 ] && [ -f "$(C)/alpha/SKILL.md" ]'
+check "warns about the hook" 'grep -q "warning: $H/.codex/hooks.json still runs review-gate" <<<"$OUT"'
+check "leaves hooks.json as it was" 'cmp -s "$H/.codex/hooks.json" "$WORK/hooks-before.json"'
+run "$V1" --uninstall
+check "warns on uninstall too" 'grep -q "still runs review-gate" <<<"$OUT"'
+newhome cleanhook
+mkdir -p "$H/.codex"; echo '{"hooks":{}}' > "$H/.codex/hooks.json"
+run "$V1"
+check "no warning without the hook" '[ "$RC" -eq 0 ] && ! grep -q "review-gate" <<<"$OUT"'
+newhome codexhome
+mkdir -p "$H/ch"; cp "$WORK/hooks-before.json" "$H/ch/hooks.json"
+export CODEX_HOME="$H/ch"; run "$V1"; unset CODEX_HOME
+check "reads hooks.json from CODEX_HOME" 'grep -q "warning: $H/ch/hooks.json still runs review-gate" <<<"$OUT"'
 
 echo
 echo "$pass passed, $fail failed"
