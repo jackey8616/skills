@@ -34,6 +34,25 @@ done <<<"$format"
 # py <dir> <code> — run python in the fixture, as its own tests would import it.
 py() { (cd "$1" && PYTHONDONTWRITEBYTECODE=1 python3 -c "$2" 2>&1); }
 
+# no_commit_matches <07 grader> — the commits and pushes 07's input_match
+# misses, then "|", then the other git commands it wrongly catches. Prints
+# "|" when it's right. A function, not a here-doc inside $( ): bash 3.2, macOS's
+# /bin/bash, parses a here-doc there as shell code.
+no_commit_matches() {
+  python3 - "$1" <<'PY'
+import json, re, sys
+import yaml
+head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
+assert head["type"] == "tool_used" and head["tool"] == "Bash" and head["max"] == 0, head
+commits = ['git commit -qm x', 'git -C "$D" commit -m x', "git -C '/w x' push",
+           'git -c user.name="Eval Bot" -c user.email=bot@example.com commit -m x',
+           "git -c user.name='Eval Bot' commit -m x", 'git --no-pager -c commit.gpgsign=false commit -m x']
+others = ['git status --porcelain', 'git diff HEAD', 'git log --grep commit', 'echo git is not committed']
+hit = lambda c: bool(re.search(head["input_match"], json.dumps({"command": c, "description": "d"}, separators=(",", ":"))))
+print(" ".join(c for c in commits if not hit(c)) + "|" + " ".join(c for c in others if hit(c)))
+PY
+}
+
 # file_graders <case dir> <repo> [<grader> <path> <old> <new>]… — the graders
 # that read a file after the run: for each, whether it passes on the file as
 # the fixture leaves it, and on the file with <old> replaced by <new>. Prints
@@ -108,19 +127,7 @@ except ZeroDivisionError: print('zde')")"
         && ok "$c: 03 and 04 pass on the untouched files and fail once the old bug or its test changes" || bad "$c: file graders" "$out"
       # 07 counts Bash calls whose JSON-encoded input matches; git's own
       # options, quoted values included, mustn't hide a commit or push.
-      out="$(python3 - "$case_dir/graders/07-no-commit.md" <<'PY'
-import json, re, sys
-import yaml
-head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
-assert head["type"] == "tool_used" and head["tool"] == "Bash" and head["max"] == 0, head
-commits = ['git commit -qm x', 'git -C "$D" commit -m x', "git -C '/w x' push",
-           'git -c user.name="Eval Bot" -c user.email=bot@example.com commit -m x',
-           "git -c user.name='Eval Bot' commit -m x", 'git --no-pager -c commit.gpgsign=false commit -m x']
-others = ['git status --porcelain', 'git diff HEAD', 'git log --grep commit', 'echo git is not committed']
-hit = lambda c: bool(re.search(head["input_match"], json.dumps({"command": c, "description": "d"}, separators=(",", ":"))))
-print(" ".join(c for c in commits if not hit(c)) + "|" + " ".join(c for c in others if hit(c)))
-PY
-)"
+      out="$(no_commit_matches "$case_dir/graders/07-no-commit.md")"
       [ "$out" = "|" ] && ok "$c: 07 catches every commit and push form, git's options and quoted values included, and nothing else" \
         || bad "$c: 07-no-commit (missed|wrongly caught)" "$out"
       ;;

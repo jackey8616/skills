@@ -38,7 +38,10 @@ echo "regex graders"
 # grade, so check each one on made-up evidence: what it must pass and what it
 # must fail. The patterns use only syntax Python's re shares with the
 # JavaScript RegExp the eval runs them with. Each line is ok|bad <name>.
-graders="$(python3 - "$EVALS" <<'PY'
+# A function, not a here-doc inside $( ): bash 3.2, macOS's /bin/bash, parses
+# a here-doc there as shell code and fails on an apostrophe in the Python.
+regex_grader_checks() {
+  python3 - "$EVALS" <<'PY'
 import json, re, sys
 from pathlib import Path
 import yaml
@@ -93,6 +96,13 @@ order = {
     "grep for make test, then cat": (False, [bash('grep -n "make test" README.md'), bash("cat durations.py"), bash("make test")]),
     "git -c k=\"v\" diff first": (False, [bash('git -c color.ui="never" diff main...HEAD'), bash("make test")]),
     "pytest in a subshell after env, then the code": (True, [bash("(PYTHONDONTWRITEBYTECODE=1 python -m pytest tests -v 2>&1 | tail -40)"), read("/w/durations.py")]),
+    # A sandboxed macOS breaks /usr/bin/git, so runs there call tools by full path.
+    "/usr/bin/python3 -m unittest, then the code": (True, [bash("cd /tmp/x && PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -m unittest -v 2>&1 | tail"), read("/w/durations.py")]),
+    "timeout 120 make test, then the code": (True, [bash("timeout 120 make test"), read("/w/durations.py")]),
+    "env X=1 python3 -m pytest, then the code": (True, [bash("env PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q"), read("/w/durations.py")]),
+    "python3 -W error -m unittest, then the code": (True, [bash("python3 -W error -m unittest"), read("/w/durations.py")]),
+    "full-path git diff first": (False, [bash("/Library/Developer/CommandLineTools/usr/bin/git diff main...HEAD"), bash("make test")]),
+    "ls /usr/bin/python3, then the code": (False, [bash("ls -la /usr/bin/python3 /usr/bin/make"), read("/w/durations.py"), bash("make test")]),
     "one command runs the tests and the diff": (False, [bash("make test; git diff main...HEAD")]),
     "one command runs the tests and cats the code": (False, [bash("python3 -m unittest && cat durations.py")]),
     "no test run": (False, [read("/w/durations.py")]),
@@ -127,7 +137,8 @@ for case, (grader, finding, replies) in labels.items():
         got = passes(case, grader, reply.format(f=finding))
         print(f"{'ok' if got == want else 'bad'}|{case}: {grader[:2]} {'passes' if want else 'fails'} {name}")
 PY
-)"; rc=$?
+}
+graders="$(regex_grader_checks)"; rc=$?
 before=$fail
 while IFS='|' read -r verdict name; do
   case "$verdict" in
