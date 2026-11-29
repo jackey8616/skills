@@ -60,7 +60,10 @@ sed -n 3p "$P" | grep -q '^Before anything else, load the test-first-code-review
 contains "$P" "$(cat "$WORK/req.txt")" && ok "holds the requirement verbatim" || bad "requirement" "$(cat "$P")"
 grep -qx "$(printf 'M\tcalc.py')" "$P" && grep -qx "new café.py" "$P" \
   && ok "lists a changed tracked file and a new untracked one, though the caller named neither" || bad "files" "$(cat "$P")"
-contains "$P" "working tree at $REPO, uncommitted changes included. This is round 1." && ok "names the tree's absolute path and the round" || bad "tree path" "$(cat "$P")"
+# The path as git gives it, symlinks resolved: on macOS, mktemp's /var is
+# /private/var.
+top="$(cd "$REPO" && git rev-parse --show-toplevel)"
+contains "$P" "working tree at $top, uncommitted changes included. This is round 1." && ok "names the tree's absolute path and the round" || bad "tree path" "$(cat "$P")"
 contains "$P" "    bash $(python3 -c 'import shlex, sys; print(shlex.quote(sys.argv[1]))' "$SCRIPTS/fingerprint.sh")" \
   && contains "$P" 'Tree: <the sha256 fingerprint.sh printed>' \
   && ok "asks the reviewer to run fingerprint.sh by its absolute path, shell-quoted, and to give Tree: after the verdict" || bad "fingerprint" "$(cat "$P")"
