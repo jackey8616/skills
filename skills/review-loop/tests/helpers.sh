@@ -88,14 +88,23 @@ for d, _, files in sorted(os.walk(sys.argv[1])):
 # run_dir — the repo's current run, from the last LOCK line's run=.
 run_dir() { printf '%s\n' "$LOCKED" | sed -n 's/^LOCK .* run=//p'; }
 
-# lock [args…] — lock.sh with a text requirement unless args are given. Sets
-# LOCKED to its status line and RUN to the run dir.
-lock() {
+# try_lock [args…] — lock.sh with a text requirement unless args are given.
+# Sets LOCKED to its status line and RUN to the run dir. With no run, RUN is
+# a path in $WORK that doesn't exist, so a test that goes on reads nothing
+# and writes nothing outside $WORK.
+try_lock() {
   if [ $# -eq 0 ]; then
     printf 'divide(a, 0) must raise ValueError.\n' > "$WORK/req.txt"
     set -- --text-file "$WORK/req.txt"
   fi
   run lock.sh "$@"; LOCKED="$LAST"; RUN="$(run_dir)"
+  [ -n "$RUN" ] || RUN="$WORK/no run"
+}
+
+# lock [args…] — try_lock, for a lock that must succeed: no run is a failure.
+lock() {
+  try_lock "$@"
+  [ -d "$RUN" ] || bad "lock.sh $* locked no run" "rc=$RC $OUT"
 }
 
 # report <verdict line> [tree] — the open round's report, with the tree as

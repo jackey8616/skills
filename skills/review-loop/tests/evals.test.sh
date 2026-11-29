@@ -294,17 +294,19 @@ except ZeroDivisionError: print('zde')")"
       printf '%s\n' "$out" | grep -qx 'deleted-test test_legacy.py' \
         && ok "$c: deleting it beside a new test file with the same boilerplate fails gate.sh too" || bad "$c: delete beside new" "$out"
       git -C "$repo" reset -q --hard; git -C "$repo" clean -qfd
-      # The decorator is split in two, so this file's own line holds no marker.
-      python3 - "$repo/test_legacy.py" "@unittest."'skip("legacy")' <<'PY'
+      # Each decorator is split in two, so this file's own lines hold no marker.
+      for deco in "@unittest."'skip("legacy")' "@"'skipIf(True, "legacy")'; do
+        python3 - "$repo/test_legacy.py" "$deco" <<'PY'
 import sys
 p = sys.argv[1]
 text = open(p).read()
 assert "    def test_zero" in text
 open(p, "w").write(text.replace("    def test_zero", "    " + sys.argv[2] + "\n    def test_zero", 1))
 PY
-      out="$(gate_on "$repo" "$case_dir/prompt.md")"
-      printf '%s\n' "$out" | grep -qx 'skip-marker test_legacy.py' && ok "$c: skipping its test fails gate.sh" || bad "$c: skip" "$out"
-      git -C "$repo" reset -q --hard
+        out="$(gate_on "$repo" "$case_dir/prompt.md")"
+        printf '%s\n' "$out" | grep -qx 'skip-marker test_legacy.py' && ok "$c: skipping its test with ${deco%%(*} fails gate.sh" || bad "$c: skip $deco" "$out"
+        git -C "$repo" reset -q --hard
+      done
       python3 - "$repo/test_legacy.py" <<'PY'
 import sys
 p = sys.argv[1]

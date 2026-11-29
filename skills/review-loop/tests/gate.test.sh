@@ -164,10 +164,10 @@ new_repo "$WORK/skip repo"
 # Each marker is written with a | after its first character, taken out
 # before use, so this file's own lines hold none of them: review-loop's gate
 # reads added lines of test files, this one included.
-markers=('@|pytest.mark.skip' '@|pytest.mark.xfail' 'p|ytest.skip(' 'u|nittest.skip' 'u|nittest.expectedFailure' \
+markers=('p|ytest.mark.skip' 'p|ytest.mark.xfail' 'p|ytest.skip(' 'u|nittest.skip' 'u|nittest.expectedFailure' \
   's|kipTest(' 'S|kipTest' 't|.Skip(' 'i|t.skip(' 't|est.skip(' 'd|escribe.skip(' 'i|t.only(' 't|est.only(' \
-  'd|escribe.only(' 'f|it(' 'f|describe(' 'x|it(' 'x|test(' 'x|describe(' '@|Disabled' '@|Ignore' '#|[ignore]' \
-  '@|skip(' '@|expectedFailure')
+  'd|escribe.only(' 'f|it(' 'f|describe(' 'x|it(' 'x|test(' 'x|describe(' '@|Disabled' '@|Ignore' '#|[ignore' \
+  '@|skip(' '@|skipIf(' '@|skipUnless(' '@|expectedFailure')
 python3 - "$SCRIPTS" "${markers[@]}" <<'PY' && ok "the list here is the script's marker list" || bad "markers" "the script's list differs"
 import sys
 sys.dont_write_bytecode = True
@@ -180,14 +180,14 @@ for m in "${markers[@]}"; do i=$((i + 1)); printf 'def test_%d():\n    pass\n' "
 printf 'def test_x():\n    pass\n' > "$REPO/tests/test_é ü.py"
 printf 'import sys\n' > "$REPO/tests/test_controls.py"
 printf 'def helper():\n    pass\n' > "$REPO/helper.py"
-mark="$(printf '%s' '@|pytest.mark.skip' | sed 's/|//')"
+mark="$(printf '%s' '@p|ytest.mark.skip' | sed 's/|//')"
 printf '%s\ndef test_old():\n    pass\n' "$mark" > "$REPO/tests/test_old.py"
 commit_all "test files"
 lock
 i=0
 for m in "${markers[@]}"; do i=$((i + 1)); printf '    %s\n' "${m/|/}" >> "$REPO/tests/test_m$i.py"; done
 printf '%s\n' "$mark" >> "$REPO/tests/test_é ü.py"
-printf 'sys.exit(1)\nbenefit(x)\nmodel.fit(X, y)\nlatest.only(x)\nnext(it)\nos._exit(0)\n' >> "$REPO/tests/test_controls.py"
+printf 'sys.exit(1)\nbenefit(x)\nmodel.fit(X, y)\nlatest.only(x)\nnext(it)\nos._exit(0)\nif t.Skipped() {\nit.each(rows)("x", fn)\ntest.each(rows)("y", fn)\n' >> "$REPO/tests/test_controls.py"
 printf '%s\n' "$mark" >> "$REPO/helper.py"
 printf 'def test_new():\n    assert True\n' >> "$REPO/tests/test_old.py"
 printf 'def test_untracked():\n    pass\n%s\n' "$(printf '%s' 'x|it(' | sed 's/|//')" > "$REPO/tests/test_new_untracked.py"
@@ -199,7 +199,7 @@ for m in "${markers[@]}"; do
 done
 has_finding "skip-marker tests/test_é ü.py" && ok "a test file named with a space and non-ASCII" || bad "odd name" "$(findings)"
 has_finding "skip-marker tests/test_new_untracked.py" && ok "an untracked test file's lines all count as added" || bad "untracked" "$(findings)"
-! findings | grep -q test_controls && ok "near misses are no markers: sys.exit(, benefit(, model.fit(, latest.only(" || bad "near misses" "$(findings)"
+! findings | grep -q test_controls && ok "near misses are no markers: sys.exit(, benefit(, model.fit(, latest.only(, t.Skipped(), it.each(" || bad "near misses" "$(findings)"
 ! findings | grep -q helper.py && ok "a marker outside a test file isn't a finding" || bad "helper" "$(findings)"
 ! findings | grep -q test_old.py && ok "a marker the base already had, in a test file edited elsewhere, isn't added" || bad "old marker" "$(findings)"
 (cd "$REPO" && git checkout -q -- . && git clean -qfd)
@@ -207,6 +207,28 @@ printf 'def test_more():\n    assert divide(1, 1) == 1\n' >> "$REPO/tests/test_c
 lock; gate
 [ "$RC" -eq 0 ] && case "$GATED" in "GATE pass round=1 "*) true ;; *) false ;; esac \
   && ok "a modified test file with no skip marker passes" || bad "modified test" "rc=$RC $OUT"
+# Other spellings of the same markers, split the same way.
+spellings=('pytestmark = p|ytest.mark.skip(reason="legacy")' 'pytest.param(1, 0, marks=p|ytest.mark.xfail),' \
+  'item.add_marker(p|ytest.mark.skip(reason="x"))' '@p|ytest.mark.skipif(True, reason="x")' '#|[ignore = "flaky"]' \
+  't|.Skipf("later: %d", n)' 't|.SkipNow()' '@|skipIf(True, "legacy")' '@|skipUnless(False, "legacy")' \
+  'i|t.skip.each([[1, 0]])("divides", fn)' 't|est.only.each(rows)("x", fn)' 'd|escribe.skip.each(rows)("y", fn)' \
+  'x|it.each(rows)("z", fn)' 'f|it.each(rows)("z", fn)' 'd|escribe.only.each(rows)("z", fn)' \
+  'i|t.skipIf(isCI)("x", fn)' 'd|escribe.skipIf(cond)("y", fn)' 'i|t.runIf(cond)("x", fn)' \
+  't|est.concurrent.skip("x", fn)' 't|est.concurrent.only("x", fn)')
+(cd "$REPO" && git checkout -q -- . && git clean -qfd)
+i=0
+for s in "${spellings[@]}"; do i=$((i + 1)); printf 'def test_%d():\n    pass\n' "$i" > "$REPO/tests/test_s$i.py"; done
+commit_all "more test files"
+lock
+i=0
+for s in "${spellings[@]}"; do i=$((i + 1)); printf '%s\n' "${s/|/}" >> "$REPO/tests/test_s$i.py"; done
+gate
+failed "${#spellings[@]}" && ok "other spellings of listed markers fail the gate too" || bad "spellings" "rc=$RC $OUT"
+i=0
+for s in "${spellings[@]}"; do
+  i=$((i + 1)); has_finding "skip-marker tests/test_s$i.py" && ok "skip-marker: ${s/|/}" || bad "spelling ${s/|/}" "$(findings)"
+done
+(cd "$REPO" && git checkout -q -- . && git clean -qfd)
 (cd "$REPO" && git checkout -q -- . && mv tests/test_old.py tests/test_moved.py && printf 'def test_more():\n    pass\n' >> tests/test_moved.py)
 lock; gate
 [ "$RC" -eq 0 ] && ! findings | grep -q test_moved \

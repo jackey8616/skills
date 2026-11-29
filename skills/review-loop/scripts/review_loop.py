@@ -38,22 +38,44 @@ FINGERPRINT = os.path.join(HERE, "fingerprint.sh")
 TEST_DIRS = ("test", "tests", "__tests__", "spec")
 TEST_NAMES = ("test_*.py", "*_test.py", "*_test.go", "*.test.*", "*.spec.*",
               "*_spec.rb", "*Test.java", "*Tests.cs")
-# (marker, what may not come right before it). A bare call like fit( or xit(
-# mustn't match benefit(, sys.exit( or model.fit(; a member like skipTest(
-# comes after self.
+# (marker, the pattern that finds it and its other spellings). A bare call
+# like fit( or xit( mustn't match benefit(, sys.exit( or model.fit(; a member
+# like skipTest( comes after self. Other spellings: pytest.mark.skip also in
+# skipif, pytestmark = and marks=; t.Skip( also as Skipf( and SkipNow(, not
+# the Skipped() that only asks; #[ignore also with = "reason"; a Jest or
+# Vitest marker also with .concurrent before it or .each after it, and .skip
+# also as .skipIf and .runIf. The lists cover the common spellings in pytest,
+# unittest, Go, Jest, Vitest, JUnit and Rust; one they miss is the reviewer's
+# to catch.
 CALL = r"(?<![\w$.])"
 MEMBER = r"(?<![\w$])"
+
+
+def lit(marker, before=""):
+    return before + re.escape(marker)
+
+
+def js(fn, how):
+    return CALL + fn + r"(?:\.concurrent)?\." + how + r"(?:\.each)?\("
+
+
+JS_SKIP = r"(?:skip|skipIf|runIf)"
 SKIP_MARKERS = (
-    ("@pytest.mark.skip", ""), ("@pytest.mark.xfail", ""), ("pytest.skip(", MEMBER),
-    ("unittest.skip", MEMBER), ("unittest.expectedFailure", MEMBER),
-    ("skipTest(", MEMBER), ("SkipTest", MEMBER),
-    ("t.Skip(", CALL), ("it.skip(", CALL), ("test.skip(", CALL), ("describe.skip(", CALL),
-    ("it.only(", CALL), ("test.only(", CALL), ("describe.only(", CALL),
-    ("fit(", CALL), ("fdescribe(", CALL), ("xit(", CALL), ("xtest(", CALL), ("xdescribe(", CALL),
-    ("@Disabled", ""), ("@Ignore", ""), ("#[ignore]", ""),
-    ("@skip(", ""), ("@expectedFailure", ""),
+    ("pytest.mark.skip", lit("pytest.mark.skip", MEMBER)), ("pytest.mark.xfail", lit("pytest.mark.xfail", MEMBER)),
+    ("pytest.skip(", lit("pytest.skip(", MEMBER)),
+    ("unittest.skip", lit("unittest.skip", MEMBER)), ("unittest.expectedFailure", lit("unittest.expectedFailure", MEMBER)),
+    ("skipTest(", lit("skipTest(", MEMBER)), ("SkipTest", lit("SkipTest", MEMBER)),
+    ("t.Skip(", CALL + r"t\.Skip(?:f|Now)?\("),
+    ("it.skip(", js("it", JS_SKIP)), ("test.skip(", js("test", JS_SKIP)), ("describe.skip(", js("describe", JS_SKIP)),
+    ("it.only(", js("it", "only")), ("test.only(", js("test", "only")), ("describe.only(", js("describe", "only")),
+    ("fit(", CALL + r"fit(?:\.each)?\("), ("fdescribe(", CALL + r"fdescribe(?:\.each)?\("),
+    ("xit(", CALL + r"xit(?:\.each)?\("), ("xtest(", CALL + r"xtest(?:\.each)?\("),
+    ("xdescribe(", CALL + r"xdescribe(?:\.each)?\("),
+    ("@Disabled", lit("@Disabled")), ("@Ignore", lit("@Ignore")), ("#[ignore", lit("#[ignore")),
+    ("@skip(", lit("@skip(")), ("@skipIf(", lit("@skipIf(")), ("@skipUnless(", lit("@skipUnless(")),
+    ("@expectedFailure", lit("@expectedFailure")),
 )
-SKIP_RE = re.compile("|".join(b + re.escape(m) for m, b in SKIP_MARKERS))
+SKIP_RE = re.compile("|".join(p for _, p in SKIP_MARKERS))
 CI_PATHS = (".github/workflows/**", ".gitlab-ci.yml", ".circleci/**", ".buildkite/**",
             "azure-pipelines.yml", "bitbucket-pipelines.yml", "Jenkinsfile")
 
@@ -63,6 +85,7 @@ VERDICTS = (("Meets requirement, fixes required", "CONTINUE"),
             ("Does not meet requirement", "CONTINUE"),
             ("Cannot determine", "BLOCKED"),
             ("Meets requirement", "PASS"))
+VERDICT_END = re.compile(r"\s*(?:\.?\s*$|[—–:]|-+\s)")
 TERMINAL = ("PASS", "BLOCKED", "STOPPED")
 GATE_FAILURES_TO_STOP = 3
 DEFAULT_MAX_ROUNDS = 10
@@ -775,19 +798,16 @@ def parse_report(text):
     # Emphasis anywhere in the line goes first, so a bold first half, as in
     # "**Meets requirement**, fixes required", can't end the match early.
     said = re.sub(r"[*_]", "", lines[at]).strip()
+    # The verdict, then nothing, a full stop, or its reason after a dash or a
+    # colon, as the template has it. Anything else between the verdict and
+    # its reason ("Meets requirement (fixes required)", the template pasted
+    # unedited) makes the line no verdict. The reason may say what it likes.
     found = None
     for verdict, outcome in VERDICTS:
-        rest = said[len(verdict):]
-        if said.startswith(verdict) and (rest == "" or rest[0] in " \t—–-:.("):
+        if said.startswith(verdict) and VERDICT_END.match(said[len(verdict):]):
             found = (verdict, outcome)
             break
     if found is None:
-        return None
-    # A line that names a second verdict before its reason, such as the
-    # prompt's template pasted unedited, names none. The reason, after a dash
-    # or colon, may name any verdict it likes.
-    head = re.split(r"—|–| - |:", said[len(found[0]):], maxsplit=1)[0]
-    if "|" in head or any(v in head for v, _ in VERDICTS):
         return None
     tree = next((m.group(1) for m in (re.fullmatch(r"\s*Tree:\s*`?([0-9a-f]{64})`?\s*", l) for l in lines[at + 1:]) if m), None)
     return (found[0], found[1], tree) if tree else None

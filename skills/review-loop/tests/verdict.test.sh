@@ -128,6 +128,10 @@ bad_report "a Tree: of 63 hex" "## Verdict\nMeets requirement\nTree: ${TREE:1}\n
 bad_report "Tree: before the verdict" "Tree: $TREE\n## Verdict\nMeets requirement\n"
 bad_report "the prompt's verdict template, pasted unedited" '## Verdict\nMeets requirement | Meets requirement, fixes required | Does not meet requirement | Cannot determine — one-line reason\nTree: @TREE@\n'
 bad_report "two verdicts before the reason" '## Verdict\nMeets requirement or Does not meet requirement — unsure\nTree: @TREE@\n'
+bad_report "Meets requirement fixes required, no comma" '## Verdict\nMeets requirement fixes required\nTree: @TREE@\n'
+bad_report "Meets requirement (fixes required)" '## Verdict\nMeets requirement (fixes required)\nTree: @TREE@\n'
+bad_report "Meets requirement. Fixes required: one" '## Verdict\nMeets requirement. Fixes required: one\nTree: @TREE@\n'
+bad_report "Meets requirement; fixes required" '## Verdict\nMeets requirement; fixes required\nTree: @TREE@\n'
 [ "$(cat "$RUN/ledger.sha256")" = "$ledger0" ] && [ "$(cat "$RUN/state.json")" = "$state0" ] \
   && ok "no ERROR touched the ledger or state.json" || bad "recorded" "$(cat "$RUN/state.json")"
 printf '## Verdict\n\n**Meets requirement** — fine\nTree: `%s`\n\nLater, quoting the prompt:\n## Verdict\nDoes not meet requirement\n' "$TREE" > "$RUN/round-1/report.md"

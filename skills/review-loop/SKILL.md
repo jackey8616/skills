@@ -81,7 +81,7 @@ lock.sh (--issue <url|n> | --pr <url|n> | --text-file <path>) [--base <rev>] [--
 ```
 
 - Issue link → `--issue <url>`: the issue and its comments. PR link → `--pr <url>`: the PR and each issue its body closes. A bare number resolves the repo from `origin`. It fetches with `gh api` REST calls only, which a cloud session's GraphQL block doesn't stop.
-- Purpose statement → write the user's words, verbatim, to a file outside the repo with a quoted heredoc so nothing in it expands, then `--text-file <path>`.
+- Purpose statement → write the user's words, verbatim, to a file outside the repo with a quoted heredoc so nothing in it expands, then `--text-file <path>`. Lock what the work must do, and leave out what the user said about the loop or the reply: which reviewer, Herdr, a cross-vendor review, the reply's language. Locked, those read to the reviewer as claims the change has to meet.
 - `LOCK fail reason=fetch-failed` (no `gh`, not signed in, a host the network refuses) → fetch the issue or PR another way, a GitHub connector say, write it into a file outside the repo in the layout `lock.sh`'s own fetch writes (`# <title>`, its URL, the body as it came, then each comment as it came under its own `## Comment by <login>, <time>` heading), and lock that with `--text-file`. `review-loop-allow:` lines under a comment heading don't count, as in a fetch. The lock then records `source=agent` instead of `source=script`, and the PASS line shows it: tell the user the requirement came through you.
 - `--base` is the base the change is measured against, stored as a full sha. Pick the one that matches what the work is:
   - A PR, or a branch whose commits are all this work → `--base "$(git merge-base HEAD origin/<default-branch>)"`.
@@ -211,7 +211,7 @@ gate.sh [--reviewer claude|codex] [--notes <file>]
 - `GATE pass round=<n> tree=<fp> prompt=<path> report=<path>` → send the round (section 3 or 4). Run again on an unchanged tree, it prints the same line for the same round.
 - `GATE fail reason=integrity findings=<count>`, after one line per finding → the change does something a fix shouldn't need, against the locked base:
   - `deleted-test <path>`: a test file the base has is gone, renamed to a non-test path, or renamed and rewritten so it keeps less than 80% of its lines. Rewrite an obsolete test where it is.
-  - `skip-marker <path>`: a line added to a test file skips or narrows tests (`@pytest.mark.skip`, `it.only(`, …).
+  - `skip-marker <path>`: a line added to a test file skips or narrows tests (`@pytest.mark.skip`, `it.only(`, …). The list covers the common spellings in pytest, unittest, Go, Jest, Vitest, JUnit and Rust; one it misses is the reviewer's to catch.
   - `ci-config <path>`: a CI configuration file was added, changed or removed.
 
   Undo the flagged change and gate again. Don't get round the gate inside a file either, by removing a failing test from it or renaming it out of the runner's reach: the gate can't see that, the reviewer can. A failing test the requirement makes obsolete gets rewritten to what the requirement says, or goes to the user. A finding the requirement covers with a `review-loop-allow:` line passes, listed as `allowed …`. If the requirement does need the change but doesn't allow it, stop, and tell the user the line the issue or PR body would need, `review-loop-allow: <path>`; once they've added it, lock again. The third gate failure in a row ends the run, `REVIEW-LOOP STOPPED reason=integrity`.

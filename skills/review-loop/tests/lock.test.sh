@@ -75,7 +75,7 @@ echo "lock.sh --issue <url>, gh failing"
 lock --issue https://github.com/acme/widgets/issues/7
 grep -qx 'api repos/acme/widgets/issues/7' "$GH_LOG" && ok "a URL names owner, repo and number" || bad "URL" "$(cat "$GH_LOG")"
 before="$(ls "$REVIEW_LOOP_HOME"/*/ | sort)"
-lock --issue 404
+try_lock --issue 404
 [ "$RC" -ne 0 ] && [ "$LAST" = "LOCK fail reason=fetch-failed" ] && printf '%s' "$OUT" | grep -q -- '--text-file' \
   && ok "gh can't fetch → LOCK fail reason=fetch-failed, pointing at --text-file" || bad "fetch failed" "rc=$RC $OUT"
 [ "$(ls "$REVIEW_LOOP_HOME"/*/ | sort)" = "$before" ] && ok "and no run is created" || bad "no run" "$(ls "$REVIEW_LOOP_HOME"/*/)"
@@ -104,9 +104,9 @@ lock --text-file "$WORK/fallback.md"
 lock --issue 7; fetched="$(field allow)"; cp "$RUN/requirement.md" "$WORK/refetched.md"
 lock --text-file "$WORK/refetched.md"
 [ "$(field allow)" = "$fetched" ] && ok "an issue as lock.sh fetched it, locked as a file, allows what the fetch did" || bad "same allow" "$fetched / $(field allow)"
-: > "$WORK/empty.txt"; lock --text-file "$WORK/empty.txt"
+: > "$WORK/empty.txt"; try_lock --text-file "$WORK/empty.txt"
 [ "$RC" -ne 0 ] && [ "$LAST" = "LOCK fail reason=usage" ] && ok "an empty file → LOCK fail, nothing to review against" || bad "empty" "rc=$RC $OUT"
-lock --issue 7 --text-file "$WORK/purpose.txt"
+try_lock --issue 7 --text-file "$WORK/purpose.txt"
 [ "$RC" -ne 0 ] && [ "$LAST" = "LOCK fail reason=usage" ] && ok "two sources → LOCK fail reason=usage" || bad "two sources" "rc=$RC $OUT"
 
 echo "lock.sh --base, --max-rounds"
@@ -118,12 +118,12 @@ lock --text-file "$WORK/purpose.txt" --base main~1
 [ "$(field base)" = "$first" ] && ok "--base <revision> is stored as the commit's full sha" || bad "rev base" "$(field base)"
 before="$(ls "$REVIEW_LOOP_HOME"/*/ | sort)"; cur="$(cat "$REVIEW_LOOP_HOME"/*/current)"
 for rev in no-such-branch -x "$(git -C "$REPO" rev-parse HEAD^{tree})"; do
-  lock --text-file "$WORK/purpose.txt" --base "$rev"
+  try_lock --text-file "$WORK/purpose.txt" --base "$rev"
   [ "$RC" -ne 0 ] && [ "$LAST" = "LOCK fail reason=bad-base" ] && ok "--base $rev → LOCK fail reason=bad-base" || bad "bad base $rev" "rc=$RC $OUT"
 done
 [ "$(ls "$REVIEW_LOOP_HOME"/*/ | sort)" = "$before" ] && [ "$(cat "$REVIEW_LOOP_HOME"/*/current)" = "$cur" ] \
   && ok "a base that doesn't resolve creates no run, and the current run stays" || bad "no run" "$(ls "$REVIEW_LOOP_HOME"/*/)"
-lock --text-file "$WORK/purpose.txt" --max-rounds 0
+try_lock --text-file "$WORK/purpose.txt" --max-rounds 0
 [ "$RC" -ne 0 ] && [ "$LAST" = "LOCK fail reason=usage" ] && ok "--max-rounds 0 → LOCK fail reason=usage" || bad "max-rounds 0" "rc=$RC $OUT"
 lock --text-file "$WORK/purpose.txt" --max-rounds 3
 [ "$(field max_rounds)" = 3 ] && ok "--max-rounds sets the limit" || bad "max-rounds" "$(field max_rounds)"
