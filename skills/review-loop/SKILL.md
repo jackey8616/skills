@@ -184,7 +184,7 @@ Only once the agent is `idle` or `done`:
 herdr agent read <reviewer> --source recent-unwrapped --lines 400 > <tmp>/review-loop-<n>.txt
 ```
 
-The report starts at the last line containing `## Verdict`. The reviewer's UI may prefix it, e.g. `• ## Verdict`. It ends before the status line or the input prompt. No such line → read with more lines once; still none → show the user the tail and stop.
+The report starts at its last Verdict heading. What `herdr agent read` returns is the screen, so the heading looks the way the reviewer's UI draws it: Codex keeps the markdown, maybe prefixed (`• ## Verdict`), while Claude Code renders it and drops the `##` (`⏺ Verdict`). Take the last line that is `## Verdict` or `Verdict` alone, after any such prefix; the verdict is the next non-empty line. The report ends before the status line or the input prompt. No such line → read with more lines once; still none → show the user the tail and stop.
 
 ## 5. The loop
 
