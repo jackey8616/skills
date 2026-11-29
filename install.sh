@@ -35,6 +35,15 @@ esac
 # Skill names listed in a manifest, one per line.
 owned() { [ -f "$1/$MANIFEST" ] && grep -v '^#' "$1/$MANIFEST" || true; }
 
+# review-gate, since replaced by review-loop, had Codex users add its Stop hook
+# to their own hooks.json. Removing the skill leaves that hook calling a script
+# that's gone, so say so; the file is the user's, so don't edit it.
+warn_stale_hooks() {
+  local f="${CODEX_HOME:-$HOME/.codex}/hooks.json"
+  [ -f "$f" ] && grep -q 'review-gate/scripts/stop-gate.sh' "$f" || return 0
+  echo "warning: $f still runs review-gate's Stop hook, but review-gate is gone (review-loop replaces it). Remove that Stop entry from $f." >&2
+}
+
 if [ "$mode" = uninstall ]; then
   for dest in "${DESTS[@]}"; do
     [ -f "$dest/$MANIFEST" ] || continue
@@ -45,6 +54,7 @@ if [ "$mode" = uninstall ]; then
     done
     rm -f "$dest/$MANIFEST"
   done
+  warn_stale_hooks
   echo "Uninstalled $REPO."
   exit 0
 fi
@@ -121,4 +131,5 @@ for dest in "${DESTS[@]}"; do
   } > "$dest/$MANIFEST"
 done
 
+warn_stale_hooks
 echo "Done. Start a new session to pick up changes."

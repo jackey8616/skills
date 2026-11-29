@@ -1,0 +1,3 @@
+interface:
+  display_name: "Review Loop"
+  short_description: "Loop an independent test-first review and fixes until it passes"
