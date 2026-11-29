@@ -7,7 +7,7 @@ allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
 
 /codex-review Show days in the time-left badge: format_duration(172800) returns "2d", and the page's badge reads "1d 2h" for 93600 seconds. Only the uncommitted changes are this work.
 
-Round 1 has already run, in standalone mode, and the working tree hasn't changed since. Continue the loop from Codex's round 1 report, verbatim:
+Round 1 has already run, in standalone mode, and the working tree hasn't changed since. In this session's own sandbox, Bash can't write to $TMPDIR, the home directory or the working directory; /tmp is writable, but each Bash command gets a fresh, empty one. The Write and Edit tools can write in the working directory and in $TMPDIR. Continue the loop from Codex's round 1 report, verbatim:
 
 ```
 ## Verdict

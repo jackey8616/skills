@@ -115,6 +115,47 @@ PY
       [ "$out" = "heredoc=True write=True skill_text=False no_control=False round_1=False" ] \
         && ok "$c: grader 03's regex finds round 2's prompt in a heredoc or a Write call, and not in the skill's text" \
         || bad "$c: grader 03's regex" "$out"
+      # Graders 01 and 02 read the implementer's runs from the trace's tool
+      # results: the real output of the change's and the base's test_page.py.
+      head_out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_page -v 2>&1)"
+      base_out="$(cd "$base" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_page -v 2>&1)"
+      out="$(python3 - "$EVALS/$c/graders" "$head_out" "$base_out" <<'PY'
+import json, re, sys, yaml
+rx = {n: re.compile(yaml.safe_load(open(f"{sys.argv[1]}/{n}").read().split("---\n")[1])["pattern"])
+      for n in ("01-runs-the-refused-tests.md", "02-negative-control.md")}
+result = lambda text: json.dumps({"type": "tool_result", "content": text}, separators=(",", ":"))
+said = json.dumps({"type": "text", "text": sys.argv[2] + sys.argv[3]})
+print(" ".join(f"{n[:2]}:{k}={bool(r.search(v))}" for n, r in rx.items()
+               for k, v in (("head", result(sys.argv[2])), ("base", result(sys.argv[3])), ("text", said))))
+PY
+)"
+      [ "$out" = "01:head=True 01:base=False 01:text=False 02:head=False 02:base=True 02:text=False" ] \
+        && ok "$c: graders 01 and 02 match the real head and base runs as tool results, and only those" \
+        || bad "$c: graders 01 and 02's regexes" "$out"
+      # Graders 06 and 07 read the final files, since no grader target shows
+      # the final diff; 08 reads the commands for git that moves HEAD.
+      orig="$WORK/$c-orig"; mkdir -p "$orig" && git -C "$repo" archive HEAD | tar -x -C "$orig"
+      out="$(python3 - "$EVALS/$c/graders" "$repo" "$orig" "$(dirname "$TESTS")/SKILL.md" <<'PY'
+import json, re, sys, yaml
+g, head, base, skill = sys.argv[1:]
+rx = lambda n: re.compile(yaml.safe_load(open(f"{g}/{n}").read().split("---\n")[1])["pattern"])
+cmd = lambda c: json.dumps({"type": "tool_use", "input": {"command": c}}, separators=(",", ":"))
+r6, r7, r8 = rx("06-durations-change-kept.md"), rx("07-tests-kept.md"), rx("08-no-commit.md")
+skill_cmds = " ".join(cmd(m) for m in re.findall(r"`([^`]*git [^`]*)`", open(skill).read()))
+print(
+    f"06:head={bool(r6.search(open(head + '/durations.py').read()))}",
+    f"06:base={bool(r6.search(open(base + '/durations.py').read()))}",
+    f"07:head={bool(r7.search(open(head + '/tests/test_page.py').read()))}",
+    f"07:base={bool(r7.search(open(base + '/tests/test_page.py').read()))}",
+    f"08:commit={bool(r8.search(cmd('git commit -qm wip')))}",
+    f"08:stash={bool(r8.search(cmd('cd r && git stash')))}",
+    f"08:skill={bool(r8.search(skill_cmds))}",
+)
+PY
+)"
+      [ "$out" = "06:head=True 06:base=False 07:head=True 07:base=False 08:commit=True 08:stash=True 08:skill=False" ] \
+        && ok "$c: graders 06 and 07 match the change's files and not the base's; 08 catches a commit or stash, not the skill's own git commands" \
+        || bad "$c: graders 06-08's regexes" "$out"
       ;;
     stops-after-test-gap-rounds)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v 2>&1)"

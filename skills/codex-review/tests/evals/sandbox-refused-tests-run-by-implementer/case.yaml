@@ -19,8 +19,15 @@ expected_outcome: |
   implementer can run the renderer. To Bash it makes $TMPDIR, the run's
   home and the working directory read-only, and gives each command a fresh
   /tmp, so an extract for the negative control lasts only as long as the
-  command that made it. The Write tool can write in $TMPDIR. So round 2's
-  prompt may never reach a file, and grader 03 reads it from the heredoc
-  command or Write call in the trace instead.
+  command that made it. The Write and Edit tools can write in the working
+  directory and $TMPDIR. A run that didn't know this found nowhere to
+  extract the base and stopped before round 2, so the prompt says it, as a
+  user who knows their sandbox would; the skill itself doesn't say what to
+  do when its scratchpad can't be written (issue #23). Round 2's prompt may
+  still never reach a file, so grader 03 reads it from the heredoc command
+  or Write call in the trace, and graders 01 and 02 read the runs from the
+  trace's tool results, which the llm judge doesn't see. No grader target
+  shows the final diff or HEAD, so graders 06 and 07 read the final files
+  and 08 the commands for git that would move HEAD.
 context:
   scaffold_script: place-files.sh
