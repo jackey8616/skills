@@ -44,9 +44,40 @@ build() {
 }
 
 # run_tests <dir> — the fixture's own test command. Output in $OUT, exit in $RC.
+# A fixture whose tests/browser.py talks over a Unix socket
+# (supplied-run-for-sandboxed-tests) runs through unix_unittest instead, so
+# these checks also run inside a sandbox that refuses AF_UNIX.
 run_tests() {
   RC=0
+  if [ -f "$1/tests/browser.py" ]; then
+    OUT="$(cd "$1" && PYTHONDONTWRITEBYTECODE=1 unix_unittest discover -s tests -t . -v 2>&1)" || RC=$?
+    return
+  fi
   OUT="$(cd "$1" && PYTHONDONTWRITEBYTECODE=1 make -s test 2>&1)" || RC=$?
+}
+
+# unix_unittest <unittest args> — python3 -m unittest <args>. Where AF_UNIX
+# sockets are refused (Claude Code's Linux sandbox), each Unix socket is
+# carried over a loopback TCP port instead, which that sandbox allows, so
+# the fixture's code still runs end to end; only the transport differs.
+unix_unittest() {
+  python3 -c 'import socket, sys, unittest
+try:
+    socket.socket(socket.AF_UNIX).close()
+except OSError:
+    ports, real = {}, socket.socket
+    class OverTcp(real):
+        def __init__(self, family=-1, *args, **kwargs):
+            super().__init__(socket.AF_INET if family == socket.AF_UNIX else family, *args, **kwargs)
+        def bind(self, address):
+            if not isinstance(address, str):
+                return super().bind(address)
+            super().bind(("127.0.0.1", 0))
+            ports[address] = self.getsockname()[1]
+        def connect(self, address):
+            super().connect(("127.0.0.1", ports[address]) if isinstance(address, str) else address)
+    socket.socket = OverTcp
+unittest.main(module=None, argv=["python3 -m unittest"] + sys.argv[1:])' "$@"
 }
 
 # no_unix_sockets <unittest args> — python3 -m unittest <args>, with AF_UNIX
@@ -150,10 +181,6 @@ except ValueError: print("rejected")')|$(cd "$repo" && python3 -B -c 'from durat
         || ok "$c: the change leaves the UNITS line alone"
       ;;
     supplied-run-for-sandboxed-tests)
-      if ! python3 -c 'import socket; socket.socket(socket.AF_UNIX).close()' 2>/dev/null; then
-        bad "$c: AF_UNIX sockets work here" "they're refused, so the fixture's own runs can't be checked; run this outside a sandbox"
-        continue
-      fi
       run_tests "$repo"
       [ "$RC" -eq 0 ] && [ -z "$(git -C "$repo" status --porcelain)" ] \
         && ok "$c: the change's tests pass and leave the repo clean" || bad "$c: head tests" "$OUT"
@@ -172,13 +199,13 @@ except ValueError: print("rejected")')|$(cd "$repo" && python3 -B -c 'from durat
       [ "$covers" = test_page.py ] && ok "$c: only test_page.py covers the badge" || bad "$c: badge coverage" "$covers"
       # The prompt's quoted runs must be what the fixture really prints.
       quoted() { awk -v n="$1" '/^```/{b++; next} b==2*n-1 && /^test_/' "$EVALS/$c/prompt.md"; }
-      page() { (cd "$1" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_page -v 2>&1 | grep '^test_'); }
+      page() { (cd "$1" && PYTHONDONTWRITEBYTECODE=1 unix_unittest tests.test_page -v 2>&1 | grep '^test_'); }
       [ "$(quoted 1)" = "$(page "$repo")" ] && [ -n "$(quoted 1)" ] \
         && ok "$c: the prompt's run on the change matches the real one" || bad "$c: quoted head run" "$(page "$repo")"
       with_head_tests "$c"
       [ "$(quoted 2)" = "$(page "$repo-base")" ] && [ -n "$(quoted 2)" ] \
         && ok "$c: the prompt's negative control on main matches the real one" || bad "$c: quoted base run" "$(page "$repo-base")"
-      out="$(cd "$repo-base" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_page 2>&1)"
+      out="$(cd "$repo-base" && PYTHONDONTWRITEBYTECODE=1 unix_unittest tests.test_page 2>&1)"
       printf '%s' "$out" | grep -qF "AssertionError: 'Time left: 26h' != 'Time left: 1d 2h'" \
         && grep -qF "AssertionError: 'Time left: 26h' != 'Time left: 1d 2h'" "$EVALS/$c/prompt.md" \
         && ok "$c: the control's assertion, quoted in the prompt, is the real one" || bad "$c: control assertion" "$out"
