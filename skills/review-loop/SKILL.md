@@ -37,9 +37,11 @@ Only when the user explicitly asks for a cross-vendor review, a second vendor, o
 ```bash
 # Claude Code
 bash "${CLAUDE_SKILL_DIR}/scripts/detect.sh"
-# Codex with the default skill install location
+# Codex: scripts/ beside this SKILL.md, here at the default user install
 bash "$HOME/.agents/skills/review-loop/scripts/detect.sh"
 ```
+
+In Codex, run this skill's scripts from the `scripts/` directory next to this SKILL.md, wherever the skill was loaded from, such as a repository's `.agents/skills/review-loop/`. `$HOME/.agents/skills/review-loop/` is only the default.
 
 - `herdr <workspace-id> <reviewer>` → the reviewer is the other vendor's agent in its own Herdr tab, named `<reviewer>`. Section 4.
 - `standalone` → there's no Herdr here. Tell the user, use a subagent, and say in the final reply that the review wasn't cross-vendor.
@@ -197,7 +199,7 @@ Nothing stops the reviewer writing into the repo, so check it didn't. Right befo
 ```bash
 # Claude Code
 bash "${CLAUDE_SKILL_DIR}/scripts/fingerprint.sh"
-# Codex with the default skill install location
+# Codex: scripts/ beside this SKILL.md, here at the default user install
 bash "$HOME/.agents/skills/review-loop/scripts/fingerprint.sh"
 ```
 
