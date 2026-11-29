@@ -15,7 +15,7 @@ The point is that "done" isn't yours to call. You are the one worst placed to ju
 
 `/goal` is what keeps you from stopping early. In Claude Code a separate model checks the goal's condition after every turn and sends you back to work until it holds. In Codex the goal persists and continues on its own, but you judge it yourself. Only the user can set one.
 
-If the conversation shows no `/goal` for this work, print this once, so the user can start the next task with it, then carry on with the loop either way. Put the requirement or link where `<requirement>` is, replacing the angle brackets too, so the line can be pasted as it stands:
+If the conversation shows no `/goal` for this work, run the loop anyway, and end the final reply (section 6) with this line, so the user can start the next task with it. Put the requirement or link where `<requirement>` is, replacing the angle brackets too, so the line can be pasted as it stands:
 
 ```
 /goal Use review-loop for <requirement>. Done when, after the last file edit,
@@ -202,6 +202,8 @@ for f in filter(None, sys.stdin.buffer.read().split(b"\0")):
   | python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())'
 ```
 
+Run the whole block as written, even when there are no untracked files yet: a file the reviewer creates shows up only in its last part.
+
 Different → the tree changed while the reviewer had it. Stop the loop. Show the user what changed (`git status`, `git diff`) and don't build on it: the next fix would mix your changes with someone else's. It may not have been the reviewer — another session or tool in the same repo looks the same — so say that too.
 
 ### Each round
@@ -247,6 +249,8 @@ Final verdict: <verdict from the last report>
 
 ## Out of scope
 - <finding about code the change didn't introduce> — worth its own change?
+
+<no /goal set for this work → the suggested /goal line, filled in>
 ```
 
 Herdr mode: end with the reviewer's tab id and that it's still running.
