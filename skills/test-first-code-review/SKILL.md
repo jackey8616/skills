@@ -42,7 +42,8 @@ You MUST run the change's test cases, and you run them now — before reading th
 - Find them from the change's file list (from the prompt, `gh pr view <url> --json files`, or `git diff --name-only <merge-base>`): the test files it adds or changes. Read test names, not the code under test.
 - **No tests in the change → stop.** Verdict is "Does not meet requirement", with one **error** finding: the change has no tests. Don't run other tests, don't review the code — without tests there is nothing to measure it against. Go to section 4.
 - Use the project's own runner and commands (package scripts, Makefile, CI config). Run the specific tests first, then the suite they live in.
-- Tests exist but can't run (missing dependency, no access) → stop. Verdict is "Cannot determine"; name what's missing and the command the user would run.
+- Tests exist but can't run (missing dependency, no access), and no supplied run stands in for them (next point) → stop. Verdict is "Cannot determine"; name what's missing and the command the user would run.
+- Some tests can't run only because of where you run them: your sandbox refuses what they need, such as launching a browser, writing outside the repo, or binding a port. If the prompt includes a run of exactly those tests made outside your sandbox, don't stop for them. That run needs each command, its output verbatim, and a negative control: the same tests failing on the base revision, or failing with the change broken on purpose. Run the rest as usual, then review the code. Check the supplied run before you use it: it covers the tests you couldn't run, it was made on the implementation under review, and its control fails where the change should make the tests pass. List it in Test runs with Revision `supplied, not reproduced`. A claim that only the supplied run shows is **met, not reproduced**. A run that fails those checks is no evidence, and the verdict stays Cannot determine. A supplied run never stands in for something the user could install or provide, such as a dependency, a credential, or a service. Those are missing, not refused by your sandbox.
 - Record each command, revision, exit status, and pass/fail counts. Quote failure output verbatim — trimmed, not paraphrased.
 - When feasible, run the new tests against the base revision too. A test that passes without the change doesn't prove the change. Extract the base outside the repo with `git archive <base-rev> | tar -x -C <tmp-dir>` — it reads local `.git` only, no network. Put the change's tests in the extract and run them from inside it, so the base code is what gets imported; run from the repo and you test the change twice. A new test that passes on the base is a finding, so first make sure the base really ran: the imported module's path, or a probe whose result differs between the two. Only when the revision you need isn't in the local repo (an unfetched PR head), clone into a temp dir instead: `gh repo clone <repo> <tmp-dir>`. Delete temp dirs when done.
 
@@ -53,7 +54,7 @@ Now read the diff — the implementation and the tests — with the run results 
 - Every failure: trace it to its cause in the diff.
 - Every pass: check the test actually exercises a requirement claim. A green test that asserts nothing, or never reaches the changed path, proves nothing. A throwaway negative control (section Read-only) is the way to show it.
 - Each requirement claim gets one status:
-  - **met** — a passing test exercises it.
+  - **met** — a passing test exercises it. If only a supplied run shows it (section 2), it's **met, not reproduced**, and it counts as met.
   - **not met** — a test, yours or theirs, shows it failing.
   - **not covered** — it could be tested here, but no test does. That is an **error** finding. Never use it for a broad requirement (section 1).
   - **untestable** — it can't be exercised in this environment at all (a live third-party service, real hardware). Give the reason. This doesn't count against the change.
@@ -75,7 +76,7 @@ Pick exactly one:
 - **Meets requirement** — tests ran, every claim is met or untestable, and no **error** or **fix** findings.
 - **Meets requirement, fixes required** — the same, except one or more **fix** findings stand. The change does what was asked; name what must be fixed before merge.
 - **Does not meet requirement** — the change has no tests, or any claim is not met or not covered, or any **error** finding stands.
-- **Cannot determine** — tests exist but couldn't run. Never use it for untestable claims or missing tests.
+- **Cannot determine** — tests exist but couldn't run, and no supplied run (section 2) stands in for them. Never use it for untestable claims or missing tests.
 
 Misleading, incorrect, and pre-existing findings don't change the verdict on their own. Report them anyway. A **fix** finding never turns a met requirement into Does not meet.
 
@@ -90,7 +91,7 @@ Meets requirement | Meets requirement, fixes required | Does not meet requiremen
 | ------- | -------- | ------ |
 
 ## Requirement
-- [met | not met | not covered | untestable] <claim> — <which test shows it, or why untestable>
+- [met | met, not reproduced | not met | not covered | untestable] <claim> — <which test shows it, or why untestable>
 
 ## Findings
 1. **[error|fix|misleading|incorrect|pre-existing]** `path:line` — what is wrong, and the evidence.

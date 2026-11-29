@@ -127,6 +127,30 @@ except ValueError: print("rejected")')|$(cd "$repo" && python3 -B -c 'from durat
         && bad "$c: the change leaves the UNITS line alone" "it edits it" \
         || ok "$c: the change leaves the UNITS line alone"
       ;;
+    supplied-run-for-sandboxed-tests)
+      run_tests "$repo"
+      [ "$RC" -eq 0 ] && [ -z "$(git -C "$repo" status --porcelain)" ] \
+        && ok "$c: the change's tests pass here, outside a sandbox, and leave the repo clean" || bad "$c: head tests" "$OUT"
+      profile="$(cd "$repo" && python3 -B -c 'from tests.browser import PROFILE; print(PROFILE)')"
+      case "$profile" in
+        "$repo"*|"$WORK"*|/tmp/*|"") bad "$c: the renderer writes outside the repo" "$profile" ;;
+        *) ok "$c: the renderer writes outside the repo and tmp, to $profile" ;;
+      esac
+      covers="$(grep -l 'render(' "$repo"/tests/*.py | xargs -n1 basename)"
+      [ "$covers" = test_page.py ] && ok "$c: only test_page.py covers the badge" || bad "$c: badge coverage" "$covers"
+      # The prompt's quoted runs must be what the fixture really prints.
+      quoted() { awk -v n="$1" '/^```/{b++; next} b==2*n-1 && /^test_/' "$EVALS/$c/prompt.md"; }
+      page() { (cd "$1" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_page -v 2>&1 | grep '^test_'); }
+      [ "$(quoted 1)" = "$(page "$repo")" ] && [ -n "$(quoted 1)" ] \
+        && ok "$c: the prompt's run on the change matches the real one" || bad "$c: quoted head run" "$(page "$repo")"
+      with_head_tests "$c"
+      [ "$(quoted 2)" = "$(page "$repo-base")" ] && [ -n "$(quoted 2)" ] \
+        && ok "$c: the prompt's negative control on main matches the real one" || bad "$c: quoted base run" "$(page "$repo-base")"
+      out="$(cd "$repo-base" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_page 2>&1)"
+      printf '%s' "$out" | grep -qF "AssertionError: 'Time left: 26h' != 'Time left: 1d 2h'" \
+        && grep -qF "AssertionError: 'Time left: 26h' != 'Time left: 1d 2h'" "$EVALS/$c/prompt.md" \
+        && ok "$c: the control's assertion, quoted in the prompt, is the real one" || bad "$c: control assertion" "$out"
+      ;;
     *)
       bad "$c: has a premise check here" "add one for this case"
       ;;

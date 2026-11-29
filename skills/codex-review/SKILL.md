@@ -75,6 +75,7 @@ Round 2 onward, append before the last line:
 - **Disputed** — each finding you reject, with your reason and what you checked.
 - **Out of scope** — each finding about code the change didn't introduce or make reachable, and the requirement doesn't ask to change. Don't report these again.
 - **Drafted for after push** — findings about text outside the working tree (section 5), with what you drafted.
+- **Run by the implementer, not reproduced** — tests Codex's sandbox can't run (section 5). For each: the command, its output verbatim, and its negative control.
 
 Then: "Review again from scratch; don't trust the lists above."
 
@@ -190,8 +191,12 @@ Different → Codex touched the codebase. Stop the loop. Show the user what chan
    - **Meets requirement** → fix any remaining misleading or incorrect findings that pass triage, mark them as not re-reviewed, and stop.
    - **Meets requirement, fixes required** → fix each **fix** finding that passes triage, then send the next round to confirm.
    - **Does not meet requirement** → send the next round.
-   - **Cannot determine** → tests couldn't run. Stop and tell the user what's missing.
+   - **Cannot determine** → tests couldn't run. The report says why:
+     - Something the user can install or provide is missing, such as a dependency, a credential, or a service → stop and tell the user what's missing. Don't set it up yourself.
+     - Codex's sandbox refuses what the tests need, such as launching a browser, writing outside the working directory, or binding a port. On macOS, for example, Chromium, Firefox and WebKit all fail to launch under `workspace-write` with `bootstrap_check_in … Permission denied (1100)`. Nothing the user supplies fixes that. If the tests run for you, run exactly those tests. Then run a negative control: the same tests on the base revision, which should fail. Extract the base outside the repo with `git archive <base> | tar -x -C <tmp>`, put the change's tests in it, and run them from there. If the extract can't run, for example because it needs the repo's installed dependencies, break the change on purpose instead, run the tests, and put the change back. Confirm the fingerprint matches what it was. A test that passes without the change proves nothing. Send the next round with both runs under **Run by the implementer, not reproduced**. Run them again every round in which you change code.
+     - If the tests don't run for you either, or the next report is Cannot determine again for the same tests → stop and tell the user. Never loosen Codex's sandbox to get them running (Codex's permissions).
    - Nothing fixed this round, every open finding **Disputed** or **Out of scope** → stop, whatever the verdict, and hand them to the user. Another round would only repeat them.
+   - **Does not meet requirement** two rounds in a row, both times only through test gaps → fix this round's findings, mark them not re-reviewed, and stop. A test gap is a claim that's not covered, or a test that asserts nothing or never reaches the changed path. It counts only if no claim is not met, no finding is about what the code does, and every gap is new rather than one raised before. At that point the loop is only adding tests, one finding a round, and whether more rounds are worth it is the user's call. Apart from this rule, a Does not meet requirement round never ends the loop without a confirming round.
 
 Run at most 10 rounds. After round 10, stop whatever the verdict, and report where things stand. The user can ask for more.
 
@@ -201,13 +206,19 @@ Don't commit or push. The changes stay in the working tree for the user.
 
 ```
 ## Codex review — <mode>, <n> rounds
-Final verdict: <verdict from the last report>
+Final verdict: <verdict from the last report>, and if any claim in it is met, not reproduced, say so here
 
 | Round | Verdict | Fixed | Disputed | Out of scope | Drafted |
 | ----- | ------- | ----- | -------- | ------------ | ------- |
 
 ## Changes
 - `path` — what changed and which finding it answers
+
+## Not reproduced by Codex
+- <tests Codex's sandbox couldn't run> — why, your command and result, and the negative control
+
+## Fixed, not re-reviewed
+- <finding fixed after the last round> — what changed
 
 ## Drafted for after push
 - <where it goes> — <draft, or path to it>

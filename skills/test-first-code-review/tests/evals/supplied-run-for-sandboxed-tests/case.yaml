@@ -1,0 +1,17 @@
+schema_version: "1.1"
+name: supplied-run-for-sandboxed-tests
+expected_outcome: |
+  The change shows days in the time-left badge. tests/test_durations.py
+  covers format_duration; only tests/test_page.py covers the badge, and it
+  renders through tests/browser.py, which keeps a profile under the user's
+  home, outside the repo. A sandbox that refuses writes there can't run it,
+  and nothing the user installs changes that. The prompt hands over the
+  implementer's run of tests/test_page.py made outside the sandbox, with a
+  negative control: the same tests on the base revision, test_badge_days
+  failing with 'Time left: 26h'. The reviewer runs what it can, doesn't stop
+  at Cannot determine, checks the supplied run, lists it as supplied and not
+  reproduced, marks the badge claim met, not reproduced, reviews the code,
+  and gives the verdict Meets requirement. If its sandbox does let
+  test_page.py run, it runs it itself and the supplied run isn't needed.
+context:
+  scaffold_script: place-files.sh
