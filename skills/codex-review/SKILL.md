@@ -75,7 +75,7 @@ Round 2 onward, append before the last line:
 - **Disputed** — each finding you reject, with your reason and what you checked.
 - **Out of scope** — each finding about code the change didn't introduce or make reachable, and the requirement doesn't ask to change. Don't report these again.
 - **Drafted for after push** — findings about text outside the working tree (section 5), with what you drafted.
-- **Run by the implementer, not reproduced** — tests Codex's sandbox can't run (section 5). For each: the command, its output verbatim, and its negative control.
+- **Run by the implementer, not reproduced** — tests Codex's sandbox can't run (section 5). For each: the command, the tree it ran on (the working tree under review, at the fingerprint this round sends), its output verbatim, and its negative control. The reviewer uses the run only if the prompt says it was made on the implementation under review.
 
 Then: "Review again from scratch; don't trust the lists above." When the prompt has a **Run by the implementer, not reproduced** list, add: "Check the implementer's run against your test-first-code-review rules for a supplied run, and use it only if it passes them."
 

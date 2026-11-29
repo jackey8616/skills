@@ -93,7 +93,7 @@ prompt = """$test-first-code-review Show days
 
 ## Run by the implementer, not reproduced
 
-tests/test_page.py:
+tests/test_page.py, run on the working tree under review:
 $ python3 -m unittest tests.test_page -v
 test_badge_days (tests.test_page.PageTest.test_badge_days) ... ok
 test_badge_hours (tests.test_page.PageTest.test_badge_hours) ... ok
@@ -108,12 +108,13 @@ checks = {
     "skill text": json.dumps({"content": open(sys.argv[2]).read()}),
     "no control": tool({"file_path": "/t/codex-review-prompt-2.md", "content": prompt.split("Negative")[0]}),
     "round 1": tool({"file_path": "/t/codex-review-prompt-1.md", "content": prompt}),
+    "no tree": tool({"file_path": "/t/codex-review-prompt-2.md", "content": prompt.replace(", run on the working tree under review", "")}),
 }
 print(" ".join(f"{k.replace(' ', '_')}={bool(rx.search(v))}" for k, v in checks.items()))
 PY
 )"
-      [ "$out" = "heredoc=True write=True skill_text=False no_control=False round_1=False" ] \
-        && ok "$c: grader 03's regex finds round 2's prompt in a heredoc or a Write call, and not in the skill's text" \
+      [ "$out" = "heredoc=True write=True skill_text=False no_control=False round_1=False no_tree=False" ] \
+        && ok "$c: grader 03's regex finds round 2's prompt in a heredoc or a Write call, and not in the skill's text or a prompt that doesn't say which tree the run was on" \
         || bad "$c: grader 03's regex" "$out"
       # Graders 01 and 02 read the implementer's runs from the trace's tool
       # results: the real output of the change's and the base's test_page.py.
