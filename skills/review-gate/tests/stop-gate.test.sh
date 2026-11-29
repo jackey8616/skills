@@ -315,7 +315,8 @@ FAKE
 chmod +x "$tmp/claude-bin/claude"
 # PATH without any directory that holds a codex, so the gate picks claude.
 nocodex_path="$(IFS=:; for d in $PATH; do [ -x "$d/codex" ] || printf '%s:' "$d"; done)"
-# Isolate the tool lookup so the preflight tests work on any host.
+# Isolate tool lookup and leave out Stop-only commands such as cat.
+# A successful preflight exits quietly without entering the Stop path.
 check_bin="$tmp/check-bin"; mkdir -p "$check_bin"
 for tool in bash dirname; do ln -s "$(command -v "$tool")" "$check_bin/$tool"; done
 printf '#!/usr/bin/env bash\necho Linux\n' > "$check_bin/uname"
@@ -324,16 +325,19 @@ ln -s "$tmp/claude-bin/claude" "$check_bin/claude"
 out="$(PATH="$check_bin" "$gate" --check 2>&1)"; rc=$?
 check "Linux preflight names both missing Claude sandbox tools" '[ "$rc" = 1 ] && [[ "$out" == *"bubblewrap (bwrap)"*"socat"*"setup script"* ]]'
 ln -s "$tmp/bin/codex" "$check_bin/codex"
-check "preflight prefers Codex without Claude sandbox tools" 'PATH="$check_bin" "$gate" --check'
+check "preflight prefers Codex without Claude sandbox tools" \
+  'out="$(PATH="$check_bin" "$gate" --check 2>&1)" && [ -z "$out" ]'
 rm "$check_bin/codex"
 for tool in bwrap socat; do
   ln -s "$check_bin/bash" "$check_bin/$tool"
   ln -s "$check_bin/bash" "$tmp/claude-bin/$tool"
 done
-check "Linux preflight accepts Claude with both sandbox tools" 'PATH="$check_bin" "$gate" --check'
+check "Linux preflight accepts Claude with both sandbox tools" \
+  'out="$(PATH="$check_bin" "$gate" --check 2>&1)" && [ -z "$out" ]'
 rm "$check_bin/bwrap" "$check_bin/socat"
 printf '#!/usr/bin/env bash\necho Darwin\n' > "$check_bin/uname"
-check "macOS preflight accepts Claude without Linux sandbox tools" 'PATH="$check_bin" "$gate" --check'
+check "macOS preflight accepts Claude without Linux sandbox tools" \
+  'out="$(PATH="$check_bin" "$gate" --check 2>&1)" && [ -z "$out" ]'
 printf '#!/usr/bin/env bash\necho Linux\n' > "$check_bin/uname"
 for tool in awk cat git grep head mkdir python3 rm sed tr; do
   ln -s "$(command -v "$tool")" "$check_bin/$tool"
