@@ -410,6 +410,51 @@ check "a denied attempt and an earlier turn's install don't count: the review ru
 out="$(REVIEW_GATE_REVIEWER='exit 99' hook "Fixed." S1 "$tr")"
 check "an install after hook feedback, later in the turn, counts" '[ "$(state)" = done ] && reason | grep -q "python3 -m pip install x"'
 
+# --- Native Codex Stop
+reset
+codex_state="$repo/.git/review-gate/codex/S1"
+mkdir -p "$repo/nested"
+codex_stop() {
+  json 'dict(session_id=a[1], turn_id="turn-1", cwd=a[2], hook_event_name="Stop",
+             model="test-model", permission_mode="never", transcript_path=None,
+             stop_hook_active=a[3] == "true", last_assistant_message=a[0] or None)' \
+    "${1:-}" "${2:-S1}" "$repo/nested" "${3:-false}" |
+    (cd "$tmp" && bash "$gate" --codex)
+}
+echo two > a.txt
+out="$(REVIEW_GATE_REVIEWER='exit 99' codex_stop)"
+check "Codex: unarmed hook leaves unrelated work alone" '[ -z "$out" ] && [ ! -e "$codex_state" ]'
+out="$(REVIEW_GATE_INSIDE=1 REVIEW_GATE_REVIEWER='exit 99' codex_stop "$armblock")"
+check "Codex: reviewer environment cannot recursively arm the hook" '[ -z "$out" ] && [ ! -e "$codex_state" ]'
+out="$(codex_stop "$armblock" ../S1)"
+check "Codex: invalid session payload blocks without arming" '[ "$(jget decision <<<"$out")" = block ] && [ ! -e "$codex_state" ]'
+out="$(REVIEW_GATE_REVIEWER="$(report 'Does not meet requirement')" codex_stop "$armblock")"
+check "Codex: reviews event cwd and blocks with the finding" \
+  '[ "$(jget decision <<<"$out")" = block ] && reason | grep -q FINDING && grep -q a.txt "$codex_state/prompt-1.md"'
+echo corrected > a.txt
+out="$(REVIEW_GATE_REVIEWER="$(report 'Meets requirement')" codex_stop "Fixed." S1 true)"
+check "Codex: a pass can allow the active Stop to finish" \
+  '[ -z "$(jget decision <<<"$out")" ] && jget systemMessage <<<"$out" | grep -q "round 2/10.*Meets requirement"'
+out="$(REVIEW_GATE_REVIEWER='exit 99' codex_stop "Still fixed.")"
+check "Codex: the same diff reuses the pass" '[ -z "$out" ] && [ "$(cat "$codex_state/round")" = 2 ]'
+echo changed > a.txt
+out="$(REVIEW_GATE_REVIEWER="$(report 'Meets requirement, fixes required')" codex_stop "Changed again.")"
+check "Codex: a different diff requires a new pass" \
+  '[ "$(jget decision <<<"$out")" = block ] && reason | grep -q "round 3/10.*fixes required"'
+out="$(REVIEW_GATE_REVIEWER='echo reviewer-broke >&2; exit 7' codex_stop "Revised.")"
+check "Codex: reviewer failure blocks with diagnostics and no pass" \
+  '[ "$(jget decision <<<"$out")" = block ] && reason | grep -q "failed in round 4 (exit 7)" && [ ! -e "$codex_state/passed-4" ]'
+out="$(REVIEW_GATE_REVIEWER='exit 99' codex_stop "Review is unavailable.")"
+check "Codex: after reporting reviewer failure the hook releases the turn" '[ -z "$out" ]'
+out="$(REVIEW_GATE_REVIEWER='cat >/dev/null; printf "## Verdict\nMeets requirement? No, the tests failed.\n"' \
+  codex_stop "$armblock" S2)"
+check "Codex: text resembling a pass is rejected without saving a pass" \
+  '[ "$(jget decision <<<"$out")" = block ] && reason | grep -q "no verdict" && [ ! -e "${codex_state%/*}/S2/passed-1" ]'
+out="$(PATH="$tmp/bin:$PATH" FAKE_CODEX_ARGS="$tmp/codex-args" FAKE_CODEX_COMMANDS="git status" \
+  FAKE_CODEX_VERDICT="Meets requirement" codex_stop "$armblock" S3)"
+check "Codex: child Codex has hooks explicitly disabled" \
+  'grep -qx -- --disable "$tmp/codex-args" && grep -qx hooks "$tmp/codex-args" && jget systemMessage <<<"$out" | grep -q "Meets requirement"'
+
 # --- pre-bash.sh
 reset
 out="$(pre_bash "pip install acme-testkit")"
