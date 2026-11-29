@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests for skills/skills-audit/scripts/: prepare.py, collect.py, and
-# find-skill-creator.sh. Offline: a made-up skill with two eval cases, and a
+# Tests for skills/skills-audit/scripts/: prepare.py, collect.py,
+# check-evals.py, and find-skill-creator.sh. Offline: a made-up skill with two eval cases, and a
 # made-up skill-creator under a throwaway $HOME.
 #
 #   bash skills/skills-audit/tests/scripts.test.sh
@@ -136,6 +136,10 @@ echo "check-evals.py"
 # ce <skill-dir> — check-evals.py's lines in $CE, its exit status in $RC.
 ce() { RC=0; CE="$(python3 "$SCRIPTS/check-evals.py" "$1" 2>&1)" || RC=$?; }
 mkdir -p "$skill/tests/evals/benchmarks"
+# repo-case also loads a skill beside widget, as review-loop's cases load
+# test-first-code-review.
+mkdir -p "$WORK/skills/helper" && printf -- '---\nname: helper\ndescription: H.\n---\n' > "$WORK/skills/helper/SKILL.md"
+printf 'plugins: [../../.., ../../../../helper]\n' >> "$skill/tests/evals/repo-case/case.yaml"
 ce "$skill"
 check "a model-invoked skill's cases all load, results/ and benchmarks/ skipped" \
   '[ "$RC" -eq 0 ] && [ "$(printf "%s\n" "$CE" | grep -c "^ok|")" = 4 ] && ! printf "%s" "$CE" | grep -q "^bad"' "exit $RC: $CE"
@@ -143,7 +147,7 @@ check "a model-invoked skill's cases all load, results/ and benchmarks/ skipped"
 # (run inside the copy), and check exactly one bad line, containing <want>.
 bad_after() {
   local copy="$WORK/ce-$pass-$fail/widget"
-  mkdir -p "$(dirname "$copy")" && cp -R "$skill" "$copy"
+  mkdir -p "$(dirname "$copy")" && cp -R "$skill" "$copy" && cp -R "$WORK/skills/helper" "$(dirname "$copy")/"
   (cd "$copy" && eval "$2")
   ce "$copy"
   check "$1" '[ "$RC" -eq 1 ] && [ "$(printf "%s\n" "$CE" | grep -c "^bad|")" = 1 ] && printf "%s\n" "$CE" | grep "^bad|" | grep -qF "$3"' "exit $RC: $CE"
@@ -156,6 +160,14 @@ bad_after "an unquoted schema_version" "sed -i.bak 's/\"1.1\"/1.1/' tests/evals/
 bad_after "a scaffold that isn't there" "rm tests/evals/repo-case/place-files.sh" "no place-files.sh beside case.yaml"
 bad_after "a grader with no weight" "sed -i.bak '/^weight:/d' tests/evals/repo-case/graders/01-says.md" "needs a type and a numeric weight"
 bad_after "a grader with no statement" "printf -- '---\ntype: llm\nweight: 1\n---\n' > tests/evals/repo-case/graders/01-says.md" "no statement"
+bad_after "plugins that leave out the skill itself" \
+  "sed -i.bak 's|^plugins: .*|plugins: [../../../../helper]|' tests/evals/repo-case/case.yaml" "plugins leaves out widget itself"
+bad_after "a plugins entry that isn't a skill beside it" \
+  "sed -i.bak 's|^plugins: .*|plugins: [../../.., ../../../../nowhere]|' tests/evals/repo-case/case.yaml" "plugins entry ../../../../nowhere isn't a skill beside widget"
+bad_after "a plugins entry inside the skill" \
+  "sed -i.bak 's|^plugins: .*|plugins: [../../.., ../..]|' tests/evals/repo-case/case.yaml" "plugins entry ../.. isn't a skill beside widget"
+bad_after "plugins that aren't a list" \
+  "sed -i.bak 's|^plugins: .*|plugins: ../../..|' tests/evals/repo-case/case.yaml" "plugins isn't a list of paths"
 bad_after "a case named for something the CLI keeps" "mv tests/evals/plain-case tests/evals/files && sed -i.bak 's/plain-case/files/' tests/evals/files/case.yaml" "bad case name"
 mkdir -p "$WORK/none/widget/tests/evals" && cp "$skill/SKILL.md" "$WORK/none/widget/"
 ce "$WORK/none/widget"

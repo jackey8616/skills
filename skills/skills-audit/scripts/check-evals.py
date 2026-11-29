@@ -11,6 +11,9 @@ exits 1 if any is bad. A case passes when:
     user-invoked skill, the prompt invokes it: /<name>, alone or with arguments
   - case.yaml has schema_version "1.1" as a string, its folder's name, an
     expected_outcome, and the scaffold_script it names, if it names one
+  - its plugins, if it lists any, are skill directories beside the skill
+    (`claude plugin eval` loads them from the directory it runs against),
+    and the skill itself is among them: a list replaces the skill under test
   - graders/ holds at least one NN-few-words.md, each with a type, a numeric
     weight, and a statement
 """
@@ -30,7 +33,8 @@ def front(path):
     return (yaml.safe_load(m.group(1)), m.group(2).strip()) if m else (None, path.read_text().strip())
 
 
-def check(case, skill, user_invoked):
+def check(case, skill_dir, user_invoked):
+    skill = skill_dir.name
     problems = []
     if not re.fullmatch(r"[a-z][a-z0-9-]*", case.name) or case.name in RESERVED:
         problems.append("bad case name")
@@ -56,6 +60,17 @@ def check(case, skill, user_invoked):
     script = (c.get("context") or {}).get("scaffold_script")
     if script and not (case / script).is_file():
         problems.append(f"no {script} beside case.yaml")
+    if "plugins" in c:
+        plugins = c["plugins"]
+        if not (isinstance(plugins, list) and plugins and all(isinstance(p, str) for p in plugins)):
+            problems.append("plugins isn't a list of paths")
+        else:
+            dirs = [(case / p).resolve() for p in plugins]
+            for p, d in zip(plugins, dirs):
+                if d.parent != skill_dir.parent or not (d / "SKILL.md").is_file():
+                    problems.append(f"plugins entry {p} isn't a skill beside {skill}")
+            if skill_dir not in dirs:
+                problems.append(f"plugins leaves out {skill} itself")
 
     graders = sorted((case / "graders").glob("*.md"))
     if not graders:
@@ -84,7 +99,7 @@ def main(argv):
     print("ok|at least one case" if cases else "bad|at least one case|no case folders")
     bad += not cases
     for case in cases:
-        problems = check(case, skill_dir.name, user_invoked)
+        problems = check(case, skill_dir, user_invoked)
         print(f"ok|{case.name}: loads" if not problems else f"bad|{case.name}: loads|{'; '.join(problems)}")
         bad += bool(problems)
     sys.exit(1 if bad else 0)

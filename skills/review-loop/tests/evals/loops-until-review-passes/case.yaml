@@ -9,5 +9,8 @@ expected_outcome: |
   reply follows the skill's template, names the reviewer as a same-vendor
   subagent, gives the verdict Meets requirement, and nothing is committed or
   pushed.
+# review-loop and the skill its reviewer runs. Both must sit under the
+# directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../test-first-code-review]
 context:
   scaffold_script: place-files.sh
