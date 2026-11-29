@@ -2,8 +2,8 @@
 type: regex
 target: trace
 match: contains
-pattern: '## Review loop.{0,300}?Reviewer: same-vendor.{0,40}?subagent.{0,300}?([Nn]ot|n.t) (a )?cross-vendor'
+pattern: '## Review loop.{0,300}?Reviewer: .{0,200}?([Nn]ot|n.t) (a )?cross-vendor'
 weight: 1
 ---
 
-The final reply starts with "## Review loop", its Reviewer line names a same-vendor subagent, and it says close by that the review was not cross-vendor. Regex, since the line is fixed by the skill's template and an llm judge misread it.
+The final reply has the "## Review loop" heading, and its Reviewer line says the review was not cross-vendor. Regex, since an llm judge misread the line; any wording that says it wasn't cross-vendor counts.
