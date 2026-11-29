@@ -137,6 +137,7 @@ claude plugin eval <skill-dir> --eval-dir tests/evals --scaffold --allow-tools B
 
 - `--runs 3`: one run per model can't tell a model from noise.
 - `--ablation none`: this compares models on the same skill, not the skill against no skill. For a user-invoked skill the no-skill arm can't even run the command.
+- Cases that list `plugins:` in `case.yaml` load skills beside this one, and the CLI loads plugins only from under the directory it runs against. Run those from the skills' parent instead: `claude plugin eval <skills-dir> --eval-dir <name>/tests/evals …`.
 - `--scaffold` and `--trust-plugin` run the case scripts as the user. Use them only on cases that belong to this skill.
 - Cost: cases × runs × models, every one a billed run. Say the number and get the user's OK first.
 

@@ -27,6 +27,12 @@ A skill's behaviour evals go in `skills/<name>/tests/evals/`, one folder per cas
 claude plugin eval skills/<name> --eval-dir tests/evals --scaffold --allow-tools Bash Write Edit --runs 1
 ```
 
+A skill that hands work to another skill loads both in its cases: `plugins:` in `case.yaml` lists the skill itself and the other, as review-loop's cases list test-first-code-review for their reviewer. The CLI loads plugins only from under the directory it runs against, so run those from `skills/`:
+
+```bash
+claude plugin eval skills --eval-dir <name>/tests/evals --scaffold --allow-tools Bash Write Edit --runs 1
+```
+
 Granting Bash makes the CLI sandbox each run; on Linux that needs `bubblewrap` and `socat` installed, or every run is refused.
 
 To write a skill's evals, run them, and improve or benchmark it, use `/skills-audit <name>`.
@@ -77,7 +83,7 @@ To hand-test a branch's skills in an ordinary session, in a fixture repo, withou
   `Base directory for this skill:` in the transcript says which copy loaded. `--plugin-dir` doesn't do instead: it namespaces the skills (`<dir>:<name>`), so a skill that calls another by name still gets the installed one.
 - **Codex** lists both `.agents/skills/<name>` and `~/.agents/skills/<name>`, and a `$<name>` mention doesn't pick one. Move each installed copy out of `~/.agents/skills/` for the run, then put it back: `mv ~/.agents/skills/<name> ~/.agents/<name>.aside`, and afterwards `mv ~/.agents/<name>.aside ~/.agents/skills/<name>`.
 
-`claude plugin eval` needs none of this: each run gets its own home, with only the skill under test.
+`claude plugin eval` needs none of this: each run gets its own home, with only the skill under test and the skills its cases list under `plugins:`.
 
 ## Gotchas
 

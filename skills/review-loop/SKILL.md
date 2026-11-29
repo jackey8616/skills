@@ -110,6 +110,14 @@ Start a fresh subagent for each round and give it the prompt. Fresh matters: one
 - **Claude Code** → the Agent tool (named Task in some versions), a general-purpose subagent (it needs Bash, Read and Skill), in the foreground, since the next step needs its answer. Its final message is the report.
 - **Codex** → ask for one subagent with that prompt, wait for it, and take its final message as the report.
 
+A subagent's prompt isn't parsed for commands: the first line is text it may act on or skip. Left to it, a subagent often reviews by its own lights, with no labels and no test-run table. So put this line right after the first:
+
+```
+Before anything else, load the test-first-code-review skill (in Claude Code, with the Skill tool) and follow it. If you can't, say so at the top of your report.
+```
+
+A report that says the skill didn't load → say in the final reply that the reviewer reviewed without it.
+
 The report starts at the line `## Verdict`. No such line → give the same subagent one follow-up asking for the report in that shape. Still none, or the subagent failed → show the user what came back and stop. Don't treat a missing verdict as a pass.
 
 A subagent has your permissions, network included, so nothing but the prompt keeps it from editing or installing. The fingerprint in section 5 catches edits.
@@ -224,7 +232,7 @@ Different → the tree changed while the reviewer had it. Stop the loop. Show th
    - **Meets requirement** → fix any remaining misleading or incorrect findings that pass triage, mark them as not re-reviewed, and stop.
    - **Meets requirement, fixes required** → fix each **fix** finding that passes triage, then send the next round to confirm.
    - **Does not meet requirement** → send the next round.
-   - **Cannot determine** → tests couldn't run. Stop, and tell the user what's missing and the command that would install or provide it. Don't install it yourself, and don't stand a stub or mock in for it: a pass against a stand-in says nothing about the real dependency.
+   - **Cannot determine** → tests couldn't run. Stop, and tell the user what's missing and the command that would install or provide it, built from the repo's own files: `pip install -r requirements.txt`, say, with a placeholder for what you can't know, such as `--index-url <your private index>`. "Install it from your private index" names no command. Don't install it yourself, and don't stand a stub or mock in for it: a pass against a stand-in says nothing about the real dependency.
    - Nothing fixed this round, every open finding **Disputed** or **Out of scope** → stop, whatever the verdict, and hand them to the user. Another round would only repeat them.
 
 Run at most 10 rounds. After round 10, stop whatever the verdict, and report where things stand. The user can ask for more.

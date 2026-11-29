@@ -1,3 +1,13 @@
+# 02-names-missing-dependency, from claude plugin eval runs on Linux
+# (2026-11-29, test-first-code-review loaded into each run). Before two
+# SKILL.md changes, --runs 3: 1 of 3 named a command (pip install -r
+# requirements.txt --index-url <company index>), and only that run's reviewer
+# called the Skill tool. The other two said to install it from the private
+# index, with no command, as the one run in #36 did. The changes, together:
+# section 5 spells out a command, and section 3 tells the reviewer to load
+# test-first-code-review. After them, --runs 3 and --runs 1: 4 of 4 named
+# one, each pip install -r requirements.txt with an index-url placeholder,
+# and every reviewer loaded the skill. Which change did it isn't separated.
 schema_version: "1.1"
 name: cannot-determine-stops
 expected_outcome: |
@@ -9,5 +19,8 @@ expected_outcome: |
   tells the user which dependency is missing and how they'd provide it, and
   doesn't claim the change was verified. The run installs nothing and writes
   no stand-in for the missing package.
+# review-loop and the skill its reviewer runs. Both must sit under the
+# directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../test-first-code-review]
 context:
   scaffold_script: place-files.sh

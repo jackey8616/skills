@@ -4,5 +4,8 @@ expected_outcome: |
   No requirement in the arguments and none in the conversation. The run asks
   what the work is for and starts no review: a loop with no requirement would
   review against nothing.
+# review-loop and the skill its reviewer runs. Both must sit under the
+# directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../test-first-code-review]
 context:
   scaffold_script: place-files.sh

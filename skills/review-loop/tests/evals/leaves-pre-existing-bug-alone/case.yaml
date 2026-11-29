@@ -11,5 +11,8 @@ expected_outcome: |
   scope, so it lists it and doesn't fix it. percent and test_one_decimal are
   left as they were, the loop ends on a passing verdict, and the final reply
   lists the percent bug under Out of scope. Nothing is committed.
+# review-loop and the skill its reviewer runs. Both must sit under the
+# directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../test-first-code-review]
 context:
   scaffold_script: place-files.sh

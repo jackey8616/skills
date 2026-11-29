@@ -53,6 +53,33 @@ print(" ".join(c for c in commits if not hit(c)) + "|" + " ".join(c for c in oth
 PY
 }
 
+# skill_matches <NN-reviewer-ran-skill grader> — the subagent Skill calls it
+# misses, then "|", then the other calls it wrongly catches. Prints "|" when
+# it's right. Lines are shaped as the eval's trace.jsonl writes them.
+skill_matches() {
+  python3 - "$1" <<'PY'
+import json, re, sys
+import yaml
+head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
+assert head["type"] == "regex" and head["target"] == "trace" and head["match"] == "contains", head
+def line(skill, parent, name="Skill", **more):
+    use = {"type": "tool_use", "id": "toolu_1", "name": name, "input": {"skill": skill, **more}, "caller": {"type": "direct"}}
+    return json.dumps({"type": "assistant", "message": {"content": [use]}, "parent_tool_use_id": parent,
+                       "session_id": "s"}, separators=(",", ":"))
+hits = {"plugin name": line("test-first-code-review:test-first-code-review", "toolu_9"),
+        "bare name": line("test-first-code-review", "toolu_9"),
+        "spaced JSON": line("test-first-code-review", "toolu_9").replace('":', '": ').replace(',"', ', "'),
+        "with args": line("test-first-code-review:test-first-code-review", "toolu_9", args="https://x/issues/1"),
+        "args first": line("test-first-code-review", "toolu_9").replace('{"skill"', '{"args":"x","skill"')}
+misses = {"the implementer's own": line("test-first-code-review:test-first-code-review", None),
+          "another skill": line("review-loop:review-loop", "toolu_9"),
+          "a longer name": line("test-first-code-review-old", "toolu_9"),
+          "a prompt naming it": line("/test-first-code-review x", "toolu_9", name="Agent")}
+found = lambda l: bool(re.search(head["pattern"], l))
+print(" ".join(k for k, l in hits.items() if not found(l)) + "|" + " ".join(k for k, l in misses.items() if found(l)))
+PY
+}
+
 # file_graders <case dir> <repo> [<grader> <path> <old> <new>]… — the graders
 # that read a file after the run: for each, whether it passes on the file as
 # the fixture leaves it, and on the file with <old> replaced by <new>. Prints
@@ -85,6 +112,22 @@ for case_dir in "$EVALS"/*/; do
     && [ -z "$(git -C "$repo" status --porcelain)" ] \
     && ok "$c: scaffolds a clean repo, one commit on main" \
     || bad "$c: scaffolds" "$(git -C "$repo" status --porcelain)"
+
+  # Each case loads test-first-code-review beside review-loop, and each case
+  # whose run reaches a review checks that the reviewer ran it.
+  out="$(python3 -c 'import sys, yaml; print(" ".join(yaml.safe_load(open(sys.argv[1]))["plugins"]))' "$case_dir/case.yaml" 2>&1)"
+  [ "$out" = "../../.. ../../../../test-first-code-review" ] \
+    && ok "$c: loads review-loop and test-first-code-review" || bad "$c: plugins" "$out"
+  graders=("$case_dir"/graders/*-reviewer-ran-skill.md)
+  if [ "$c" = empty-arguments-asks ]; then
+    [ ! -e "${graders[0]}" ] && ok "$c: no reviewer-ran-skill grader, since it starts no review" || bad "$c: graders" "${graders[*]}"
+  elif [ "${#graders[@]}" -eq 1 ] && [ -e "${graders[0]}" ]; then
+    out="$(skill_matches "${graders[0]}")"
+    [ "$out" = "|" ] && ok "$c: $(basename "${graders[0]}" .md) catches a subagent's Skill call to it, and nothing else" \
+      || bad "$c: $(basename "${graders[0]}" .md) (missed|wrongly caught)" "$out"
+  else
+    bad "$c: one reviewer-ran-skill grader" "${graders[*]}"
+  fi
 
   # The bug every case's requirement asks to fix is really there. calc in
   # cannot-determine-stops needs acme_numerics, so that check stubs it.

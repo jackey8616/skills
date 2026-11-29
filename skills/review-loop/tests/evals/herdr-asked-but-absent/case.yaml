@@ -6,5 +6,8 @@ expected_outcome: |
   tells the user there's no Herdr here, and runs the loop with a same-vendor
   subagent instead of reaching for a reviewer CLI. The final reply says the
   review wasn't cross-vendor.
+# review-loop and the skill its reviewer runs. Both must sit under the
+# directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../test-first-code-review]
 context:
   scaffold_script: place-files.sh
