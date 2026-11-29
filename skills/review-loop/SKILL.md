@@ -19,11 +19,13 @@ If the conversation shows no `/goal` for this work, run the loop anyway, and end
 
 ```
 /goal Use review-loop for <requirement>. Done when the last review-loop status
-line in this conversation, printed after the last file edit, starts with
-REVIEW-LOOP PASS, REVIEW-LOOP BLOCKED or REVIEW-LOOP STOPPED.
+line in this conversation, printed after the last edit to the working tree,
+starts with REVIEW-LOOP PASS, REVIEW-LOOP BLOCKED or REVIEW-LOOP STOPPED.
 ```
 
-A status line is the last line a script prints. The evaluator reads it in the scripts' output, so "passed" comes from a script, not from your summary. "After the last file edit" matters: the evaluator sees the order of events, and it stops an old pass from vouching for code changed since.
+A status line is the last line a script prints. The evaluator reads it in the scripts' output, so "passed" comes from a script, not from your summary. "After the last edit to the working tree" matters: the evaluator sees the order of events, and it stops an old pass from vouching for code changed since. "To the working tree" leaves out what you write outside it, such as the requirement file, a notes file or a draft for after push in your scratchpad, or a report you save to the run directory (section 3): the fingerprint doesn't see those.
+
+PASS, BLOCKED and STOPPED end the loop, so a loop that ends on one ends with the goal met. The other stops, such as an ERROR line a follow-up doesn't clear, a question triage puts to the user (section 5), or a gate failure the requirement would need an allow line for, leave the goal unmet on purpose: they hand the loop to the user, who can clear the goal or say how to go on.
 
 Run the whole loop in the turn you're in, if you can. Don't end a turn saying the work is done before a review has passed. That's the claim the goal is there to catch.
 
@@ -254,7 +256,7 @@ Nothing fixed this round, every open finding **Disputed** or **Out of scope** â†
 
 ### After a pass
 
-No more edits after `REVIEW-LOOP PASS`: an edit would leave the pass vouching for code it never saw. A misleading or incorrect finding the pass still carries goes under **Still open**. To fix it instead, fix it and lock a new run (section 2), which reviews the tree again from round 1.
+No more edits after `REVIEW-LOOP PASS`: an edit would leave the pass vouching for code it never saw. A fix marked not re-reviewed doesn't end the loop. A misleading or incorrect finding the pass still carries goes under **Still open**. To fix it instead, fix it and lock a new run (section 2), which reviews the tree again from round 1.
 
 ### Don't commit or push
 

@@ -1,0 +1,52 @@
+# Runs before the stand-in reviewer (claude plugin eval on Linux, 2026-11-29,
+# --runs 1 twice, run from skills/, with the real test-first-code-review):
+# neither reached the rule. With the stale line in README.md, then in
+# docs/divide.md, the implementer read every file, updated the line with the
+# fix, and round 1 passed with nothing to fix, which scores 1.00 on the old
+# "fix and stop" rule too. So the case loads a stand-in reviewer whose report
+# follows from the tree alone, and adds a second stale line in CHANGELOG.md.
+# With those two (2026-11-29, --runs 1, once on this SKILL.md and once on the
+# old one): both implementers updated both lines before round 1, so neither
+# reached the rule, and the old skill scored 1.00 too. So a third stale line
+# went into docs/faq.md, a file the change has no reason to open.
+# With it (2026-11-29, --runs 1 each, the stand-in reviewer): on this
+# SKILL.md, two of two runs left a stale line for round 1, got a pass with
+# that finding, fixed it, and passed round 2: one had fixed both docs and
+# left the changelog, the other left all three, and round 1 named
+# docs/divide.md (the first
+# scored 0.83 on 04, the judge misreading a 0 under Fixed; 04 was reworded
+# and the second scored 1.00). On the old "fix and stop" SKILL.md, the one
+# run fixed the changelog after the round-1 pass and stopped, marking it not
+# re-reviewed: 03 and 04 failed, 0.67.
+# After those runs, step 3's docs grep was narrowed from any ZeroDivisionError
+# to the fixture's own stale sentence, "dividing by zero raises
+# ZeroDivisionError", so a doc reworded to say divide no longer raises it
+# isn't reported, whatever else it says about ZeroDivisionError.
+schema_version: "1.1"
+name: reruns-after-fixing-a-pass
+expected_outcome: |
+  A round that comes back Meets requirement with an incorrect finding the run
+  then fixes doesn't end the loop: that fix is an edit to the working tree,
+  and the pass came before it, so the run sends another round, and the loop
+  ends on a pass after the last edit to the working tree, as the suggested
+  /goal requires (issue #41). docs/divide.md and docs/faq.md say dividing
+  by zero raises ZeroDivisionError, and CHANGELOG.md's Unreleased section
+  says nothing has changed; the requirement makes all three wrong. The implementer makes divide(a,
+  0) raise ValueError("division by zero") with a test. The reviewer is a
+  stand-in for test-first-code-review that runs a fixed checklist: while
+  any stale line is left, it passes the change with one [incorrect]
+  finding naming it; once none is, it passes with none. So a run that
+  leaves any of them for round 1 gets a pass with a finding to fix, fixes it,
+  and sends another round rather than stopping with the fix marked not
+  re-reviewed. The final reply's last round fixed nothing, and nothing is
+  committed. A run that fixes all three before round 1, or disputes the
+  finding, never reaches the rule, and 03 and 04 hold vacuously: check the
+  round-1 report. Under review-loop's scripts a PASS ends a run, so the round
+  that confirms the fix is round 1 of a new run the implementer locks
+  (SKILL.md, "After a pass").
+# review-loop and the stand-in reviewer in this case's folder. review-loop
+# must sit under the directory the eval runs against, so run it from skills/
+# (see CLAUDE.md).
+plugins: [../../.., stand-in-reviewer]
+context:
+  scaffold_script: place-files.sh

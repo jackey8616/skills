@@ -1,0 +1,5 @@
+{
+  "name": "test-first-code-review",
+  "version": "0.0.0",
+  "description": "Test-only stand-in for test-first-code-review whose report follows from the tree alone: a pass with one stale-doc finding while a stale line is left, a clean pass once none is."
+}

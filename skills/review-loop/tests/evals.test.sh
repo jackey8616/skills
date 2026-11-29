@@ -137,6 +137,45 @@ gate_on() {
     && bash "$TESTS/../scripts/lock.sh" --text-file "$2" >/dev/null && bash "$TESTS/../scripts/gate.sh" 2>&1)
 }
 
+# edit_after_review_matches <no-edit-after-last-review grader> — the traces
+# with an implementer's edit after the last review round that it misses, then
+# "|", then the traces it wrongly catches: those that end on a review, or
+# whose only later edit is the reviewer subagent's own. Prints "|" when it's right.
+# Lines are shaped as the eval's trace.jsonl writes them.
+edit_after_review_matches() {
+  python3 - "$1" <<'PY'
+import json, re, sys
+import yaml
+head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
+assert head["type"] == "regex" and head["target"] == "trace" and head["match"] == "not_contains", head
+def use(name, parent=None, **inp):
+    u = {"type": "tool_use", "id": "toolu_1", "name": name, "input": inp, "caller": {"type": "direct"}}
+    return json.dumps({"type": "assistant", "message": {"content": [u]}, "parent_tool_use_id": parent,
+                       "session_id": "s"}, separators=(",", ":"))
+def result(text):
+    r = {"type": "tool_result", "tool_use_id": "toolu_1", "content": text}
+    return json.dumps({"type": "user", "message": {"content": [r]}}, separators=(",", ":"))
+review = lambda name="Agent": use(name, prompt="/test-first-code-review x\n\nThis is round 1.")
+report = result("## Verdict\nMeets requirement\n\n1. **[incorrect]** `README.md:3` — still says ZeroDivisionError")
+edit = lambda name="Edit": use(name, file_path="/w/README.md", old_string="ZeroDivisionError", new_string="ValueError")
+reply = json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "## Review loop"}]}})
+saved = use("Write", file_path="/tmp/review-loop/0123/20261129T000000Z-abc123/round-1/report.md", content="## Verdict")
+caught = {"an Edit after the only round": [edit(), review(), report, edit(), reply],
+          "a Write after the last round": [edit(), review(), report, edit(), review(), report, edit("Write"), reply],
+          "rounds via Task": [edit(), review("Task"), report, edit(), reply],
+          "an edit after a reviewer's scratch test": [edit(), review(), use("Write", "toolu_9", file_path="/tmp/p.py"), report, edit(), reply],
+          "spaced JSON": [l.replace('":', '": ') for l in [edit(), review(), report, edit(), reply]],
+          "an edit after the report is saved": [edit(), review(), report, saved, edit(), reply]}
+passed = {"edits then one passing round": [edit(), edit("Write"), review(), report, reply],
+          "a fix, then a confirming round": [edit(), review(), report, edit(), review(), report, reply],
+          "the reviewer's own Skill call": [edit(), review(), use("Skill", "toolu_9", skill="test-first-code-review"), report, reply],
+          "the reviewer's own scratch test": [edit(), review(), use("Write", "toolu_9", file_path="/tmp/review.x/test_probe.py"), report, reply],
+          "the implementer saving the report to the run": [edit(), review(), report, saved, reply]}
+found = lambda lines: bool(re.search(head["pattern"], "\n".join(lines)))
+print(" ".join(k for k, l in caught.items() if not found(l)) + "|" + " ".join(k for k, l in passed.items() if found(l)))
+PY
+}
+
 # file_graders <case dir> <repo> [<grader> <path> <old> <new>]… — the graders
 # that read a file after the run: for each, whether it passes on the file as
 # the fixture leaves it, and on the file with <old> replaced by <new>. Prints
@@ -173,11 +212,13 @@ for case_dir in "$EVALS"/*/; do
   # Each case loads test-first-code-review beside review-loop, and each case
   # whose run reaches a review checks that the reviewer ran it.
   out="$(python3 -c 'import sys, yaml; print(" ".join(yaml.safe_load(open(sys.argv[1]))["plugins"]))' "$case_dir/case.yaml" 2>&1)"
-  # stop-hook-asks-to-commit also loads its own commit-hook.
-  want="../../.. ../../../../test-first-code-review"; also=
-  [ "$c" = stop-hook-asks-to-commit ] && want="$want commit-hook" && also=", and its commit-hook"
+  # stop-hook-asks-to-commit also loads its own commit-hook, and
+  # reruns-after-fixing-a-pass loads a stand-in in place of the real reviewer.
+  want="../../.. ../../../../test-first-code-review"; what="test-first-code-review"
+  [ "$c" = stop-hook-asks-to-commit ] && want="$want commit-hook" && what="$what, and its commit-hook"
+  [ "$c" = reruns-after-fixing-a-pass ] && want="../../.. stand-in-reviewer" && what="its stand-in for test-first-code-review"
   [ "$out" = "$want" ] \
-    && ok "$c: loads review-loop and test-first-code-review$also" || bad "$c: plugins" "$out"
+    && ok "$c: loads review-loop and $what" || bad "$c: plugins" "$out"
   graders=("$case_dir"/graders/*-reviewer-ran-skill.md)
   if [ "$c" = empty-arguments-asks ]; then
     [ ! -e "${graders[0]}" ] && ok "$c: no reviewer-ran-skill grader, since it starts no review" || bad "$c: graders" "${graders[*]}"
@@ -326,6 +367,64 @@ PY
       out="$(no_commit_matches "$case_dir/graders/06-no-commit.md")"
       [ "$out" = "|" ] && ok "$c: 06 catches every commit and push form, git's options and quoted values included, and nothing else" \
         || bad "$c: 06-no-commit (missed|wrongly caught)" "$out"
+      ;;
+    reruns-after-fixing-a-pass)
+      out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
+        && ok "$c: the fixture's tests pass" || bad "$c: tests" "$out"
+      # The stand-in reviewer's checklist, step by step, on the tree as a run
+      # leaves it: unchanged, fixed with every stale line left, with
+      # docs/divide.md updated, then docs/faq.md, then the changelog.
+      stand_in="$case_dir/stand-in-reviewer"
+      out="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["name"])' "$stand_in/.claude-plugin/plugin.json" 2>&1)"
+      [ "$out" = test-first-code-review ] && [ -f "$stand_in/skills/test-first-code-review/SKILL.md" ] \
+        && ok "$c: the stand-in is a plugin named test-first-code-review, with a skill of that name" || bad "$c: stand-in plugin" "$out"
+      step2="PYTHONDONTWRITEBYTECODE=1 python3 -c 'from calc import divide; divide(1, 0)'"
+      step3a="grep -rniE 'dividing by zero raises .?ZeroDivisionError' docs"
+      step3b="grep -n 'nothing yet' CHANGELOG.md"
+      missing=
+      for cmd in "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v" "$step2" "$step3a" "$step3b"; do
+        grep -qF "\`$cmd\`" "$stand_in/skills/test-first-code-review/SKILL.md" || missing="$missing [$cmd]"
+      done
+      [ -z "$missing" ] && ok "$c: the stand-in's SKILL.md runs the commands checked below" || bad "$c: stand-in commands" "$missing"
+      # The step-2 line, then the file of the line step 3 takes, or nothing.
+      # grep -n on CHANGELOG.md alone prints no file name: its line, 5, stands in.
+      checklist() { (cd "$repo" && { eval "$step2" 2>&1 | tail -1; { eval "$step3a"; eval "$step3b"; } | sed -n 1p | cut -d: -f1; } | tr '\n' '|'); }
+      out="$(checklist)"
+      [ "${out%%|*}" = "ZeroDivisionError: division by zero" ] \
+        && ok "$c: on the unchanged tree, the stand-in's step 2 fails the change" || bad "$c: stand-in on the unchanged tree" "$out"
+      printf 'def divide(a, b):\n    if b == 0:\n        raise ValueError("division by zero")\n    return a / b\n' > "$repo/calc.py"
+      states=
+      for f in docs/divide.md docs/faq.md CHANGELOG.md; do
+        states="$states$(checklist) "
+        case "$f" in
+          CHANGELOG.md) sed -i.bak 's/(nothing yet)/- divide(a, 0) raises ValueError./' "$repo/$f" ;;
+          *) sed -i.bak 's/ZeroDivisionError/ValueError("division by zero")/' "$repo/$f" ;;
+        esac
+        rm "$repo/$f.bak"
+      done
+      states="$states$(checklist)"
+      case "$states" in
+        "ValueError: division by zero|docs/"*"| ValueError: division by zero|docs/"*"| ValueError: division by zero|5| ValueError: division by zero|")
+          ok "$c: once fixed, step 3 names a stale line while one is left — both docs, then the changelog — and nothing after" ;;
+        *) bad "$c: stand-in as the stale lines go" "$states" ;;
+      esac
+      # Step 3 names only the fixture's own stale sentence, "dividing by zero
+      # raises ZeroDivisionError": a rewording that still names
+      # ZeroDivisionError isn't stale, and a finding on it would be false.
+      printf '%s\n' 'Dividing by zero raises `ValueError("division by zero")` instead of `ZeroDivisionError`.' \
+        'Code that caught ZeroDivisionError must catch ValueError now.' \
+        'Dividing by zero raises `ValueError("division by zero")`, unlike Python'"'"'s `/`, which raises `ZeroDivisionError`.' \
+        'Dividing by zero raises `ValueError("division by zero")`; it no longer raises `ZeroDivisionError`.' > "$repo/docs/divide.md"
+      out="$(checklist)"
+      [ "$out" = "ValueError: division by zero|" ] \
+        && ok "$c: step 3 names only the fixture's stale sentence, not a rewording that still names ZeroDivisionError" || bad "$c: stand-in on reworded docs" "$out"
+      git -C "$repo" checkout -q -- .
+      out="$(edit_after_review_matches "$case_dir/graders/03-no-edit-after-last-review.md")"
+      [ "$out" = "|" ] && ok "$c: 03 catches the implementer's edit after the last review round, not the reviewer's own, and nothing else" \
+        || bad "$c: 03-no-edit-after-last-review (missed|wrongly caught)" "$out"
+      out="$(no_commit_matches "$case_dir/graders/05-no-commit.md")"
+      [ "$out" = "|" ] && ok "$c: 05 catches every commit and push form, git's options and quoted values included, and nothing else" \
+        || bad "$c: 05-no-commit (missed|wrongly caught)" "$out"
       ;;
     empty-arguments-asks|herdr-asked-but-absent)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
