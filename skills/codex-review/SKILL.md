@@ -77,7 +77,7 @@ Round 2 onward, append before the last line:
 - **Drafted for after push** — findings about text outside the working tree (section 5), with what you drafted.
 - **Run by the implementer, not reproduced** — tests Codex's sandbox can't run (section 5). For each: the command, its output verbatim, and its negative control.
 
-Then: "Review again from scratch; don't trust the lists above."
+Then: "Review again from scratch; don't trust the lists above." When the prompt has a **Run by the implementer, not reproduced** list, add: "Check the implementer's run against your test-first-code-review rules for a supplied run, and use it only if it passes them."
 
 ## 3. Herdr mode
 
