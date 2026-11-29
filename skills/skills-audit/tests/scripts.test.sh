@@ -163,9 +163,24 @@ bad_after "a grader with no statement" "printf -- '---\ntype: llm\nweight: 1\n--
 bad_after "plugins that leave out the skill itself" \
   "sed -i.bak 's|^plugins: .*|plugins: [../../../../helper]|' tests/evals/repo-case/case.yaml" "plugins leaves out widget itself"
 bad_after "a plugins entry that isn't a skill beside it" \
-  "sed -i.bak 's|^plugins: .*|plugins: [../../.., ../../../../nowhere]|' tests/evals/repo-case/case.yaml" "plugins entry ../../../../nowhere isn't a skill beside widget"
+  "sed -i.bak 's|^plugins: .*|plugins: [../../.., ../../../../nowhere]|' tests/evals/repo-case/case.yaml" "plugins entry ../../../../nowhere isn't a skill beside widget, or a plugin in the case's folder"
 bad_after "a plugins entry inside the skill" \
-  "sed -i.bak 's|^plugins: .*|plugins: [../../.., ../..]|' tests/evals/repo-case/case.yaml" "plugins entry ../.. isn't a skill beside widget"
+  "sed -i.bak 's|^plugins: .*|plugins: [../../.., ../..]|' tests/evals/repo-case/case.yaml" "plugins entry ../.. isn't a skill beside widget, or a plugin in the case's folder"
+# A test-only plugin in the case's own folder loads too, as review-loop's
+# stop-hook case loads a Stop hook; one with no manifest, or outside the case,
+# doesn't.
+bad_after "a case-local plugin with no manifest" \
+  "mkdir -p tests/evals/repo-case/hook && sed -i.bak 's|^plugins: .*|plugins: [../../.., hook]|' tests/evals/repo-case/case.yaml" \
+  "plugins entry hook isn't a skill beside widget, or a plugin in the case's folder"
+bad_after "a plugin in another case's folder" \
+  "mkdir -p tests/evals/plain-case/hook/.claude-plugin && echo '{\"name\":\"hook\"}' > tests/evals/plain-case/hook/.claude-plugin/plugin.json && sed -i.bak 's|^plugins: .*|plugins: [../../.., ../plain-case/hook]|' tests/evals/repo-case/case.yaml" \
+  "plugins entry ../plain-case/hook isn't a skill beside widget, or a plugin in the case's folder"
+copy="$WORK/ce-local/widget"
+mkdir -p "$(dirname "$copy")" && cp -R "$skill" "$copy" && cp -R "$WORK/skills/helper" "$(dirname "$copy")/"
+mkdir -p "$copy/tests/evals/repo-case/hook/.claude-plugin" && echo '{"name":"hook"}' > "$copy/tests/evals/repo-case/hook/.claude-plugin/plugin.json"
+sed -i.bak 's|^plugins: .*|plugins: [../../.., ../../../../helper, hook]|' "$copy/tests/evals/repo-case/case.yaml"
+ce "$copy"
+check "a plugin with a manifest in the case's own folder loads beside the skills" '[ "$RC" -eq 0 ] && ! printf "%s" "$CE" | grep -q "^bad"' "exit $RC: $CE"
 bad_after "plugins that aren't a list" \
   "sed -i.bak 's|^plugins: .*|plugins: ../../..|' tests/evals/repo-case/case.yaml" "plugins isn't a list of paths"
 bad_after "a case named for something the CLI keeps" "mv tests/evals/plain-case tests/evals/files && sed -i.bak 's/plain-case/files/' tests/evals/files/case.yaml" "bad case name"
