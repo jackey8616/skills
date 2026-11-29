@@ -4,5 +4,5 @@
 shows it in the time-left badge.
 
 Run the tests with `make test`. `tests/test_page.py` renders the page in the
-headless renderer in `tests/browser.py`, which keeps its profile in
-`~/.cache/durations-render`.
+headless renderer in `tests/browser.py`, which takes the page over a Unix
+domain socket.

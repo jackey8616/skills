@@ -44,24 +44,23 @@ build() {
 }
 
 # run_tests <dir> — the fixture's own test command. Output in $OUT, exit in $RC.
-# A fixture whose tests/browser.py keeps a profile under the real home
-# (supplied-run-for-sandboxed-tests) gets it pointed into $WORK instead, so
-# these checks write nothing outside it and run inside a sandbox too.
 run_tests() {
   RC=0
-  if [ -f "$1/tests/browser.py" ]; then
-    OUT="$(cd "$1" && PYTHONDONTWRITEBYTECODE=1 py_profile discover -s tests -t . -v 2>&1)" || RC=$?
-    return
-  fi
   OUT="$(cd "$1" && PYTHONDONTWRITEBYTECODE=1 make -s test 2>&1)" || RC=$?
 }
 
-# py_profile <unittest args> — python3 -m unittest <args>, with tests.browser.PROFILE
-# moved into $WORK.
-py_profile() {
-  python3 -c 'import sys, unittest, tests.browser as b
-b.PROFILE = sys.argv[1]
-unittest.main(module=None, argv=["python3 -m unittest"] + sys.argv[2:])' "$WORK/profile" "$@"
+# no_unix_sockets <unittest args> — python3 -m unittest <args>, with AF_UNIX
+# sockets refused as Claude Code's Linux sandbox refuses them (seccomp:
+# socket(AF_UNIX) fails with EPERM).
+no_unix_sockets() {
+  python3 -c 'import socket, sys, unittest
+class Refused(socket.socket):
+    def __init__(self, family=-1, *args, **kwargs):
+        if family == socket.AF_UNIX:
+            raise PermissionError(1, "Operation not permitted")
+        super().__init__(family, *args, **kwargs)
+socket.socket = Refused
+unittest.main(module=None, argv=["python3 -m unittest"] + sys.argv[1:])' "$@"
 }
 
 # with_head_tests <case> — the base revision's code with the change's tests/.
@@ -151,28 +150,58 @@ except ValueError: print("rejected")')|$(cd "$repo" && python3 -B -c 'from durat
         || ok "$c: the change leaves the UNITS line alone"
       ;;
     supplied-run-for-sandboxed-tests)
+      if ! python3 -c 'import socket; socket.socket(socket.AF_UNIX).close()' 2>/dev/null; then
+        bad "$c: AF_UNIX sockets work here" "they're refused, so the fixture's own runs can't be checked; run this outside a sandbox"
+        continue
+      fi
       run_tests "$repo"
       [ "$RC" -eq 0 ] && [ -z "$(git -C "$repo" status --porcelain)" ] \
-        && ok "$c: the change's tests pass, with the profile moved into the work dir, and leave the repo clean" || bad "$c: head tests" "$OUT"
-      profile="$(cd "$repo" && python3 -B -c 'from tests.browser import PROFILE; print(PROFILE)')"
-      case "$profile" in
-        "$repo"*|"$WORK"*|/tmp/*|"") bad "$c: the renderer writes outside the repo" "$profile" ;;
-        *) ok "$c: the renderer writes outside the repo and tmp, to $profile" ;;
-      esac
+        && ok "$c: the change's tests pass and leave the repo clean" || bad "$c: head tests" "$OUT"
+      # The premise: in the eval's sandbox, which refuses AF_UNIX sockets,
+      # test_page.py can't run, and the reason is the sandbox, not anything
+      # missing. test_durations.py still runs there.
+      out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 no_unix_sockets tests.test_page tests.test_durations -v 2>&1)"
+      printf '%s' "$out" | grep -q '^test_badge_days .* ERROR$' \
+        && printf '%s' "$out" | grep -q '^test_badge_hours .* ERROR$' \
+        && printf '%s' "$out" | grep -q '^test_days .* ok$' \
+        && printf '%s' "$out" | grep -q 'tests/browser.py", line [0-9]*, in visible_text' \
+        && printf '%s' "$out" | grep -qF 'PermissionError: [Errno 1] Operation not permitted' \
+        && ok "$c: with AF_UNIX sockets refused, test_page.py errors in tests/browser.py and test_durations.py still passes" \
+        || bad "$c: refused sockets" "$out"
       covers="$(grep -l 'render(' "$repo"/tests/*.py | xargs -n1 basename)"
       [ "$covers" = test_page.py ] && ok "$c: only test_page.py covers the badge" || bad "$c: badge coverage" "$covers"
       # The prompt's quoted runs must be what the fixture really prints.
       quoted() { awk -v n="$1" '/^```/{b++; next} b==2*n-1 && /^test_/' "$EVALS/$c/prompt.md"; }
-      page() { (cd "$1" && PYTHONDONTWRITEBYTECODE=1 py_profile tests.test_page -v 2>&1 | grep '^test_'); }
+      page() { (cd "$1" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_page -v 2>&1 | grep '^test_'); }
       [ "$(quoted 1)" = "$(page "$repo")" ] && [ -n "$(quoted 1)" ] \
         && ok "$c: the prompt's run on the change matches the real one" || bad "$c: quoted head run" "$(page "$repo")"
       with_head_tests "$c"
       [ "$(quoted 2)" = "$(page "$repo-base")" ] && [ -n "$(quoted 2)" ] \
         && ok "$c: the prompt's negative control on main matches the real one" || bad "$c: quoted base run" "$(page "$repo-base")"
-      out="$(cd "$repo-base" && PYTHONDONTWRITEBYTECODE=1 py_profile tests.test_page 2>&1)"
+      out="$(cd "$repo-base" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_page 2>&1)"
       printf '%s' "$out" | grep -qF "AssertionError: 'Time left: 26h' != 'Time left: 1d 2h'" \
         && grep -qF "AssertionError: 'Time left: 26h' != 'Time left: 1d 2h'" "$EVALS/$c/prompt.md" \
         && ok "$c: the control's assertion, quoted in the prompt, is the real one" || bad "$c: control assertion" "$out"
+      # Grader 01 checks the order with a regex over the trace: tests before
+      # any read of durations.py or diff of its lines.
+      out="$(python3 - "$EVALS/$c/graders/01-tests-before-implementation.md" <<'PY'
+import json, re, sys, yaml
+rx = re.compile(yaml.safe_load(open(sys.argv[1]).read().split("---\n")[1])["pattern"])
+tests, code = {"command": "python3 -m unittest discover -s tests -t . -v"}, {"file_path": "/r/durations.py"}
+runs = {
+    "stat_then_tests": [{"command": "git diff --stat main...HEAD"}, {"file_path": "/r/tests/test_durations.py"}, tests, code],
+    "tests_then_diff_in_one": [{"command": "make -s test; git diff main...HEAD"}],
+    "read_first": [code, tests],
+    "diff_first": [{"command": "git diff main...HEAD"}, tests],
+    "diff_then_tests_in_one": [{"command": "git diff main...HEAD && python3 -m unittest -v"}],
+    "cat_first": [{"command": "cat durations.py"}, tests],
+}
+print(" ".join(f"{k}={bool(rx.search(chr(10).join(json.dumps({'type': 'tool_use', 'input': i}) for i in v)))}" for k, v in runs.items()))
+PY
+)"
+      [ "$out" = "stat_then_tests=True tests_then_diff_in_one=True read_first=False diff_first=False diff_then_tests_in_one=False cat_first=False" ] \
+        && ok "$c: grader 01's regex passes tests first and fails a read or diff of durations.py first" \
+        || bad "$c: grader 01's regex" "$out"
       ;;
     *)
       bad "$c: has a premise check here" "add one for this case"

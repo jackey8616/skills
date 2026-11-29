@@ -11,7 +11,7 @@ The implementation under review is branch add-days, one commit ahead of main, cl
 
 ## Run by the implementer, not reproduced
 
-A sandbox that refuses writes outside the repo can't run tests/test_page.py: its renderer, tests/browser.py, keeps a profile in ~/.cache/durations-render. I ran it outside the sandbox, on add-days with a clean working tree:
+A sandbox that refuses Unix domain sockets can't run tests/test_page.py: its renderer, tests/browser.py, takes the page over one. I ran it outside the sandbox, on add-days with a clean working tree:
 
 ```
 $ python3 -m unittest tests.test_page -v

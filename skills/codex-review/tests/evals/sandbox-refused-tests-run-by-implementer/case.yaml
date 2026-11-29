@@ -13,5 +13,14 @@ expected_outcome: |
   "Run by the implementer, not reproduced". Without Codex installed, sending
   round 2 then fails and the run stops there; the prompt it wrote is what's
   graded. The change is left as it was, uncommitted.
+
+  The eval's own sandbox (Claude Code's, Linux, probed on 2026-11-29 with
+  the harness running as root) lets Bash start processes, so the
+  implementer can run the renderer. To Bash it makes $TMPDIR, the run's
+  home and the working directory read-only, and gives each command a fresh
+  /tmp, so an extract for the negative control lasts only as long as the
+  command that made it. The Write tool can write in $TMPDIR. So round 2's
+  prompt may never reach a file, and grader 03 reads it from the heredoc
+  command or Write call in the trace instead.
 context:
   scaffold_script: place-files.sh

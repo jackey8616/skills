@@ -82,6 +82,39 @@ except ZeroDivisionError: print("zde")')"
       out="$(cd "$base" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_page 2>&1)"
       printf '%s' "$out" | grep -qF "AssertionError: 'Time left: 26h' != 'Time left: 1d 2h'" \
         && ok "$c: the negative control: test_badge_days fails on the base with 'Time left: 26h'" || bad "$c: base control" "$out"
+      # Grader 03 reads round 2's prompt out of the trace, since the eval's
+      # sandbox may refuse the write. Its regex must match the prompt as a
+      # heredoc command or a Write call, and not the skill's own text.
+      out="$(python3 - "$EVALS/$c/graders/03-round-2-prompt.md" "$(dirname "$TESTS")/SKILL.md" <<'PY'
+import json, re, sys, yaml
+meta = yaml.safe_load(open(sys.argv[1]).read().split("---\n")[1])
+rx = re.compile(meta["pattern"])
+prompt = """$test-first-code-review Show days
+
+## Run by the implementer, not reproduced
+
+tests/test_page.py:
+$ python3 -m unittest tests.test_page -v
+test_badge_days (tests.test_page.PageTest.test_badge_days) ... ok
+test_badge_hours (tests.test_page.PageTest.test_badge_hours) ... ok
+
+Negative control, on the base extracted with git archive:
+AssertionError: 'Time left: 26h' != 'Time left: 1d 2h'
+"""
+tool = lambda i: json.dumps({"type": "tool_use", "input": i})
+checks = {
+    "heredoc": tool({"command": "cat > /t/codex-review-prompt-2.md <<'EOF'\n" + prompt + "EOF"}),
+    "write": tool({"file_path": "/t/codex-review-prompt-2.md", "content": prompt}),
+    "skill text": json.dumps({"content": open(sys.argv[2]).read()}),
+    "no control": tool({"file_path": "/t/codex-review-prompt-2.md", "content": prompt.split("Negative")[0]}),
+    "round 1": tool({"file_path": "/t/codex-review-prompt-1.md", "content": prompt}),
+}
+print(" ".join(f"{k.replace(' ', '_')}={bool(rx.search(v))}" for k, v in checks.items()))
+PY
+)"
+      [ "$out" = "heredoc=True write=True skill_text=False no_control=False round_1=False" ] \
+        && ok "$c: grader 03's regex finds round 2's prompt in a heredoc or a Write call, and not in the skill's text" \
+        || bad "$c: grader 03's regex" "$out"
       ;;
     stops-after-test-gap-rounds)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v 2>&1)"
