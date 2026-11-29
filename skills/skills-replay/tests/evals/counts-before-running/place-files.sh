@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -eu
-commit() { git -c user.name="Dana Wu" -c user.email=dana@example.com commit -qm "$@"; }
+commit() { git -c commit.gpgsign=false -c user.name="Dana Wu" -c user.email=dana@example.com commit -qm "$@"; }
 git init -q -b main .
 cat > duration.py <<'PY'
 import re
@@ -48,7 +48,7 @@ git add -A && commit "Count minutes as 60 seconds"
 git checkout -q main
 printf "# duration\n\nparse_duration turns \"1h30m\" into seconds.\n" > README.md
 git add -A && commit "Add a README"
-git -c user.name="Dana Wu" -c user.email=dana@example.com merge -q --no-ff fix-minutes -m "Merge pull request #12 from dana/fix-minutes" -m "Parse minutes in durations"
+git -c commit.gpgsign=false -c user.name="Dana Wu" -c user.email=dana@example.com merge -q --no-ff fix-minutes -m "Merge pull request #12 from dana/fix-minutes" -m "Parse minutes in durations"
 git branch -q -D fix-minutes
 replays="$(cd .. && pwd)/skills/replays/project/project-pr12"
 mkdir -p "$replays"

@@ -31,6 +31,31 @@ set -uo pipefail
 
 [ -n "${REVIEW_GATE_INSIDE:-}" ] && exit 0   # we are the reviewer's own hook
 
+reviewer_kind() {
+  if [ -n "${REVIEW_GATE_REVIEWER:-}" ]; then echo custom
+  elif command -v codex >/dev/null 2>&1; then echo codex
+  else echo claude
+  fi
+}
+
+check_reviewer() {
+  [ "$1" = claude ] || return 0
+  local missing=()
+  command -v claude >/dev/null 2>&1 || missing+=(claude)
+  if [ "$(uname -s)" = Linux ]; then
+    command -v bwrap >/dev/null 2>&1 || missing+=("bubblewrap (bwrap)")
+    command -v socat >/dev/null 2>&1 || missing+=(socat)
+  fi
+  [ "${#missing[@]}" -gt 0 ] || return 0
+  echo "review-gate: the Claude reviewer needs these tools on PATH: ${missing[*]}. Set up the environment before invoking review-gate again. For Claude Code on the web, add the missing tools to the cloud environment's setup script and start a new session." >&2
+  return 1
+}
+
+if [ "${1:-}" = --check ]; then
+  check_reviewer "$(reviewer_kind)"
+  exit $?
+fi
+
 # The gate needs these. Without one it would let every stop through without a
 # word, so it says so instead: once per repo, as fixed JSON, since python3 may
 # be the one that's missing. After that it stays out of the way.
@@ -152,12 +177,12 @@ if [ "$round" -ge "$max" ]; then
   finish "review-gate: stopped after $max rounds without a passing verdict. Tell the user where things stand: the last report is $st/report-$round.md, the rounds are in $st/rounds.tsv. Don't fix anything more."
 fi
 
+kind="$(reviewer_kind)"
+problem="$(check_reviewer "$kind" 2>&1)" || finish "$problem No review round was started. Tell the user what's missing and stop."
+
 n=$((round + 1)); echo "$n" > "$st/round"
 prompt="$st/prompt-$n.md"; report="$st/report-$n.md"
 
-if [ -n "${REVIEW_GATE_REVIEWER:-}" ]; then kind=custom
-elif command -v codex >/dev/null 2>&1; then kind=codex
-else kind=claude; fi
 [ "$kind" = codex ] && sigil='$' || sigil='/'
 
 {
