@@ -15,7 +15,7 @@ The point is that "done" isn't yours to call. You are the one worst placed to ju
 
 `/goal` is what keeps you from stopping early. In Claude Code a separate model checks the goal's condition after every turn and sends you back to work until it holds. In Codex the goal persists and continues on its own, but you judge it yourself. Only the user can set one.
 
-If the conversation shows no `/goal` for this work, run the loop anyway, and end the final reply (section 6) with this line, so the user can start the next task with it. Put the requirement or link where `<requirement>` is, replacing the angle brackets too, so the line can be pasted as it stands:
+If the conversation shows no `/goal` for this work, run the loop anyway, and put this line in the final reply where section 6's template has it, so the user can start the next task with it. Put the requirement or link where `<requirement>` is, replacing the angle brackets too, so the line can be pasted as it stands:
 
 ```
 /goal Use review-loop for <requirement>. Done when the last review-loop status
@@ -50,7 +50,7 @@ In Codex, run this skill's scripts from the `scripts/` directory next to this SK
 
 They need bash, git and python3; `lock.sh --issue` and `--pr` also need `gh`, and section 2 says what to do without it. They keep the repo's current run under `$REVIEW_LOOP_HOME`, else `${TMPDIR:-/tmp}/review-loop`: never in the working tree or `.git/`, so their files can't change what's reviewed. A run holds `lock.json`, the requirement as fetched, `state.json`, a `round-<n>/` per round with `gate.json`, `prompt.md` and `report.md`, and `ledger.sha256`. Only `lock.sh` touches the network. None of them commits or pushes.
 
-Act on each status line as the sections below say. PASS, BLOCKED and STOPPED end the run: after one, `gate.sh` and `verdict.sh` only print it again. `superseded=1` on a line means this run took over from one that never ended (section 2).
+Act on each status line as the sections below say. PASS, BLOCKED and STOPPED end the run: after one, `gate.sh` and `verdict.sh` only print it again, except that a PASS is for the tree it passed: once the tree has changed since, they print `REVIEW-LOOP STALE round=<n>` instead, as `verify.sh` does, so an edit after a pass never ends on a PASS line. `superseded=1` on a line means this run took over from one that never ended (section 2).
 
 They use the `git` on PATH, or, when that can't run, as a macOS sandbox can refuse the xcrun shim at `/usr/bin/git`, the Command Line Tools' or Xcode's own git. `LOCK fail reason=no-git` or `REVIEW-LOOP ERROR reason=no-git` → no git here runs: stop, and ask the user for one, which `REVIEW_LOOP_GIT` names.
 
@@ -215,7 +215,7 @@ gate.sh [--reviewer claude|codex] [--notes <file>]
 - `GATE pass round=<n> tree=<fp> prompt=<path> report=<path>` → send the round (section 3 or 4). Run again on an unchanged tree, it prints the same line for the same round.
 - `GATE fail reason=integrity findings=<count>`, after one line per finding → the change does something a fix shouldn't need, against the locked base:
   - `deleted-test <path>`: a test file the base has is gone, renamed to a non-test path, or renamed and rewritten so it keeps less than 80% of its lines. Rewrite an obsolete test where it is.
-  - `skip-marker <path>`: a line added to a test file skips or narrows tests (`@pytest.mark.skip`, `it.only(`, …). The list covers the common spellings in pytest, unittest, Go, Jest, Vitest, JUnit and Rust; one it misses is the reviewer's to catch.
+  - `skip-marker <path>`: a line added to a test file skips or narrows tests (`@pytest.mark.skip`, `it.only(`, …). The list is a starting set from pytest, unittest, Go, Jest, Vitest, JUnit and Rust, not every way a test can be skipped; one it doesn't name is the reviewer's to catch.
   - `ci-config <path>`: a CI configuration file was added, changed or removed.
 
   Undo the flagged change and gate again. Don't get round the gate inside a file either, by removing a failing test from it or renaming it out of the runner's reach: the gate can't see that, the reviewer can. A failing test the requirement makes obsolete gets rewritten to what the requirement says, or goes to the user. A finding the requirement covers with a `review-loop-allow:` line passes, listed as `allowed …`. If the requirement does need the change but doesn't allow it, stop, and tell the user the line the issue or PR body would need, `review-loop-allow: <path>`; once they've added it, lock again. The third gate failure in a row ends the run, `REVIEW-LOOP STOPPED reason=integrity`.
@@ -256,7 +256,7 @@ Nothing fixed this round, every open finding **Disputed** or **Out of scope** �
 
 ### After a pass
 
-No more edits after `REVIEW-LOOP PASS`: an edit would leave the pass vouching for code it never saw. A fix marked not re-reviewed doesn't end the loop. A misleading or incorrect finding the pass still carries goes under **Still open**. To fix it instead, fix it and lock a new run (section 2), which reviews the tree again from round 1.
+No more edits after `REVIEW-LOOP PASS`: an edit would leave the pass vouching for code it never saw, and the scripts then print `REVIEW-LOOP STALE`, not the pass. A fix marked not re-reviewed doesn't end the loop. A misleading or incorrect finding the pass still carries goes under **Still open**. To fix it instead, fix it and lock a new run (section 2), which reviews the tree again from round 1.
 
 ### Don't commit or push
 

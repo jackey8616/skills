@@ -164,7 +164,7 @@ new_repo "$WORK/skip repo"
 # Each marker is written with a | after its first character, taken out
 # before use, so this file's own lines hold none of them: review-loop's gate
 # reads added lines of test files, this one included.
-markers=('p|ytest.mark.skip' 'p|ytest.mark.xfail' 'p|ytest.skip(' 'u|nittest.skip' 'u|nittest.expectedFailure' \
+markers=('p|ytest.mark.skip' 'p|ytest.mark.xfail' 'p|ytest.skip(' 'p|ytest.xfail(' 'p|ytest.importorskip(' 'u|nittest.skip' 'u|nittest.expectedFailure' \
   's|kipTest(' 'S|kipTest' 't|.Skip(' 'i|t.skip(' 't|est.skip(' 'd|escribe.skip(' 'i|t.only(' 't|est.only(' \
   'd|escribe.only(' 'f|it(' 'f|describe(' 'x|it(' 'x|test(' 'x|describe(' '@|Disabled' '@|Ignore' '#|[ignore' \
   '@|skip(' '@|skipIf(' '@|skipUnless(' '@|expectedFailure')
@@ -214,7 +214,7 @@ spellings=('pytestmark = p|ytest.mark.skip(reason="legacy")' 'pytest.param(1, 0,
   'i|t.skip.each([[1, 0]])("divides", fn)' 't|est.only.each(rows)("x", fn)' 'd|escribe.skip.each(rows)("y", fn)' \
   'x|it.each(rows)("z", fn)' 'f|it.each(rows)("z", fn)' 'd|escribe.only.each(rows)("z", fn)' \
   'i|t.skipIf(isCI)("x", fn)' 'd|escribe.skipIf(cond)("y", fn)' 'i|t.runIf(cond)("x", fn)' \
-  't|est.concurrent.skip("x", fn)' 't|est.concurrent.only("x", fn)')
+  't|est.concurrent.skip("x", fn)' 't|est.concurrent.only("x", fn)' 'i|t.skip.each`a | b`("x", fn)' 'x|it.each`a`("x", fn)')
 (cd "$REPO" && git checkout -q -- . && git clean -qfd)
 i=0
 for s in "${spellings[@]}"; do i=$((i + 1)); printf 'def test_%d():\n    pass\n' "$i" > "$REPO/tests/test_s$i.py"; done
@@ -340,10 +340,14 @@ for v in "Meets requirement" "Cannot determine — no runner" "tree-changed"; do
     round "$v"
   fi
   term="$LAST"
+  gate
+  [ "$RC" -ne 0 ] && [ "$LAST" = "$term" ] \
+    && ok "after ${term%% round=*}, the same tree: gate.sh prints it again" || bad "after $v, same tree" "rc=$RC $term / $OUT"
   echo "# after" >> "$REPO/calc.py"
   gate
-  [ "$RC" -ne 0 ] && [ "$LAST" = "$term" ] && [ ! -e "$RUN/round-2" ] && case "$term" in "REVIEW-LOOP "[PBS]*) true ;; *) false ;; esac \
-    && ok "after ${term%% round=*}: gate.sh prints it again, non-zero, and opens no round" || bad "after $v" "rc=$RC $term / $OUT"
+  want="$term"; [ "$v" = "Meets requirement" ] && want="REVIEW-LOOP STALE round=1"
+  [ "$RC" -ne 0 ] && [ "$LAST" = "$want" ] && [ ! -e "$RUN/round-2" ] && case "$term" in "REVIEW-LOOP "[PBS]*) true ;; *) false ;; esac \
+    && ok "after ${term%% round=*} and an edit: gate.sh prints ${want%% round=*}, non-zero, and opens no round" || bad "after $v" "rc=$RC $term / $OUT"
 done
 
 finish

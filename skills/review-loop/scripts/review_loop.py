@@ -43,10 +43,11 @@ TEST_NAMES = ("test_*.py", "*_test.py", "*_test.go", "*.test.*", "*.spec.*",
 # like skipTest( comes after self. Other spellings: pytest.mark.skip also in
 # skipif, pytestmark = and marks=; t.Skip( also as Skipf( and SkipNow(, not
 # the Skipped() that only asks; #[ignore also with = "reason"; a Jest or
-# Vitest marker also with .concurrent before it or .each after it, and .skip
-# also as .skipIf and .runIf. The lists cover the common spellings in pytest,
-# unittest, Go, Jest, Vitest, JUnit and Rust; one they miss is the reviewer's
-# to catch.
+# Vitest marker also with .concurrent before it or .each( or .each` after
+# it, and .skip also as .skipIf and .runIf. It's a starting set of markers
+# from pytest, unittest, Go, Jest, Vitest, JUnit and Rust, not every way a
+# test can be skipped: one it doesn't name, such as Vitest's in-test
+# ctx.skip(), is the reviewer's to catch.
 CALL = r"(?<![\w$.])"
 MEMBER = r"(?<![\w$])"
 
@@ -56,21 +57,22 @@ def lit(marker, before=""):
 
 
 def js(fn, how):
-    return CALL + fn + r"(?:\.concurrent)?\." + how + r"(?:\.each)?\("
+    return CALL + fn + r"(?:\.concurrent)?\." + how + r"(?:\(|\.each[(`])"
 
 
 JS_SKIP = r"(?:skip|skipIf|runIf)"
 SKIP_MARKERS = (
     ("pytest.mark.skip", lit("pytest.mark.skip", MEMBER)), ("pytest.mark.xfail", lit("pytest.mark.xfail", MEMBER)),
-    ("pytest.skip(", lit("pytest.skip(", MEMBER)),
+    ("pytest.skip(", lit("pytest.skip(", MEMBER)), ("pytest.xfail(", lit("pytest.xfail(", MEMBER)),
+    ("pytest.importorskip(", lit("pytest.importorskip(", MEMBER)),
     ("unittest.skip", lit("unittest.skip", MEMBER)), ("unittest.expectedFailure", lit("unittest.expectedFailure", MEMBER)),
     ("skipTest(", lit("skipTest(", MEMBER)), ("SkipTest", lit("SkipTest", MEMBER)),
     ("t.Skip(", CALL + r"t\.Skip(?:f|Now)?\("),
     ("it.skip(", js("it", JS_SKIP)), ("test.skip(", js("test", JS_SKIP)), ("describe.skip(", js("describe", JS_SKIP)),
     ("it.only(", js("it", "only")), ("test.only(", js("test", "only")), ("describe.only(", js("describe", "only")),
-    ("fit(", CALL + r"fit(?:\.each)?\("), ("fdescribe(", CALL + r"fdescribe(?:\.each)?\("),
-    ("xit(", CALL + r"xit(?:\.each)?\("), ("xtest(", CALL + r"xtest(?:\.each)?\("),
-    ("xdescribe(", CALL + r"xdescribe(?:\.each)?\("),
+    ("fit(", CALL + r"fit(?:\(|\.each[(`])"), ("fdescribe(", CALL + r"fdescribe(?:\(|\.each[(`])"),
+    ("xit(", CALL + r"xit(?:\(|\.each[(`])"), ("xtest(", CALL + r"xtest(?:\(|\.each[(`])"),
+    ("xdescribe(", CALL + r"xdescribe(?:\(|\.each[(`])"),
     ("@Disabled", lit("@Disabled")), ("@Ignore", lit("@Ignore")), ("#[ignore", lit("#[ignore")),
     ("@skip(", lit("@skip(")), ("@skipIf(", lit("@skipIf(")), ("@skipUnless(", lit("@skipUnless(")),
     ("@expectedFailure", lit("@expectedFailure")),
@@ -727,6 +729,19 @@ def build_prompt(run, n, reviewer, notes, base):
     return "\n\n".join(parts) + "\n"
 
 
+def terminal_line(run, top):
+    """The line a run ended on, printed again. A PASS is for the tree it
+    passed: once the tree has changed since, it's STALE, as verify.sh says, so
+    an edit after a pass never ends on a PASS line."""
+    st = run.state
+    line = st["terminal"]
+    if line.startswith("REVIEW-LOOP PASS "):
+        passed = (st["rounds"].get(str(st["round"])) or {}).get("tree")
+        if fingerprint(top) != passed:
+            return run.line("REVIEW-LOOP STALE round=%d" % st["round"])
+    return line
+
+
 def fingerprint_command():
     """The command the reviewer fingerprints the tree with. When the scripts
     use a git other than the one on PATH, it names it, so the reviewer, which
@@ -768,7 +783,7 @@ def cmd_gate(argv):
     run = checked_run(top)
     st, lk = run.state, run.lock
     if st.get("terminal"):
-        raise Exit(1, st["terminal"])
+        raise Exit(1, terminal_line(run, top))
     fp = fingerprint(top)
     asked = sha256_bytes(s2b(reviewer + "\0" + (notes if notes is not None else "\0none")))
     if (st["open"] and st.get("gate_tree") == fp and st.get("gate_args") == asked
@@ -862,7 +877,8 @@ def cmd_verdict(argv):
     run = checked_run(top)
     st, lk = run.state, run.lock
     if st.get("terminal"):
-        raise Exit(0 if st["terminal"].startswith("REVIEW-LOOP PASS ") else 1, st["terminal"])
+        line = terminal_line(run, top)
+        raise Exit(0 if line.startswith("REVIEW-LOOP PASS ") else 1, line)
     if not st["open"]:
         if st.get("last"):
             raise Exit(1, st["last"])

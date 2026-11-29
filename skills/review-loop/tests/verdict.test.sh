@@ -56,6 +56,11 @@ report "Meets requirement — every claim met"; run verdict.sh
   && ok "Meets requirement → REVIEW-LOOP PASS round tree lock allowed source, exit 0" || bad "pass" "rc=$RC $OUT"
 first="$LAST"; run verdict.sh
 [ "$RC" -eq 0 ] && [ "$LAST" = "$first" ] && ok "run again, it prints the recorded PASS, exit 0" || bad "again" "rc=$RC $OUT"
+echo "# edited after the pass" >> "$REPO/calc.py"; run verdict.sh
+[ "$RC" -ne 0 ] && [ "$LAST" = "REVIEW-LOOP STALE round=1" ] \
+  && ok "the tree edited after the pass → REVIEW-LOOP STALE round=1, non-zero, not the PASS again" || bad "stale after pass" "rc=$RC $OUT"
+git -C "$REPO" checkout -q -- calc.py; echo "# change" >> "$REPO/calc.py"; run verdict.sh
+[ "$RC" -eq 0 ] && [ "$LAST" = "$first" ] && ok "the edit undone → the PASS again" || bad "pass again" "rc=$RC $OUT"
 
 for v in "Meets requirement, fixes required — the test run leaves a file" "Does not meet requirement — not covered"; do
   fresh "continue ${v%% —*}"

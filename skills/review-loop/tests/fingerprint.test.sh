@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for skills/review-loop/scripts/fingerprint.sh, the working-tree
-# fingerprint SKILL.md's "Guard the working tree" runs. Offline, in a
-# throwaway repo.
+# fingerprint gate.sh and verdict.sh take, and the reviewer takes from the
+# round's prompt. Offline, in a throwaway repo.
 #
 #   bash skills/review-loop/tests/fingerprint.test.sh
 set -uo pipefail
@@ -20,7 +20,14 @@ cp "$SKILL_DIR/scripts/fingerprint.sh" "$WORK/fingerprint.sh"
 fp() { (cd "$WORK/repo" && bash "$WORK/fingerprint.sh" 2>/dev/null); }
 
 echo "fingerprint"
-grep -q 'scripts/fingerprint.sh' "$SKILL_DIR/SKILL.md" && ok "SKILL.md runs the script" || bad "SKILL.md runs the script" "no scripts/fingerprint.sh in SKILL.md"
+python3 - "$SKILL_DIR/scripts" <<'PY' && ok "review_loop.py runs this script, for gate.sh, verdict.sh and the reviewer's prompt" || bad "review_loop.py runs it" "FINGERPRINT isn't this script, or the prompt's command doesn't run it"
+import os, shlex, sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+import review_loop as r
+assert r.FINGERPRINT == os.path.join(sys.argv[1], "fingerprint.sh"), r.FINGERPRINT
+assert r.fingerprint_command().endswith("bash " + shlex.quote(r.FINGERPRINT)), r.fingerprint_command()
+PY
 
 mkdir -p "$WORK/repo" && cd "$WORK/repo" && git init -q && echo one > a.txt && git add a.txt \
   && git -c user.name=t -c user.email=t@t commit -qm init && cd - >/dev/null
