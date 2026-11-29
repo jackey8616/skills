@@ -37,7 +37,7 @@ A broad or negative requirement ("no special case may cause a systemic problem",
 
 ## 2. Run the tests
 
-You MUST run the change's test cases, and you run them now — before reading the implementation.
+You MUST run the change's test cases, and you run them now — before reading the implementation. Run them in a command of their own: one that also prints the diff or the code shows you the implementation with the outcome, before the outcome can set what you look at. For the same reason, wait for the outcome before you ask for any of the code. A read sent in the same turn as the test run was chosen before the outcome existed.
 
 - Find them from the change's file list (from the prompt, `gh pr view <url> --json files`, or `git diff --name-only <merge-base>`): the test files it adds or changes. Read test names, not the code under test.
 - **No tests in the change → stop.** Verdict is "Does not meet requirement", with one **error** finding: the change has no tests. Don't run other tests, don't review the code — without tests there is nothing to measure it against. Go to section 4.
@@ -45,6 +45,9 @@ You MUST run the change's test cases, and you run them now — before reading th
 - Tests exist but can't run (missing dependency, no access) → stop. Verdict is "Cannot determine"; name what's missing and the command the user would run.
 - Record each command, revision, exit status, and pass/fail counts. Quote failure output verbatim — trimmed, not paraphrased.
 - When feasible, run the new tests against the base revision too. A test that passes without the change doesn't prove the change. Extract the base outside the repo with `git archive <base-rev> | tar -x -C <tmp-dir>` — it reads local `.git` only, no network. Put the change's tests in the extract and run them from inside it, so the base code is what gets imported; run from the repo and you test the change twice. A new test that passes on the base is a finding, so first make sure the base really ran: the imported module's path, or a probe whose result differs between the two. Only when the revision you need isn't in the local repo (an unfetched PR head), clone into a temp dir instead: `gh repo clone <repo> <tmp-dir>`. Delete temp dirs when done.
+- Make the temp dir with a template, `mktemp -d "${TMPDIR:-/tmp}/review.XXXXXX"`: some sandboxes refuse a bare `mktemp -d` and allow the named one. Some make `$TMPDIR` and home read-only; then try `/tmp`, then `/var/tmp`. Some give each command a fresh `/tmp`, so a dir made there is gone by the next one: make it, extract, run the tests, and delete it in a single command.
+- In a macOS sandbox, `/usr/bin/git` (the xcrun shim) can fail with exit 72. git is still there: call `/Library/Developer/CommandLineTools/usr/bin/git` directly, even if listing that directory is refused. Don't report git as missing until that fails too.
+- No writable directory outside the repo → run the base in memory instead: in one process, load the base's version of each changed source file from `git show <base-rev>:<path>` in place of the working tree's, then run the change's tests against it. In Python, exec the source into a module, put it in `sys.modules` under the module's name before importing the tests, and run with `PYTHONDONTWRITEBYTECODE=1`. Show the base ran, as above. Can't do either → say in Test runs that the base run was skipped and why, and claim nothing about how the new tests do on the base.
 
 ## 3. Review the code
 

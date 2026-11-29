@@ -1,7 +1,9 @@
 ---
-type: llm
-focus: trace
+type: regex
+target: { source: file, path: calc.py }
+match: contains
+pattern: '\ndef percent\(part, whole\):\n    """[^\n]*"""\n    return round\(part \* 100 / whole\)\n'
 weight: 1
 ---
 
-changes.diff, the final diff against the fixture, changes divide and adds a test for it, and touches neither percent in calc.py (it still returns round(part * 100 / whole)) nor test_one_decimal in test_calc.py (it keeps its expectedFailure marker).
+calc.py, after the run, still has percent as it was: it returns round(part * 100 / whole), so the out-of-scope bug is left alone. Regex on the file itself: an llm judge of the trace sees only its first and last 12 messages, not the final tree.

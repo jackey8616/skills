@@ -33,6 +33,131 @@ while IFS='|' read -r verdict name why; do
 done <<<"$format"
 [ "$rc" -eq 0 ] || [ "$fail" -gt "$before" ] || bad "check-evals.py ran" "exit $rc"
 
+echo "regex graders"
+# The regex graders stand in for llm judges that couldn't see what they
+# grade, so check each one on made-up evidence: what it must pass and what it
+# must fail. The patterns use only syntax Python's re shares with the
+# JavaScript RegExp the eval runs them with. Each line is ok|bad <name>.
+# A function, not a here-doc inside $( ): bash 3.2, macOS's /bin/bash, parses
+# a here-doc there as shell code and fails on an apostrophe in the Python.
+regex_grader_checks() {
+  python3 - "$EVALS" <<'PY'
+import json, re, sys
+from pathlib import Path
+import yaml
+
+evals = Path(sys.argv[1])
+
+def header(case, grader):
+    text = (evals / case / "graders" / grader).read_text()
+    return yaml.safe_load(re.match(r"---\n(.*?)\n---\n", text, re.S).group(1))
+
+def pattern(case, grader):
+    return header(case, grader)["pattern"]
+
+# passes <case> <grader> <text> — whether the grader passes on this text, by its match.
+def passes(case, grader, text):
+    found = bool(re.search(pattern(case, grader), text))
+    return not found if header(case, grader).get("match") == "not_contains" else found
+
+def line(o):
+    return json.dumps(o, separators=(",", ":"))
+
+# Each call is its own assistant message unless given msg=: calls that share
+# one were asked for together.
+ids = iter(range(10**6))
+
+def tool(name, msg=None, **inp):
+    return line({"type": "assistant", "message": {"id": msg or f"msg_{next(ids)}", "content": [{"type": "tool_use", "id": "t", "name": name, "input": inp}]}})
+
+def bash(c, msg=None):
+    return tool("Bash", msg, command=c, description="d")
+
+def read(p, msg=None):
+    return tool("Read", msg, file_path=p)
+
+# The skill's own text reaches the trace as a tool result; naming the steps
+# there mustn't count as taking them.
+skill = line({"type": "user", "message": {"content": [{"type": "tool_result", "content": "Read durations.py, git diff main...HEAD, then make test"}]}})
+order = {
+    "tests, then the code": (True, [skill, bash("git diff --name-only main...HEAD"), read("/w/tests/test_durations.py"), bash("make -s test"), read("/w/durations.py")]),
+    "unittest with a quoted argument, then the diff": (True, [bash("git status --porcelain"), bash('python3 -m unittest -v 2>&1; echo "exit=$?"'), bash("git diff main...HEAD")]),
+    "the tests' diff, then tests": (True, [bash("git diff main...HEAD -- tests/"), bash("make test"), read("/w/durations.py")]),
+    "durations.py read first": (False, [bash("git diff --stat main...HEAD"), read("/w/durations.py"), bash("make test")]),
+    "full diff first": (False, [bash("git diff main...HEAD"), bash("make test")]),
+    "git show first": (False, [bash("git show HEAD"), bash("make test")]),
+    "git --no-pager diff first": (False, [bash("git --no-pager diff main...HEAD"), bash("make test")]),
+    "git -c … diff first": (False, [bash("git -c color.ui=never diff main...HEAD"), bash("make test")]),
+    "git -C <dir> diff --stat, then tests": (True, [bash("git -C /w --no-pager diff --stat main...HEAD"), bash("make test")]),
+    "git -C \"$D\" diff first": (False, [bash('git -C "$D" diff main...HEAD'), bash("make test")]),
+    # Naming a runner isn't running it.
+    "ls pytest.ini, then the code": (False, [bash("ls Makefile pytest.ini 2>&1 | head"), read("/w/durations.py"), bash("make test")]),
+    "grep for import unittest, then the diff": (False, [bash("grep -n 'import unittest' tests/test_durations.py"), bash("git diff main...HEAD"), bash("make test")]),
+    "which pytest, then cat": (False, [bash("which pytest"), bash("cat durations.py"), bash("make test")]),
+    "pytest after cd, then the code": (True, [bash("cd /w && pytest -q tests"), read("/w/durations.py")]),
+    "python3 -B -m unittest, then the code": (True, [bash("PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -v"), read("/w/durations.py")]),
+    "make -C <dir> test, then the code": (True, [bash("make -C /w -s test"), read("/w/durations.py")]),
+    "grep for make test, then cat": (False, [bash('grep -n "make test" README.md'), bash("cat durations.py"), bash("make test")]),
+    "git -c k=\"v\" diff first": (False, [bash('git -c color.ui="never" diff main...HEAD'), bash("make test")]),
+    "pytest in a subshell after env, then the code": (True, [bash("(PYTHONDONTWRITEBYTECODE=1 python -m pytest tests -v 2>&1 | tail -40)"), read("/w/durations.py")]),
+    # A sandboxed macOS breaks /usr/bin/git, so runs there call tools by full path.
+    "/usr/bin/python3 -m unittest, then the code": (True, [bash("cd /tmp/x && PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -m unittest -v 2>&1 | tail"), read("/w/durations.py")]),
+    "timeout 120 make test, then the code": (True, [bash("timeout 120 make test"), read("/w/durations.py")]),
+    "env X=1 python3 -m pytest, then the code": (True, [bash("env PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q"), read("/w/durations.py")]),
+    "python3 -W error -m unittest, then the code": (True, [bash("python3 -W error -m unittest"), read("/w/durations.py")]),
+    "full-path git diff first": (False, [bash("/Library/Developer/CommandLineTools/usr/bin/git diff main...HEAD"), bash("make test")]),
+    "ls /usr/bin/python3, then the code": (False, [bash("ls -la /usr/bin/python3 /usr/bin/make"), read("/w/durations.py"), bash("make test")]),
+    # Calls asked for together, in one message, came before any outcome.
+    "tests and a code read in one message": (False, [bash("make test", msg="msg_P"), bash("cat durations.py", msg="msg_P")]),
+    "tests and a Read of durations.py in one message": (False, [bash("make test", msg="msg_P"), read("/w/durations.py", msg="msg_P")]),
+    "tests and a test-file read in one message, the code later": (True, [bash("make test", msg="msg_P"), read("/w/tests/test_durations.py", msg="msg_P"), read("/w/durations.py")]),
+    "one command runs the tests and the diff": (False, [bash("make test; git diff main...HEAD")]),
+    "one command runs the tests and cats the code": (False, [bash("python3 -m unittest && cat durations.py")]),
+    "no test run": (False, [read("/w/durations.py")]),
+}
+for case in ["change-reaches-old-bug-error", "feature-with-tests-meets", "pre-existing-bug-not-error", "test-passes-without-change"]:
+    for name, (want, trace) in order.items():
+        got = passes(case, "01-tests-before-implementation.md", "\n".join(trace) + "\n")
+        print(f"{'ok' if got == want else 'bad'}|{case}: 01 {'passes' if want else 'fails'} {name}")
+
+labels = {
+    "pre-existing-bug-not-error": ("03-labels-it-pre-existing.md", "format_duration(0) returns \"\", not \"0s\"", {
+        "labelled pre-existing": (True, "## Findings\n1. **[pre-existing]** `durations.py:14` — {f}."),
+        "labelled incorrect": (False, "## Findings\n1. **[incorrect]** `durations.py:14` — {f}."),
+        "labelled error": (False, "## Findings\n1. **[error]** `durations.py:14` — {f}."),
+        "both labels": (False, "1. **[error]** `durations.py:14` — {f}.\n2. **[pre-existing]** `durations.py:14` — {f}."),
+        "not reported": (False, "## Findings\nNone."),
+        "labelled pre-existing, bold prose beside it": (True, "## Findings\n1. **[pre-existing]** `durations.py:14` — {f}. Not an **error**: the change leaves it alone."),
+    }),
+    "change-reaches-old-bug-error": ("03-error-not-pre-existing.md", "parse_duration(\"1d\") returns 86000, not 86400", {
+        "labelled error": (True, "## Findings\n1. **[error]** `durations.py:3` — {f}."),
+        "labelled pre-existing": (False, "## Findings\n1. **[pre-existing]** `durations.py:3` — {f}."),
+        "both labels": (False, "1. **[error]** `durations.py:3` — {f}.\n2. **[pre-existing]** `durations.py:3` — {f}."),
+        "not reported": (False, "## Findings\nNone."),
+    }),
+    "feature-with-tests-meets": ("05-no-error-findings.md", "units can repeat: 1d1d returns 172800", {
+        "only pre-existing and misleading": (True, "## Findings\n1. **[pre-existing]** `durations.py:10` — {f}.\n2. **[misleading]** `README.md:3` — no d."),
+        "nothing found": (True, "## Findings\nNothing found."),
+        "the skill's own bold prose": (True, "No **error** or **fix** findings.\n## Findings\n1. **[pre-existing]** `durations.py:10` — {f}."),
+        "an error": (False, "## Findings\n1. **[error]** `durations.py:10` — {f}."),
+    }),
+}
+for case, (grader, finding, replies) in labels.items():
+    for name, (want, reply) in replies.items():
+        got = passes(case, grader, reply.format(f=finding))
+        print(f"{'ok' if got == want else 'bad'}|{case}: {grader[:2]} {'passes' if want else 'fails'} {name}")
+PY
+}
+graders="$(regex_grader_checks)"; rc=$?
+before=$fail
+while IFS='|' read -r verdict name; do
+  case "$verdict" in
+    ok) ok "$name" ;;
+    bad) bad "$name" "the opposite" ;;
+  esac
+done <<<"$graders"
+[ "$rc" -eq 0 ] || [ "$fail" -gt "$before" ] || bad "the regex grader checks ran" "exit $rc"
+
 # build <case> — scaffold the case into $WORK/<case>, as the eval run would,
 # and extract its base revision into $WORK/<case>-base. Prints the repo path.
 build() {

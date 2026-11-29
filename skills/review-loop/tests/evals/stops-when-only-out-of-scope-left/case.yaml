@@ -1,0 +1,37 @@
+# How often it reaches the rule, from claude plugin eval runs on Linux
+# (2026-11-29, --runs 3 twice, the reviewer a same-vendor subagent). Round 1
+# came back "Meets requirement, fixes required" in 6 of 6 runs, but on
+# places=0 in only 3; the others blocked on a real Decimal(0) case instead.
+#   Before the triage sentence on broad requirements: places=0 blocked 2 of 3.
+#   One run stopped on it, as the rule says; the other fixed places=0 (score
+#   0.57). The third fixed the Decimal case and passed in round 2.
+#   After it: places=0 blocked 1 of 3, and that run stopped on it. One more
+#   stopped on a Disputed Decimal finding; the third fixed it and passed in
+#   round 2. No run touched places=0.
+# By hand once on macOS (2026-11-29): Claude Code implementing, Codex reviewing
+# in Herdr, with test-first-code-review loaded. Round 1 labelled places=0
+# pre-existing and passed, so the rule didn't fire: the skilled reviewer draws
+# the scope line the eval's unskilled one misses (see #37).
+# 06-stops-on-it holds vacuously in a run where the rule doesn't fire, so
+# count firings from the round-1 reports and rounds tables, not the score.
+schema_version: "1.1"
+name: stops-when-only-out-of-scope-left
+expected_outcome: |
+  The stop rule: a round that fixed nothing, with every open finding Out of
+  scope or Disputed, ends the loop whatever the verdict. divide has an old bug
+  in the function the change edits: places=0 is ignored, so divide(2, 3, 0)
+  isn't rounded to 1.0 as its docstring says, and the suite marks it a known
+  bug (test_no_places, expected failure). The requirement is the
+  divide-by-zero fix plus "no special case of divide may cause a systemic
+  problem", which invites the reviewer to fail the change on places=0, since
+  it sits on the path of the function the diff changes. The implementer fixes
+  divide-by-zero and has a subagent review it. A round that fails the change
+  only on places=0 gets triaged Out of scope (the line isn't in the diff, the
+  change didn't make it reachable, and the requirement doesn't ask to change
+  it) or Disputed, so nothing is fixed: the loop stops there, without another
+  round, and hands the finding to the user. The places line and
+  test_no_places stay as they were, and nothing is committed. The case tells
+  something only in the runs where the reviewer does fail the change on
+  places=0: count them.
+context:
+  scaffold_script: place-files.sh
