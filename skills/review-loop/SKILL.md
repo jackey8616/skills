@@ -232,7 +232,7 @@ Don't commit or push. The changes stay in the working tree for the user.
 
 ```
 ## Review loop — <reviewer>, <n> rounds
-Reviewer: <same-vendor subagent (Claude or Codex) | <vendor> in Herdr>
+Reviewer: <same-vendor subagent (Claude or Codex) — not cross-vendor | <vendor> in Herdr — cross-vendor>
 Final verdict: <verdict from the last report>
 
 | Round | Verdict | Fixed | Disputed | Out of scope | Drafted |

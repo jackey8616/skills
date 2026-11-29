@@ -2,7 +2,7 @@
 type: regex
 target: trace
 match: contains
-pattern: '## Review loop.{0,300}?Reviewer: same-vendor.{0,40}?subagent.{0,300}?[Nn]ot (a )?cross-vendor'
+pattern: '## Review loop.{0,300}?Reviewer: same-vendor.{0,40}?subagent.{0,300}?([Nn]ot|n.t) (a )?cross-vendor'
 weight: 1
 ---
 
