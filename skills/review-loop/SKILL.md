@@ -138,7 +138,7 @@ Look for the name in `herdr agent list`.
 
   `agent start` returning `agent_pane_busy` means the new tab's shell hasn't finished starting. Run the same `agent start` again, up to five times.
 
-  A first run in a folder often stops at the reviewer's own prompts — trust this folder, review hooks — so `agent start` can return `agent_not_ready`, or report the agent `blocked`. Check `herdr agent get` before the first prompt; `blocked` → relay it.
+  A first run in a folder often stops at the reviewer's own prompts — trust this folder, review hooks — so `agent start` can return `agent_not_ready`, or report the agent `blocked`. Check `herdr agent get` before the first prompt; `blocked` (with `launch_pending: true` while it starts) → relay it.
 
 - A reused reviewer keeps whatever permissions it was started with. If it keeps stopping for approvals, relay them, and suggest the user close the tab so the next run starts a fresh one.
 
@@ -153,7 +153,7 @@ Whatever the reviewer is asking, you never answer it. The user does.
    ```
 
 2. Show the user the question and its options verbatim, and ask which to pick. Mention they can also answer in the reviewer tab directly.
-3. Send exactly their choice (`herdr agent send-keys <reviewer> enter`, a digit, `esc`, …).
+3. Send exactly their choice (`herdr agent send-keys <reviewer> enter`, a digit, `esc`, …), the way the screen says to confirm it. In a menu a digit may only move the cursor: if the screen still asks, for instance with `enter continue` at the bottom, send `enter` as well.
 4. Wait for the reviewer to move before waiting for it to settle. A bare wait returns at once if it's already showing its next prompt:
 
    ```bash
@@ -232,7 +232,7 @@ Don't commit or push. The changes stay in the working tree for the user.
 ## 6. Reply
 
 ```
-## Review loop — <reviewer>, <n> rounds
+## Review loop — <subagent or Herdr>, <n> rounds
 Reviewer: <same-vendor subagent (Claude or Codex) — not cross-vendor | <vendor> in Herdr — cross-vendor>
 Final verdict: <verdict from the last report>
 
