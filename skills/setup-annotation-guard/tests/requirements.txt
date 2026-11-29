@@ -1,0 +1,13 @@
+# ast-grep for this skill's tests, pinned to the sha256 of every file PyPI has
+# for ast-grep-cli 0.39.5 (its sdist and each wheel, 8 in all), the
+# version SKILL.md's tables were checked against. Install it with:
+#   pip install --require-hashes -r requirements.txt
+ast-grep-cli==0.39.5 \
+    --hash=sha256:134596d2364626e5da1ba7146b37866b6a2db09b3519943c0e3ba1eec8c3c304 \
+    --hash=sha256:29b013746d4ce055f265ae62eb9c5111263aa9dac58811991b68066d0c455f09 \
+    --hash=sha256:310f7a9db9f50b70dbea7ed17bbb5a963383e53c04055d14dc0cc6008d7cbbb8 \
+    --hash=sha256:52a2b775c161306362617cdb0ca5272606a94bd76b722ef055a241beb4281b54 \
+    --hash=sha256:be2d50216e308ef98f71b0093baf4d180b774787d0ba0ddd8de9ee5c632c3ab0 \
+    --hash=sha256:d180e27fb32b129836a3fc37c4b79738e5739d38d50df06739b5d516dcf581f7 \
+    --hash=sha256:d5a60458b3c5a4024dad4ccf6b20920b018987ec465dd08a92f155fe80dbc5f1 \
+    --hash=sha256:d9b841f8cd7f979e62ccd610bfd85d729aad313552cb689bf806d36520bf4b47

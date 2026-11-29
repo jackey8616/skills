@@ -170,7 +170,12 @@ The sandbox lets Codex write into the repo, so check it didn't. Right before sen
 
 ```bash
 { git rev-parse HEAD; git status --porcelain; git diff HEAD;
-  git ls-files -oz --exclude-standard | xargs -0 shasum; } | shasum
+  git ls-files -oz --exclude-standard | python3 -c 'import hashlib, sys
+for f in filter(None, sys.stdin.buffer.read().split(b"\0")):
+    try: h = hashlib.sha256(open(f, "rb").read()).hexdigest()
+    except OSError: h = "unreadable"
+    sys.stdout.buffer.write(h.encode() + b" " + f + b"\n")'; } \
+  | python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())'
 ```
 
 Different → Codex touched the codebase. Stop the loop. Show the user what changed (`git status`, `git diff`) and don't build on it — the next fix would mix your changes with the reviewer's.
