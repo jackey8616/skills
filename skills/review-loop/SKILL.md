@@ -114,7 +114,7 @@ A subagent has your permissions, network included, so nothing but the prompt kee
 
 ## 4. Herdr mode
 
-The reviewer is the other vendor's agent, named `<reviewer>` as `detect.sh` printed it: `reviewer-` and the workspace id, in lowercase, since Herdr rejects uppercase in agent names (`reviewer-w1m` for workspace `w1M`). Agent names are unique across the whole Herdr server, so the workspace suffix is required.
+The reviewer is the other vendor's agent. Below, `<reviewer>` is its name: what `detect.sh` printed, `reviewer-` and the workspace id in lowercase since Herdr rejects uppercase in agent names, then `-` and the reviewer's kind. So it's `reviewer-w1m-codex` from Claude Code in workspace `w1M`, and `reviewer-w1m-claude` from Codex there. Agent names are unique across the whole Herdr server, so the workspace is required. The kind keeps a Claude implementer and a Codex implementer in one workspace from reusing each other's reviewer, which would be the same vendor as the one it reviews.
 
 | You are | Reviewer `--kind` | Its arguments | Prompt's first line |
 | ------- | ----------------- | ------------- | ------------------- |
