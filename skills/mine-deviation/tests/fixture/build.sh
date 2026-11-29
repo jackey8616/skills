@@ -10,7 +10,7 @@ set -eu
 
 commit() {
   GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z \
-    git -c user.name=fixture -c user.email=fixture@example.com commit -qm "$1"
+    git -c commit.gpgsign=false -c user.name=fixture -c user.email=fixture@example.com commit -qm "$1"
 }
 
 skill_files() {

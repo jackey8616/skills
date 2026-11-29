@@ -28,6 +28,14 @@ Claude Code only. Codex skills can't declare hooks, so in Codex this skill does 
 
 ## 1. Arm the gate from your reply
 
+Before fetching the requirement or changing any files, check the selected reviewer's tool prerequisites:
+
+```bash
+bash "${CLAUDE_SKILL_DIR}/scripts/stop-gate.sh" --check
+```
+
+If the check fails, tell the user what's missing, end your reply with `review-gate: off`, and stop. Ask the user to provide the tools before invoking the skill again. For Claude Code on the web, they can add the tools to the cloud environment's setup script and start a new session.
+
 The gate reads only your replies. Hooks run outside Claude Code's Bash sandbox, which makes `.git` read-only, so the gate keeps its own state in `.git/review-gate/` and you never write it.
 
 Fetch the requirement once, so every round reviews against the same text:
