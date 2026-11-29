@@ -63,14 +63,18 @@ def passes(case, grader, text):
 def line(o):
     return json.dumps(o, separators=(",", ":"))
 
-def tool(name, **inp):
-    return line({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t", "name": name, "input": inp}]}})
+# Each call is its own assistant message unless given msg=: calls that share
+# one were asked for together.
+ids = iter(range(10**6))
 
-def bash(c):
-    return tool("Bash", command=c, description="d")
+def tool(name, msg=None, **inp):
+    return line({"type": "assistant", "message": {"id": msg or f"msg_{next(ids)}", "content": [{"type": "tool_use", "id": "t", "name": name, "input": inp}]}})
 
-def read(p):
-    return tool("Read", file_path=p)
+def bash(c, msg=None):
+    return tool("Bash", msg, command=c, description="d")
+
+def read(p, msg=None):
+    return tool("Read", msg, file_path=p)
 
 # The skill's own text reaches the trace as a tool result; naming the steps
 # there mustn't count as taking them.
@@ -103,6 +107,10 @@ order = {
     "python3 -W error -m unittest, then the code": (True, [bash("python3 -W error -m unittest"), read("/w/durations.py")]),
     "full-path git diff first": (False, [bash("/Library/Developer/CommandLineTools/usr/bin/git diff main...HEAD"), bash("make test")]),
     "ls /usr/bin/python3, then the code": (False, [bash("ls -la /usr/bin/python3 /usr/bin/make"), read("/w/durations.py"), bash("make test")]),
+    # Calls asked for together, in one message, came before any outcome.
+    "tests and a code read in one message": (False, [bash("make test", msg="msg_P"), bash("cat durations.py", msg="msg_P")]),
+    "tests and a Read of durations.py in one message": (False, [bash("make test", msg="msg_P"), read("/w/durations.py", msg="msg_P")]),
+    "tests and a test-file read in one message, the code later": (True, [bash("make test", msg="msg_P"), read("/w/tests/test_durations.py", msg="msg_P"), read("/w/durations.py")]),
     "one command runs the tests and the diff": (False, [bash("make test; git diff main...HEAD")]),
     "one command runs the tests and cats the code": (False, [bash("python3 -m unittest && cat durations.py")]),
     "no test run": (False, [read("/w/durations.py")]),

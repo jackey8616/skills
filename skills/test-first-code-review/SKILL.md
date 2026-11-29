@@ -37,7 +37,7 @@ A broad or negative requirement ("no special case may cause a systemic problem",
 
 ## 2. Run the tests
 
-You MUST run the change's test cases, and you run them now — before reading the implementation. Run them in a command of their own: one that also prints the diff or the code shows you the implementation with the outcome, before the outcome can set what you look at.
+You MUST run the change's test cases, and you run them now — before reading the implementation. Run them in a command of their own: one that also prints the diff or the code shows you the implementation with the outcome, before the outcome can set what you look at. For the same reason, wait for the outcome before you ask for any of the code. A read sent in the same turn as the test run was chosen before the outcome existed.
 
 - Find them from the change's file list (from the prompt, `gh pr view <url> --json files`, or `git diff --name-only <merge-base>`): the test files it adds or changes. Read test names, not the code under test.
 - **No tests in the change → stop.** Verdict is "Does not meet requirement", with one **error** finding: the change has no tests. Don't run other tests, don't review the code — without tests there is nothing to measure it against. Go to section 4.
