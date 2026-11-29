@@ -179,4 +179,52 @@ lock
 run gate.sh
 case "$LAST" in "GATE pass round=1 "*) ok "and the new run starts at round 1" ;; *) bad "new run" "$LAST" ;; esac
 
+echo "a git on PATH that can't run"
+new_repo "$WORK/badgit repo"
+mkdir -p "$WORK/badgit"
+printf '#!/bin/sh\necho "xcode-select: Failed to locate git" >&2\nexit 72\n' > "$WORK/badgit/git"; chmod +x "$WORK/badgit/git"
+realgit="$(command -v git)"
+in_sandbox() { (cd "$REPO" && PATH="$WORK/badgit:$PATH" "$@" 2>&1); }
+# No git that runs at all: a copy of the scripts whose fallbacks don't exist,
+# so a Mac's Command Line Tools or Xcode git doesn't step in.
+cp -R "$SCRIPTS" "$WORK/nogit-scripts"
+for f in review_loop.py fingerprint.sh; do
+  sed -i.bak 's|/Library/Developer/CommandLineTools/usr/bin/git|/nonexistent/clt/git|; s|/Applications/Xcode.app/Contents/Developer/usr/bin/git|/nonexistent/xcode/git|' \
+    "$WORK/nogit-scripts/$f" && rm "$WORK/nogit-scripts/$f.bak"
+done
+! grep -q "/Library/Developer\|/Applications/Xcode" "$WORK/nogit-scripts/review_loop.py" "$WORK/nogit-scripts/fingerprint.sh" \
+  || bad "nogit copy" "a fallback path is left"
+OUT="$(in_sandbox env REVIEW_LOOP_GIT="$WORK/badgit/git" bash "$WORK/nogit-scripts/lock.sh" --text-file "$WORK/purpose.txt")"; RC=$?
+[ "$RC" -ne 0 ] && [ "$(printf '%s\n' "$OUT" | tail -n 1)" = "LOCK fail reason=no-git" ] \
+  && ok "no git that runs → LOCK fail reason=no-git, not not-a-repo" || bad "no-git" "rc=$RC $OUT"
+for s in gate.sh verdict.sh verify.sh; do
+  OUT="$(in_sandbox env REVIEW_LOOP_GIT="$WORK/badgit/git" bash "$WORK/nogit-scripts/$s")"
+  [ "$(printf '%s\n' "$OUT" | tail -n 1)" = "REVIEW-LOOP ERROR reason=no-git" ] && ok "and $s → REVIEW-LOOP ERROR reason=no-git" || bad "$s no-git" "$OUT"
+done
+echo "# change" >> "$REPO/calc.py"
+OUT="$(in_sandbox env REVIEW_LOOP_GIT="$realgit" bash "$SCRIPTS/lock.sh" --text-file "$WORK/purpose.txt")"; RUN="$(printf '%s\n' "$OUT" | sed -n 's/^LOCK .* run=//p')"
+OUT="$(in_sandbox env REVIEW_LOOP_GIT="$realgit" bash "$SCRIPTS/gate.sh")"
+n_line="$(printf '%s\n' "$OUT" | tail -n 1)"
+# The reviewer's side: the prompt's own fingerprint command, run where the
+# git on PATH can't run and REVIEW_LOOP_GIT isn't set.
+cmd="$(sed -n 's/^    \(.*fingerprint\.sh.*\)$/\1/p' "$RUN/round-1/prompt.md")"
+case "$cmd" in "REVIEW_LOOP_GIT="*" bash "*) ok "the prompt's fingerprint command names the git the scripts use" ;; *) bad "prompt command" "$cmd" ;; esac
+tree="$(in_sandbox env -u REVIEW_LOOP_GIT bash -c "$cmd")"
+printf '## Verdict\nMeets requirement\nTree: %s\n' "$tree" > "$RUN/round-1/report.md"
+OUT="$(in_sandbox env REVIEW_LOOP_GIT="$realgit" bash "$SCRIPTS/verdict.sh")"
+v_line="$(printf '%s\n' "$OUT" | tail -n 1)"
+OUT="$(in_sandbox env REVIEW_LOOP_GIT="$realgit" bash "$SCRIPTS/verify.sh")"
+case "$n_line|$v_line|$(printf '%s\n' "$OUT" | tail -n 1)" in "GATE pass round=1 "*"|REVIEW-LOOP PASS round=1 "*"|REVIEW-LOOP VERIFIED round=1 "*) ok "REVIEW_LOOP_GIT names one that runs: lock, gate, verdict and verify all work" ;; *) bad "REVIEW_LOOP_GIT run" "$n_line / $v_line / $OUT" ;; esac
+python3 - "$SCRIPTS" "$WORK/badgit" "$realgit" <<'PY' && ok "with no REVIEW_LOOP_GIT, review_loop.py falls back to the first of GIT_FALLBACKS that runs" || bad "fallback" "git_path() didn't fall back"
+import os, sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+os.environ["PATH"] = sys.argv[2] + os.pathsep + os.environ["PATH"]
+os.environ.pop("REVIEW_LOOP_GIT", None)
+import review_loop as r
+assert r.GIT_FALLBACKS[0] == "/Library/Developer/CommandLineTools/usr/bin/git", r.GIT_FALLBACKS
+r.GIT_FALLBACKS = ("/nonexistent/git", sys.argv[3])
+assert r.git_path() == sys.argv[3], r.git_path()
+PY
+
 finish

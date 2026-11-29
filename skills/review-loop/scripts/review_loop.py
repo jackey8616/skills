@@ -162,8 +162,34 @@ def git_env():
     return env
 
 
+GIT_FALLBACKS = ("/Library/Developer/CommandLineTools/usr/bin/git",
+                 "/Applications/Xcode.app/Contents/Developer/usr/bin/git")
+_GIT = []
+
+
+def git_path():
+    """The git to run, or None: $REVIEW_LOOP_GIT if set and it runs, else the
+    one on PATH, else the Command Line Tools' or Xcode's own. A macOS sandbox
+    can refuse the xcrun shim at /usr/bin/git and still run the real one.
+    fingerprint.sh picks the same way."""
+    if not _GIT:
+        def runs(g):
+            try:
+                return subprocess.run([g, "--version"], stdout=subprocess.PIPE, stderr=subprocess.PIPE).returncode == 0
+            except OSError:
+                return False
+        chosen = os.environ.get("REVIEW_LOOP_GIT")
+        _GIT.append(next((g for g in ([chosen] if chosen else []) + ["git"] + list(GIT_FALLBACKS) if runs(g)), None))
+    return _GIT[0]
+
+
+def need_git(status):
+    if git_path() is None:
+        raise Exit(1, "review-loop: no git here runs, the one on PATH included; set REVIEW_LOOP_GIT to one that does", status)
+
+
 def git(args, cwd, check=True):
-    p = subprocess.run(["git"] + args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=git_env())
+    p = subprocess.run([git_path() or "git"] + args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=git_env())
     if check and p.returncode != 0:
         raise Exit(1, "review-loop: git %s failed: %s" % (" ".join(args), b2s(p.stderr).strip()))
     return p.stdout if p.returncode == 0 else None
@@ -184,7 +210,9 @@ def git_dirs(top):
 
 
 def fingerprint(top):
-    p = subprocess.run(["bash", FINGERPRINT], cwd=top, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=git_env())
+    env = git_env()
+    env["REVIEW_LOOP_GIT"] = git_path() or "git"
+    p = subprocess.run(["bash", FINGERPRINT], cwd=top, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
     fp = b2s(p.stdout).strip()
     if p.returncode != 0 or not re.fullmatch(r"[0-9a-f]{64}", fp):
         raise Exit(1, "review-loop: fingerprint.sh failed: %s" % b2s(p.stderr).strip())
@@ -465,6 +493,7 @@ def cmd_lock(argv):
             raise ValueError
     except ValueError:
         raise Exit(2, "lock.sh: --max-rounds takes a whole number of at least 1", "LOCK fail reason=usage")
+    need_git("LOCK fail reason=no-git")
     top = toplevel()
     if not top:
         raise Exit(1, "lock.sh: run it from inside the repo under review", "LOCK fail reason=not-a-repo")
@@ -680,8 +709,8 @@ def build_prompt(run, n, reviewer, notes, base):
         invoke,
         "Before anything else, load the test-first-code-review skill (in Claude Code, with the Skill tool) and follow it. If you can't, say so at the top of your report.",
         "The implementation under review is the working tree at %s, uncommitted changes included. This is round %d." % (run.top, n),
-        "Then, before you run anything in the repo, run this from its root, and keep the sha256 it prints:\n\n    bash %s"
-        % shlex.quote(FINGERPRINT),
+        "Then, before you run anything in the repo, run this from its root, and keep the sha256 it prints:\n\n    %s"
+        % fingerprint_command(),
         "## Requirement (%s)\n\n%s" % (source, requirement),
         "## Changed files (working tree vs %s)\n\nTracked, from `git diff --name-status %s`:\n\n%s\n\n"
         "Untracked, from `git ls-files --others --exclude-standard`:\n\n%s" % (base, base[:12], tracked, untracked),
@@ -696,6 +725,15 @@ def build_prompt(run, n, reviewer, notes, base):
         "## Verdict\nMeets requirement | Meets requirement, fixes required | Does not meet requirement | Cannot determine — one-line reason",
     ]
     return "\n\n".join(parts) + "\n"
+
+
+def fingerprint_command():
+    """The command the reviewer fingerprints the tree with. When the scripts
+    use a git other than the one on PATH, it names it, so the reviewer, which
+    doesn't share the implementer's environment, fingerprints with the same."""
+    cmd = "bash " + shlex.quote(FINGERPRINT)
+    gp = git_path()
+    return cmd if gp in (None, "git") else "REVIEW_LOOP_GIT=%s %s" % (shlex.quote(gp), cmd)
 
 
 def stop(run, reason, *before):
@@ -723,6 +761,7 @@ def cmd_gate(argv):
                 notes = b2s(f.read())
         except OSError as e:
             raise Exit(2, "gate.sh: can't read %s: %s" % (args["--notes"], e.strerror), "GATE fail reason=usage")
+    need_git("REVIEW-LOOP ERROR reason=no-git")
     top = toplevel()
     if not top:
         raise Exit(1, "REVIEW-LOOP ERROR reason=no-run-dir (not in a git repo)")
@@ -816,6 +855,7 @@ def parse_report(text):
 def cmd_verdict(argv):
     if argv:
         raise Exit(2, "usage: verdict.sh", "REVIEW-LOOP ERROR reason=usage")
+    need_git("REVIEW-LOOP ERROR reason=no-git")
     top = toplevel()
     if not top:
         raise Exit(1, "REVIEW-LOOP ERROR reason=no-run-dir (not in a git repo)")
@@ -872,6 +912,7 @@ def cmd_verdict(argv):
 def cmd_verify(argv):
     if argv:
         raise Exit(2, "usage: verify.sh", "REVIEW-LOOP ERROR reason=usage")
+    need_git("REVIEW-LOOP ERROR reason=no-git")
     top = toplevel()
     if not top:
         raise Exit(1, "REVIEW-LOOP ERROR reason=no-run-dir (not in a git repo)")

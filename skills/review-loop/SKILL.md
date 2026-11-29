@@ -50,6 +50,8 @@ They need bash, git and python3; `lock.sh --issue` and `--pr` also need `gh`, an
 
 Act on each status line as the sections below say. PASS, BLOCKED and STOPPED end the run: after one, `gate.sh` and `verdict.sh` only print it again. `superseded=1` on a line means this run took over from one that never ended (section 2).
 
+They use the `git` on PATH, or, when that can't run, as a macOS sandbox can refuse the xcrun shim at `/usr/bin/git`, the Command Line Tools' or Xcode's own git. `LOCK fail reason=no-git` or `REVIEW-LOOP ERROR reason=no-git` → no git here runs: stop, and ask the user for one, which `REVIEW_LOOP_GIT` names.
+
 `REVIEW-LOOP ERROR reason=no-run-dir` from any of them → no run is locked for this repo yet (run `lock.sh`), or the root isn't writable or sits inside the repo. For the root, stop, and ask the user to set `REVIEW_LOOP_HOME` to a writable directory outside the repo.
 
 ## 1. Pick the reviewer
