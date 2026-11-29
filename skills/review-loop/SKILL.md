@@ -43,7 +43,7 @@ bash "$HOME/.agents/skills/review-loop/scripts/detect.sh"
 
 In Codex, run this skill's scripts from the `scripts/` directory next to this SKILL.md, wherever the skill was loaded from, such as a repository's `.agents/skills/review-loop/`. `$HOME/.agents/skills/review-loop/` is only the default.
 
-- `herdr <workspace-id> <reviewer>` → the reviewer is the other vendor's agent in its own Herdr tab, named `<reviewer>`. Section 4.
+- `herdr <workspace-id> <reviewer>` → the reviewer is the other vendor's agent in its own Herdr tab, named from `<reviewer>` and its kind as section 4 says. Section 4.
 - `standalone` → there's no Herdr here. Tell the user, use a subagent, and say in the final reply that the review wasn't cross-vendor.
 
 Don't reach for a reviewer CLI (`codex exec`, `claude -p`) instead. It needs its own install and sign-in, which a cloud container often lacks, and the user asked for Herdr or the default.
@@ -184,7 +184,7 @@ Only once the agent is `idle` or `done`:
 herdr agent read <reviewer> --source recent-unwrapped --lines 400 > <tmp>/review-loop-<n>.txt
 ```
 
-The report starts at its last Verdict heading. What `herdr agent read` returns is the screen, so the heading looks the way the reviewer's UI draws it: Codex keeps the markdown, maybe prefixed (`• ## Verdict`), while Claude Code renders it and drops the `##` (`⏺ Verdict`). Take the last line that is `## Verdict` or `Verdict` alone, after any such prefix; the verdict is the next non-empty line. The report ends before the status line or the input prompt. No such line → read with more lines once; still none → show the user the tail and stop.
+The report starts at its last Verdict heading. What `herdr agent read` returns is the screen, so the heading looks the way the reviewer's UI draws it: Codex keeps the markdown, maybe prefixed (`• ## Verdict`), while Claude Code renders it and drops the `##` (`⏺ Verdict`). Take the last line that is `## Verdict` or `Verdict` alone, after any such prefix; the verdict is the next non-empty line. The last, because the screen also echoes the prompt you sent, and its verdict instructions hold a `## Verdict` of their own. The report ends before the status line or the input prompt. No such line → read with more lines once; still none → show the user the tail and stop.
 
 ## 5. The loop
 
