@@ -235,7 +235,7 @@ fake="$WORK/no-yaml"
 mkdir -p "$fake/yaml"
 echo 'raise ImportError("no yaml here")' > "$fake/yaml/__init__.py"
 rc=0; got="$(PYTHONPATH="$fake" python3 "$LINT" 2>&1)" || rc=$?
-[ "$rc" -eq 2 ] && [ "$got" = "PyYAML not found. Install it: pip install pyyaml" ] \
+[ "$rc" -eq 2 ] && [ "$got" = "PyYAML not found. Install it, pinned by hash: pip install --require-hashes -r $ROOT/skills/skills-audit/requirements.txt" ] \
   && ok "no PyYAML: exit 2 with the install command" || bad "no PyYAML" "exit $rc, output: $got"
 
 out="$(python3 "$LINT" 2>&1)" && ok "this repo passes" || bad "this repo passes" "$out"

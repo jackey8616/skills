@@ -19,7 +19,7 @@ The `skills` arm copies `~/.claude/skills` as it is (`--skills-dir <dir>` for an
 ## 1. Set up
 
 - **The base directory**, `<base>`: your scratchpad, or a temp directory, never inside a repository. Every run has its own project copy and config directory, and they fill it.
-- `replay.py` needs PyYAML (`pip install pyyaml`), git, and the `claude` CLI: `python3 "${CLAUDE_SKILL_DIR}/scripts/replay.py" doctor` checks they're there. Missing → say what, and stop.
+- `replay.py` needs PyYAML (pinned by hash: `pip install --require-hashes -r "${CLAUDE_SKILL_DIR}/requirements.txt"`), git, and the `claude` CLI: `python3 "${CLAUDE_SKILL_DIR}/scripts/replay.py" doctor` checks they're there. Missing → say what, and stop.
 
 ## 2. Task files
 

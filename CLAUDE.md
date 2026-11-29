@@ -3,7 +3,7 @@ Agent skills, written from scratch. Markdown, plus a few scripts and their tests
 Tests are offline. Run the one for whatever you changed, and `python3 lint-skills.py` for any change under `skills/`. CI (`.github/workflows/test.yml`) runs the lint and every test on each pull request and each push to `main`.
 
 - `bash install.test.sh` — `install.sh`
-- `bash lint-skills.test.sh` — `lint-skills.py`. Needs PyYAML (`pip install pyyaml`); only for working on this repo, since `install.sh` doesn't install it. It checks frontmatter, `agents/openai.yaml`, invocation set the same way in both, a README row per skill, the paths SKILL.md points at, and that every test sits where Layout says and is listed here. Its docstring lists each check. Description phrasing is checked only for the words "use when".
+- `bash lint-skills.test.sh` — `lint-skills.py`. Needs PyYAML, pinned by hash (`pip install --require-hashes -r skills/skills-audit/requirements.txt`); only for working on this repo, since `install.sh` doesn't install it. It checks frontmatter, `agents/openai.yaml`, invocation set the same way in both, a README row per skill, the paths SKILL.md points at, and that every test sits where Layout says and is listed here. Its docstring lists each check. Description phrasing is checked only for the words "use when".
 - `bash skills/codex-review/tests/detect.test.sh` — `skills/codex-review/scripts/detect.sh`
 - `bash skills/codex-review/tests/fingerprint.test.sh` — the working-tree fingerprint in `skills/codex-review/SKILL.md`, read out of it and run in a throwaway repo
 - `bash skills/deepen/tests/evals.test.sh` — the cases in `skills/deepen/tests/evals/`: that each loads, and that its prompt fits its case

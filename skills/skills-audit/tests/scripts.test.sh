@@ -177,6 +177,19 @@ check "\$SKILL_CREATOR wins" '[ "$got" = "$(cd "$sc" && pwd)" ]' "$got"
 rc=0; SKILL_CREATOR="$WORK/nowhere" bash "$SCRIPTS/find-skill-creator.sh" >/dev/null || rc=$?
 check "a bad \$SKILL_CREATOR exits 1" '[ "$rc" -eq 1 ]' "exit $rc"
 
+echo "requirements.txt"
+# pinned <file>: every requirement in it is an exact version with at least one
+# sha256, which is what pip's --require-hashes needs.
+pinned() { python3 -c '
+import re, sys
+text = re.sub(r"\\\n", " ", open(sys.argv[1]).read())
+reqs = [l.split("#")[0].strip() for l in text.splitlines() if l.split("#")[0].strip()]
+ok = reqs and all(re.match(r"[A-Za-z0-9._-]+==[^ ]+( +--hash=sha256:[0-9a-f]{64})+$", r) for r in reqs)
+sys.exit(0 if ok else 1)' "$1"; }
+check "PyYAML is pinned to a version and its sha256s" 'pinned "$SCRIPTS/../requirements.txt" && grep -q "^pyyaml==" "$SCRIPTS/../requirements.txt"' "$(head -5 "$SCRIPTS/../requirements.txt")"
+printf 'pyyaml==6.0.3\n' > "$WORK/unpinned.txt"
+check "  ...and the check fails a requirement without a hash" '! pinned "$WORK/unpinned.txt"'
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

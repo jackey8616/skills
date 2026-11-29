@@ -64,7 +64,8 @@ from pathlib import Path
 try:
     import yaml
 except ImportError:
-    print("PyYAML not found. Install it: pip install pyyaml", file=sys.stderr)
+    req = Path(__file__).resolve().parent.parent / "requirements.txt"
+    print(f"PyYAML not found. Install it, pinned by hash: pip install --require-hashes -r {req}", file=sys.stderr)
     sys.exit(2)
 
 STRIP = [".claude/skills", ".agents/skills"]
