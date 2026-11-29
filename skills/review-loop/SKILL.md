@@ -15,10 +15,10 @@ The point is that "done" isn't yours to call. You are the one worst placed to ju
 
 `/goal` is what keeps you from stopping early. In Claude Code a separate model checks the goal's condition after every turn and sends you back to work until it holds. In Codex the goal persists and continues on its own, but you judge it yourself. Only the user can set one.
 
-If the conversation shows no `/goal` for this work, print this once, filled in, so the user can start the next task with it, then carry on with the loop either way:
+If the conversation shows no `/goal` for this work, print this once, so the user can start the next task with it, then carry on with the loop either way. Put the requirement or link where `<requirement>` is, replacing the angle brackets too, so the line can be pasted as it stands:
 
 ```
-/goal Use review-loop for <$ARGUMENTS>. Done when, after the last file edit,
+/goal Use review-loop for <requirement>. Done when, after the last file edit,
 the latest review-loop verdict is Meets requirement. Also done when the verdict
 is Cannot determine and the reply names what's missing; when a round fixed
 nothing and every open finding is Disputed or Out of scope; or after 10 rounds.
@@ -65,7 +65,7 @@ Fetch what the reviewer needs yourself and put it in the prompt, so every round 
 git diff --name-status "$base"; git ls-files --others --exclude-standard
 ```
 
-Write the prompt to a file in your scratchpad, outside the repo, with a quoted heredoc so nothing in it expands. The first line invokes the skill the way the reviewer's harness does: `$test-first-code-review` for Codex, `/test-first-code-review` for Claude.
+Write the prompt to a file in your scratchpad, outside the repo, with a quoted heredoc so nothing in it expands. Herdr mode sends it from that file. A subagent takes the text itself, so if there's nowhere outside the repo you can write, hand it the text directly. The first line invokes the skill the way the reviewer's harness does: `$test-first-code-review` for Codex, `/test-first-code-review` for Claude.
 
 ```bash
 cat > <tmp>/review-loop-prompt-<n>.md <<'EOF'
@@ -101,9 +101,9 @@ Then: "Review again from scratch; don't trust the lists above."
 
 ## 3. Subagent mode
 
-Start a fresh subagent for each round and give it the prompt file's contents. Fresh matters: one that remembers the last round reviews its own earlier opinion, and the lists in the prompt already carry what it needs to know.
+Start a fresh subagent for each round and give it the prompt. Fresh matters: one that remembers the last round reviews its own earlier opinion, and the lists in the prompt already carry what it needs to know.
 
-- **Claude Code** → the Agent tool, a general-purpose subagent (it needs Bash, Read and Skill), in the foreground, since the next step needs its answer. Its final message is the report.
+- **Claude Code** → the Agent tool (named Task in some versions), a general-purpose subagent (it needs Bash, Read and Skill), in the foreground, since the next step needs its answer. Its final message is the report.
 - **Codex** → ask for one subagent with that prompt, wait for it, and take its final message as the report.
 
 The report starts at the line `## Verdict`. No such line → give the same subagent one follow-up asking for the report in that shape. Still none, or the subagent failed → show the user what came back and stop. Don't treat a missing verdict as a pass.
