@@ -235,6 +235,11 @@ if [ "$*" = "exec --help" ]; then   # a new codex lists both flags; FAKE_CODEX_O
   [ -n "${FAKE_CODEX_OLD:-}" ] || printf '  --ephemeral\n  --ignore-user-config\n'; exit 0
 fi
 printf '%s\n' "$@" > "$FAKE_CODEX_ARGS"; cat >/dev/null
+if [ -n "${FAKE_CODEX_FAILURE:-}" ]; then
+  printf '%s\n' "${FAKE_CODEX_ERROR_EVENT:-}"
+  printf '%s\n' "$FAKE_CODEX_FAILURE" >&2
+  exit 1
+fi
 out=; while [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; shift; done
 printf '## Verdict\n%s\n' "$FAKE_CODEX_VERDICT" > "$out"
 echo '{"type":"thread.started","thread_id":"t"}'
@@ -285,6 +290,25 @@ codex_hook '/opt/homebrew/bin/zsh -lc "rg -n '"'"'pip install'"'"' README.md"' "
 check "codex reviewer: grep-like mention inside double quotes isn't an install" 'reason | grep -q "(codex reviewer): Meets requirement"'
 codex_hook "python3 -m unittest -v" "Meets requirement — ok" other
 check "codex events in a shape the gate can't read: verdict void, says so" '[ "$(state)" = done ] && reason | grep -q "couldn.t read the codex reviewer.s commands"'
+
+FAKE_CODEX_FAILURE='403 Forbidden: Domain forbidden' codex_hook '' ''
+check "network policy rejection: gate off, names network cause" '[ "$(state)" = done ] && reason | grep -q "host network policy blocked"'
+FAKE_CODEX_FAILURE='request failed' FAKE_CODEX_ERROR_EVENT='{"type":"error","message":"401 Unauthorized: Could not parse your authentication token"}' codex_hook '' ''
+check "credential rejection in a Codex event: gate off, names credentials" '[ "$(state)" = done ] && reason | grep -q "rejected or could not parse"'
+FAKE_CODEX_FAILURE='request failed' FAKE_CODEX_ERROR_EVENT='{"type":"turn.failed","error":{"message":"401 Unauthorized"}}' codex_hook '' ''
+check "credential rejection in a failed turn: gate off, names credentials" '[ "$(state)" = done ] && reason | grep -q "rejected or could not parse"'
+FAKE_CODEX_FAILURE='request failed' FAKE_CODEX_ERROR_EVENT='{"type":"item.completed","item":{"type":"command_execution","aggregated_output":"Fixture: 401 Unauthorized; 403 Forbidden: Domain forbidden"}}
+{"type":"error","message":"connection reset by peer"}' codex_hook '' ''
+check "command output is not evidence of endpoint rejection" 'reason | grep -q "exit 1" && ! reason | grep -Eq "host network policy|rejected or could not parse"'
+FAKE_CODEX_FAILURE='403 Forbidden' codex_hook '' ''
+check "bare 403: reports the failure without attributing it to the host policy" 'reason | grep -q "exit 1" && ! reason | grep -q "host network policy"'
+
+no_reviewer_path="$(IFS=:; for d in $PATH; do
+  [ -x "$d/codex" ] || [ -x "$d/claude" ] || printf '%s:' "$d"
+done)"
+reset; echo two > a.txt
+out="$(PATH="$no_reviewer_path" hook "$armblock")"
+check "no reviewer CLI: gate off, names both choices" '[ "$(state)" = done ] && reason | grep -q "neither the codex nor the claude reviewer CLI"'
 
 # --- A claude reviewer, faked with the events `claude -p --output-format
 # stream-json --verbose` prints: each Bash command an assistant tool_use, the
