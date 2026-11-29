@@ -1,6 +1,6 @@
 ---
 name: review-gate
-description: Gate the end of your turn on an independent test-first review, so Claude Code keeps fixing until a second model passes the work. Codex reviews when installed, otherwise a fresh Claude. Use when the user asks for a review-and-fix loop, a second model's review before they push, a cross-vendor review, or "don't stop until it passes review", even if they don't name the gate. For one review with no fixing, use test-first-code-review.
+description: Gate the end of your turn on an independent test-first review in Claude Code or Codex. Codex reviews when installed, otherwise a fresh Claude. Use when the user asks for a review-and-fix loop, a second model's review before they push, a cross-vendor review, or "don't stop until it passes review", even if they don't name the gate. For one review with no fixing, use test-first-code-review.
 hooks:
   Stop:
     - hooks:
@@ -18,20 +18,31 @@ hooks:
 
 # Review gate
 
-You are the implementer. Claude Code's own turn loop does the looping. Invoking this skill registers a Stop hook. Each time you end a turn with the gate armed, the hook hands the working tree to a reviewer that has none of your context, and that reviewer runs `test-first-code-review` on it. A failing verdict blocks your stop and gives you the report as your next message. A passing verdict lets you stop. You never send rounds, wait on a reviewer, or write the gate's state yourself.
+You are the implementer. The harness drives the turn loop. In Claude Code, invoking the skill registers its Stop hook. In Codex, install and trust the Stop hook as described below. At a Stop with the gate armed, the hook hands the working tree to an independent reviewer that runs `test-first-code-review`. A failing verdict blocks Stop and gives you the findings. A passing verdict lets you stop. The hook writes its own state.
 
 Why a hook rather than asking a reviewer yourself: the decision to stop is the one you're worst placed to make about your own work. Claude Code's `/goal` judges "done" from the transcript alone. The gate judges it by running the tests.
 
-Claude Code only. Codex skills can't declare hooks, so in Codex this skill does nothing; use `codex-review` there.
+## Set up the Codex Stop hook
+
+1. Install the skills with the repository's installer. Its default Codex skill location is `~/.agents/skills`.
+2. Merge the `Stop` entry from [hooks.json](hooks.json) into `~/.codex/hooks.json` (or `$CODEX_HOME/hooks.json` if configured). If there is no existing file, copy the template as-is. Adjust the command path if you installed the skill elsewhere. Keep any existing hook entries.
+3. Start a new Codex CLI session, open `/hooks`, inspect the command, and trust it. The hook runs Bash with the caller's permissions, needs Git and Python 3.6+, and needs a working reviewer CLI. Codex must permit custom hooks in its configuration. See [Codex hook setup](https://learn.chatgpt.com/docs/hooks#stop).
+
+The Codex hook is inert until the assistant sends the arming block below. Its Stop event supplies the working directory and session ID. The hook keeps records under `.git/review-gate/codex/<session>/`. On success it records a passing fingerprint and returns a notice so the current Stop can finish. Any later edit to the armed diff requires another review. A reviewer error returns a diagnostic and releases the gate after that diagnostic reaches the implementer. Re-arm once the reviewer is available. In Codex, the Claude-specific Bash interception and transcript scan do not run. Follow the same no-install instructions during implementation. The reviewer still runs offline and the gate checks its command log.
+
+The offline suite covers the Codex Stop event and decisions. On Linux, Codex CLI 0.172.0-alpha.2's app server discovered the supplied configuration as an enabled, untrusted user Stop hook. Managed Codex Cloud thread hook loading and Stop ordering relative to Goal completion are unverified. Set an independent review pass on the final diff as an explicit Goal completion condition. Treat an unavailable reviewer or a missing pass as an incomplete Goal.
 
 `$ARGUMENTS` is what the work is for: a purpose statement, a PR link, or an issue link. Empty → take it from the conversation: the issue, PR, or task you were given, and say which you took. Nothing there → ask, and write no `review-gate` block. A gate armed with no requirement would review against nothing.
 
 ## 1. Arm the gate from your reply
 
-Before fetching the requirement or changing any files, check the selected reviewer's tool prerequisites:
+Before fetching the requirement or changing any files, run `scripts/stop-gate.sh --check` from the installed skill. Use the command for your harness:
 
 ```bash
+# Claude Code
 bash "${CLAUDE_SKILL_DIR}/scripts/stop-gate.sh" --check
+# Codex with the default skill install location
+bash "$HOME/.agents/skills/review-gate/scripts/stop-gate.sh" --check
 ```
 
 If the check fails, tell the user what's missing, end your reply with `review-gate: off`, and stop. Ask the user to provide the tools before invoking the skill again. For Claude Code on the web, they can add the tools to the cloud environment's setup script and start a new session.
@@ -60,7 +71,7 @@ requirement:
 ```
 ````
 
-Once is enough. The gate keeps it for every later round, and a new block replaces it. If you end a turn having changed files but without a block, the gate stops you once to ask for it.
+Once is enough. The gate keeps it for every later round, and a new block replaces it. In Claude Code, ending a turn with changes and without the block triggers a reminder. In Codex, send the block to arm the hook for the task.
 
 ## 2. Do the work, then end your turn
 
@@ -70,7 +81,7 @@ If the tests can't run because something is missing (a dependency, a service, a 
 
 Nor stand in for it: no stub module or mock service to get a result. A pass against a stand-in says nothing about the real dependency, and a reader who skims sees only "both passed". Report the tests as not run.
 
-The gate doesn't take your word or the reviewer's for any of this. From invocation until the gate turns off, a hook denies Bash commands that install or fetch packages. At each stop, the gate reads the commands that actually ran from the session transcript, and if any installed or fetched a package, it turns off and tells the user exactly what ran. A pattern only catches honest slips: a command that downloads by other means gets past it. The fence that holds is Claude Code's own sandbox with network limited (`/sandbox`). Recommend it to the user when the work runs untrusted code.
+In Claude Code, a hook denies Bash commands that install or fetch packages from invocation until the gate turns off. At each stop, the gate also scans the Claude Code transcript. If it finds an install or fetch, it turns off and tells the user what ran. The scan matches common package-manager commands. Claude Code's `/sandbox` can restrict network access when running untrusted code.
 
 A review takes minutes, and the status line shows it running. If the user presses Esc, the review is cancelled and the gate turns off.
 
@@ -96,9 +107,10 @@ If you fixed nothing this round and every open finding is Disputed or Out of sco
 
 ## 4. When the gate lets go
 
-The gate turns itself off with one last message in each of these cases:
+Claude Code gets one last message and disarms on a passing verdict. Codex returns a success notice and keeps the reviewed fingerprint while the gate is armed.
 
-- the verdict is Meets requirement;
+Both harnesses get one last message and disarm in these cases:
+
 - tests can't run (Cannot determine);
 - the reviewer fails or times out;
 - the reviewer changes the working tree;
@@ -150,7 +162,7 @@ Don't commit or push. The changes stay in the working tree for the user.
 
 `scripts/stop-gate.sh` picks one per round:
 
-- `codex` on PATH → `codex exec`, with writes limited to the working directory. A second vendor is the point.
+- `codex` on PATH → a fresh `codex exec`, with writes limited to the working directory. This is a cross-vendor review when Claude Code is the implementer.
 - Otherwise, `claude` on PATH → `claude -p` in a fresh context, with Edit and Write denied. Same vendor, but none of your context. Say so in the final reply, because it is weaker evidence than a second vendor.
 
 If neither CLI is available, the gate stops and names the missing reviewer tools.

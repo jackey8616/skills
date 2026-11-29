@@ -4,6 +4,7 @@ Python 3.6 or later: stop-gate.sh checks it can run this file before anything el
 
     python3 gate.py field <key.path> [default]   JSON on stdin; prints the value, no newline
     python3 gate.py block <reason>               {"decision":"block","reason":…}
+    python3 gate.py codex-cwd                    validate a Codex Stop event, print its cwd
     python3 gate.py deny <command>               a PreToolUse deny naming the command
     python3 gate.py typed-line <transcript>      line number of the last prompt the user typed
     python3 gate.py bash-commands                transcript lines on stdin; Bash commands not denied
@@ -23,6 +24,7 @@ import json
 import os
 import re
 import signal
+import stat
 import sys
 import time
 
@@ -81,6 +83,18 @@ def field(path, default=""):
 
 def emit(obj):
     print(json.dumps(obj, ensure_ascii=False))
+
+
+def codex_cwd():
+    event = parse(sys.stdin.read())
+    session = get(event, "session_id")
+    cwd = get(event, "cwd")
+    if (get(event, "hook_event_name") != "Stop"
+            or not isinstance(session, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", session)
+            or not isinstance(cwd, str) or not os.path.isabs(cwd) or "\0" in cwd):
+        sys.exit(1)
+    # NUL termination preserves a cwd ending in a newline.
+    sys.stdout.write(cwd + "\0")
 
 
 def typed_line(path):
@@ -221,9 +235,16 @@ def sha256(args):
         # mustn't stop the rest being hashed.
         for n in filter(None, sys.stdin.buffer.read().split(b"\0")):
             try:
-                sys.stdout.buffer.write(digest(n).encode() + b"  " + n + b"\n")
-            except OSError:
-                pass
+                mode = os.lstat(n).st_mode
+                if stat.S_ISLNK(mode):
+                    value = hashlib.sha256(os.readlink(n)).hexdigest()
+                elif stat.S_ISREG(mode):
+                    value = digest(n)
+                else:
+                    value = ""
+                sys.stdout.buffer.write(f"{mode} {value}".encode() + b"\0" + n + b"\0")
+            except FileNotFoundError:
+                sys.stdout.buffer.write(b"missing\0" + n + b"\0")
         return
     for n in args:
         try:
@@ -289,6 +310,10 @@ def main(argv):
         field(*args)
     elif cmd == "block":
         emit({"decision": "block", "reason": args[0]})
+    elif cmd == "notice":
+        emit({"systemMessage": args[0]})
+    elif cmd == "codex-cwd":
+        codex_cwd()
     elif cmd == "deny":
         emit({"hookSpecificOutput": {
             "hookEventName": "PreToolUse", "permissionDecision": "deny",

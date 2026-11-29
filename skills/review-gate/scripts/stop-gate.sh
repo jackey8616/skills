@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Claude Code Stop hook: before the implementer may stop, an independent
+# Claude Code and Codex Stop hook: before the implementer may stop, an independent
 # reviewer runs test-first-code-review on the working tree.
 #
-# stdin: the Stop hook JSON. stdout: nothing (allow) or {"decision":"block",...}.
+# stdin: the Stop hook JSON. stdout: a block decision, a notice, or nothing.
 #
 # The hook owns all of the gate's state, in <git-dir>/review-gate/<session>/.
 # Hooks run outside Claude Code's Bash sandbox, which makes .git read-only, so
@@ -78,9 +78,24 @@ if [ -n "$missing" ]; then
 fi
 
 in="$(cat)"
+host=claude
+if [ "${1:-}" = --codex ]; then
+  host=codex
+  if ! IFS= read -r -d '' hook_cwd < <(gate codex-cwd <<<"$in"); then
+    gate block "review-gate: invalid Codex Stop payload. No review ran."
+    exit 0
+  fi
+  if ! cd -- "$hook_cwd"; then
+    gate block "review-gate: could not enter the Codex Stop event's working directory. No review ran."
+    exit 0
+  fi
+  root="$(git rev-parse --show-toplevel 2>/dev/null && printf .)" || exit 0
+  cd -- "${root%$'\n.'}" || exit 0
+fi
 gd="$(git rev-parse --absolute-git-dir 2>/dev/null)" || exit 0
 rm -f "$gd/review-gate/missing-tools"   # the tools are back: report a missing one afresh next time
 sid="$(gate field session_id none <<<"$in" | tr -c 'A-Za-z0-9_-' _)"
+[ "$host" = codex ] && sid="codex/$sid"
 st="$gd/review-gate/$sid"
 msg="$(gate field last_assistant_message <<<"$in")"
 timeout_s="${REVIEW_GATE_TIMEOUT:-1500}"
@@ -109,7 +124,7 @@ implementer_installs() {
 ledger_add() { (cd "$st" && for f in "$@"; do [ -e "$f" ] && gate sha256 "$f"; done) >> "$st/ledger.sha256"; }
 ledger_bad() { [ -s "$st/ledger.sha256" ] && (cd "$st" && gate sha256-check ledger.sha256 2>/dev/null); return 0; }
 fingerprint() {
-  { git rev-parse HEAD; git status --porcelain; git diff HEAD;
+  { git rev-parse HEAD && git status --porcelain && git diff --binary --no-ext-diff --no-textconv HEAD &&
     git ls-files -oz --exclude-standard | gate sha256 -z; } | gate sha256
 }
 
@@ -150,7 +165,8 @@ fi
 
 [ "$(cat "$st/state" 2>/dev/null)" = done ] && exit 0
 
-ran="$(implementer_installs | head -5)"
+ran=
+[ "$host" = claude ] && ran="$(implementer_installs | head -5)"
 if [ -n "$ran" ]; then
   mkdir -p "$st"
   finish "review-gate: this session ran commands that install or fetch packages, which the skill rules out (read from the session transcript, not from any reply):
@@ -159,6 +175,7 @@ The gate is off, and nothing was reviewed. Tell the user exactly what ran, as qu
 fi
 
 if [ ! -f "$st/state" ]; then
+  [ "$host" = codex ] && exit 0   # user-level hook may be loaded for unrelated sessions
   # Invoked (the hook only exists once the skill is), but never armed.
   [ -z "$(git status --porcelain)" ] && exit 0    # nothing written yet: just a question, or asking for the requirement
   mkdir -p "$st"; echo done > "$st/state"         # remind once, never again
@@ -175,6 +192,10 @@ fi
 base="$(cat "$st/base")"; source="$(cat "$st/source")"; round="$(cat "$st/round")"
 changed="$( { git diff --name-status "$base"; git ls-files --others --exclude-standard | sed 's/^/??\t/'; } )"
 [ -n "$changed" ] || exit 0   # nothing to review yet
+fp_before="$(fingerprint)" || finish "review-gate: could not fingerprint the working tree. No review ran."
+if [ "$host" = codex ] && [ "$(cat "$st/passed-$round" 2>/dev/null)" = "$fp_before" ]; then
+  exit 0
+fi
 
 if [ "$round" -ge "$max" ]; then
   finish "review-gate: stopped after $max rounds without a passing verdict. Tell the user where things stand: the last report is $st/report-$round.md, the rounds are in $st/rounds.tsv. Don't fix anything more."
@@ -214,8 +235,6 @@ Don't download, install or fetch anything to make the tests run. Setting up the 
 EOF
 } > "$prompt"
 
-fp_before="$(fingerprint)"
-
 # Where packages land. A review that writes there installed something, whatever
 # its report says. REVIEW_GATE_INSTALL_DIRS (colon-separated) replaces the list.
 if [ -n "${REVIEW_GATE_INSTALL_DIRS:-}" ]; then
@@ -243,6 +262,7 @@ case "$kind" in
   custom) cmd=(bash -c "$REVIEW_GATE_REVIEWER"); out="$report" ;;
   codex)  cmd=(codex exec --json -s workspace-write -c sandbox_workspace_write.network_access=false
                -c approval_policy=never -C "$cwd" -o "$report")
+          [ "$host" = codex ] && cmd+=(--disable hooks)
           has_flag codex exec --ephemeral && cmd+=(--ephemeral)
           cmd+=(-); out="$events" ;;
   claude) cmd=(claude -p --permission-mode dontAsk --settings "$sandbox"
@@ -289,7 +309,7 @@ $wrote
 }Tell the user exactly this, and that the review ran against an environment they didn't set up."
 fi
 
-if [ "$(fingerprint)" != "$fp_before" ]; then
+if ! fp_after="$(fingerprint)" || [ "$fp_after" != "$fp_before" ]; then
   finish "review-gate: the working tree changed while round $n was being reviewed, so the loop stopped and its verdict doesn't count. The gate can't tell who changed it: the reviewer, the user, or another session or tool working in this repo. Show the user \`git status\` and \`git diff\`, say that, and don't build on changes you didn't make."
 fi
 if [ "$rc" -ne 0 ] || [ ! -s "$report" ]; then
@@ -319,18 +339,24 @@ Then, for each finding that passed:
 - Still disagree for another reason: Disputed, with why.
 Don't commit or push. End your reply with four lists: ### Fixed, ### Disputed (with reasons and what you checked), ### Out of scope, ### Drafted for after push. The next round's reviewer reads that reply. If you fixed nothing and every open finding is Disputed or Out of scope, hand them to the user and end your reply with the line: review-gate: off"
 
-case "$verdict" in
-  "Meets requirement, fixes required"*|"Does not meet requirement"*)
+case "${verdict%% — *}" in
+  "Meets requirement, fixes required"|"Does not meet requirement")
     block "review-gate round $n/$max ($kind reviewer): $verdict
 
 $(cat "$report")
 
 $protocol" ;;
-  "Meets requirement"*)
+  "Meets requirement")
+    if [ "$host" = codex ]; then
+      printf '%s\n' "$fp_before" > "$st/passed-$n"
+      ledger_add "passed-$n"
+      gate notice "review-gate round $n/$max ($kind reviewer): $verdict. Report: $report"
+      exit 0
+    fi
     finish "review-gate round $n/$max ($kind reviewer): $verdict. The gate is now off. Fix any misleading or incorrect findings below that are in the change's scope, in the working tree (they won't be re-reviewed); list pre-existing ones as Out of scope, then give the user the final reply the skill describes. The rounds are in $st/rounds.tsv.
 
 $(cat "$report")" ;;
-  "Cannot determine"*)
+  "Cannot determine")
     finish "review-gate round $n ($kind reviewer): $verdict. Tests couldn't run. Give the user the final reply the skill describes, naming what's missing and the command that would install or provide it, from the report below.
 
 $(cat "$report")" ;;
