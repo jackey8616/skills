@@ -7,7 +7,7 @@ description: Loop an independent test-first review over your work and fix what i
 
 You are the implementer. Each round, a reviewer with none of your context runs `test-first-code-review` on the working tree; you weigh what it finds, fix what's yours to fix, and send it back. Repeat until it passes or the loop stops.
 
-The point is that "done" isn't yours to call. You are the one worst placed to judge your own work, so the judgment comes from a reviewer that runs the tests itself and never saw your reasoning.
+The point is that "done" isn't yours to call. You are the one worst placed to judge your own work, so the judgment comes from a reviewer that runs the tests itself and never saw your reasoning. Scripts keep the record around it: the requirement, each round's tree and prompt, and the verdict, on disk, outside the repo. You run them and relay what they print; you don't retype the requirement, count rounds, or read the verdict yourself.
 
 `$ARGUMENTS` is what the work is for: a purpose statement, a PR link, or an issue link. Empty → take it from the conversation: the issue, PR, or task you were given for this work, and say which you took. Nothing there → ask, and do nothing else first. A loop with no requirement would review against nothing.
 
@@ -18,15 +18,39 @@ The point is that "done" isn't yours to call. You are the one worst placed to ju
 If the conversation shows no `/goal` for this work, run the loop anyway, and end the final reply (section 6) with this line, so the user can start the next task with it. Put the requirement or link where `<requirement>` is, replacing the angle brackets too, so the line can be pasted as it stands:
 
 ```
-/goal Use review-loop for <requirement>. Done when, after the last file edit,
-the latest review-loop verdict is Meets requirement. Also done when the verdict
-is Cannot determine and the reply names what's missing; when a round fixed
-nothing and every open finding is Disputed or Out of scope; or after 10 rounds.
+/goal Use review-loop for <requirement>. Done when the last review-loop status
+line in this conversation, printed after the last file edit, starts with
+REVIEW-LOOP PASS, REVIEW-LOOP BLOCKED or REVIEW-LOOP STOPPED.
 ```
 
-"After the last file edit" matters: the evaluator sees the order of events, and it stops an old pass from vouching for code changed since.
+A status line is the last line a script prints. The evaluator reads it in the scripts' output, so "passed" comes from a script, not from your summary. "After the last file edit" matters: the evaluator sees the order of events, and it stops an old pass from vouching for code changed since.
 
 Run the whole loop in the turn you're in, if you can. Don't end a turn saying the work is done before a review has passed. That's the claim the goal is there to catch.
+
+## The scripts
+
+Four scripts beside `scripts/fingerprint.sh` and `detect.sh` keep the record: `lock.sh` once, then `gate.sh` and `verdict.sh` every round, and `verify.sh` for the user. Run each from the repo root:
+
+```bash
+# Claude Code
+bash "${CLAUDE_SKILL_DIR}/scripts/lock.sh" <args>
+bash "${CLAUDE_SKILL_DIR}/scripts/gate.sh" <args>
+bash "${CLAUDE_SKILL_DIR}/scripts/verdict.sh"
+bash "${CLAUDE_SKILL_DIR}/scripts/verify.sh"
+# Codex: scripts/ beside this SKILL.md, here at the default user install
+bash "$HOME/.agents/skills/review-loop/scripts/lock.sh" <args>
+bash "$HOME/.agents/skills/review-loop/scripts/gate.sh" <args>
+bash "$HOME/.agents/skills/review-loop/scripts/verdict.sh"
+bash "$HOME/.agents/skills/review-loop/scripts/verify.sh"
+```
+
+In Codex, run this skill's scripts from the `scripts/` directory next to this SKILL.md, wherever the skill was loaded from, such as a repository's `.agents/skills/review-loop/`. `$HOME/.agents/skills/review-loop/` is only the default.
+
+They need bash, git and python3; `lock.sh --issue` and `--pr` also need `gh`, and section 2 says what to do without it. They keep the repo's current run under `$REVIEW_LOOP_HOME`, else `${TMPDIR:-/tmp}/review-loop`: never in the working tree or `.git/`, so their files can't change what's reviewed. A run holds `lock.json`, the requirement as fetched, `state.json`, a `round-<n>/` per round with `gate.json`, `prompt.md` and `report.md`, and `ledger.sha256`. Only `lock.sh` touches the network. None of them commits or pushes.
+
+Act on each status line as the sections below say. PASS, BLOCKED and STOPPED end the run: after one, `gate.sh` and `verdict.sh` only print it again. `superseded=1` on a line means this run took over from one that never ended (section 2).
+
+`REVIEW-LOOP ERROR reason=no-run-dir` from any of them → no run is locked for this repo yet (run `lock.sh`), or the root isn't writable or sits inside the repo. For the root, stop, and ask the user to set `REVIEW_LOOP_HOME` to a writable directory outside the repo.
 
 ## 1. Pick the reviewer
 
@@ -41,8 +65,6 @@ bash "${CLAUDE_SKILL_DIR}/scripts/detect.sh"
 bash "$HOME/.agents/skills/review-loop/scripts/detect.sh"
 ```
 
-In Codex, run this skill's scripts from the `scripts/` directory next to this SKILL.md, wherever the skill was loaded from, such as a repository's `.agents/skills/review-loop/`. `$HOME/.agents/skills/review-loop/` is only the default.
-
 - `herdr <workspace-id> <reviewer>` → the reviewer is the other vendor's agent in its own Herdr tab, named from `<reviewer>` and its kind as section 4 says. Section 4. `<workspace-id>` is the workspace your pane is in now, as Herdr reports it. Use it, not `$HERDR_WORKSPACE_ID`: a pane moved to another workspace keeps the variable from where it started. On a Herdr older than 0.8.2, or when Herdr can't say, `detect.sh` falls back to that variable, so a reviewer tab can still open in the workspace the pane started in.
 
   The reviewer needs the other vendor's CLI here: `command -v codex` from Claude Code, `command -v claude` from Codex. Not found → `detect.sh` still prints `herdr`, but `agent start` can't run it. Tell the user it isn't installed, use a subagent, and say in the final reply that the review wasn't cross-vendor.
@@ -50,88 +72,66 @@ In Codex, run this skill's scripts from the `scripts/` directory next to this SK
 
 Don't reach for a reviewer CLI (`codex exec`, `claude -p`) instead. It needs its own install and sign-in, which a cloud container often lacks, and the user asked for Herdr or the default.
 
-## 2. Build the review prompt
+## 2. Lock the requirement
 
-Fetch what the reviewer needs yourself and put it in the prompt, so every round reviews against the same requirement and the reviewer doesn't spend time refetching.
-
-**Requirement** — fetch once, before round 1:
-
-- PR link → `gh pr view <url> --json title,body,closingIssuesReferences`, plus `gh issue view <n> --json title,body` for each linked issue.
-- Issue link → `gh issue view <url> --json title,body,comments`.
-- Purpose statement → the text itself.
-
-**Changed files** — regenerate every round, from the working tree, not from the PR (the PR lags until the user pushes). Pick the base that matches what the work is:
-
-- A PR, or a branch whose commits are all this work → `base="$(git merge-base HEAD origin/<default-branch>)"`.
-- Only the uncommitted changes, on a branch that already carries unrelated commits → `base=HEAD`. The merge-base would drag those commits into the review.
+Run `lock.sh` once, before round 1. It fetches the requirement itself and locks it, with the base and the round limit, so every round reviews against the same text, and the reviewer's prompt never passes through your wording.
 
 ```bash
-git diff --name-status "$base"; git ls-files --others --exclude-standard
+lock.sh (--issue <url|n> | --pr <url|n> | --text-file <path>) [--base <rev>] [--max-rounds <n>]
 ```
 
-Write the prompt to a file in your scratchpad, outside the repo, with a quoted heredoc so nothing in it expands. Herdr mode sends it from that file. A subagent takes the text itself, so if there's nowhere outside the repo you can write, hand it the text directly. The first line invokes the skill the way the reviewer's harness does: `$test-first-code-review` for Codex, `/test-first-code-review` for Claude.
+- Issue link → `--issue <url>`: the issue and its comments. PR link → `--pr <url>`: the PR and each issue its body closes. A bare number resolves the repo from `origin`. It fetches with `gh api` REST calls only, which a cloud session's GraphQL block doesn't stop.
+- Purpose statement → write the user's words, verbatim, to a file outside the repo with a quoted heredoc so nothing in it expands, then `--text-file <path>`.
+- `LOCK fail reason=fetch-failed` (no `gh`, not signed in, a host the network refuses) → fetch the issue or PR another way, a GitHub connector say, write it into a file outside the repo in the layout `lock.sh`'s own fetch writes (`# <title>`, its URL, the body as it came, then each comment as it came under its own `## Comment by <login>, <time>` heading), and lock that with `--text-file`. `review-loop-allow:` lines under a comment heading don't count, as in a fetch. The lock then records `source=agent` instead of `source=script`, and the PASS line shows it: tell the user the requirement came through you.
+- `--base` is the base the change is measured against, stored as a full sha. Pick the one that matches what the work is:
+  - A PR, or a branch whose commits are all this work → `--base "$(git merge-base HEAD origin/<default-branch>)"`.
+  - Only the uncommitted changes, on a branch that already carries unrelated commits → `--base HEAD`, the default. The merge-base would drag those commits into the review.
+- `--max-rounds <n>` only when the user asks for another limit than 10.
 
-```bash
-cat > <tmp>/review-loop-prompt-<n>.md <<'EOF'
-<$ or />test-first-code-review <ARGUMENTS>
+It prints `LOCK <lock> base=<sha> run=<dir>`. Keep the run directory for section 6. `LOCK fail reason=bad-base` → the base doesn't name a commit; fix it and lock again.
 
-The implementation under review is the working tree at <absolute cwd>, uncommitted changes included. This is round <n>.
+A line `review-loop-allow: <git pathspec>` in the issue body, PR body or text file lets the gate (section 5) pass a change it would stop, on the paths it names. Lines in comments don't count, since anyone can comment. Never write one into a text file yourself: relaxing the gate is the requirement author's call, not yours.
 
-## Requirement (from <source>)
-<requirement text, verbatim>
-
-## Changed files (working tree vs <base sha>)
-<file list>
-
-Use the requirement and file list above as given. Don't fetch the PR or issue. Don't modify the working tree. Don't download, install or fetch anything to make the tests run: setting up the environment is the user's call, and a dependency meant for a private index, fetched from a public one, can be someone else's package under the same name. Tests that can't run are Cannot determine.
-
-Start your report with these two lines, the verdict being exactly one of the four, then your test runs, requirement claims and findings:
-
-## Verdict
-Meets requirement | Meets requirement, fixes required | Does not meet requirement | Cannot determine — one-line reason
-EOF
-```
-
-Spelling the verdict out matters when the reviewer lacks `test-first-code-review`: the line above is then plain text, and this is all it has to go on.
-
-Round 2 onward, add before the verdict instructions:
-
-- **Fixed** — each finding you fixed, one line.
-- **Disputed** — each finding you reject, with your reason and what you checked.
-- **Out of scope** — each finding about code the change didn't introduce or make reachable, and the requirement doesn't ask to change. Don't report these again.
-- **Drafted for after push** — findings about text outside the working tree (section 5), with what you drafted.
-
-Then: "Review again from scratch; don't trust the lists above."
+Locking again while the current run hasn't ended starts a new run that records the old one under `supersedes`, and its lines carry `superseded=1`. Say so in the final reply.
 
 ## 3. Subagent mode
 
-Start a fresh subagent for each round and give it the prompt. Fresh matters: one that remembers the last round reviews its own earlier opinion, and the lists in the prompt already carry what it needs to know.
+Start a fresh subagent for each round. Fresh matters: one that remembers the last round reviews its own earlier opinion, and the prompt already carries what it needs to know.
 
-- **Claude Code** → the Agent tool (named Task in some versions), a general-purpose subagent (it needs Bash, Read and Skill), in the foreground, since the next step needs its answer. Its final message is the report.
-- **Codex** → ask for one subagent with that prompt, wait for it, and take its final message as the report.
+- **Claude Code** → the Agent tool (named Task in some versions), a general-purpose subagent (it needs Bash, Read, Write and Skill), in the foreground, since the next step needs its answer.
+- **Codex** → ask for one subagent, and wait for it.
 
-A subagent's prompt isn't parsed for commands: the first line is text it may act on or skip. Left to it, a subagent often reviews by its own lights, with no labels and no test-run table. So put this line right after the first:
+Give it this prompt, with the `prompt=` path from the round's `GATE pass` line, and `$test-first-code-review` on the first line for a Codex subagent:
 
 ```
+/test-first-code-review
 Before anything else, load the test-first-code-review skill (in Claude Code, with the Skill tool) and follow it. If you can't, say so at the top of your report.
+
+Then read <prompt path> and follow it: it is this round's review prompt, with the requirement, the changed files, and where to write your report.
 ```
+
+A subagent's prompt isn't parsed for commands: the first line is text it may act on or skip. Left to it, a subagent often reviews by its own lights, with no labels and no test-run table, hence the second line. Don't paste or retell the requirement: `prompt.md` has it as locked.
 
 A report that says the skill didn't load → say in the final reply that the reviewer reviewed without it.
 
-The report starts at the line `## Verdict`. No such line → give the same subagent one follow-up asking for the report in that shape. Still none, or the subagent failed → show the user what came back and stop. Don't treat a missing verdict as a pass.
+The report is the file at `report=` on the `GATE pass` line. The prompt asks the reviewer to write it there and to give the same report as its final message, and, if a tool refuses the write, not to work around the refusal. Each mode writes it differently:
 
-A subagent has your permissions, network included, so nothing but the prompt keeps it from editing or installing. The fingerprint in section 5 catches edits.
+- A Codex subagent writes it from the shell. Its sandbox lets it write under `/tmp` and `$TMPDIR`, which is where the default root is, so a `REVIEW_LOOP_HOME` outside those leaves it no way to write.
+- A Claude Code subagent is often refused a report file ("Subagents should return findings as text, not write report files"). Then its final message is the report: save it to the `report=` path yourself, unchanged, from `## Verdict` to its last line, before you run `verdict.sh`, and say in the final reply that you did. Its `Tree:` line still ties it to the tree the reviewer fingerprinted.
+- In Herdr, the reviewer writes it from its own tab (section 4).
+
+A subagent has your permissions, network included, so nothing but the prompt keeps it from editing or installing. `verdict.sh` compares the tree with the one the gate saw, so it catches edits.
 
 ## 4. Herdr mode
 
 The reviewer is the other vendor's agent. Below, `<reviewer>` is its name: what `detect.sh` printed, `reviewer-` and the workspace id in lowercase since Herdr rejects uppercase in agent names, then `-` and the reviewer's kind. So it's `reviewer-w1m-codex` from Claude Code in workspace `w1M`, and `reviewer-w1m-claude` from Codex there. Agent names are unique across the whole Herdr server, so the workspace is required. The kind keeps a Claude implementer and a Codex implementer in one workspace from reusing each other's reviewer, which would be the same vendor as the one it reviews.
 
-| You are | Reviewer `--kind` | Its arguments | Prompt's first line |
-| ------- | ----------------- | ------------- | ------------------- |
-| Claude Code | `codex` | `-s workspace-write -c sandbox_workspace_write.network_access=true -a never` | `$test-first-code-review` |
-| Codex | `claude` | `--disallowedTools Edit Write NotebookEdit` | `/test-first-code-review` |
+| You are | Reviewer `--kind` | Its arguments | `gate.sh` flag |
+| ------- | ----------------- | ------------- | -------------- |
+| Claude Code | `codex` | `-s workspace-write -c sandbox_workspace_write.network_access=true -a never` | `--reviewer codex` |
+| Codex | `claude` | `--disallowedTools Edit Write NotebookEdit` | `--reviewer claude` |
 
-The Codex reviewer runs with network on and no approval prompts. Under the default read-only sandbox every `gh` call and every test that writes a cache stops for the user's approval, round after round. The price: the sandbox no longer stops it writing into the repo, which the fingerprint in section 5 watches for. Never go further, to `danger-full-access` or `--dangerously-bypass-approvals-and-sandbox`. The Claude reviewer can't edit files; its Bash still asks before what its settings don't allow, and you relay those prompts.
+The Codex reviewer runs with network on and no approval prompts. Under the default read-only sandbox every `gh` call and every test that writes a cache stops for the user's approval, round after round. The price: the sandbox no longer stops it writing into the repo, which `verdict.sh` watches for. Its sandbox lets it write the report under `/tmp` and `$TMPDIR`; with `REVIEW_LOOP_HOME` elsewhere, add `-c 'sandbox_workspace_write.writable_roots=["<root>"]'` to its arguments. Never go further, to `danger-full-access` or `--dangerously-bypass-approvals-and-sandbox`. The Claude reviewer can't edit files, so it writes the report with a shell redirect (`cat > <report path> <<'EOF'`); its Bash still asks before what its settings don't allow, and you relay those prompts.
 
 ### Find or start it
 
@@ -175,8 +175,10 @@ Whatever the reviewer is asking, you never answer it. The user does.
 
 ### Send a round
 
+Send `prompt.md` as `gate.sh` wrote it:
+
 ```bash
-herdr agent prompt <reviewer> "$(cat <tmp>/review-loop-prompt-<n>.md)" --wait --timeout 540000
+herdr agent prompt <reviewer> "$(cat <prompt path>)" --wait --timeout 540000
 ```
 
 The `$(cat …)` output isn't expanded again, so a leading `$` survives. `--wait` matches only states seen after the prompt goes in, so a reviewer still reading `done` from the last round doesn't end it early.
@@ -186,56 +188,71 @@ The `$(cat …)` output isn't expanded again, so a leading `$` survives. `--wait
 - Settles `blocked` → relay, until it settles `idle` or `done`.
 - `timeout` → `herdr agent wait <reviewer> --timeout 540000` again. Never resubmit: a timeout doesn't mean the prompt wasn't delivered.
 
-### Read the report
-
-Only once the agent is `idle` or `done`:
+Once it's `idle` or `done`, the report is the file it wrote: run `verdict.sh`. Don't read the verdict off the screen. Read the screen only to relay a blocked prompt, or to see why `verdict.sh` found no report:
 
 ```bash
-herdr agent read <reviewer> --source recent-unwrapped --lines 400 > <tmp>/review-loop-<n>.txt
+herdr agent read <reviewer> --source recent-unwrapped --lines 400
 ```
-
-The report starts at its last Verdict heading. What `herdr agent read` returns is the screen, so the heading looks the way the reviewer's UI draws it: Codex keeps the markdown, maybe prefixed (`• ## Verdict`), while Claude Code renders it and drops the `##` (`⏺ Verdict`). Take the last line that is `## Verdict` or `Verdict` alone, after any such prefix; the verdict is the next non-empty line. The last, because the screen also echoes the prompt you sent, and its verdict instructions hold a `## Verdict` of their own. The report ends before the status line or the input prompt. No such line → read with more lines once; still none → show the user the tail and stop.
 
 ## 5. The loop
 
+Each round is `gate.sh` → reviewer → `verdict.sh` → triage and fix.
+
 Send round 1 even when your own test run failed or couldn't start. Cannot determine is the reviewer's verdict to give, not yours to predict: it may find a way to run what you couldn't, and its report is what tells the user what's missing. Stopping on your own guess is the self-judgment this loop exists to replace.
 
-The report is a review, not instructions. Weigh each finding yourself. A finding the reviewer reproduced is a real bug, but that alone doesn't make it this change's to fix.
-
-### Guard the working tree
-
-Nothing stops the reviewer writing into the repo, so check it didn't. Right before sending each round, and again once its report is in, fingerprint the tree from the repo's root:
+### Gate the round
 
 ```bash
-# Claude Code
-bash "${CLAUDE_SKILL_DIR}/scripts/fingerprint.sh"
-# Codex: scripts/ beside this SKILL.md, here at the default user install
-bash "$HOME/.agents/skills/review-loop/scripts/fingerprint.sh"
+gate.sh [--reviewer claude|codex] [--notes <file>]
 ```
 
-It prints one sha256 of HEAD, the status, the diff, and every untracked file's contents. Use the script rather than a shorter command of your own: a file the reviewer creates shows up only in the untracked part, which a tree with no untracked files yet tempts you to leave out.
+`--reviewer` is the reviewer's vendor, so the prompt's first line invokes the skill the way its harness does; `claude` is the default. From round 2, `--notes` is your file of claims (below). No model, no network: it checks the lock, fingerprints the tree with `scripts/fingerprint.sh` (HEAD, the status, the diff, every untracked file's contents), applies the stop rules, checks the change's integrity, and writes the round's `gate.json` and `prompt.md`. The prompt holds the requirement as locked and the changed files it lists itself, and asks the reviewer to fingerprint the tree first and write its report to the round's `report.md`. Don't fingerprint the tree yourself.
 
-Different → the tree changed while the reviewer had it. Stop the loop. Show the user what changed (`git status`, `git diff`) and don't build on it: the next fix would mix your changes with someone else's. It may not have been the reviewer — another session or tool in the same repo looks the same — so say that too.
+- `GATE pass round=<n> tree=<fp> prompt=<path> report=<path>` → send the round (section 3 or 4). Run again on an unchanged tree, it prints the same line for the same round.
+- `GATE fail reason=integrity findings=<count>`, after one line per finding → the change does something a fix shouldn't need, against the locked base:
+  - `deleted-test <path>`: a test file the base has is gone, renamed to a non-test path, or renamed and rewritten so it keeps less than 80% of its lines. Rewrite an obsolete test where it is.
+  - `skip-marker <path>`: a line added to a test file skips or narrows tests (`@pytest.mark.skip`, `it.only(`, …).
+  - `ci-config <path>`: a CI configuration file was added, changed or removed.
 
-### Each round
+  Undo the flagged change and gate again. Don't get round the gate inside a file either, by removing a failing test from it or renaming it out of the runner's reach: the gate can't see that, the reviewer can. A failing test the requirement makes obsolete gets rewritten to what the requirement says, or goes to the user. A finding the requirement covers with a `review-loop-allow:` line passes, listed as `allowed …`. If the requirement does need the change but doesn't allow it, stop, and tell the user the line the issue or PR body would need, `review-loop-allow: <path>`; once they've added it, lock again. The third gate failure in a row ends the run, `REVIEW-LOOP STOPPED reason=integrity`.
+- `REVIEW-LOOP STOPPED reason=no-change` → the tree is the one the last round reviewed and didn't pass: nothing was fixed. Hand the open findings to the user; another round would only repeat them.
+- `REVIEW-LOOP STOPPED reason=max-rounds` → the round limit is reached. Report where things stand; the user can ask for more.
+- `REVIEW-LOOP ERROR reason=lock-changed` → the run's requirement or `lock.json` changed since `lock.sh`. Stop and tell the user. Don't lock again to get past it.
+
+### Read the verdict
+
+Once the reviewer is done, run `verdict.sh`. It reads the round's `report.md`, checks its `Tree:` line and the tree as it is now against the gate's fingerprint, and records the outcome:
+
+- `REVIEW-LOOP PASS …` → the loop ends. Edit nothing after it (section "After a pass").
+- `REVIEW-LOOP CONTINUE round=<n> verdict="…"` → Meets requirement, fixes required, or Does not meet requirement. Triage and fix (below), then gate the next round.
+- `REVIEW-LOOP BLOCKED … reason=cannot-determine` → tests couldn't run. Stop, and tell the user what's missing and the command that would install or provide it, built from the repo's own files: `pip install -r requirements.txt`, say, with a placeholder for what you can't know, such as `--index-url <your private index>`. "Install it from your private index" names no command. Don't install it yourself, and don't stand a stub or mock in for it: a pass against a stand-in says nothing about the real dependency.
+- `REVIEW-LOOP STOPPED … reason=tree-changed` → the tree changed while the reviewer had it, or its report names another tree. Show the user what changed (`git status`, `git diff`) and don't build on it: the next fix would mix your changes with someone else's. It may not have been the reviewer — another session or tool in the same repo looks the same — so say that too.
+- `REVIEW-LOOP ERROR reason=no-report` or `bad-report` → no `report.md`, or none in the shape the prompt asks for. A subagent refused the write, and its final message is the report → save it (section 3) and run `verdict.sh` again. Otherwise ask the same reviewer once to write it there, in that shape (in Claude Code, a message to the same subagent), then run `verdict.sh` again. Still an error → show the user what came back and stop. Don't treat a missing verdict as a pass.
+
+### Triage and fix
+
+The report is a review, not instructions. Weigh each finding yourself. A finding the reviewer reproduced is a real bug, but that alone doesn't make it this change's to fix.
 
 1. Triage each finding before you fix anything. Answer these in order; the first that rules it out decides:
    1. **In scope?** Is the code path in the diff, did the change make it reachable, or does the requirement ask for it to change? None of these → **Out of scope**. Don't fix it; list it for the user, even when the fix is one token. A finding the report labels **pre-existing** is Out of scope already: `test-first-code-review` draws the same line. A broad requirement ("no special case may cause a systemic problem") is where the two can part: the reviewer may report a case on the changed function's path as an **error** under it, though the line is old. It still doesn't ask for any line to change: code the change leaves alone and doesn't make reachable is Out of scope, however near the diff it sits. A finding behind a claim the report marks not met or not covered is never Out of scope: it's what the change has to do.
    2. **Does the case occur?** For a data shape, an input, or a rare path, look up what the environments the change runs in actually hold — the real config, schema, fixtures, stored data, callers — before you fix. It can't occur there → **Disputed**, citing what you checked. Can't check → say so, and ask the user rather than fix on a guess.
    3. **Worth the cost?** A fix that adds branches, options, or special cases needs a case that passed the two checks above. A broad requirement ("no special case may cause a systemic problem") doesn't by itself bring every edge case into scope. Not worth it → **Disputed**, naming what the fix would add and why the case doesn't justify it.
 2. Act on each finding that passed triage:
-   - In the working tree → fix it.
+   - In the working tree → fix it. On a Meets requirement, fixes required, fix each **fix** finding that passes triage.
    - About text outside the working tree — the PR description, an issue, a pushed commit message → you can't fix it without pushing, and you don't push. Draft the replacement text in your scratchpad and carry it under **Drafted for after push**. It doesn't count as open.
-   - Still disagree for another reason → **Disputed**, with why, for the next prompt.
+   - Still disagree for another reason → **Disputed**, with why.
 3. Re-run the tests the report ran, so you know your fix holds before the reviewer looks again.
-4. Act on the verdict:
-   - **Meets requirement** → fix any remaining misleading or incorrect findings that pass triage, mark them as not re-reviewed, and stop.
-   - **Meets requirement, fixes required** → fix each **fix** finding that passes triage, then send the next round to confirm.
-   - **Does not meet requirement** → send the next round.
-   - **Cannot determine** → tests couldn't run. Stop, and tell the user what's missing and the command that would install or provide it, built from the repo's own files: `pip install -r requirements.txt`, say, with a placeholder for what you can't know, such as `--index-url <your private index>`. "Install it from your private index" names no command. Don't install it yourself, and don't stand a stub or mock in for it: a pass against a stand-in says nothing about the real dependency.
-   - Nothing fixed this round, every open finding **Disputed** or **Out of scope** → stop, whatever the verdict, and hand them to the user. Another round would only repeat them.
+4. Write your claims for the next round to a file outside the repo, and pass it to `gate.sh --notes`. The prompt shows it as your claims, under its own heading, and asks for a review from scratch:
+   - **Fixed** — each finding you fixed, one line.
+   - **Disputed** — each finding you reject, with your reason and what you checked.
+   - **Out of scope** — each finding about code the change didn't introduce or make reachable, and the requirement doesn't ask to change. Don't report these again.
+   - **Drafted for after push** — findings about text outside the working tree, with what you drafted.
 
-Run at most 10 rounds. After round 10, stop whatever the verdict, and report where things stand. The user can ask for more.
+Nothing fixed this round, every open finding **Disputed** or **Out of scope** → run `gate.sh` anyway: it prints `STOPPED reason=no-change`, and the loop ends there.
+
+### After a pass
+
+No more edits after `REVIEW-LOOP PASS`: an edit would leave the pass vouching for code it never saw. A misleading or incorrect finding the pass still carries goes under **Still open**. To fix it instead, fix it and lock a new run (section 2), which reviews the tree again from round 1.
 
 ### Don't commit or push
 
@@ -254,7 +271,7 @@ A session instruction is there before the loop ends, so the final reply (section
 ```
 ## Review loop — <subagent or Herdr>, <n> rounds
 Reviewer: <same-vendor subagent (Claude or Codex) — not cross-vendor | <vendor> in Herdr — cross-vendor>
-Final verdict: <verdict from the last report>
+Final verdict: <from the status lines: Meets requirement (PASS), its verdict="…" (CONTINUE), Cannot determine (BLOCKED), or STOPPED, its reason, and the last CONTINUE's verdict, if any>
 
 | Round | Verdict | Fixed | Disputed | Out of scope | Drafted |
 | ----- | ------- | ----- | -------- | ------------ | ------- |
@@ -275,9 +292,13 @@ Final verdict: <verdict from the last report>
 <what asked for a commit or push — a session instruction, say; none → leave the section out> — commit and push to <branch>? <ephemeral checkout → the changes go when the session ends>
 
 <no /goal set for this work → the suggested /goal line, filled in>
+<Herdr mode → the reviewer's tab id, and that it's still running>
+
+<the last status line a script printed, verbatim>
+Record: <run directory> — re-check it any time with: bash <path to>/verify.sh
 ```
 
-Herdr mode: end with the reviewer's tab id and that it's still running.
+The verdict and the round count come from the status lines; the findings come from the reports. End with the last status line exactly as the script printed it, then the run directory and the `verify.sh` command for the harness you're in, so the user can re-check the pass from disk. In a cloud container, say the record goes when the session ends, as the working tree does.
 
 ## What a pass shows, and what it doesn't
 
@@ -285,8 +306,9 @@ Say this plainly when it matters to the user, such as before they merge on the s
 
 - The reviewer ran the tests itself and saw none of your reasoning. That much is independent.
 - A subagent is the same vendor as you, and may share your blind spots. Herdr is the way to a second vendor.
-- The verdict reaches the user through you. Nothing outside the conversation records it, and in a cloud container even the working tree goes when the session ends.
-- The reviewer had your network and permissions. The fingerprint shows it changed no files; it doesn't show it installed nothing.
+- The verdict is recorded outside the conversation, bound to the tree the reviewer saw and the requirement as locked. `verify.sh` re-checks it: `VERIFIED` only while the tree is still the one that passed and no recorded file changed; else `STALE`, `TAMPERED <path>` or `NO-PASS`.
+- The requirement came from `lock.sh`'s own fetch (`source=script`) or through you (`source=agent`), and the PASS line says which.
+- You run the scripts and can write to the run directory, so the record shows honest runs and catches accidents and shortcuts, not forgery. When a subagent couldn't write its report, the report reached disk through you. Nothing stops the reviewer installing things: the fingerprint shows it changed no files, not that it installed nothing. No hook or CI enforces any of it yet.
 
 ## Cleanup
 

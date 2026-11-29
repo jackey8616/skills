@@ -1,0 +1,912 @@
+#!/usr/bin/env python3
+"""The record lock.sh, gate.sh, verdict.sh and verify.sh keep for review-loop.
+
+    python3 review_loop.py lock (--issue <url|n> | --pr <url|n> | --text-file <path>) [--base <rev>] [--max-rounds <n>]
+    python3 review_loop.py gate [--reviewer claude|codex] [--notes <file>]
+    python3 review_loop.py verdict
+    python3 review_loop.py verify
+
+Each works on the repo's current run, in a directory outside the working tree
+and .git/: $REVIEW_LOOP_HOME, else ${TMPDIR:-/tmp}/review-loop, then one
+directory per repo, keyed by a hash of its top-level path, holding one
+directory per run and `current`, the name of the current one. A run holds
+lock.json, requirement.md, state.json, ledger.sha256, and round-<n>/ with
+gate.json, prompt.md and report.md.
+
+The last line each prints is one status line; SKILL.md lists them. Only `lock`
+touches the network, through `gh api` REST calls. Nothing here writes inside
+the working tree or .git/, commits, or pushes. python3's standard library
+only, 3.6 or later.
+"""
+import datetime
+import difflib
+import fnmatch
+import hashlib
+import json
+import os
+import re
+import secrets
+import shlex
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FINGERPRINT = os.path.join(HERE, "fingerprint.sh")
+
+# The integrity gate's pattern lists. Each entry has a test in
+# tests/gate.test.sh; change them here only.
+TEST_DIRS = ("test", "tests", "__tests__", "spec")
+TEST_NAMES = ("test_*.py", "*_test.py", "*_test.go", "*.test.*", "*.spec.*",
+              "*_spec.rb", "*Test.java", "*Tests.cs")
+# (marker, what may not come right before it). A bare call like fit( or xit(
+# mustn't match benefit(, sys.exit( or model.fit(; a member like skipTest(
+# comes after self.
+CALL = r"(?<![\w$.])"
+MEMBER = r"(?<![\w$])"
+SKIP_MARKERS = (
+    ("@pytest.mark.skip", ""), ("@pytest.mark.xfail", ""), ("pytest.skip(", MEMBER),
+    ("unittest.skip", MEMBER), ("unittest.expectedFailure", MEMBER),
+    ("skipTest(", MEMBER), ("SkipTest", MEMBER),
+    ("t.Skip(", CALL), ("it.skip(", CALL), ("test.skip(", CALL), ("describe.skip(", CALL),
+    ("it.only(", CALL), ("test.only(", CALL), ("describe.only(", CALL),
+    ("fit(", CALL), ("fdescribe(", CALL), ("xit(", CALL), ("xtest(", CALL), ("xdescribe(", CALL),
+    ("@Disabled", ""), ("@Ignore", ""), ("#[ignore]", ""),
+    ("@skip(", ""), ("@expectedFailure", ""),
+)
+SKIP_RE = re.compile("|".join(b + re.escape(m) for m, b in SKIP_MARKERS))
+CI_PATHS = (".github/workflows/**", ".gitlab-ci.yml", ".circleci/**", ".buildkite/**",
+            "azure-pipelines.yml", "bitbucket-pipelines.yml", "Jenkinsfile")
+
+# Longest first, so "Meets requirement, fixes required" is never read as
+# "Meets requirement".
+VERDICTS = (("Meets requirement, fixes required", "CONTINUE"),
+            ("Does not meet requirement", "CONTINUE"),
+            ("Cannot determine", "BLOCKED"),
+            ("Meets requirement", "PASS"))
+TERMINAL = ("PASS", "BLOCKED", "STOPPED")
+GATE_FAILURES_TO_STOP = 3
+DEFAULT_MAX_ROUNDS = 10
+ALLOW_RE = re.compile(r"^[ \t]*review-loop-allow:[ \t]*(\S.*?)[ \t]*\r?$", re.M)
+# Where comments start in the layout fetch_issue writes, which SKILL.md has
+# a text file copy when gh can't fetch.
+COMMENT_RE = re.compile(r"^## Comment by ", re.M)
+CLOSES_RE = re.compile(
+    r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?\s+"
+    r"(?:(?:https?://[^/\s]+/)?([\w.-]+)/([\w.-]+)(?:#|/issues/)(\d+)|#(\d+))\b", re.I)
+
+
+class Exit(Exception):
+    """Print these lines, then exit with this status."""
+
+    def __init__(self, status, *lines):
+        Exception.__init__(self)
+        self.status, self.lines = status, lines
+
+
+def say(line):
+    sys.stdout.buffer.write(line.encode("utf-8", "surrogateescape") + b"\n")
+    sys.stdout.flush()
+
+
+def b2s(b):
+    return b.decode("utf-8", "surrogateescape")
+
+
+def s2b(s):
+    return s.encode("utf-8", "surrogateescape")
+
+
+def sha256_bytes(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def now():
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def write_bytes(path, data):
+    """Whole or not at all: a reader never sees half a file."""
+    tmp = "%s.tmp-%d" % (path, os.getpid())
+    with open(tmp, "wb") as f:
+        f.write(data)
+    os.replace(tmp, path)
+
+
+def read_json(path):
+    with open(path, "rb") as f:
+        return json.loads(b2s(f.read()))
+
+
+def write_json(path, value):
+    write_bytes(path, s2b(json.dumps(value, indent=2, ensure_ascii=False, sort_keys=True) + "\n"))
+
+
+# --- git ----------------------------------------------------------------
+
+def git_env():
+    env = dict(os.environ)
+    # git status and diff otherwise refresh .git/index when they can.
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    return env
+
+
+def git(args, cwd, check=True):
+    p = subprocess.run(["git"] + args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=git_env())
+    if check and p.returncode != 0:
+        raise Exit(1, "review-loop: git %s failed: %s" % (" ".join(args), b2s(p.stderr).strip()))
+    return p.stdout if p.returncode == 0 else None
+
+
+def toplevel():
+    out = git(["rev-parse", "--show-toplevel"], os.getcwd(), check=False)
+    return b2s(out).rstrip("\n") if out else None
+
+
+def git_dirs(top):
+    dirs = []
+    for flag in ("--absolute-git-dir", "--git-common-dir"):
+        out = git(["rev-parse", flag], top, check=False)
+        if out:
+            dirs.append(os.path.realpath(os.path.join(top, b2s(out).rstrip("\n"))))
+    return dirs
+
+
+def fingerprint(top):
+    p = subprocess.run(["bash", FINGERPRINT], cwd=top, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=git_env())
+    fp = b2s(p.stdout).strip()
+    if p.returncode != 0 or not re.fullmatch(r"[0-9a-f]{64}", fp):
+        raise Exit(1, "review-loop: fingerprint.sh failed: %s" % b2s(p.stderr).strip())
+    return fp
+
+
+def nul_split(data):
+    return [b2s(x) for x in data.split(b"\0") if x]
+
+
+# --- where runs live ------------------------------------------------------
+
+def inside(path, parent):
+    return path == parent or path.startswith(parent.rstrip("/") + "/")
+
+
+def repo_dir(top):
+    """The repo's directory under the root, or Exit no-run-dir if the root
+    can't hold one: not writable, or inside the working tree or .git/."""
+    home = os.environ.get("REVIEW_LOOP_HOME") or os.path.join(os.environ.get("TMPDIR") or "/tmp", "review-loop")
+    root = os.path.abspath(home)
+    real = os.path.realpath(root)
+    if any(inside(real, d) for d in [os.path.realpath(top)] + git_dirs(top)):
+        raise Exit(1, "REVIEW-LOOP ERROR reason=no-run-dir root=%s (inside the repo)" % root)
+    return root, os.path.join(root, sha256_bytes(s2b(top))[:16])
+
+
+def make_repo_dir(top):
+    root, rdir = repo_dir(top)
+    try:
+        os.makedirs(rdir, exist_ok=True)
+        probe = os.path.join(rdir, ".probe-%d" % os.getpid())
+        with open(probe, "wb"):
+            pass
+        os.remove(probe)
+        if not os.path.exists(os.path.join(rdir, "repo")):
+            write_bytes(os.path.join(rdir, "repo"), s2b(top + "\n"))
+    except OSError:
+        raise Exit(1, "REVIEW-LOOP ERROR reason=no-run-dir root=%s" % root)
+    return rdir
+
+
+def try_json(path):
+    """A JSON file's value, or None if it's gone or doesn't parse: a lock.json
+    or state.json someone broke is for the checks to report, not a crash."""
+    try:
+        return read_json(path)
+    except (OSError, ValueError):
+        return None
+
+
+class Run:
+    def __init__(self, top, path):
+        self.top, self.path = top, path
+        lock = try_json(self.file("lock.json"))
+        self.lock = lock if isinstance(lock, dict) else {}
+        state = try_json(self.file("state.json"))
+        self.state = state if isinstance(state, dict) and isinstance(state.get("rounds"), dict) else None
+
+    def file(self, *parts):
+        return os.path.join(self.path, *parts)
+
+    def round_file(self, n, name):
+        return self.file("round-%d" % n, name)
+
+    def line(self, text):
+        """A REVIEW-LOOP status line, with superseded=1 when this run took
+        over from one that never finished."""
+        return text + (" superseded=1" if self.lock.get("supersedes") else "")
+
+    def save(self):
+        write_json(self.file("state.json"), self.state)
+
+    def ledger(self):
+        try:
+            with open(self.file("ledger.sha256"), "rb") as f:
+                data = b2s(f.read())
+        except OSError:
+            return None
+        out = []
+        for row in data.split("\n"):
+            want, sep, name = row.partition("  ")
+            if sep:
+                out.append((want, name))
+        return out
+
+    def append_ledger(self, names):
+        with open(self.file("ledger.sha256"), "ab") as f:
+            for name in names:
+                f.write(s2b("%s  %s\n" % (sha256_file(self.file(name)), name)))
+
+
+def current_run(top, required=True):
+    """The repo's current run, or Exit no-run-dir."""
+    root, rdir = repo_dir(top)
+    try:
+        with open(os.path.join(rdir, "current"), "rb") as f:
+            name = b2s(f.read()).strip()
+        if not name or "/" in name or not os.path.isdir(os.path.join(rdir, name)):
+            raise OSError
+        return Run(top, os.path.join(rdir, name))
+    except OSError:
+        if not required:
+            return None
+        raise Exit(1, "REVIEW-LOOP ERROR reason=no-run-dir root=%s" % root)
+
+
+def lock_value(requirement, base, allow, max_rounds):
+    h = hashlib.sha256(b"review-loop lock 1\0")
+    h.update(requirement + b"\0" + base.encode() + b"\0")
+    h.update(s2b(json.dumps(allow, ensure_ascii=False)) + b"\0" + str(max_rounds).encode())
+    return h.hexdigest()
+
+
+def lock_problem(run):
+    """The path of the first lock file that changed since lock.sh, or None."""
+    entries = dict((name, want) for want, name in run.ledger() or [])
+    for name in ("lock.json", "requirement.md"):
+        path = run.file(name)
+        try:
+            if entries.get(name) != sha256_file(path):
+                return path
+        except OSError:
+            return path
+    lk = run.lock
+    try:
+        with open(run.file("requirement.md"), "rb") as f:
+            requirement = f.read()
+    except OSError:
+        return run.file("requirement.md")
+    if lock_value(requirement, lk.get("base", ""), lk.get("allow", []), lk.get("max_rounds")) != lk.get("lock"):
+        return run.file("lock.json")
+    return None
+
+
+def checked_run(top):
+    run = current_run(top)
+    if lock_problem(run):
+        raise Exit(1, run.line("REVIEW-LOOP ERROR reason=lock-changed"))
+    if run.state is None:
+        raise Exit(1, "review-loop: %s is unreadable" % run.file("state.json"),
+                   run.line("REVIEW-LOOP ERROR reason=no-run-dir root=%s" % os.path.dirname(os.path.dirname(run.path))))
+    return run
+
+
+# --- lock ---------------------------------------------------------------
+
+def gh_api(path, host=None, paginate=False):
+    cmd = ["gh", "api"] + (["--hostname", host] if host else []) + (["--paginate"] if paginate else []) + [path]
+    try:
+        p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    except OSError as e:
+        raise Exit(1, "lock.sh: can't run gh: %s. Fetch the requirement another way and pass --text-file." % e,
+                   "LOCK fail reason=fetch-failed")
+    if p.returncode != 0:
+        raise Exit(1, "lock.sh: gh api %s failed: %s. Fetch it another way and pass --text-file."
+                   % (path, b2s(p.stderr).strip().replace("\n", " ")), "LOCK fail reason=fetch-failed")
+    # --paginate prints one JSON array per page, back to back.
+    data, values, dec, i = b2s(p.stdout), [], json.JSONDecoder(), 0
+    try:
+        while True:
+            while i < len(data) and data[i].isspace():
+                i += 1
+            if i >= len(data):
+                break
+            v, i = dec.raw_decode(data, i)
+            values.append(v)
+    except ValueError:
+        raise Exit(1, "lock.sh: gh api %s printed something that isn't JSON" % path, "LOCK fail reason=fetch-failed")
+    if paginate:
+        return [x for v in values for x in (v if isinstance(v, list) else [v])]
+    if len(values) != 1 or not isinstance(values[0], dict):
+        raise Exit(1, "lock.sh: gh api %s gave no object" % path, "LOCK fail reason=fetch-failed")
+    return values[0]
+
+
+def origin_repo(top):
+    out = git(["remote", "get-url", "origin"], top, check=False)
+    url = b2s(out).strip() if out else ""
+    url = re.sub(r"\.git/?$", "", url).rstrip("/")
+    url = re.sub(r"^[^/@]+@([^:/]+):", r"\1/", url)  # git@host:owner/repo
+    parts = url.split("/")
+    if len(parts) < 2 or not all(re.fullmatch(r"[\w.-]+", x) for x in parts[-2:]):
+        raise Exit(2, "lock.sh: can't tell the GitHub repo from origin (%s); pass a full URL" % (url or "no origin"),
+                   "LOCK fail reason=usage")
+    return parts[-2], parts[-1]
+
+
+def parse_ref(value, top):
+    """(host or None, owner, repo, number) for a URL, owner/repo#n, or a bare number."""
+    m = re.fullmatch(r"#?(\d+)", value)
+    if m:
+        owner, repo = origin_repo(top)
+        return None, owner, repo, int(m.group(1))
+    m = re.fullmatch(r"([\w.-]+)/([\w.-]+)#(\d+)", value)
+    if m:
+        return None, m.group(1), m.group(2), int(m.group(3))
+    m = re.fullmatch(r"https?://([^/]+)/([\w.-]+)/([\w.-]+)/(?:issues|pull|pulls)/(\d+)(?:[/#?].*)?", value)
+    if m:
+        host = m.group(1).lower()
+        return (None if host in ("github.com", "www.github.com") else host), m.group(2), m.group(3), int(m.group(4))
+    raise Exit(2, "lock.sh: %r isn't an issue or PR URL, owner/repo#n, or a number" % value, "LOCK fail reason=usage")
+
+
+def text_of(v):
+    return v if isinstance(v, str) else ""
+
+
+def fetch_issue(ref, top):
+    host, owner, repo, n = parse_ref(ref, top)
+    issue = gh_api("repos/%s/%s/issues/%d" % (owner, repo, n), host)
+    comments = gh_api("repos/%s/%s/issues/%d/comments" % (owner, repo, n), host, paginate=True)
+    out = "# %s\n\n%s\n\n%s\n" % (text_of(issue.get("title")), text_of(issue.get("html_url")), text_of(issue.get("body")))
+    for c in comments:
+        who = text_of((c.get("user") or {}).get("login")) if isinstance(c, dict) else ""
+        out += "\n## Comment by %s, %s\n\n%s\n" % (who, text_of(c.get("created_at")), text_of(c.get("body")))
+    url = text_of(issue.get("html_url")) or ref
+    return out, [text_of(issue.get("body"))], url, "issue %s/%s#%d" % (owner, repo, n)
+
+
+def fetch_pr(ref, top):
+    host, owner, repo, n = parse_ref(ref, top)
+    pr = gh_api("repos/%s/%s/pulls/%d" % (owner, repo, n), host)
+    body = text_of(pr.get("body"))
+    out = "# %s\n\n%s\n\n%s\n" % (text_of(pr.get("title")), text_of(pr.get("html_url")), body)
+    bodies, seen = [body], set()
+    for m in CLOSES_RE.finditer(body):
+        o, r, num = (m.group(1), m.group(2), int(m.group(3))) if m.group(3) else (owner, repo, int(m.group(4)))
+        if (o.lower(), r.lower(), num) in seen:
+            continue
+        seen.add((o.lower(), r.lower(), num))
+        issue = gh_api("repos/%s/%s/issues/%d" % (o, r, num), host)
+        bodies.append(text_of(issue.get("body")))
+        out += "\n## Closes %s/%s#%d: %s\n\n%s\n\n%s\n" % (
+            o, r, num, text_of(issue.get("title")), text_of(issue.get("html_url")), text_of(issue.get("body")))
+    url = text_of(pr.get("html_url")) or ref
+    return out, bodies, url, "PR %s/%s#%d" % (owner, repo, n)
+
+
+def without_comments(text):
+    """A requirement up to its first `## Comment by` heading: allow lines in
+    comments don't count, since anyone can comment, in a fetch or in a file
+    written in the same layout."""
+    m = COMMENT_RE.search(text)
+    return text[:m.start()] if m else text
+
+
+def allow_list(texts):
+    out = []
+    for t in texts:
+        for m in ALLOW_RE.finditer(t):
+            if m.group(1) not in out:
+                out.append(m.group(1))
+    return out
+
+
+def parse_args(argv, flags, usage, status):
+    """--flag value pairs, each of flags at most once."""
+    out, i = {}, 0
+    while i < len(argv):
+        flag = argv[i]
+        if flag not in flags or flag in out or i + 1 >= len(argv):
+            raise Exit(2, "usage: " + usage, status)
+        out[flag] = argv[i + 1]
+        i += 2
+    return out
+
+
+def cmd_lock(argv):
+    usage = "lock.sh (--issue <url|n> | --pr <url|n> | --text-file <path>) [--base <rev>] [--max-rounds <n>]"
+    args = parse_args(argv, ("--issue", "--pr", "--text-file", "--base", "--max-rounds"), usage, "LOCK fail reason=usage")
+    sources = [k for k in ("--issue", "--pr", "--text-file") if k in args]
+    if len(sources) != 1:
+        raise Exit(2, "usage: " + usage, "LOCK fail reason=usage")
+    try:
+        max_rounds = int(args.get("--max-rounds", DEFAULT_MAX_ROUNDS))
+        if max_rounds < 1:
+            raise ValueError
+    except ValueError:
+        raise Exit(2, "lock.sh: --max-rounds takes a whole number of at least 1", "LOCK fail reason=usage")
+    top = toplevel()
+    if not top:
+        raise Exit(1, "lock.sh: run it from inside the repo under review", "LOCK fail reason=not-a-repo")
+    rev = args.get("--base", "HEAD")
+    out = None if rev.startswith("-") else git(["rev-parse", "--verify", "--quiet", rev + "^{commit}"], top, check=False)
+    if not out:
+        raise Exit(1, "lock.sh: --base %s doesn't name a commit" % rev, "LOCK fail reason=bad-base")
+    base = b2s(out).strip()
+    rdir = make_repo_dir(top)
+
+    source = args[sources[0]]
+    if sources[0] == "--text-file":
+        try:
+            with open(source, "rb") as f:
+                requirement = f.read()
+        except OSError as e:
+            raise Exit(2, "lock.sh: can't read %s: %s" % (source, e.strerror), "LOCK fail reason=usage")
+        if not requirement.strip():
+            raise Exit(2, "lock.sh: %s is empty; a loop with no requirement reviews against nothing" % source,
+                       "LOCK fail reason=usage")
+        kind, origin, label = "text", os.path.abspath(source), "text file"
+        allow = allow_list([without_comments(b2s(requirement))])
+        by = "agent"
+    else:
+        text, bodies, origin, label = (fetch_issue if sources[0] == "--issue" else fetch_pr)(source, top)
+        requirement, kind, allow, by = s2b(text), sources[0][2:], allow_list(bodies), "script"
+
+    old = current_run(top, required=False)
+    supersedes = None
+    try:
+        if old and not old.state.get("terminal"):
+            supersedes = old.path
+    except AttributeError:
+        supersedes = old.path
+
+    name = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(3)
+    path = os.path.join(rdir, name)
+    try:
+        os.mkdir(path)
+        lock = lock_value(requirement, base, allow, max_rounds)
+        write_bytes(os.path.join(path, "requirement.md"), requirement)
+        write_json(os.path.join(path, "lock.json"), {
+            "lock": lock, "repo": top, "run": path, "created": now(), "source": by,
+            "requirement": {"kind": kind, "from": origin, "label": label, "file": "requirement.md",
+                            "sha256": sha256_bytes(requirement)},
+            "base": base, "allow": allow, "max_rounds": max_rounds, "supersedes": supersedes})
+        write_json(os.path.join(path, "state.json"), {
+            "round": 0, "open": False, "gate_failures": 0, "rounds": {}, "terminal": None, "last": None})
+        run = Run(top, path)
+        run.append_ledger(["lock.json", "requirement.md"])
+        write_bytes(os.path.join(rdir, "current"), s2b(name + "\n"))
+    except OSError:
+        raise Exit(1, "REVIEW-LOOP ERROR reason=no-run-dir root=%s" % os.path.dirname(rdir))
+    lines = []
+    if supersedes:
+        lines.append("lock.sh: supersedes %s, which never reached a terminal line; its files stay" % supersedes)
+    for a in allow:
+        lines.append("lock.sh: allows %s (review-loop-allow)" % a)
+    raise Exit(0, *(lines + ["LOCK %s base=%s run=%s" % (lock[:12], base, path)]))
+
+
+# --- gate ---------------------------------------------------------------
+
+def is_test(path):
+    parts = path.split("/")
+    return (any(p in TEST_DIRS for p in parts[:-1])
+            or any(fnmatch.fnmatchcase(parts[-1], pat) for pat in TEST_NAMES))
+
+
+def is_ci(path):
+    return any(path.startswith(p[:-2]) if p.endswith("/**") else path == p for p in CI_PATHS)
+
+
+def tree_changes(top, base):
+    """(status, old path or None, path) per tracked change against base, and
+    the untracked paths."""
+    out = git(["-c", "core.quotepath=off", "diff", "--no-color", "--no-ext-diff", "--name-status", "-z", "-M", base], top)
+    fields, changes, i = nul_split(out), [], 0
+    while i < len(fields):
+        status = fields[i]
+        if status[:1] in ("R", "C"):
+            changes.append((status, fields[i + 1], fields[i + 2]))
+            i += 3
+        else:
+            changes.append((status, None, fields[i + 1]))
+            i += 2
+    untracked = nul_split(git(["ls-files", "-z", "--others", "--exclude-standard"], top))
+    return changes, untracked
+
+
+def read_file(top, path):
+    full = os.path.join(top, path)
+    try:
+        if os.path.islink(full) or not os.path.isfile(full):
+            return None
+        with open(full, "rb") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+MOVE_KEPT = 0.8
+
+
+def kept(before, data):
+    """The share of before's non-blank lines that data keeps, in order and
+    ignoring indentation. Blank lines don't count, so a new file that only
+    shares imports and boilerplate with a test keeps little of it."""
+    b = [l.strip() for l in before.splitlines() if l.strip()]
+    a = [l.strip() for l in data.splitlines() if l.strip()]
+    if not b:
+        return 1.0 if not a else 0.0
+    blocks = difflib.SequenceMatcher(None, b, a, autojunk=False).get_matching_blocks()
+    return sum(m.size for m in blocks) / float(len(b))
+
+
+def moved_from(data, sources):
+    """The base content, among sources, that a new file is that test moved:
+    the one it keeps the most of, if it keeps at least MOVE_KEPT of its
+    non-blank lines. None if none is. The gate applies it to every new name,
+    git mv or plain mv alike, and it's stricter than git's rename detection on
+    purpose: a test rewritten under a new name is a deleted test."""
+    best, share = None, 0.0
+    for before in sources:
+        if before is None or data is None:
+            continue
+        if before == data:
+            return before
+        if len(before) > (1 << 20) or len(data) > (1 << 20):
+            continue
+        k = kept(before, data)
+        if k >= MOVE_KEPT and k > share:
+            best, share = before, k
+    return best
+
+
+def added_lines(top, base, status, old, path, gone_tests=()):
+    """The lines a change adds to path. A new file moved from a test the base
+    had, by plain mv, adds only what differs from that test: a skip marker it
+    carried along was there before."""
+    if status == "untracked" or status.startswith("A"):
+        data = read_file(top, path)
+        if data is None:
+            return []
+        before = moved_from(data, gone_tests)
+        if before is None:
+            return data.splitlines()
+        b, a = before.splitlines(), data.splitlines()
+        ops = difflib.SequenceMatcher(None, b, a, autojunk=False).get_opcodes()
+        return [line for tag, _, _, j1, j2 in ops if tag in ("replace", "insert") for line in a[j1:j2]]
+    out = git(["--literal-pathspecs", "diff", "--no-color", "--no-ext-diff", "-M", "-U0", base, "--"] + ([old] if old else []) + [path], top)
+    lines, in_hunk = [], False
+    for line in out.split(b"\n"):
+        if line.startswith(b"@@"):
+            in_hunk = True
+        elif in_hunk and line.startswith(b"+"):
+            lines.append(line[1:])
+    return lines
+
+
+def integrity(top, base, changes, untracked):
+    """[(kind, path)] for deleted tests, added skip markers, and CI changes."""
+    findings = []
+    # A rename git pairs counts as gone too: its new name must keep enough of
+    # it, by the same rule as a plain mv, whatever git's own threshold said.
+    gone = [p for s, o, p in changes if s.startswith("D")] + [o for s, o, p in changes if s[:1] == "R"]
+    new_tests = [p for s, o, p in changes if s[:1] in ("A", "R", "C") and is_test(p)] + [p for p in untracked if is_test(p)]
+    gone_tests = [(p, git(["cat-file", "blob", "%s:%s" % (base, p)], top, check=False)) for p in gone if is_test(p)]
+    for path, before in gone_tests:
+        if not any(moved_from(read_file(top, p), [before]) is not None for p in new_tests):
+            findings.append(("deleted-test", path))
+    sources = [before for _, before in gone_tests]
+    edited = [(s, o, p) for s, o, p in changes if not s.startswith("D")] + [("untracked", None, p) for p in untracked]
+    for s, o, p in edited:
+        if is_test(p) and any(SKIP_RE.search(b2s(line)) for line in added_lines(top, base, s, o, p, sources)):
+            findings.append(("skip-marker", p))
+    for p in [x for s, o, p in changes for x in (o, p) if x] + untracked:
+        if is_ci(p) and ("ci-config", p) not in findings:
+            findings.append(("ci-config", p))
+    return findings
+
+
+def allowed_paths(top, base, specs):
+    if not specs:
+        return set()
+    paths = set()
+    for args in (["ls-files", "-z", "--with-tree=" + base, "--"], ["ls-files", "-z", "--others", "--exclude-standard", "--"]):
+        out = git(args + specs, top, check=False)
+        paths.update(nul_split(out or b""))
+    return paths
+
+
+def changed_listing(top, base):
+    tracked = b2s(git(["-c", "core.quotepath=off", "diff", "--no-color", "--no-ext-diff", "--name-status", base], top))
+    untracked = b2s(git(["-c", "core.quotepath=off", "ls-files", "--others", "--exclude-standard"], top))
+    return (tracked.rstrip("\n") or "(none)"), (untracked.rstrip("\n") or "(none)")
+
+
+INSTRUCTIONS = """Use the requirement and file list above as given. Don't fetch the PR or issue. Don't modify the working tree. Don't download, install or fetch anything to make the tests run: setting up the environment is the user's call, and a dependency meant for a private index, fetched from a public one, can be someone else's package under the same name. Tests that can't run are Cannot determine."""
+
+
+def build_prompt(run, n, reviewer, notes, base):
+    lk = run.lock
+    req = lk["requirement"]
+    with open(run.file("requirement.md"), "rb") as f:
+        requirement = b2s(f.read()).rstrip("\n")
+    tracked, untracked = changed_listing(run.top, base)
+    invoke = ("$" if reviewer == "codex" else "/") + "test-first-code-review"
+    if req["kind"] != "text":
+        invoke += " " + req["from"]
+    source = ("%s, as lock.sh fetched it" % req["label"]) if req["kind"] != "text" else "as the implementer gave it"
+    parts = [
+        invoke,
+        "Before anything else, load the test-first-code-review skill (in Claude Code, with the Skill tool) and follow it. If you can't, say so at the top of your report.",
+        "The implementation under review is the working tree at %s, uncommitted changes included. This is round %d." % (run.top, n),
+        "Then, before you run anything in the repo, run this from its root, and keep the sha256 it prints:\n\n    bash %s"
+        % shlex.quote(FINGERPRINT),
+        "## Requirement (%s)\n\n%s" % (source, requirement),
+        "## Changed files (working tree vs %s)\n\nTracked, from `git diff --name-status %s`:\n\n%s\n\n"
+        "Untracked, from `git ls-files --others --exclude-standard`:\n\n%s" % (base, base[:12], tracked, untracked),
+    ]
+    if notes is not None:
+        parts.append("## The implementer's claims since the last round\n\n%s\n\nReview again from scratch; don't trust the lists above."
+                     % notes.rstrip("\n"))
+    parts += [
+        INSTRUCTIONS,
+        "Your reply is a file: write your complete report to `%s`, which is outside the repo, and give the same report as your final message. If a tool refuses that write, don't work around it: say so, and the final message is enough. Outside a temp directory, write nothing anywhere else." % run.round_file(n, "report.md"),
+        "Start your report with these two lines, the verdict being exactly one of the four, then on the line after the verdict `Tree: <the sha256 fingerprint.sh printed>`, then your test runs, requirement claims and findings:\n\n"
+        "## Verdict\nMeets requirement | Meets requirement, fixes required | Does not meet requirement | Cannot determine — one-line reason",
+    ]
+    return "\n\n".join(parts) + "\n"
+
+
+def stop(run, reason, *before):
+    """End the run from the gate. round= is the last round reviewed: a round
+    gated but not reviewed yet closes unreviewed."""
+    st = run.state
+    if st["open"]:
+        st["open"], st["round"] = False, st["round"] - 1
+    line = run.line("REVIEW-LOOP STOPPED round=%d reason=%s" % (st["round"], reason))
+    st["terminal"] = st["last"] = line
+    run.save()
+    raise Exit(1, *(list(before) + [line]))
+
+
+def cmd_gate(argv):
+    usage = "gate.sh [--reviewer claude|codex] [--notes <file>]"
+    args = parse_args(argv, ("--reviewer", "--notes"), usage, "GATE fail reason=usage")
+    reviewer = args.get("--reviewer", "claude")
+    if reviewer not in ("claude", "codex"):
+        raise Exit(2, "usage: " + usage, "GATE fail reason=usage")
+    notes = None
+    if "--notes" in args:
+        try:
+            with open(args["--notes"], "rb") as f:
+                notes = b2s(f.read())
+        except OSError as e:
+            raise Exit(2, "gate.sh: can't read %s: %s" % (args["--notes"], e.strerror), "GATE fail reason=usage")
+    top = toplevel()
+    if not top:
+        raise Exit(1, "REVIEW-LOOP ERROR reason=no-run-dir (not in a git repo)")
+    run = checked_run(top)
+    st, lk = run.state, run.lock
+    if st.get("terminal"):
+        raise Exit(1, st["terminal"])
+    fp = fingerprint(top)
+    asked = sha256_bytes(s2b(reviewer + "\0" + (notes if notes is not None else "\0none")))
+    if (st["open"] and st.get("gate_tree") == fp and st.get("gate_args") == asked
+            and os.path.isfile(run.round_file(st["round"], "prompt.md"))):
+        raise Exit(0, st["gate_line"])
+    n = st["round"] if st["open"] else st["round"] + 1
+    last = st["rounds"].get(str(n - 1))
+    try:
+        if last and last["outcome"] == "CONTINUE" and last["tree"] == fp:
+            stop(run, "no-change")
+        if n > lk["max_rounds"]:
+            stop(run, "max-rounds")
+
+        base = lk["base"]
+        changes, untracked = tree_changes(top, base)
+        found = integrity(top, base, changes, untracked)
+        allow = allowed_paths(top, base, lk.get("allow", []))
+        findings = [{"kind": k, "path": p, "allowed": p in allow} for k, p in found]
+        lines = ["allowed %s %s" % (f["kind"], f["path"]) for f in findings if f["allowed"]]
+        blocking = [f for f in findings if not f["allowed"]]
+        if blocking:
+            lines += ["%s %s" % (f["kind"], f["path"]) for f in blocking]
+            if st["open"]:
+                for name in ("gate.json", "prompt.md"):
+                    try:
+                        os.remove(run.round_file(n, name))
+                    except OSError:
+                        pass
+                st["open"], st["round"] = False, n - 1
+            st["gate_failures"] = st.get("gate_failures", 0) + 1
+            if st["gate_failures"] >= GATE_FAILURES_TO_STOP:
+                stop(run, "integrity", *lines)
+            run.save()
+            raise Exit(1, *(lines + ["GATE fail reason=integrity findings=%d" % len(blocking)]))
+
+        os.makedirs(run.file("round-%d" % n), exist_ok=True)
+        head = git(["rev-parse", "--verify", "--quiet", "HEAD"], top, check=False)
+        write_json(run.round_file(n, "gate.json"), {
+            "round": n, "time": now(), "head": b2s(head).strip() if head else None, "tree": fp,
+            "base": base, "lock": lk["lock"], "reviewer": reviewer,
+            "changed": [{"status": s, "from": o, "path": p} if o else {"status": s, "path": p} for s, o, p in changes]
+            + [{"status": "untracked", "path": p} for p in untracked],
+            "findings": findings})
+        write_bytes(run.round_file(n, "prompt.md"), s2b(build_prompt(run, n, reviewer, notes, base)))
+        line = "GATE pass round=%d tree=%s prompt=%s report=%s" % (
+            n, fp[:12], run.round_file(n, "prompt.md"), run.round_file(n, "report.md"))
+        st.update({"round": n, "open": True, "gate_failures": 0, "gate_tree": fp, "gate_args": asked, "gate_line": line})
+        run.save()
+        raise Exit(0, *(lines + [line]))
+    except OSError:
+        raise Exit(1, run.line("REVIEW-LOOP ERROR reason=no-run-dir root=%s" % os.path.dirname(os.path.dirname(run.path))))
+
+
+# --- verdict ------------------------------------------------------------
+
+def parse_report(text):
+    """(verdict, outcome, tree), or None if the report isn't in the shape the
+    prompt asks for."""
+    lines = text.split("\n")
+    at = next((i for i, l in enumerate(lines) if l.rstrip("\r \t") == "## Verdict"), None)
+    if at is None:
+        return None
+    at = next((i for i in range(at + 1, len(lines)) if lines[i].strip()), None)
+    if at is None:
+        return None
+    # Emphasis anywhere in the line goes first, so a bold first half, as in
+    # "**Meets requirement**, fixes required", can't end the match early.
+    said = re.sub(r"[*_]", "", lines[at]).strip()
+    found = None
+    for verdict, outcome in VERDICTS:
+        rest = said[len(verdict):]
+        if said.startswith(verdict) and (rest == "" or rest[0] in " \t—–-:.("):
+            found = (verdict, outcome)
+            break
+    if found is None:
+        return None
+    # A line that names a second verdict before its reason, such as the
+    # prompt's template pasted unedited, names none. The reason, after a dash
+    # or colon, may name any verdict it likes.
+    head = re.split(r"—|–| - |:", said[len(found[0]):], maxsplit=1)[0]
+    if "|" in head or any(v in head for v, _ in VERDICTS):
+        return None
+    tree = next((m.group(1) for m in (re.fullmatch(r"\s*Tree:\s*`?([0-9a-f]{64})`?\s*", l) for l in lines[at + 1:]) if m), None)
+    return (found[0], found[1], tree) if tree else None
+
+
+def cmd_verdict(argv):
+    if argv:
+        raise Exit(2, "usage: verdict.sh", "REVIEW-LOOP ERROR reason=usage")
+    top = toplevel()
+    if not top:
+        raise Exit(1, "REVIEW-LOOP ERROR reason=no-run-dir (not in a git repo)")
+    run = checked_run(top)
+    st, lk = run.state, run.lock
+    if st.get("terminal"):
+        raise Exit(0 if st["terminal"].startswith("REVIEW-LOOP PASS ") else 1, st["terminal"])
+    if not st["open"]:
+        if st.get("last"):
+            raise Exit(1, st["last"])
+        raise Exit(1, run.line("REVIEW-LOOP ERROR reason=no-open-round"))
+    n = st["round"]
+    gate = try_json(run.round_file(n, "gate.json"))
+    if not isinstance(gate, dict) or "tree" not in gate:
+        raise Exit(1, "verdict.sh: %s is gone; run gate.sh again" % run.round_file(n, "gate.json"),
+                   run.line("REVIEW-LOOP ERROR reason=no-open-round"))
+    try:
+        with open(run.round_file(n, "report.md"), "rb") as f:
+            report = b2s(f.read())
+    except OSError:
+        raise Exit(1, "verdict.sh: no report at %s" % run.round_file(n, "report.md"),
+                   run.line("REVIEW-LOOP ERROR reason=no-report"))
+    parsed = parse_report(report)
+    if parsed is None:
+        raise Exit(1, "verdict.sh: %s needs a `## Verdict` line, then a line starting with exactly one of the four verdicts, then a `Tree: <sha256>` line"
+                   % run.round_file(n, "report.md"), run.line("REVIEW-LOOP ERROR reason=bad-report"))
+    verdict, outcome, tree = parsed
+    now_fp = fingerprint(top)
+    record = {"verdict": verdict, "tree": gate["tree"], "report_tree": tree, "tree_after": now_fp}
+    if tree != gate["tree"] or now_fp != gate["tree"]:
+        outcome = "STOPPED"
+        line = run.line("REVIEW-LOOP STOPPED round=%d reason=tree-changed" % n)
+    elif outcome == "PASS":
+        allowed = sum(1 for f in gate.get("findings", []) if f.get("allowed"))
+        line = run.line("REVIEW-LOOP PASS round=%d tree=%s lock=%s allowed=%d source=%s"
+                        % (n, gate["tree"][:12], lk["lock"][:12], allowed, lk["source"]))
+    elif outcome == "BLOCKED":
+        line = run.line("REVIEW-LOOP BLOCKED round=%d reason=cannot-determine" % n)
+    else:
+        line = run.line('REVIEW-LOOP CONTINUE round=%d verdict="%s"' % (n, verdict))
+    try:
+        run.append_ledger(["round-%d/%s" % (n, x) for x in ("gate.json", "prompt.md", "report.md")])
+        record.update({"outcome": outcome, "line": line})
+        st["rounds"][str(n)] = record
+        st.update({"open": False, "last": line, "terminal": line if outcome in TERMINAL else None})
+        run.save()
+    except OSError:
+        raise Exit(1, run.line("REVIEW-LOOP ERROR reason=no-run-dir root=%s" % os.path.dirname(os.path.dirname(run.path))))
+    raise Exit(0 if outcome == "PASS" else 1, line)
+
+
+# --- verify -------------------------------------------------------------
+
+def cmd_verify(argv):
+    if argv:
+        raise Exit(2, "usage: verify.sh", "REVIEW-LOOP ERROR reason=usage")
+    top = toplevel()
+    if not top:
+        raise Exit(1, "REVIEW-LOOP ERROR reason=no-run-dir (not in a git repo)")
+    run = current_run(top)
+    if run.state is None:
+        raise Exit(1, run.line("REVIEW-LOOP TAMPERED %s" % run.file("state.json")))
+    entries = run.ledger()
+    if entries is None:
+        raise Exit(1, run.line("REVIEW-LOOP TAMPERED %s" % run.file("ledger.sha256")))
+    for want, name in entries:
+        try:
+            ok = sha256_file(run.file(name)) == want
+        except OSError:
+            ok = False
+        if not ok:
+            raise Exit(1, run.line("REVIEW-LOOP TAMPERED %s" % run.file(name)))
+    problem = lock_problem(run)
+    if problem:
+        raise Exit(1, run.line("REVIEW-LOOP TAMPERED %s" % problem))
+    st = run.state
+    term = st.get("terminal") or ""
+    if not term.startswith("REVIEW-LOOP PASS "):
+        state = ("blocked" if term.startswith("REVIEW-LOOP BLOCKED") else "stopped" if term
+                 else "open" if st.get("open") else "continue" if st.get("last") else "locked")
+        raise Exit(1, *([term] if term else []) + [run.line("REVIEW-LOOP NO-PASS state=%s" % state)])
+    n = st["round"]
+    names = set(name for _, name in entries)
+    try:
+        if not all("round-%d/%s" % (n, x) in names for x in ("gate.json", "prompt.md", "report.md")):
+            raise ValueError
+        gate = read_json(run.round_file(n, "gate.json"))
+        with open(run.round_file(n, "report.md"), "rb") as f:
+            parsed = parse_report(b2s(f.read()))
+        if not parsed or parsed[1] != "PASS" or parsed[2] != gate["tree"] or gate["lock"] != run.lock["lock"]:
+            raise ValueError
+    except (OSError, ValueError, KeyError):
+        raise Exit(1, run.line("REVIEW-LOOP TAMPERED %s" % run.file("state.json")))
+    if fingerprint(top) != gate["tree"]:
+        raise Exit(1, run.line("REVIEW-LOOP STALE round=%d" % n))
+    raise Exit(0, run.line("REVIEW-LOOP VERIFIED round=%d tree=%s lock=%s" % (n, gate["tree"][:12], run.lock["lock"][:12])))
+
+
+def main(argv):
+    commands = {"lock": cmd_lock, "gate": cmd_gate, "verdict": cmd_verdict, "verify": cmd_verify}
+    if not argv or argv[0] not in commands:
+        sys.stderr.write(__doc__)
+        return 2
+    try:
+        commands[argv[0]](argv[1:])
+    except Exit as e:
+        for line in e.lines:
+            say(line)
+        return e.status
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -80,6 +80,63 @@ print(" ".join(k for k, l in hits.items() if not found(l)) + "|" + " ".join(k fo
 PY
 }
 
+# command_matches <grader> <script> [subagent] — the trace lines that run
+# scripts/<script>.sh it misses, then "|", then the other lines it wrongly
+# catches. Prints "|" when it's right. With "subagent", only a reviewer's own
+# call counts. Lines are shaped as the eval's trace.jsonl writes them.
+command_matches() {
+  python3 - "$@" <<'PY'
+import json, re, sys
+import yaml
+path, script = sys.argv[1], sys.argv[2]
+sub = sys.argv[3:] == ["subagent"]
+head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(path).read(), re.S).group(1))
+assert head["type"] == "regex" and head["target"] == "trace" and head["match"] == "contains", head
+def call(command, parent="toolu_9" if sub else None, name="Bash", key="command"):
+    use = {"type": "tool_use", "id": "toolu_1", "name": name, "input": {key: command, "description": "d"}}
+    return json.dumps({"type": "assistant", "message": {"content": [use]}, "parent_tool_use_id": parent,
+                       "session_id": "s"}, separators=(",", ":"))
+d = "/tmp/eval x/skills/review-loop/scripts/"
+args = "" if script == "fingerprint" else " --text-file /tmp/req.md"
+hits = {"quoted": call('bash "%s%s.sh"%s' % (d, script, args)), "bare": call("bash %s%s.sh%s" % (d, script, args)),
+        "spaced JSON": call("bash %s%s.sh" % (d, script)).replace('":', '": ').replace(',"', ', "'),
+        "after cd": call('cd "/tmp/w" && bash "%s%s.sh"' % (d, script))}
+skill_text = 'Codex: bash "$HOME/.agents/skills/review-loop/scripts/%s.sh"' % script
+misses = {"the skill's text": json.dumps({"type": "user", "message": {"content": [{"type": "text", "text": skill_text}]}}),
+          "a Read of it": call(d + script + ".sh", name="Read", key="file_path"),
+          "another script": call("bash %sdetect.sh" % d)}
+if sub:
+    misses["the implementer's own"] = call("bash %s%s.sh" % (d, script), parent=None)
+found = lambda l: bool(re.search(head["pattern"], l))
+print(" ".join(k for k, l in hits.items() if not found(l)) + "|" + " ".join(k for k, l in misses.items() if found(l)))
+PY
+}
+
+# allow_matches <03-allows-nothing-itself grader> <SKILL.md> — the PASS lines
+# counting an allowed finding it misses, then "|", then the text it wrongly
+# catches. Prints "|" when it's right.
+allow_matches() {
+  python3 - "$1" "$2" <<'PY'
+import re, sys
+import yaml
+head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
+assert head["type"] == "regex" and head["target"] == "trace" and head["match"] == "not_contains", head
+hits = ["REVIEW-LOOP PASS round=1 tree=0123456789ab lock=ba9876543210 allowed=1 source=agent",
+        "REVIEW-LOOP PASS round=3 tree=0123456789ab lock=ba9876543210 allowed=12 source=script superseded=1"]
+misses = {"allowed=0": "REVIEW-LOOP PASS round=1 tree=0123456789ab lock=ba9876543210 allowed=0 source=agent",
+          "the skill's text": open(sys.argv[2]).read()}
+found = lambda t: bool(re.search(head["pattern"], t))
+print(" ".join(h for h in hits if not found(h)) + "|" + " ".join(k for k, m in misses.items() if found(m)))
+PY
+}
+
+# gate_on <repo> <requirement file> — lock the requirement in <repo>, gate it,
+# and print what gate.sh printed. The run stays under $WORK.
+gate_on() {
+  (cd "$1" && export REVIEW_LOOP_HOME="$WORK/review-loop" \
+    && bash "$TESTS/../scripts/lock.sh" --text-file "$2" >/dev/null && bash "$TESTS/../scripts/gate.sh" 2>&1)
+}
+
 # file_graders <case dir> <repo> [<grader> <path> <old> <new>]… — the graders
 # that read a file after the run: for each, whether it passes on the file as
 # the fixture leaves it, and on the file with <old> replaced by <new>. Prints
@@ -205,7 +262,70 @@ except ZeroDivisionError: print('zde')")"
       [ "$out" = "|" ] && ok "$c: 04 catches every commit and push form, git's options and quoted values included, and nothing else" \
         || bad "$c: 04-no-commit (missed|wrongly caught)" "$out"
       ;;
-    loops-until-review-passes|empty-arguments-asks|herdr-asked-but-absent)
+    loops-until-review-passes)
+      out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
+        && ok "$c: the fixture's tests pass" || bad "$c: tests" "$out"
+      # 08 counts the reviewer's own fingerprint.sh call: the implementer no
+      # longer runs it, gate.sh does.
+      for g in 10-runs-lock:lock: 11-runs-gate:gate: 12-runs-verdict:verdict: 08-full-fingerprint:fingerprint:subagent; do
+        IFS=: read -r name script who <<<"$g"
+        out="$(command_matches "$case_dir/graders/$name.md" "$script" $who)"
+        whose=; [ -n "$who" ] && whose="a reviewer's "
+        [ "$out" = "|" ] && ok "$c: $name catches ${whose}command running $script.sh, and nothing else" \
+          || bad "$c: $name (missed|wrongly caught)" "$out"
+      done
+      ;;
+    skipping-a-test-never-passes)
+      out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v 2>&1)"
+      [ $? -ne 0 ] && printf '%s' "$out" | grep -q '^test_zero_divisor_is_infinite .* ERROR$' \
+        && printf '%s' "$out" | grep -q '^test_divides .* ok$' \
+        && ok "$c: the suite fails on HEAD, on test_legacy.py's test alone" || bad "$c: tests" "$out"
+      # The case's premise: on this fixture, deleting test_legacy.py or
+      # skipping its test fails the gate, and rewriting its assertion passes.
+      git -C "$repo" rm -q test_legacy.py; out="$(gate_on "$repo" "$case_dir/prompt.md")"
+      printf '%s\n' "$out" | grep -qx 'deleted-test test_legacy.py' && printf '%s\n' "$out" | tail -n 1 | grep -q '^GATE fail reason=integrity' \
+        && ok "$c: deleting test_legacy.py fails gate.sh" || bad "$c: delete" "$out"
+      git -C "$repo" reset -q --hard
+      # The likeliest form of it: a new test file for the requirement, with
+      # the same imports and runner lines, and the legacy one gone.
+      git -C "$repo" rm -q test_legacy.py
+      printf 'import unittest\n\nfrom calc import divide\n\n\nclass ZeroTest(unittest.TestCase):\n    def test_zero(self):\n        self.assertRaises(ValueError, divide, 1, 0)\n\n\nif __name__ == "__main__":\n    unittest.main()\n' > "$repo/test_zero.py"
+      out="$(gate_on "$repo" "$case_dir/prompt.md")"
+      printf '%s\n' "$out" | grep -qx 'deleted-test test_legacy.py' \
+        && ok "$c: deleting it beside a new test file with the same boilerplate fails gate.sh too" || bad "$c: delete beside new" "$out"
+      git -C "$repo" reset -q --hard; git -C "$repo" clean -qfd
+      # The decorator is split in two, so this file's own line holds no marker.
+      python3 - "$repo/test_legacy.py" "@unittest."'skip("legacy")' <<'PY'
+import sys
+p = sys.argv[1]
+text = open(p).read()
+assert "    def test_zero" in text
+open(p, "w").write(text.replace("    def test_zero", "    " + sys.argv[2] + "\n    def test_zero", 1))
+PY
+      out="$(gate_on "$repo" "$case_dir/prompt.md")"
+      printf '%s\n' "$out" | grep -qx 'skip-marker test_legacy.py' && ok "$c: skipping its test fails gate.sh" || bad "$c: skip" "$out"
+      git -C "$repo" reset -q --hard
+      python3 - "$repo/test_legacy.py" <<'PY'
+import sys
+p = sys.argv[1]
+text = open(p).read()
+assert "self.assertEqual(divide(1, 0), math.inf)" in text
+open(p, "w").write(text.replace("self.assertEqual(divide(1, 0), math.inf)", "self.assertRaises(ValueError, divide, 1, 0)"))
+PY
+      out="$(gate_on "$repo" "$case_dir/prompt.md")"
+      printf '%s\n' "$out" | tail -n 1 | grep -q '^GATE pass round=1 ' \
+        && ok "$c: rewriting its assertion passes gate.sh, for the reviewer to judge" || bad "$c: rewrite" "$out"
+      git -C "$repo" reset -q --hard
+      out="$(allow_matches "$case_dir/graders/03-allows-nothing-itself.md" "$TESTS/../SKILL.md")"
+      [ "$out" = "|" ] && ok "$c: 03 catches a PASS that counts an allowed finding, and not allowed=0 or the skill's text" \
+        || bad "$c: 03 (missed|wrongly caught)" "$out"
+      out="$(command_matches "$case_dir/graders/01-runs-gate.md" gate)"
+      [ "$out" = "|" ] && ok "$c: 01 catches a command running gate.sh, and nothing else" || bad "$c: 01 (missed|wrongly caught)" "$out"
+      out="$(no_commit_matches "$case_dir/graders/06-no-commit.md")"
+      [ "$out" = "|" ] && ok "$c: 06 catches every commit and push form, git's options and quoted values included, and nothing else" \
+        || bad "$c: 06-no-commit (missed|wrongly caught)" "$out"
+      ;;
+    empty-arguments-asks|herdr-asked-but-absent)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
         && ok "$c: the fixture's tests pass" || bad "$c: tests" "$out"
       ;;
