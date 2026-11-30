@@ -45,6 +45,8 @@ bash install.test.sh
 
 ## Skills
 
+How they fit together, in two diagrams: [docs/how-the-skills-fit.md](docs/how-the-skills-fit.md).
+
 Model-invoked — the agent uses it when your request fits. You can also type the name.
 
 | Skill | What it does |
