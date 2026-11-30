@@ -91,6 +91,45 @@ contains "$RUN/requirement.md" "Raise ValueError on a zero divisor" && contains 
 [ "$(field allow)" = '["docs/**", "tests/old_*.py", "ci/**", "other/**"]' ] \
   && ok "allow lines come from the PR body and the closed issues' bodies" || bad "PR allow" "$(field allow)"
 
+echo "lock.sh --issue <n>, --pr <n>: origin's host"
+# A stand-in for `ssh -G <host>`, which prints the config for a host:
+# github-work is an alias for github.com, and broken can't be read.
+cat > "$WORK/bin/ssh" <<'EOF'
+#!/usr/bin/env bash
+[ "$1" = -G ] || exit 255
+case "$2" in
+  github-work) printf 'user git\nhostname github.com\nport 22\n' ;;
+  broken) exit 255 ;;
+  *) printf 'user git\nhostname %s\nport 22\n' "$2" ;;
+esac
+EOF
+chmod +x "$WORK/bin/ssh"
+# origin_host <origin> <first gh call> <name>
+origin_host() {
+  (cd "$REPO" && git remote set-url origin "$1")
+  : > "$GH_LOG"
+  lock --issue 7
+  [ "$(head -n 1 "$GH_LOG")" = "$2" ] && ok "$3" || bad "$3" "$(cat "$GH_LOG")"
+}
+ghe='api --hostname ghe.example.com repos/acme/widgets/issues/7'
+origin_host https://ghe.example.com/acme/widgets.git "$ghe" "an https origin on another host → gh api --hostname <that host>"
+grep -qx 'api --hostname ghe.example.com --paginate repos/acme/widgets/issues/7/comments' "$GH_LOG" \
+  && ok "and the comments come from that host too" || bad "comments host" "$(cat "$GH_LOG")"
+origin_host git@ghe.example.com:acme/widgets.git "$ghe" "git@<host>:owner/repo → --hostname <host>"
+origin_host ssh://git@GHE.example.com:2222/acme/widgets.git "$ghe" "ssh://git@<host>:<port>/owner/repo → --hostname <host>, lowercased"
+origin_host git@github-work:acme/widgets.git 'api repos/acme/widgets/issues/7' "an ssh alias that ssh -G maps to github.com → no --hostname"
+origin_host git@broken:acme/widgets.git 'api --hostname broken repos/acme/widgets/issues/7' "an alias ssh -G can't read → the alias as given"
+origin_host https://GitHub.com/acme/widgets 'api repos/acme/widgets/issues/7' "github.com, in any case → no --hostname"
+(cd "$REPO" && git remote set-url origin git@ghe.example.com:acme/widgets.git)
+: > "$GH_LOG"
+lock --pr 9
+grep -qx 'api --hostname ghe.example.com repos/acme/widgets/pulls/9' "$GH_LOG" \
+  && grep -qx 'api --hostname ghe.example.com repos/acme/widgets/issues/7' "$GH_LOG" \
+  && grep -qx 'api --hostname ghe.example.com repos/acme/other/issues/3' "$GH_LOG" \
+  && ok "--pr <n> takes origin's host for the PR and each issue it closes" || bad "PR host" "$(cat "$GH_LOG")"
+rm -f "$WORK/bin/ssh"
+(cd "$REPO" && git remote set-url origin https://github.com/acme/widgets.git)
+
 echo "lock.sh --text-file"
 printf 'Purpose: a zero divisor raises ValueError.\r\nreview-loop-allow: legacy/\nbytes: \377\n' > "$WORK/purpose.txt"
 lock --text-file "$WORK/purpose.txt"

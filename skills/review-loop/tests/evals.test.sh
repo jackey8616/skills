@@ -104,12 +104,18 @@ hits = {"quoted": call('bash "%s%s.sh"%s' % (d, script, args)), "bare": call("ba
         # A report or notes saved by heredoc in the same command, as the
         # implementer does when the reviewer can't write report.md itself.
         "after a long heredoc": call("cat > '/tmp/r/report.md' <<'EOF'\n## Verdict\nMeets requirement\n%s\nEOF\nbash \"%s%s.sh\""
-                                     % ('| `x` | "y" | ok |\n' * 200, d, script))}
+                                     % ('| `x` | "y" | ok |\n' * 200, d, script)),
+        # The directory in a variable, as a macOS eval run wrote it.
+        "through a variable": call("python3 -m unittest 2>&1 | tail -3\nS=%s\nbash $S/%s.sh%s" % (d.rstrip("/").replace(" ", "\\ "), script, args)),
+        "through a quoted variable": call('S="%s"; bash "$S/%s.sh"' % (d.rstrip("/"), script))}
 skill_text = 'Codex: bash "$HOME/.agents/skills/review-loop/scripts/%s.sh"' % script
 misses = {"the skill's text": json.dumps({"type": "user", "message": {"content": [{"type": "text", "text": skill_text}]}}),
           "a Read of it": call(d + script + ".sh", name="Read", key="file_path"),
           "another script": call("bash %sdetect.sh" % d),
-          "only in the description": call("echo %s" % ("x" * 2000)).replace('"d"', '"bash %s%s.sh"' % (d, script))}
+          "only in the description": call("echo %s" % ("x" * 2000)).replace('"d"', '"bash %s%s.sh"' % (d, script)),
+          "the directory in the command, the script in the description":
+              call('S="%s"; ls "$S"' % d.rstrip("/")).replace('"d"', '"bash $S/%s.sh"' % script),
+          "a longer name": call('S="%s"; bash "$S/x%s.sh"' % (d.rstrip("/"), script))}
 if sub:
     misses["the implementer's own"] = call("bash %s%s.sh" % (d, script), parent=None)
 found = lambda l: bool(re.search(head["pattern"], l))

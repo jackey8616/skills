@@ -392,31 +392,64 @@ def gh_api(path, host=None, paginate=False):
     return values[0]
 
 
+def gh_host(host):
+    """None for github.com, so gh uses its default host; else the host, lowercased."""
+    host = (host or "").lower()
+    return None if host in ("", "github.com", "www.github.com") else host
+
+
+def ssh_hostname(alias):
+    """The host an ssh alias stands for, from `ssh -G` as gh reads it, or the
+    alias itself when ssh isn't here or can't say. -G prints the config and
+    connects to nothing."""
+    try:
+        p = subprocess.run(["ssh", "-G", alias], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return alias
+    for line in b2s(p.stdout).splitlines() if p.returncode == 0 else []:
+        key, _, value = line.partition(" ")
+        if key.lower() == "hostname" and value.strip():
+            return value.strip()
+    return alias
+
+
 def origin_repo(top):
+    """(host or None, owner, repo) from origin: https://host/owner/repo,
+    ssh://[user@]host[:port]/owner/repo or [user@]host:owner/repo. An ssh
+    host goes through ssh_hostname, so an alias for github.com stays github.com."""
     out = git(["remote", "get-url", "origin"], top, check=False)
     url = b2s(out).strip() if out else ""
     url = re.sub(r"\.git/?$", "", url).rstrip("/")
-    url = re.sub(r"^[^/@]+@([^:/]+):", r"\1/", url)  # git@host:owner/repo
-    parts = url.split("/")
+    host, path = None, url
+    m = re.match(r"([a-zA-Z][\w+.-]*)://(?:[^/@]*@)?([^/:]+)(?::\d*)?/(.*)", url)
+    if m:
+        host, path = m.group(2), m.group(3)
+        if m.group(1).lower() not in ("http", "https"):
+            host = ssh_hostname(host)
+    else:
+        m = re.match(r"(?:[^/@]+@)?([^/:]+):(?!/)(.*)", url)  # git@host:owner/repo
+        if m:
+            host, path = ssh_hostname(m.group(1)), m.group(2)
+    parts = path.split("/")
     if len(parts) < 2 or not all(re.fullmatch(r"[\w.-]+", x) for x in parts[-2:]):
         raise Exit(2, "lock.sh: can't tell the GitHub repo from origin (%s); pass a full URL" % (url or "no origin"),
                    "LOCK fail reason=usage")
-    return parts[-2], parts[-1]
+    return gh_host(host), parts[-2], parts[-1]
 
 
 def parse_ref(value, top):
-    """(host or None, owner, repo, number) for a URL, owner/repo#n, or a bare number."""
+    """(host or None, owner, repo, number) for a URL, owner/repo#n, or a bare
+    number, which takes origin's host, owner and repo."""
     m = re.fullmatch(r"#?(\d+)", value)
     if m:
-        owner, repo = origin_repo(top)
-        return None, owner, repo, int(m.group(1))
+        host, owner, repo = origin_repo(top)
+        return host, owner, repo, int(m.group(1))
     m = re.fullmatch(r"([\w.-]+)/([\w.-]+)#(\d+)", value)
     if m:
         return None, m.group(1), m.group(2), int(m.group(3))
     m = re.fullmatch(r"https?://([^/]+)/([\w.-]+)/([\w.-]+)/(?:issues|pull|pulls)/(\d+)(?:[/#?].*)?", value)
     if m:
-        host = m.group(1).lower()
-        return (None if host in ("github.com", "www.github.com") else host), m.group(2), m.group(3), int(m.group(4))
+        return gh_host(m.group(1)), m.group(2), m.group(3), int(m.group(4))
     raise Exit(2, "lock.sh: %r isn't an issue or PR URL, owner/repo#n, or a number" % value, "LOCK fail reason=usage")
 
 
