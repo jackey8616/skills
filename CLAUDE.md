@@ -39,7 +39,7 @@ claude plugin eval skills --eval-dir <name>/tests/evals --scaffold --allow-tools
 
 Eval runs read no project settings, so a case that needs a hook can't have its scaffold write one into `.claude/`. Ship it as a test-only plugin in the case's own folder, with a `.claude-plugin/plugin.json` and `hooks/hooks.json`, and list it under `plugins:` too, as review-loop's `stop-hook-asks-to-commit` loads a stand-in for a cloud session's Stop hook.
 
-Granting Bash makes the CLI sandbox each run; on Linux that needs `bubblewrap` and `socat` installed, or every run is refused.
+Granting Bash makes the CLI sandbox each run; on Linux that needs `bubblewrap` and `socat` installed, or every run is refused. Each run's home and temp directory go under `$TMPDIR`, else `/tmp`, and the sandbox denies writes under `/tmp` and `/var/tmp`, which covers them too: every Bash write in the run fails, and review-loop's cases stop at `no-run-dir` with nothing tested. On Linux, where `TMPDIR` is usually unset, point it at an existing directory outside those and the repo, as `TMPDIR=~/.eval-tmp claude plugin eval …`.
 
 To write a skill's evals, run them, and improve or benchmark it, use `/skills-audit <name>`.
 
