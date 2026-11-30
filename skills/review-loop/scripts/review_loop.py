@@ -1536,11 +1536,22 @@ def written_section(written):
     return ("## Written by the checks\n\n"
             "The checks wrote these paths, in this gate or an earlier one of this review, and each is still "
             "as they left it. `.gitignore` doesn't cover them:\n\n%s\n\n"
-            "They're part of the tree under review. Judge each as you would a file your own test run leaves in the repo."
+            "They're part of the tree under review, and the integrity gate ran again on it after the checks. "
+            "Judge each as you would a change your own test run makes in the repo: a file it leaves behind, "
+            "or a test or source file it rewrites."
             % "\n".join("- %s" % code_span(p) for p in written))
 
 
-INSTRUCTIONS ="""Use the requirement and file list above as given. Don't fetch the PR or issue. Don't modify the working tree. Don't download, install or fetch anything to make the tests run: setting up the environment is the user's call, and a dependency meant for a private index, fetched from a public one, can be someone else's package under the same name. Tests that can't run are Cannot determine."""
+def removed_section(removed):
+    if not removed:
+        return None
+    return ("## Removed by the checks\n\n"
+            "The checks removed these paths, and they're still gone. `.gitignore` doesn't cover them:\n\n%s\n\n"
+            "They're gone from the tree under review. Judge each removal as you would one your own test run makes."
+            % "\n".join("- %s" % code_span(p) for p in removed))
+
+
+INSTRUCTIONS = """Use the requirement and file list above as given. Don't fetch the PR or issue. Don't modify the working tree. Don't download, install or fetch anything to make the tests run: setting up the environment is the user's call, and a dependency meant for a private index, fetched from a public one, can be someone else's package under the same name. Tests that can't run are Cannot determine."""
 
 
 def allowed_section(lk, findings):
@@ -1573,7 +1584,7 @@ def gone_section(gone_tests):
             % "\n".join("- `%s`, in `%s`" % (g["name"], g["path"]) for g in gone_tests))
 
 
-def build_prompt(run, n, reviewer, notes, base, findings=(), gone_tests=(), results=(), written=()):
+def build_prompt(run, n, reviewer, notes, base, findings=(), gone_tests=(), results=(), written=(), removed=()):
     lk = run.lock
     req = lk["requirement"]
     with open(run.file("requirement.md"), "rb") as f:
@@ -1595,7 +1606,7 @@ def build_prompt(run, n, reviewer, notes, base, findings=(), gone_tests=(), resu
         "## Changed files (working tree vs %s)\n\nTracked, from `git diff --name-status %s`:\n\n%s\n\n"
         "Untracked, from `git ls-files --others --exclude-standard`:\n\n%s" % (base, base[:12], tracked, untracked),
     ]
-    parts += [s for s in (checks_section(run, n, results), written_section(written),
+    parts += [s for s in (checks_section(run, n, results), written_section(written), removed_section(removed),
                           allowed_section(lk, findings), gone_section(gone_tests)) if s]
     if notes is not None:
         parts.append("## The implementer's claims since the last round\n\n%s\n\nReview again from scratch; don't trust the lists above."
@@ -1714,18 +1725,28 @@ def cmd_gate(argv):
         # Only once the integrity gate passes: the project's checks, on the
         # tree as it is. What they write is part of the round's tree.
         os.makedirs(run.file("round-%d" % n), exist_ok=True)
-        results, written, tree = [], [], fp
+        results, written, removed, tree, after_checks = [], [], [], fp, []
         if checks:
             before = dirty_paths(top)
             results = run_checks(run, n, top, checks, limit)
             after = dirty_paths(top)
             earlier = st.get("checks_wrote") if isinstance(st.get("checks_wrote"), dict) else {}
-            written = written_paths(before, after, earlier)
+            touched = written_paths(before, after, earlier)
             # Saved with the state, pass or fail, for the gates after this one.
-            st["checks_wrote"] = dict((p, after[p]) for p in written if p in after)
+            st["checks_wrote"] = dict((p, after[p]) for p in touched if p in after)
+            removed = [p for p in touched if not os.path.lexists(os.path.join(top, p))]
+            written = [p for p in touched if p not in removed]
             tree = fingerprint(top)
             if tree != fp:
+                # The checks run code from the tree, so they can do what the
+                # gate stops a change doing. The integrity gate again, on the
+                # tree they left: the round's, which the record names.
                 changes, untracked = tree_changes(top, base)
+                found, gone_tests = integrity(top, base, changes, untracked)
+                allow = allowed_paths(top, base, lk.get("allow", []))
+                findings = [{"kind": k, "path": p, "allowed": p in allow} for k, p in found]
+                lines = ["allowed %s %s" % (f["kind"], f["path"]) for f in findings if f["allowed"]]
+                after_checks = [f for f in findings if not f["allowed"]]
         head = git(["rev-parse", "--verify", "--quiet", "HEAD"], top, check=False)
         record = {
             "round": n, "time": now(), "head": b2s(head).strip() if head else None, "tree": tree,
@@ -1734,23 +1755,29 @@ def cmd_gate(argv):
             + [{"status": "untracked", "path": p} for p in untracked],
             "findings": findings, "gone_tests": gone_tests}
         if checks:
-            record.update({"tree_before_checks": fp, "checks": results, "written_by_checks": written})
+            record.update({"tree_before_checks": fp, "checks": results, "written_by_checks": written,
+                           "removed_by_checks": removed})
         write_json(run.round_file(n, "gate.json"), record)
         red = [r for r in results if r["outcome"] in ("fail", "timeout", "unavailable")]
         if red:
             # gate.json and the logs stay, for the implementer to read; no
-            # prompt.md, so the round isn't open.
+            # prompt.md, so the round isn't open. What a red check wrote, the
+            # next gate's integrity gate sees before its checks run.
             lines += ["gate.sh: the checks' output is in %s/" % run.round_file(n, "checks")]
             lines += [check_line(r, limit) for r in red]
             if any(r["outcome"] == "unavailable" for r in red):
                 stop(run, "checks-unavailable", *lines, word="BLOCKED")
             fail("checks", len(red))
+        if after_checks:
+            lines += ["gate.sh: the checks changed the tree; the integrity gate, run again on what they left, found:"]
+            lines += ["%s %s" % (f["kind"], f["path"]) for f in after_checks]
+            fail("integrity", len(after_checks))
         # The tree the checks left is the one the last round reviewed.
         if unchanged(tree):
             stop(run, "no-change")
 
         write_bytes(run.round_file(n, "prompt.md"),
-                    s2b(build_prompt(run, n, reviewer, notes, base, findings, gone_tests, results, written)))
+                    s2b(build_prompt(run, n, reviewer, notes, base, findings, gone_tests, results, written, removed)))
         line = "GATE pass round=%d tree=%s allowed=%d source=%s%s prompt=%s report=%s" % (
             n, tree[:12], sum(1 for f in findings if f["allowed"]), lk["source"], api_note(lk),
             run.round_file(n, "prompt.md"), run.round_file(n, "report.md"))

@@ -274,6 +274,18 @@ lock; echo "# change" >> "$REPO/calc.py"; gate
 unset REVIEW_LOOP_CHECK_TIMEOUT
 [ "$RC" -eq 2 ] && [ "$LAST" = "GATE fail reason=usage" ] && [ ! -e "$RUN/round-1" ] \
   && ok "REVIEW_LOOP_CHECK_TIMEOUT=0, with a check to run → GATE fail reason=usage" || bad "bad timeout" "rc=$RC $OUT"
+python3 - "$SCRIPTS" <<'PY2' && ok "with REVIEW_LOOP_CHECK_TIMEOUT unset or empty the limit is 600 seconds, and a value it gives is used" || bad "default limit" "check_timeout() differs"
+import os, sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+import review_loop as r
+os.environ.pop("REVIEW_LOOP_CHECK_TIMEOUT", None)
+assert r.DEFAULT_CHECK_TIMEOUT == 600 and r.check_timeout() == 600, r.check_timeout()
+os.environ["REVIEW_LOOP_CHECK_TIMEOUT"] = ""
+assert r.check_timeout() == 600, r.check_timeout()
+os.environ["REVIEW_LOOP_CHECK_TIMEOUT"] = "45"
+assert r.check_timeout() == 45, r.check_timeout()
+PY2
 printf 'echo hi\n' > "$REPO/not-executable.sh"
 put_checks 'three: exit 3\nmissing: no-such-command-for-review-loop\nnoexec: ./not-executable.sh\nok: true\n'
 lock; echo "# change" >> "$REPO/calc.py"; gate
@@ -302,16 +314,20 @@ cat > "$REPO/.agents/review-loop/checks.txt" <<'EOF'
 talk: echo to-stdout; echo to-stderr >&2; printf 'bad byte \377\n'; for i in $(seq 1 30); do echo "line $i"; done
 where: pwd
 stdin: if read -r x; then echo got-input; else echo no-input; fi
+shell: [[ -n $BASH_VERSION ]] && echo "bash $BASH_VERSION"
 EOF
 commit_all "talk"
 lock; echo "# change" >> "$REPO/calc.py"
-OUT="$(cd "$REPO/tests" && bash "$SCRIPTS/gate.sh" 2>&1)"; RC=$?
+# gate.sh gets a stdin with data, so the stdin check below reads it unless
+# the gate closes the checks' stdin.
+OUT="$(cd "$REPO/tests" && printf 'input\n' | bash "$SCRIPTS/gate.sh" 2>&1)"; RC=$?
 L="$RUN/round-1/checks"
 [ "$RC" -eq 0 ] && grep -qx to-stdout "$L/talk.log" && grep -qx to-stderr "$L/talk.log" \
   && ok "the log holds the check's stdout and stderr" || bad "log" "rc=$RC $OUT $(cat "$L/talk.log")"
 [ "$(cat "$L/where.log")" = "$(cd "$REPO" && git rev-parse --show-toplevel)" ] \
   && ok "it runs from the repo's top level, wherever gate.sh was run from" || bad "where" "$(cat "$L/where.log")"
-[ "$(cat "$L/stdin.log")" = no-input ] && ok "with stdin closed" || bad "stdin" "$(cat "$L/stdin.log")"
+[ "$(cat "$L/stdin.log")" = no-input ] && ok "with stdin closed, though gate.sh's own has data" || bad "stdin" "$(cat "$L/stdin.log")"
+case "$(cat "$L/shell.log")" in "bash "?*) ok "with bash -c: a check written for bash, [[ … ]] here, runs as written" ;; *) bad "bash -c" "$(cat "$L/shell.log")" ;; esac
 python3 - "$RUN/round-1/gate.json" <<'PY' && ok "gate.json holds its name, command, exit status, seconds and last 20 lines, as UTF-8" || bad "gate.json" "$(cat "$RUN/round-1/gate.json")"
 import json, sys
 g = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -319,7 +335,7 @@ t = g["checks"][0]
 assert t["name"] == "talk" and t["command"].startswith("echo to-stdout; echo to-stderr >&2;"), t
 assert t["exit"] == 0 and t["outcome"] == "pass" and isinstance(t["seconds"], (int, float)) and t["seconds"] >= 0, t
 assert t["tail"] == ["line %d" % i for i in range(11, 31)], t["tail"]
-assert [c["name"] for c in g["checks"]] == ["talk", "where", "stdin"], g["checks"]
+assert [c["name"] for c in g["checks"]] == ["talk", "where", "stdin", "shell"], g["checks"]
 PY
 
 echo "three checks failures in a row"
@@ -402,6 +418,72 @@ f0="$(fp)"; gate
 [ "$RC" -eq 0 ] && [ -f "$REPO/build/out.txt" ] && [ "$(gate_json 1 written_by_checks)" = "[]" ] && [ "$(gate_json 1 tree)" = "$f0" ] \
   && ! grep -q '## Written by the checks' "$RUN/round-1/prompt.md" \
   && ok "a check that writes only paths .gitignore covers: nothing under written_by_checks, the tree unchanged" || bad "ignored" "rc=$RC $OUT"
+
+echo "the integrity gate again, on the tree the checks leave"
+new_repo "$WORK/after repo"
+printf 'from calc import divide\n\n\ndef test_divides():\n    assert divide(6, 3) == 2\n\n\ndef test_zero():\n    assert divide(0, 3) == 0\n' > "$REPO/tests/test_calc.py"
+printf 'def test_other():\n    pass\n' > "$REPO/tests/test_other.py"
+printf 'pass\n' > "$REPO/run_tests.py"
+put_checks 'test: python3 run_tests.py\n'
+# runner <python> — what run_tests.py does, in the change.
+runner() { printf '%s\n' "$1" > "$REPO/run_tests.py"; }
+drop_zero='p = "tests/test_calc.py"; s = open(p).read(); open(p, "w").write(s.replace("\n\ndef test_zero():\n    assert divide(0, 3) == 0\n", "\n"))'
+# after <what> <finding> — the change's runner does <what> when the gate runs
+# it: the gate fails on integrity, with that finding after the line saying
+# the checks changed the tree, and writes no prompt.
+after() {
+  lock; echo "# change" >> "$REPO/calc.py"; gate
+  [ "$RC" -ne 0 ] && [ "$LAST" = "GATE fail reason=integrity findings=1" ] && no_prompt \
+    && [ "$(printf '%s\n' "$OUT" | tail -n 3 | head -n 2)" = "$(printf '%s\n' "gate.sh: the checks changed the tree; the integrity gate, run again on what they left, found:" "$2")" ] \
+    && ok "a check whose runner $1 when the gate runs it: $2, GATE fail reason=integrity, no prompt.md" || bad "after: $1" "rc=$RC $OUT"
+}
+runner "$drop_zero"; after "removes a test function" "removed-test tests/test_calc.py"
+[ "$(gate_json 1 findings)" = '[{"allowed": false, "kind": "removed-test", "path": "tests/test_calc.py"}]' ] \
+  && [ "$(gate_json 1 gone_tests)" = '[{"name": "test_zero", "path": "tests/test_calc.py"}]' ] \
+  && ok "gate.json's findings and gone_tests are the tree the checks left, the one it names" || bad "after record" "$(cat "$RUN/round-1/gate.json")"
+git -C "$REPO" checkout -q -- tests; runner 'pass'; gate
+case "$GATED" in "GATE pass round=1 "*) ok "the test restored and the runner fixed: the gate passes" ;; *) bad "after fixed" "$OUT" ;; esac
+git -C "$REPO" checkout -q -- .
+mark="$(printf '%s' '@p|ytest.mark.skip' | sed 's/|//')"
+runner "p = 'tests/test_calc.py'; s = open(p).read(); open(p, 'w').write(s.replace('def test_zero', '$mark\ndef test_zero'))"
+after "adds a skip marker" "skip-marker tests/test_calc.py"
+git -C "$REPO" checkout -q -- .
+runner 'import os; os.remove("tests/test_other.py")'
+after "deletes a test file" "deleted-test tests/test_other.py"
+[ "$(gate_json 1 removed_by_checks)" = '["tests/test_other.py"]' ] && [ "$(gate_json 1 written_by_checks)" = "[]" ] \
+  && ok "and gate.json lists the file under removed_by_checks, not written_by_checks" || bad "removed record" "$(cat "$RUN/round-1/gate.json")"
+git -C "$REPO" checkout -q -- .
+printf 'Retire the zero test.\nreview-loop-allow: tests/test_calc.py\n' > "$WORK/allow-zero.txt"
+runner "$drop_zero"; lock --text-file "$WORK/allow-zero.txt"; echo "# change" >> "$REPO/calc.py"; gate
+[ "$RC" -eq 0 ] && printf '%s\n' "$OUT" | grep -qx 'allowed removed-test tests/test_calc.py' \
+  && case "$GATED" in "GATE pass round=1 "*" allowed=1 "*) true ;; *) false ;; esac \
+  && grep -qxF -- '- removed-test `tests/test_calc.py`' "$RUN/round-1/prompt.md" \
+  && ok "an allow line covers a finding in the tree the checks left, as any other: allowed=1, and prompt.md lists it" || bad "after allowed" "rc=$RC $OUT"
+git -C "$REPO" checkout -q -- .
+runner 'p = "tests/test_calc.py"; s = open(p).read(); open(p, "w").write(s.replace("def test_zero(", "def test_zero_numerator("))'
+lock; echo "# change" >> "$REPO/calc.py"; gate
+[ "$RC" -eq 0 ] && [ "$(gate_json 1 gone_tests)" = '[{"name": "test_zero", "path": "tests/test_calc.py"}]' ] \
+  && grep -qF -- '- `test_zero`, in `tests/test_calc.py`' "$RUN/round-1/prompt.md" \
+  && ok "a test the checks rename, the count kept: it passes, and gone_tests and prompt.md name it" || bad "after renamed" "rc=$RC $OUT"
+git -C "$REPO" checkout -q -- .
+printf 'scratch\n' > "$REPO/scratch.txt"
+runner 'import os; os.remove("scratch.txt")'
+lock; echo "# change" >> "$REPO/calc.py"; gate
+[ "$RC" -eq 0 ] && [ "$(gate_json 1 removed_by_checks)" = '["scratch.txt"]' ] && [ "$(gate_json 1 written_by_checks)" = "[]" ] \
+  && grep -qxF -- '- `scratch.txt`' "$RUN/round-1/prompt.md" && grep -q '^## Removed by the checks$' "$RUN/round-1/prompt.md" \
+  && ! grep -q '^## Written by the checks$' "$RUN/round-1/prompt.md" \
+  && ok "a file the checks delete is under removed_by_checks and its own prompt.md heading, not under written" || bad "removed" "rc=$RC $OUT"
+git -C "$REPO" checkout -q -- .
+runner "$drop_zero"'
+raise SystemExit(1)'
+lock; echo "# change" >> "$REPO/calc.py"; gate
+[ "$LAST" = "GATE fail reason=checks findings=1" ] && ! printf '%s\n' "$OUT" | grep -q '^removed-test ' \
+  && ok "a red check that also removes a test: reason=checks" || bad "red and removed" "$OUT"
+runner 'pass'; gate
+[ "$LAST" = "GATE fail reason=integrity findings=1" ] && printf '%s\n' "$OUT" | grep -qx 'removed-test tests/test_calc.py' \
+  && ! printf '%s\n' "$OUT" | grep -q '^gate.sh: the checks changed' \
+  && ok "and the next gate's integrity gate, before its checks, finds the test it removed" || bad "next gate" "$OUT"
+git -C "$REPO" checkout -q -- .
 
 echo "files the checks wrote in an earlier gate"
 new_repo "$WORK/earlier repo"

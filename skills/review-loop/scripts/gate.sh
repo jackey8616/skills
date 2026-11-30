@@ -3,7 +3,8 @@
 # lock, fingerprints the tree, applies the stop rules and the integrity gate
 # (deleted tests, tests removed from a file, added skip markers, CI,
 # test-runner and gate configuration changes), runs the project's checks the
-# lock holds, then writes the round's gate.json and the reviewer's prompt.md.
+# lock holds, and the integrity gate again on any tree they change, then
+# writes the round's gate.json and the reviewer's prompt.md.
 # No model, and no network but what a check uses. Prints GATE pass … last, or
 # GATE fail / a REVIEW-LOOP line.
 #
