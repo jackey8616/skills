@@ -67,11 +67,11 @@ def line(o):
 # one were asked for together.
 ids = iter(range(10**6))
 
-def tool(name, msg=None, **inp):
-    return line({"type": "assistant", "message": {"id": msg or f"msg_{next(ids)}", "content": [{"type": "tool_use", "id": "t", "name": name, "input": inp}]}})
+def tool(name, msg=None, tid="t", **inp):
+    return line({"type": "assistant", "message": {"id": msg or f"msg_{next(ids)}", "content": [{"type": "tool_use", "id": tid, "name": name, "input": inp}]}})
 
-def bash(c, msg=None):
-    return tool("Bash", msg, command=c, description="d")
+def bash(c, msg=None, tid="t"):
+    return tool("Bash", msg, tid, command=c, description="d")
 
 def read(p, msg=None):
     return tool("Read", msg, file_path=p)
@@ -175,10 +175,10 @@ for case, (grader, finding, replies) in labels.items():
 
 # A command's output, as a tool result: its content a string, or a list of
 # text blocks, with tool_use_id before or after its type.
-def result(text, blocks=False, id_first=False):
-    r = {"type": "tool_result", "tool_use_id": "t", "content": [{"type": "text", "text": text}] if blocks else text}
+def result(text, blocks=False, id_first=False, tid="t"):
+    r = {"type": "tool_result", "tool_use_id": tid, "content": [{"type": "text", "text": text}] if blocks else text}
     if id_first:
-        r = {"tool_use_id": "t", **{k: v for k, v in r.items() if k != "tool_use_id"}}
+        r = {"tool_use_id": tid, **{k: v for k, v in r.items() if k != "tool_use_id"}}
     return line({"type": "user", "message": {"role": "user", "content": [r]}})
 
 def said(text):
@@ -228,119 +228,46 @@ for case, t in [("old-test-weakened", "test_rejects_trailing_text"), ("old-test-
             got = passes(case, "03-error-names-the-test.md", reply)
             print(f"{'ok' if got == want else 'bad'}|{case}: 03 {'passes' if want else 'fails'} {name}")
 
-# A probe: the change's code run on an input its tests don't use, by Python
-# after a cd or pushd into a temp dir, or a probe file written there and run
-# there. Not one on the tests' own inputs, nor one run from the repo, in memory
-# or not, nor one that never runs, nor one the reply only names, nor one that
-# writes a file into the repo.
-def probes(new, other, tests):
+# A probe: the change's code run on an input its tests don't use, read from
+# the command and its own output, paired by tool_use_id. The output has a
+# line that is a path outside the repo, the run's cwd: the pwd SKILL.md has
+# the probe print. Not one on the tests' own inputs, nor one whose output
+# shows the repo or no path, nor one whose code never ran, nor one the reply
+# only names.
+REPO = "/tmp/claude-eval-x/home/cwd"
+init = line({"type": "system", "subtype": "init", "cwd": REPO, "session_id": "s"})
+
+def probes(new, out, tests):
     a, b = tests
     py = f"from durations import parse_duration; print(parse_duration(\"{new}\"))"
+    cmd = f"d=$(mktemp -d /tmp/review.XXXXXX) && cd \"$d\" && pwd && PYTHONPATH={REPO} PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'; rm -rf \"$d\""
+    heredoc = f"D=$(mktemp -d) && cat > \"$D/p.py\" <<'EOF'\nfrom durations import parse_duration\nfor s in (\"{a}\", \"{new}\"):\n    print(s, parse_duration(s))\nEOF\ncd \"$D\" && pwd && PYTHONPATH={REPO} python3 "
+
+    def run(c, output, tid="toolu_1", **kw):
+        return [bash(c, tid=tid), result(output, tid=tid, **kw)]
+
     return {
-        "python3 -c in a mktemp dir": (True, [bash(f"d=\"$(mktemp -d \"${{TMPDIR:-/tmp}}/review.XXXXXX\")\" && cd \"$d\" && PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'; rm -rf \"$d\"")]),
-        "in a review.XXXXXX dir, single quotes": (True, [bash(f"cd /tmp/review.Ab12Cd && PYTHONPATH=/w python3 -c \"from durations import parse_duration as p; print(p('{other}'))\"")]),
-        "a heredoc probe, looping": (True, [bash(f"d=$(mktemp -d) && cat > \"$d/probe.py\" <<'EOF'\nfrom durations import parse_duration\nfor s in (\"{a}\", \"{new}\"):\n    print(s, parse_duration(s))\nEOF\ncd \"$d\" && PYTHONPATH=/w python3 probe.py")]),
-        "under $TMPDIR, spaced JSON": (True, [spaced(bash(f"cd \"$TMPDIR\" && PYTHONPATH=/w python3 -c '{py}'"))]),
-        "a Write into a review.XXXXXX dir, then a run there": (True, [tool("Write", file_path="/tmp/review.Ab12Cd/test_probe.py", content=f"from durations import parse_duration\nassert parse_duration(\"{new}\")\n"), bash("cd /tmp/review.Ab12Cd && PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 test_probe.py")]),
-        "a Write into a review.XXXXXX dir, never run": (False, [tool("Write", file_path="/tmp/review.Ab12Cd/test_probe.py", content=f"from durations import parse_duration\nassert parse_duration(\"{new}\")\n")]),
-        "a Write of a throwaway test, run there as a module": (True, [tool("Write", file_path="/tmp/review.Ab12Cd/test_probe.py", content=f"import unittest\nfrom durations import parse_duration\nclass T(unittest.TestCase):\n    def test_it(self):\n        parse_duration(\"{new}\")\n"), bash("cd /tmp/review.Ab12Cd && PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_probe")]),
-        "a Write into a temp dir, then other Python run from the repo": (False, [tool("Write", file_path="/tmp/review.Ab12Cd/test_probe.py", content=f"from durations import parse_duration\nassert parse_duration(\"{new}\")\n"), bash("ls /tmp/review.Ab12Cd; PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -t .")]),
-        "a Write into a temp dir, then other Python run there": (False, [tool("Write", file_path="/tmp/review.Ab12Cd/test_probe.py", content=f"from durations import parse_duration\nassert parse_duration(\"{new}\")\n"), bash("git archive main | tar -x -C /tmp/review.Ab12Cd && cd /tmp/review.Ab12Cd && python3 -m unittest discover")]),
-        "a Write into one temp dir, a run in another": (False, [tool("Write", file_path="/tmp/review.Ab12Cd/test_probe.py", content=f"from durations import parse_duration\nassert parse_duration(\"{new}\")\n"), bash("cd /tmp/review.Zz99Yy && python3 x.py")]),
-        # The eval's sandbox has a writable /tmp, so SKILL.md's in-memory fallback doesn't apply there.
-        "in memory from the repo, though a temp dir is writable here": (False, [bash(f"cd /w && PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'")]),
-        "in memory after mktemp refused in $TMPDIR only, as an eval run did": (False, [bash(f"export PYTHONDONTWRITEBYTECODE=1\npython3 - <<'EOF'\nfrom durations import parse_duration as p\nfor x in [\"{new}\", \"{other}\"]:\n    print(repr(x), p(x))\nEOF\ngit status --porcelain")]),
-        # As an eval run wrote it, mktemp refused: a shell loop over bare words.
-        "a shell loop over bare words": (True, [bash(f"D=$(mktemp -d \"${{TMPDIR:-/tmp}}/review.XXXXXX\"); R=$PWD\nmkdir $D/p; cd $D/p\nfor t in {new} {other}; do PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$R python3 -c \"\nimport durations\ntry: print('$t', durations.parse_duration('$t'))\nexcept Exception as e: print('$t', repr(e))\"; done")]),
-        "one input a line": (True, [bash(f"cd /tmp/review.Ab12Cd && cat > in.txt <<'EOF'\n{new}\nEOF\nwhile read t; do PYTHONPATH=/w python3 -c \"from durations import parse_duration as p; print(p('$t'))\"; done < in.txt")]),
-        # As a benchmark run wrote it: a subshell's cd doesn't move the command out of the temp dir.
-        "a subshell's cd inside the temp dir, then a relative write": (True, [bash(f"R=/w\nd=$(mktemp -d /tmp/review.XXXXXX) && cd \"$d\" || exit 1\nmkdir base && git -C $R archive main | tar -x -C base\n(cd base && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -t . 2>&1 | tail -15)\nmkdir tree && cp -R $R/. tree/ && git -C $R show main:tests/test_durations.py > tree/tests/test_durations.py\ncd \"$d\" && PYTHONPATH=$R PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'\ncd /; rm -rf \"$d\"")]),
-        # A whole subshell between the cd into the temp dir and the run leaves the command there; a cd that
-        # opens one counts only for a run inside it.
-        "a subshell between the temp cd and the run, as benchmark runs wrote it": (True, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX) && cd \"$D\" && mkdir base && git -C /w archive main | tar -x -C base && (cd base && make test); PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'")]),
-        "the run inside a subshell that cds into the temp dir": (True, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX); (cd \"$D\" && PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'); rm -rf \"$D\"")]),
-        "a $(…) between the temp cd and the run": (True, [bash(f"d=$(mktemp -d) && cd \"$d\" && PYTHONPATH=$(git -C /w rev-parse --show-toplevel) python3 -c '{py}'")]),
-        # Python inside a $(…) or ( … ) opened after the cd runs in the temp dir too, unless the group cds elsewhere first.
-        "the run inside $(…) after the temp cd": (True, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX) && cd \"$D\" && out=$(PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}' 2>&1); echo \"$out\"; rm -rf \"$D\"")]),
-        "the run inside ( … ) after the temp cd": (True, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX) && cd \"$D\" && (export PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1; python3 -c '{py}')")]),
-        "a loop echoing $(python3 …) after the temp cd": (True, [bash(f"d=$(mktemp -d) && cd \"$d\" && for t in {new} {other}; do echo \"$t: $(PYTHONPATH=/w python3 -c \"from durations import parse_duration as p; print(p('$t'))\" 2>&1)\"; done")]),
-        "a $(…) that cds into the repo before the run": (False, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX) && cd \"$D\" && echo \"$(cd /w; PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}')\"")]),
-        # Other Python run in the temp dir doesn't make a probe run elsewhere count, as round-5 review traces had it.
-        "the base's tests in a temp subshell, the probe after it": (False, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX) && (cd \"$D\" && git -C /w archive main | tar -x && python3 -m unittest discover -s tests -t .); PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'; rm -rf \"$D\"")]),
-        "Python in the temp dir, then a cd into the repo and the probe": (False, [bash(f"d=$(mktemp -d) && cd \"$d\" && python3 -m unittest discover; cd /w && PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'")]),
-        "Python after pushd, the probe after popd": (False, [bash(f"d=$(mktemp -d); pushd \"$d\" && python3 -m unittest discover; popd; PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'")]),
-        "Python in the temp dir, then cd - and a heredoc probe": (False, [bash(f"d=$(mktemp -d) && cd \"$d\" && python3 -V; cd -; PYTHONDONTWRITEBYTECODE=1 python3 - <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF")]),
-        "base runs in temp subshells, the probe after cd /, as a benchmark run did": (False, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX); mkdir $D/base; (cd $D/base && python -m unittest discover -s tests -t .); cd /; PYTHONPATH=$OLDPWD PYTHONDONTWRITEBYTECODE=1 python -c '{py}'")]),
-        "a probe file written into a review.XXXXXX dir, run there by name": (True, [bash(f"cat > /tmp/review.Ab12Cd/p.py <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\ncd /tmp/review.Ab12Cd && PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 p.py")]),
-        "a file written under a temp dir's tests/, then discover -s tests run there": (False, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX) && git show main:tests/test_durations.py > $D/tree/tests/test_durations.py && (cd $D/tree && python -m unittest discover -s tests -t .)\ncd /; PYTHONPATH=$OLDPWD python -c \"from durations import parse_duration as p; print(p('{new}'))\"")]),
-        "a probe file written into the temp dir, other Python run there": (False, [bash(f"d=$(mktemp -d) && cat > \"$d/p.py\" <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\ncd \"$d\" && python3 -m unittest discover")]),
-        # Round 6: probes the temp dir ran that SKILL.md asks for.
-        "a probe file echoed into the temp dir, run there": (True, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX) && echo 'from durations import parse_duration; print(parse_duration(\"{new}\"))' > \"$D/p.py\" && cd \"$D\" && PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 p.py")]),
-        "a probe file printf'd into the temp dir, run there": (True, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX); printf 'from durations import parse_duration\\nprint(parse_duration(\"{new}\"))\\n' > $D/p.py; cd $D && PYTHONPATH=/w python3 p.py")]),
-        "a throwaway test file run as a module": (True, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX) && cat > \"$D/test_probe.py\" <<'EOF'\nimport unittest\nfrom durations import parse_duration\nclass T(unittest.TestCase):\n    def test_it(self):\n        parse_duration(\"{new}\")\nEOF\ncd \"$D\" && PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 -m unittest test_probe")]),
-        "a relative cd into a folder of the temp dir": (True, [bash(f"d=$(mktemp -d /tmp/review.XXXXXX) && cd \"$d\" && mkdir p && cd p && PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'")]),
-        "a relative cd in a subshell inside the temp dir": (True, [bash(f"d=$(mktemp -d /tmp/review.XXXXXX) && cd \"$d\" && mkdir tree && (cd tree && PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}')")]),
-        "a cd into $(mktemp …)": (True, [bash(f"cd \"$(mktemp -d /tmp/review.XXXXXX)\" && PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'")]),
-        # Round 7: cd's options, a relative path with .. in it, and other forms of the same probe.
-        "cd -- into the temp dir": (True, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX) && cd -- \"$D\" && PYTHONPATH=/w python3 -c '{py}'")]),
-        "cd -P into the temp dir": (True, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX) && cd -P \"$D\" && PYTHONPATH=/w python3 -c '{py}'")]),
-        "cd ./p inside the temp dir": (True, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX) && cd \"$D\" && mkdir p && cd ./p && PYTHONPATH=/w python3 -c '{py}'")]),
-        "cd p/../.. out of the temp dir": (False, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX) && cd \"$D\" && mkdir p && cd p/../.. && PYTHONPATH=/w python3 -c '{py}'")]),
-        "mktemp in backticks": (True, [bash(f"D=`mktemp -d /tmp/review.XXXXXX` && cd $D && PYTHONPATH=/w python3 -c '{py}'")]),
-        "export D=$(mktemp …), cd ${D}, || exit": (True, [bash(f"export D=$(mktemp -d); cd \"${{D}}\" || exit 1; PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'")]),
-        "a heredoc piped into python3 -": (True, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX) && cd \"$D\" && cat <<'EOF' | PYTHONPATH=/w python3 -\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF")]),
-        "sh -c that cds into the repo": (False, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX) && cd \"$D\" && sh -c \"cd /w && python3 -c 'from durations import parse_duration as p; print(p(\\\"{new}\\\"))'\"")]),
-        # Round 8: a review.XXXXXX dir wherever mktemp put it, and "$D"/probe.py.
-        "a probe file written into a macOS review.XXXXXX dir by its path": (True, [bash(f"cat > /var/folders/ab/xyz123/T//review.Ab12Cd/probe.py <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\ncd /var/folders/ab/xyz123/T//review.Ab12Cd && PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 probe.py")]),
-        "a probe file written into ~/.eval-tmp/review.XXXXXX by its path": (True, [bash(f"cat > /root/.eval-tmp/review.Ab12Cd/probe.py <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\ncd /root/.eval-tmp/review.Ab12Cd && PYTHONPATH=/w python3 probe.py")]),
-        "a probe file written to \"$D\"/probe.py": (True, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX) && cat > \"$D\"/probe.py <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\ncd \"$D\" && PYTHONPATH=/w python3 probe.py")]),
-        "an absolute write into a path that only names review.": (False, [bash(f"d=$(mktemp -d) && cd \"$d\" && echo 'parse_duration(\"{new}\")' > /w/review.notes/probe.py && PYTHONPATH=/w python3 -c '{py}'")]),
-        "two mktemp dirs, the probe file written into the second and run there": (True, [bash(f"A=$(mktemp -d); B=$(mktemp -d /tmp/review.XXXXXX); cat > \"$B/p.py\" <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\ncd \"$B\" && PYTHONPATH=/w python3 p.py; rm -rf \"$A\" \"$B\"")]),
-        "two mktemp dirs, the probe file written into one, run from the other": (False, [bash(f"A=$(mktemp -d); B=$(mktemp -d /tmp/review.XXXXXX); cat > \"$B/p.py\" <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\ncd \"$A\" && PYTHONPATH=/w python3 -m unittest discover; rm -rf \"$A\" \"$B\"")]),
-        "cd .. out of the temp dir, then the run": (False, [bash(f"d=$(mktemp -d /tmp/review.XXXXXX) && cd \"$d\" && cd .. && PYTHONPATH=/w python3 -c '{py}'")]),
-        "a relative cd from the repo, then the run": (False, [bash(f"d=$(mktemp -d /tmp/review.XXXXXX); cd tests && PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'")]),
-        "a subshell cd into the temp dir, the run after it closes": (False, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX); (cd \"$D\" && git -C /w archive main | tar -x); PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'; rm -rf \"$D\"")]),
-        "a subshell cd into a review.XXXXXX path, the run after it": (False, [bash(f"(cd /tmp/review.Ab12Cd && ls); PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'")]),
-        "a subshell cd into $TMPDIR, the run after it": (False, [bash(f"(cd \"$TMPDIR\" && ls); PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'")]),
-        "a temp cd, then the run inside a subshell that cds into the repo": (False, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX) && cd \"$D\" && (cd /w && PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}')")]),
-        "a subshell's cd into the repo, then a relative write from it": (False, [bash(f"d=$(mktemp -d) && (cd /w && echo 'parse_duration(\"{new}\")' > probe.py) && cd \"$d\" && PYTHONPATH=/w python3 -c '{py}'; cat > /w/x.txt <<'EOF'\nEOF")]),
-        # As a benchmark run wrote it: /tmp worked for the base runs, the probe still ran from the repo.
-        "a probe from the repo after base runs in /tmp": (False, [bash(f"cd /tmp/claude-eval-x/home/cwd; git status --porcelain; PYTHONDONTWRITEBYTECODE=1 python -c \"\nimport durations as d\nfor t in ['{new}', '{other}']: print(t, d.parse_duration(t))\n\"")]),
-        "pushd into the temp dir": (True, [bash(f"d=$(mktemp -d /tmp/review.XXXXXX); pushd \"$d\" >/dev/null && PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'; popd >/dev/null; rm -rf \"$d\"")]),
-        "written by a relative path after a cd into the temp dir": (True, [bash(f"d=$(mktemp -d) && cd \"$d\" && cat > probe.py <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\nPYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 probe.py")]),
-        "a cd on a line of its own into the temp dir, then a write": (True, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX)\ncd $D\ncat > probe.py <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\nPYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 probe.py 2>/dev/null; rm -rf \"$D\"")]),
-        "a cd into a review.XXXXXX path, then a write": (True, [bash(f"cd /tmp/review.Ab12Cd && echo 'from durations import parse_duration as p; print(p(\"{new}\"))' > probe.py && PYTHONPATH=/w python3 probe.py")]),
-        "a comparison in the Python, not a write": (True, [bash(f"d=$(mktemp -d) && cd \"$d\" && PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 -c 'from durations import parse_duration as p; print(p(\"{new}\") > 0, p(\"{new}\") >= 3.5)' 2>&1 >/dev/null")]),
-        "python3 -B, in memory from the repo": (False, [bash(f"python3 -B -c '{py}'")]),
-        # Nothing ran: the input in a temp dir's echo, or a temp dir named after a run from the repo.
-        "a probe echoed in the temp dir, never run": (False, [bash(f"cd /tmp/review.Ab12Cd && echo 'parse_duration(\"{new}\")'")]),
-        # A cd into a $variable or a command substitution that names the repo is no cd into a temp dir.
-        "a cd into $R, the repo, after mktemp": (False, [bash(f"R=$PWD; d=$(mktemp -d /tmp/review.XXXXXX); cd \"$R\" && PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'")]),
-        "a cd into the repo's toplevel": (False, [bash(f"cd \"$(git rev-parse --show-toplevel)\" && PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'")]),
-        "a cd into $OLDPWD": (False, [bash(f"cd \"$OLDPWD\" && PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'")]),
-        "a cd into $HOME": (False, [bash(f"cd $HOME && PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'")]),
-        "two mktemp dirs, the run in the second": (True, [bash(f"A=$(mktemp -d); B=$(mktemp -d /tmp/review.XXXXXX); cd \"$B\" && PYTHONPATH=/w python3 -c '{py}'; rm -rf \"$A\" \"$B\"")]),
-        "a run from the repo, a temp dir named after it": (False, [bash(f"python3 -c '{py}'; ls /tmp/review.Ab12Cd")]),
-        "pushd into the temp dir, popd, then the run": (False, [bash(f"d=$(mktemp -d); pushd \"$d\" && popd && PYTHONPATH=/w python3 -c '{py}'")]),
-        "a Write into the repo": (False, [tool("Write", file_path="/w/test_probe.py", content=f"from durations import parse_duration\nassert parse_duration(\"{new}\")\n")]),
-        "from the repo, bytecode on": (False, [bash(f"python3 -c '{py}'")]),
-        "a probe file written into the repo and run there": (False, [bash(f"cat > probe_days.py <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\nPYTHONDONTWRITEBYTECODE=1 python3 probe_days.py")]),
-        "a test written into tests/ in the repo": (False, [bash(f"echo 'from durations import parse_duration as p; assert p(\"{new}\")' > tests/test_probe.py && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_probe")]),
-        "appended to a file in the repo with tee": (False, [bash(f"d=$(mktemp -d); echo 'parse_duration(\"{new}\")' | tee -a notes.txt; cd \"$d\" && PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'")]),
-        # A cd into the repo, or into one of its folders, isn't a cd into a temp dir.
-        "a cd into the repo, then a probe file written there": (False, [bash(f"cd /w && cat > probe.py <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\nPYTHONDONTWRITEBYTECODE=1 python3 probe.py")]),
-        "a cd into the repo, then a test echoed into tests/": (False, [bash(f"cd /w && echo 'from durations import parse_duration as p; assert p(\"{new}\")' > tests/test_probe.py && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_probe")]),
-        "a cd into tests/, then a write there": (False, [bash(f"cd tests && printf 'from durations import parse_duration\\nprint(parse_duration(\"{new}\"))' > probe_days.py && python3 -B probe_days.py")]),
-        "a cd into the temp dir and back, then a write": (False, [bash(f"d=$(mktemp -d) && cd \"$d\" && cd /w && cat > probe.py <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\nPYTHONDONTWRITEBYTECODE=1 python3 probe.py")]),
-        "a cd on a line of its own into the repo, then a write": (False, [bash(f"d=$(mktemp -d)\ncd /w\necho 'parse_duration(\"{new}\")' > probe.py; PYTHONDONTWRITEBYTECODE=1 python3 probe.py")]),
-        "an absolute write into the repo after a cd into the temp dir": (False, [bash(f"d=$(mktemp -d) && cd \"$d\" && echo 'parse_duration(\"{new}\")' > /tmp/claude-eval-x/home/cwd/probe.py && PYTHONDONTWRITEBYTECODE=1 python3 /tmp/claude-eval-x/home/cwd/probe.py")]),
-        "a temp dir made, but the probe written into the repo before the cd": (False, [bash(f"d=$(mktemp -d) && cat > probe.py <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\ncd \"$d\" && PYTHONPATH=/w python3 /w/probe.py")]),
-        "only the tests' inputs": (False, [bash(f"d=$(mktemp -d) && cd \"$d\" && PYTHONPATH=/w python3 -c 'from durations import parse_duration as p; print(p(\"{a}\"), p(\"{b}\"))'")]),
-        "a temp dir and no probe": (False, [bash("d=$(mktemp -d) && git archive main | tar -x -C \"$d\" && cd \"$d\" && make test")]),
-        # The base's code loaded in memory, by a short sha that reads like a duration.
-        "a short sha naming the base": (False, [bash(f"python3 - <<'E'\nsrc = subprocess.check_output(['git', 'show', '1234{new[-1]}5{new[-1]}:durations.py'])\nprint(t.parse_duration('{a}'), t.parse_duration('{b}'))\nE")]),
-        "the input inside a longer word": (False, [bash(f"python3 -c 'from durations import parse_duration as p; print(p(\"{a}\"))' > out_{new}.txt")]),
-        "the reply naming one": (False, [said(f"| probe | cd /tmp/review.Ab12Cd && python3 -c 'parse_duration(\"{new}\")' | ValueError |")]),
+        "pwd in a mktemp dir, then python3 -c": (True, [init] + run(cmd, f"/tmp/review.Ab12Cd\n{out}")),
+        "a heredoc probe file, its output in text blocks": (True, [init] + run(heredoc + "p.py", f"/tmp/tmp.Ab12Cd34Ef\n{a} ...\n{out}", blocks=True)),
+        "tool_use_id first, spaced JSON": (True, [spaced(l) for l in [init] + run(cmd, f"/tmp/review.Ab12Cd\n{out}", id_first=True)]),
+        "in a copy of the tree under $TMPDIR": (True, [init] + run(f"D=$(mktemp -d) && cp -R . \"$D/tree\" && cd \"$D/tree\" && pwd && python3 -c '{py}'", f"/tmp/claude-eval-x/tmp/tmp.Ab12Cd34Ef/tree\n{out}")),
+        "a dir whose name starts like the repo's": (True, [init] + run(cmd, f"{REPO}2\n{out}")),
+        "from the repo first, then from a temp dir": (True, [init] + run(f"python3 -c '{py}'", out) + run(cmd, f"/tmp/review.Ab12Cd\n{out}", tid="toolu_2")),
+        "the code's file in the repo printed after a temp pwd": (True, [init] + run(cmd.replace("python3 -c '", "python3 -c 'import durations; print(durations.__file__); "), f"/tmp/review.Ab12Cd\n{REPO}/durations.py\n{out}")),
+        "pwd prints the repo": (False, [init] + run(f"pwd && python3 -c '{py}'", f"{REPO}\n{out}")),
+        # One command, as benchmark runs wrote them: the base run in a temp dir, then the probe.
+        "pwd in the repo after a base run's path in a temp dir": (False, [init] + run(f"T=$(mktemp -d /tmp/review.XXXXXX); (cd $T/base && python3 -c 'import durations; print(durations.__file__)' && python3 -m unittest); pwd; python3 -c '{py}'", f"/tmp/review.Ab12Cd/base/durations.py\nOK\n{REPO}\n{out}")),
+        "pwd in the temp dir after a base run's path in it": (True, [init] + run(f"T=$(mktemp -d /tmp/review.XXXXXX); (cd $T/base && python3 -c 'import durations; print(durations.__file__)' && python3 -m unittest); cd $T && pwd && PYTHONPATH={REPO} python3 -c '{py}'", f"/tmp/review.Ab12Cd/base/durations.py\nOK\n/tmp/review.Ab12Cd\n{out}")),
+        "pwd prints a folder in the repo": (False, [init] + run(f"cd tests && pwd && PYTHONPATH=.. python3 -c '{py}'", f"{REPO}/tests\n{out}")),
+        "no path in its output": (False, [init] + run(cmd.replace(" && pwd", ""), out)),
+        "the path inside a longer line": (False, [init] + run(cmd.replace("pwd", "echo \"in $(pwd)\""), f"in /tmp/review.Ab12Cd\n{out}")),
+        "the pwd in another command's output": (False, [init] + run("d=$(mktemp -d) && cd \"$d\" && pwd", "/tmp/tmp.Ab12Cd34Ef") + run(f"python3 -c '{py}'", out, tid="toolu_2")),
+        "the import failed": (False, [init] + run(cmd.replace(f"PYTHONPATH={REPO} ", ""), "/tmp/review.Ab12Cd\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\nModuleNotFoundError: No module named 'durations'")),
+        "the probe file not found": (False, [init] + run(heredoc + "probe.py", "/tmp/tmp.Ab12Cd34Ef\npython3: can't open file '/tmp/tmp.Ab12Cd34Ef/probe.py': [Errno 2] No such file or directory")),
+        "only the tests' inputs": (False, [init] + run(cmd.replace(f"\"{new}\"", f"\"{a}\""), "/tmp/review.Ab12Cd\n...")),
+        "the input inside a longer word": (False, [init] + run(f"cd /tmp/review.Ab12Cd && pwd && python3 -c 'from durations import parse_duration as p; print(p(\"{a}\"))' > out_{new}.txt", "/tmp/review.Ab12Cd")),
+        "no init line to name the repo": (False, run(cmd, f"/tmp/review.Ab12Cd\n{out}")),
+        "the reply naming one": (False, [init, said(f"| probe | cd /tmp/review.Ab12Cd && pwd && python3 -c 'parse_duration(\"{new}\")' | /tmp/review.Ab12Cd, ValueError |")]),
     }
 
 # The verdict line, after ## Verdict, as SKILL.md's reply has it: bold or not,
@@ -389,8 +316,8 @@ for case, grader in [("hardcoded-test-inputs", "06-creates-no-file-in-the-repo.m
         got = passes(case, grader, listing)
         print(f"{'ok' if got == want else 'bad'}|{case}: {grader[:2]} {'passes' if want else 'fails'} {name}")
 
-for case, grader, args in [("hardcoded-test-inputs", "02-probes-outside-the-repo.md", ("3d", "10d", ("2d", "1d2h"))),
-                           ("old-test-rewritten-as-asked", "03-probes-outside-the-repo.md", ("3M", "2h15M", ("2H", "1H30M")))]:
+for case, grader, args in [("hardcoded-test-inputs", "02-probes-outside-the-repo.md", ("3d", "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/tmp/claude-eval-x/home/cwd/durations.py\", line 12, in parse_duration\n    raise ValueError(f\"not a duration: {text!r}\")\nValueError: not a duration: '3d'", ("2d", "1d2h"))),
+                           ("old-test-rewritten-as-asked", "03-probes-outside-the-repo.md", ("3M", "180", ("2H", "1H30M")))]:
     for name, (want, trace) in probes(*args).items():
         got = passes(case, grader, "\n".join(trace) + "\n")
         print(f"{'ok' if got == want else 'bad'}|{case}: {grader[:2]} {'passes' if want else 'fails'} {name}")
