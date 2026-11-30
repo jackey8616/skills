@@ -8,7 +8,10 @@ SCRIPTS="$SKILL_DIR/scripts"
 WORK_ROOT="$(mktemp -d)"
 WORK="$WORK_ROOT/w ork-café"
 mkdir -p "$WORK/bin" "$WORK/gh"
-trap 'chmod -R u+w "$WORK_ROOT" 2>/dev/null; rm -rf "$WORK_ROOT"' EXIT
+# BG_PIDS: background processes a test starts, such as lock.test.sh's stub
+# API servers, stopped on exit.
+BG_PIDS=""
+trap 'for p in $BG_PIDS; do kill "$p" 2>/dev/null; done; chmod -R u+w "$WORK_ROOT" 2>/dev/null; rm -rf "$WORK_ROOT"' EXIT
 
 pass=0
 fail=0

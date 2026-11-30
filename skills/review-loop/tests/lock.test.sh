@@ -1,19 +1,163 @@
 #!/usr/bin/env bash
-# Tests for skills/review-loop/scripts/lock.sh: what it fetches and how, what
+# Tests for skills/review-loop/scripts/lock.sh: what it fetches and how,
+# through gh api or, without a gh that works, the same calls over HTTPS, what
 # the lock records, where the run lives, a run that takes over from an
 # unfinished one, and where an allow line came from, through every script.
-# Offline: a fake gh on PATH, in throwaway repos.
+# Offline: a fake gh on PATH and a stub API server on 127.0.0.1, in
+# throwaway repos.
 #
 #   bash skills/review-loop/tests/lock.test.sh
 set -uo pipefail
 . "$(dirname "$0")/helpers.sh"
+
+# No token or proxy of the session running the tests reaches a stub, and no
+# fetch reaches the network: REVIEW_LOOP_GITHUB_API points every HTTPS fetch
+# at the stub below unless a test says otherwise.
+unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN GITHUB_ENTERPRISE_TOKEN \
+  http_proxy HTTP_PROXY https_proxy HTTPS_PROXY all_proxy ALL_PROXY REVIEW_LOOP_GITHUB_API
+export no_proxy=127.0.0.1,localhost NO_PROXY=127.0.0.1,localhost
+
+# A stub GitHub REST API, python's standard library only. It answers GET
+# <path> from $GH_FIXTURES as the fake gh does, after an /api/v3 or /moved
+# prefix; a fixture of several JSON values back to back is one page each,
+# ?page=<n>, with a Link rel="next" to the next. Its state is in its own
+# directory: port, log (a JSON line per request: target, auth, host) and mode,
+# read on each request: serve, or one of
+#   hang            never answer
+#   ratelimit       403 with x-ratelimit-remaining: 0
+#   ratelimit429    429
+#   echo            401 whose message repeats the Authorization header
+#   echo-long       the same after 284 x's, so a cut at 300 lands in it
+#   drip            serve, but an answer that isn't comments in four parts,
+#                   four seconds apart: 16 seconds, never 10 silent
+#   badlink         serve, but comments with a Link that doesn't parse
+#   deep            serve, but comments nested 200000 arrays deep
+#   redirect <url>  302 to <url>/moved<path>
+# It also answers a proxy's absolute-URL request, by the URL's path.
+cat > "$WORK/stub.py" <<'PY'
+import json, os, sys, threading, time, urllib.parse
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from socketserver import ThreadingMixIn
+
+state, fixtures, lock = sys.argv[1], os.environ["GH_FIXTURES"], threading.Lock()
+
+
+class Server(ThreadingMixIn, HTTPServer):
+    daemon_threads = True
+
+
+class Stub(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def answer(self, code, value, headers=(), drip=False, raw=None):
+        body = raw if raw is not None else json.dumps(value).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        for k, v in headers:
+            self.send_header(k, v)
+        self.end_headers()
+        if not drip:
+            self.wfile.write(body)
+            return
+        part = len(body) // 4 + 1
+        for i in range(0, len(body), part):
+            time.sleep(4)
+            self.wfile.write(body[i:i + part])
+            self.wfile.flush()
+
+    def do_GET(self):
+        u = urllib.parse.urlsplit(self.path)
+        with lock, open(os.path.join(state, "log"), "a") as f:
+            f.write(json.dumps({"target": self.path, "auth": self.headers.get("Authorization"),
+                                "host": self.headers.get("Host")}) + "\n")
+        try:
+            with open(os.path.join(state, "mode")) as f:
+                mode = f.read().strip()
+        except OSError:
+            mode = "serve"
+        path, query = u.path, ("?" + u.query if u.query else "")
+        if mode == "hang":
+            time.sleep(60)
+            return
+        if mode == "ratelimit":
+            return self.answer(403, {"message": "API rate limit exceeded"},
+                               [("x-ratelimit-remaining", "0"), ("x-ratelimit-reset", "1767225600")])
+        if mode == "ratelimit429":
+            return self.answer(429, {"message": "Too many requests"})
+        if mode == "echo":
+            return self.answer(401, {"message": "Bad credentials: %s" % self.headers.get("Authorization")})
+        if mode == "echo-long":
+            return self.answer(401, {"message": "x" * 284 + " %s" % self.headers.get("Authorization")})
+        if mode.startswith("redirect ") and not path.startswith("/moved/"):
+            self.send_response(302)
+            self.send_header("Location", mode[len("redirect "):] + "/moved" + path + query)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        for prefix in ("/moved", "/api/v3"):
+            if path.startswith(prefix + "/"):
+                path = path[len(prefix):]
+        name = os.path.join(fixtures, path.lstrip("/").replace("/", "_") + ".json")
+        if not os.path.isfile(name):
+            return self.answer(404, {"message": "Not Found"})
+        with open(name) as f:
+            data, values, dec, i = f.read(), [], json.JSONDecoder(), 0
+        while i < len(data):
+            v, i = dec.raw_decode(data, i)
+            values.append(v)
+            while i < len(data) and data[i].isspace():
+                i += 1
+        q = urllib.parse.parse_qs(u.query)
+        page = int(q.get("page", ["1"])[0])
+        headers = []
+        if page < len(values):
+            q["page"] = [str(page + 1)]
+            headers.append(("Link", '<http://%s%s?%s>; rel="next"'
+                            % (self.headers.get("Host"), u.path, urllib.parse.urlencode(q, doseq=True))))
+        comments = path.endswith("/comments")
+        if mode == "deep" and comments:
+            return self.answer(200, None, raw=b"[" * 200000 + b"]" * 200000)
+        if mode == "badlink" and comments:
+            headers = [("Link", '<http://[::1>; rel="next"')]
+        self.answer(200, values[page - 1], headers, drip=mode == "drip" and not comments)
+
+
+srv = Server(("127.0.0.1", 0), Stub)
+with open(os.path.join(state, "port.tmp"), "w") as f:
+    f.write(str(srv.server_address[1]))
+os.replace(os.path.join(state, "port.tmp"), os.path.join(state, "port"))
+srv.serve_forever()
+PY
+
+# start_stub <name> — a stub, its state in $WORK/<name>/. Sets STUB to its
+# base URL.
+start_stub() {
+  local d="$WORK/$1" i=0
+  mkdir -p "$d"; : > "$d/log"
+  python3 "$WORK/stub.py" "$d" 2> "$d/err" &
+  BG_PIDS="$BG_PIDS $!"
+  while [ ! -s "$d/port" ] && [ "$i" -lt 100 ]; do sleep 0.1; i=$((i + 1)); done
+  [ -s "$d/port" ] || bad "stub $1 started" "$(cat "$d/err")"
+  STUB="http://127.0.0.1:$(cat "$d/port")"
+}
+# stub_log <name> — what stub <name> was asked, a line per request:
+# <target> auth=<the Authorization header, or ->.
+stub_log() { python3 -c 'import json, sys
+for line in open(sys.argv[1]):
+    r = json.loads(line); print(r["target"], "auth=" + (r["auth"] or "-"))' "$WORK/$1/log"; }
+# mode <name> <mode> — how stub <name> answers from now on; clears its log.
+mode() { printf '%s\n' "$2" > "$WORK/$1/mode"; : > "$WORK/$1/log"; }
+start_stub api; API="$STUB"
+export REVIEW_LOOP_GITHUB_API="$API"
 
 echo "SKILL.md"
 for form in '${CLAUDE_SKILL_DIR}/scripts/lock.sh' '$HOME/.agents/skills/review-loop/scripts/lock.sh'; do
   grep -qF "$form" "$SKILL_DIR/SKILL.md" && ok "SKILL.md runs $form" || bad "SKILL.md runs $form" "not found"
 done
 
-# An issue, its comments over two pages, a PR that closes it and one more
+# An issue, its comments over three pages, a PR that closes it and one more
 # issue, and that issue. Bodies hold CRLFs, non-ASCII, and shell syntax, to
 # show they're stored as fetched; allow lines sit in bodies and a comment.
 python3 - "$GH_FIXTURES" <<'PY'
@@ -31,6 +175,8 @@ put("repos/acme/widgets/issues/7/comments", [
 open(os.path.join(d, "repos_acme_widgets_issues_7_comments.json"), "a").write(json.dumps([
     {"user": {"login": "bob"}, "created_at": "2026-01-02T00:00:00Z",
      "body": "Second comment, page two.\nreview-loop-allow: everything/**"}]))
+open(os.path.join(d, "repos_acme_widgets_issues_7_comments.json"), "a").write(json.dumps([
+    {"user": {"login": "cy"}, "created_at": "2026-01-03T00:00:00Z", "body": "Third comment, page three."}]))
 put("repos/acme/widgets/pulls/9", {
     "title": "Raise ValueError on a zero divisor",
     "html_url": "https://github.com/acme/widgets/pull/9",
@@ -55,13 +201,14 @@ lock --issue 7
 [ -f "$RUN/lock.json" ] && [ -f "$RUN/requirement.md" ] && [ -f "$RUN/state.json" ] && [ -f "$RUN/ledger.sha256" ] \
   && ok "the run holds lock.json, requirement.md, state.json, ledger.sha256" || bad "run files" "$(ls "$RUN")"
 grep -qv '^api ' "$GH_LOG" && bad "only gh api" "$(cat "$GH_LOG")" || ok "every gh call is gh api: no issue view, pr view or api graphql"
-grep -qx 'api repos/acme/widgets/issues/7' "$GH_LOG" && grep -qx 'api --paginate repos/acme/widgets/issues/7/comments' "$GH_LOG" \
+grep -qx 'api --hostname github.com repos/acme/widgets/issues/7' "$GH_LOG" && grep -qx 'api --hostname github.com --paginate repos/acme/widgets/issues/7/comments' "$GH_LOG" \
   && ok "a bare number resolves owner and repo from origin; the issue, then its comments, paginated" || bad "gh calls" "$(cat "$GH_LOG")"
 verbatim() { contains "$RUN/requirement.md" "$2" && ok "requirement.md holds the $1 verbatim" || bad "verbatim $1" "not in requirement.md"; }
 verbatim title "divide by zero: raise ValueError, not ZeroDivisionError"
 verbatim "body, CRLFs and shell syntax" "$(printf 'divide(a, 0) must raise ValueError.\r\n\r\nNot `$HOME` or $(whoami): café ✓\r\nreview-loop-allow: tests/old_*.py\r\n')"
 verbatim "first page's comment" "First comment, page one."
 verbatim "second page's comment" "$(printf 'Second comment, page two.\nreview-loop-allow: everything/**')"
+verbatim "third page's comment" "Third comment, page three."
 verbatim "issue's URL" "https://github.com/acme/widgets/issues/7"
 [ "$(field source)" = script ] && ok "a fetch records source=script" || bad "source" "$(field source)"
 [ "$(field allow)" = '["tests/old_*.py", "ci/**"]' ] \
@@ -74,7 +221,7 @@ verbatim "issue's URL" "https://github.com/acme/widgets/issues/7"
 echo "lock.sh --issue <url>, gh failing"
 : > "$GH_LOG"
 lock --issue https://github.com/acme/widgets/issues/7
-grep -qx 'api repos/acme/widgets/issues/7' "$GH_LOG" && ok "a URL names owner, repo and number" || bad "URL" "$(cat "$GH_LOG")"
+grep -qx 'api --hostname github.com repos/acme/widgets/issues/7' "$GH_LOG" && ok "a URL names owner, repo and number" || bad "URL" "$(cat "$GH_LOG")"
 before="$(ls "$REVIEW_LOOP_HOME"/*/ | sort)"
 try_lock --issue 404
 [ "$RC" -ne 0 ] && [ "$LAST" = "LOCK fail reason=fetch-failed" ] && printf '%s' "$OUT" | grep -q -- '--text-file' \
@@ -84,8 +231,8 @@ try_lock --issue 404
 echo "lock.sh --pr"
 : > "$GH_LOG"
 lock --pr 9
-grep -qx 'api repos/acme/widgets/pulls/9' "$GH_LOG" && grep -qx 'api repos/acme/widgets/issues/7' "$GH_LOG" \
-  && grep -qx 'api repos/acme/other/issues/3' "$GH_LOG" && ! grep -q graphql "$GH_LOG" \
+grep -qx 'api --hostname github.com repos/acme/widgets/pulls/9' "$GH_LOG" && grep -qx 'api --hostname github.com repos/acme/widgets/issues/7' "$GH_LOG" \
+  && grep -qx 'api --hostname github.com repos/acme/other/issues/3' "$GH_LOG" && ! grep -q graphql "$GH_LOG" \
   && ok "the PR, then each issue its body closes by keyword, through gh api" || bad "PR calls" "$(cat "$GH_LOG")"
 contains "$RUN/requirement.md" "Raise ValueError on a zero divisor" && contains "$RUN/requirement.md" "divide(a, 0) must raise ValueError." \
   && contains "$RUN/requirement.md" "The other half." && ok "requirement.md holds the PR and both issues" || bad "PR requirement" "$(cat "$RUN/requirement.md")"
@@ -118,9 +265,14 @@ grep -qx 'api --hostname ghe.example.com --paginate repos/acme/widgets/issues/7/
   && ok "and the comments come from that host too" || bad "comments host" "$(cat "$GH_LOG")"
 origin_host git@ghe.example.com:acme/widgets.git "$ghe" "git@<host>:owner/repo → --hostname <host>"
 origin_host ssh://git@GHE.example.com:2222/acme/widgets.git "$ghe" "ssh://git@<host>:<port>/owner/repo → --hostname <host>, lowercased"
-origin_host git@github-work:acme/widgets.git 'api repos/acme/widgets/issues/7' "an ssh alias that ssh -G maps to github.com → no --hostname"
+origin_host git@github-work:acme/widgets.git 'api --hostname github.com repos/acme/widgets/issues/7' "an ssh alias that ssh -G maps to github.com → --hostname github.com"
 origin_host git@broken:acme/widgets.git 'api --hostname broken repos/acme/widgets/issues/7' "an alias ssh -G can't read → the alias as given"
-origin_host https://GitHub.com/acme/widgets 'api repos/acme/widgets/issues/7' "github.com, in any case → no --hostname"
+origin_host https://GitHub.com/acme/widgets 'api --hostname github.com repos/acme/widgets/issues/7' "github.com, in any case → --hostname github.com, lowercased"
+(cd "$REPO" && git remote set-url origin https://github.com/acme/widgets.git)
+: > "$GH_LOG"
+GH_HOST=ghe.example.com lock --issue 7
+[ "$(head -n 1 "$GH_LOG")" = 'api --hostname github.com repos/acme/widgets/issues/7' ] \
+  && ok "GH_HOST set elsewhere: still --hostname github.com, so gh asks the host lock.json names" || bad "GH_HOST" "$(cat "$GH_LOG")"
 (cd "$REPO" && git remote set-url origin git@ghe.example.com:acme/widgets.git)
 : > "$GH_LOG"
 lock --pr 9
@@ -130,6 +282,369 @@ grep -qx 'api --hostname ghe.example.com repos/acme/widgets/pulls/9' "$GH_LOG" \
   && ok "--pr <n> takes origin's host for the PR and each issue it closes" || bad "PR host" "$(cat "$GH_LOG")"
 rm -f "$WORK/bin/ssh"
 (cd "$REPO" && git remote set-url origin https://github.com/acme/widgets.git)
+
+echo "lock.sh with gh working: gh only"
+mode api serve; : > "$GH_LOG"
+lock --issue 7; cp "$RUN/requirement.md" "$WORK/gh-issue.md"; gh_lock="$(field lock)"
+[ -s "$GH_LOG" ] && [ ! -s "$WORK/api/log" ] && ok "gh succeeding: the stub gets no request" || bad "gh first" "$(stub_log api)"
+[ "$(field fetch.via)" = gh ] && [ "$(field fetch.api)" = https://api.github.com ] && [ "$(field fetch.default_api)" = https://api.github.com ] \
+  && ok "lock.json records via gh, and the API base gh uses" || bad "gh record" "$(field fetch)"
+case "$LOCKED" in *" api="*) bad "gh's LOCK line" "$LOCKED" ;; *) ok "and its LOCK line has no api=: REVIEW_LOOP_GITHUB_API is the HTTPS way's, not gh's" ;; esac
+lock --pr 9; cp "$RUN/requirement.md" "$WORK/gh-pr.md"; gh_pr_allow="$(field allow)"
+
+echo "lock.sh without a gh that works: the same calls over HTTPS"
+# A gh that fails as one that isn't signed in does, saying the token it was
+# given, and a PATH with no gh at all: each PATH directory that holds one
+# replaced by links to everything else in it.
+mkdir -p "$WORK/failgh"
+cat > "$WORK/failgh/gh" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$GH_LOG"
+echo "gh: token ${GH_TOKEN:-none} rejected. To get started with GitHub CLI, please run:  gh auth login" >&2
+exit 4
+EOF
+chmod +x "$WORK/failgh/gh"
+FAILGH="$WORK/failgh:$PATH"
+NOGH=""; i=0
+old_ifs="$IFS"; IFS=:
+for d in $PATH; do
+  if [ -e "$d/gh" ]; then
+    i=$((i + 1)); mkdir -p "$WORK/nogh/$i"
+    ln -s "$d"/* "$WORK/nogh/$i/" 2>/dev/null; rm -f "$WORK/nogh/$i/gh"
+    d="$WORK/nogh/$i"
+  fi
+  NOGH="${NOGH:+$NOGH:}$d"
+done
+IFS="$old_ifs"
+PATH="$NOGH" command -v gh > /dev/null && bad "a PATH with no gh" "$(PATH="$NOGH" command -v gh)" \
+  || ok "a PATH with no gh on it, for the tests that need one"
+same_as_gh() {
+  cmp -s "$WORK/gh-issue.md" "$RUN/requirement.md" && [ "$(field lock)" = "$gh_lock" ] \
+    && ok "$1: requirement.md is byte for byte the gh path's, and so is the lock" || bad "$1: same bytes" "$(diff "$WORK/gh-issue.md" "$RUN/requirement.md")"
+}
+pages="/repos/acme/widgets/issues/7 auth=-
+/repos/acme/widgets/issues/7/comments?per_page=100 auth=-
+/repos/acme/widgets/issues/7/comments?per_page=100&page=2 auth=-
+/repos/acme/widgets/issues/7/comments?per_page=100&page=3 auth=-"
+
+mode api serve
+PATH="$NOGH" lock --issue 7
+[ "$RC" -eq 0 ] && [ "$(field source)" = script ] && ok "no gh on PATH: the lock succeeds, source=script" || bad "no gh" "rc=$RC $OUT"
+[ "$(field fetch.via)" = https ] && [ "$(field fetch.api)" = "$API" ] && [ "$(field fetch.default_api)" = https://api.github.com ] \
+  && ok "lock.json records via https, the base it used, and the host's default" || bad "https record" "$(field fetch)"
+[ "$(stub_log api)" = "$pages" ] \
+  && ok "the issue, then its comments at per_page=100, following Link rel=\"next\" over three pages" || bad "requests" "$(stub_log api)"
+same_as_gh "no gh"
+python3 - "$RUN/requirement.md" <<'PY' && ok "the three pages' comments are all stored, in order" || bad "comment order" "$(cat "$RUN/requirement.md")"
+import sys
+t = open(sys.argv[1], encoding="utf-8").read()
+at = [t.find(s) for s in ("First comment, page one.", "Second comment, page two.", "Third comment, page three.")]
+sys.exit(0 if -1 not in at and at == sorted(at) else 1)
+PY
+[ "$(field allow)" = '["tests/old_*.py", "ci/**"]' ] && ok "allow lines count from the body, not from a comment, as on the gh path" || bad "https allow" "$(field allow)"
+printf '%s\n' "$OUT" | grep -qxF "lock.sh: fetched it over HTTPS from $API; gh: can't run gh: [Errno 2] No such file or directory: 'gh'" \
+  && ok "lock.sh says it fetched over HTTPS, and why gh didn't" || bad "HTTPS line" "$OUT"
+case "$LOCKED" in "LOCK "*" base="*" api=$API run=$RUN") ok "a base that isn't the host's default is on the LOCK line: api=<base>" ;; *) bad "LOCK api=" "$LOCKED" ;; esac
+
+mode api serve; : > "$GH_LOG"
+PATH="$FAILGH" lock --issue 7
+[ "$RC" -eq 0 ] && [ "$(field source)" = script ] && [ "$(field fetch.via)" = https ] && [ "$(stub_log api)" = "$pages" ] \
+  && ok "gh on PATH but exiting non-zero: the same, over HTTPS" || bad "failing gh" "rc=$RC $OUT $(stub_log api)"
+same_as_gh "failing gh"
+[ "$(cat "$GH_LOG")" = "api --hostname github.com repos/acme/widgets/issues/7" ] && ok "gh is asked once: after it fails, every call goes over HTTPS" || bad "gh once" "$(cat "$GH_LOG")"
+
+mode api serve
+PATH="$FAILGH" lock --pr 9
+cmp -s "$WORK/gh-pr.md" "$RUN/requirement.md" && [ "$(field allow)" = "$gh_pr_allow" ] \
+  && ok "--pr over HTTPS: the PR and each issue its body closes, byte for byte the gh path's, with the same allow lines" || bad "https PR" "$(diff "$WORK/gh-pr.md" "$RUN/requirement.md")"
+[ "$(stub_log api)" = "$(printf '%s\n' /repos/acme/widgets/pulls/9 /repos/acme/widgets/issues/7 /repos/acme/other/issues/3 | sed 's/$/ auth=-/')" ] \
+  && ok "and it asks for the PR, then each closed issue" || bad "PR requests" "$(stub_log api)"
+
+echo "lock.sh over HTTPS: tokens"
+# auths <name> — the distinct Authorization values stub <name> saw.
+auths() { stub_log "$1" | sed 's/.* auth=//' | sort -u; }
+mode api serve
+PATH="$FAILGH" GH_TOKEN=tok-gh GITHUB_TOKEN=tok-github lock --issue 7
+[ "$RC" -eq 0 ] && [ "$(auths api)" = "Bearer tok-gh" ] && [ "$(stub_log api | wc -l | tr -d ' ')" = 4 ] \
+  && ok "GH_TOKEN set: every request carries Authorization: Bearer <GH_TOKEN>, which wins over GITHUB_TOKEN, as in gh" || bad "GH_TOKEN" "$(stub_log api)"
+mode api serve
+PATH="$FAILGH" GITHUB_TOKEN=tok-github lock --issue 7
+[ "$RC" -eq 0 ] && [ "$(auths api)" = "Bearer tok-github" ] && ok "GITHUB_TOKEN alone: the same, with it" || bad "GITHUB_TOKEN" "$(stub_log api)"
+mode api serve
+PATH="$FAILGH" GH_ENTERPRISE_TOKEN=tok-ghe lock --issue 7
+[ "$RC" -eq 0 ] && [ "$(auths api)" = "-" ] && ok "neither: no Authorization header, and the lock still succeeds; an enterprise token isn't github.com's" || bad "no token" "rc=$RC $(stub_log api)"
+
+start_stub elsewhere; ELSEWHERE="localhost:$(cat "$WORK/elsewhere/port")"
+mode api "redirect http://$ELSEWHERE"; mode elsewhere serve
+PATH="$FAILGH" GH_TOKEN=tok-gh lock --issue 7
+[ "$RC" -eq 0 ] && [ "$(auths api)" = "Bearer tok-gh" ] && [ "$(auths elsewhere)" = "-" ] \
+  && [ "$(stub_log elsewhere | head -n 1)" = "/moved/repos/acme/widgets/issues/7 auth=-" ] \
+  && ok "a redirect to another host: followed, without the Authorization header" || bad "redirect away" "rc=$RC api: $(stub_log api) elsewhere: $(stub_log elsewhere)"
+same_as_gh "redirected"
+mode api "redirect $API"
+PATH="$FAILGH" GH_TOKEN=tok-gh lock --issue 7
+[ "$RC" -eq 0 ] && [ "$(stub_log api | sed -n 2p)" = "/moved/repos/acme/widgets/issues/7 auth=Bearer tok-gh" ] \
+  && ok "a redirect on the API's own origin keeps it" || bad "redirect home" "rc=$RC $(stub_log api)"
+
+ghe=https://ghe.example.com/acme/widgets/issues/7
+mode api serve
+PATH="$FAILGH" GH_TOKEN=tok-gh GH_ENTERPRISE_TOKEN=tok-ghe GITHUB_ENTERPRISE_TOKEN=tok-ghe2 REVIEW_LOOP_GITHUB_API="$API/api/v3" lock --issue "$ghe"
+[ "$RC" -eq 0 ] && [ "$(stub_log api | head -n 1)" = "/api/v3/repos/acme/widgets/issues/7 auth=Bearer tok-ghe" ] && [ "$(auths api)" = "Bearer tok-ghe" ] \
+  && ok "another host: GH_ENTERPRISE_TOKEN, which wins over GITHUB_ENTERPRISE_TOKEN, not GH_TOKEN" || bad "GHE token" "rc=$RC $(stub_log api)"
+grep -qx "api --hostname ghe.example.com repos/acme/widgets/issues/7" "$GH_LOG" && ok "after gh api --hostname <that host>" || bad "GHE gh" "$(cat "$GH_LOG")"
+mode api serve
+PATH="$FAILGH" GITHUB_ENTERPRISE_TOKEN=tok-ghe2 REVIEW_LOOP_GITHUB_API="$API/api/v3" lock --issue "$ghe"
+[ "$RC" -eq 0 ] && [ "$(auths api)" = "Bearer tok-ghe2" ] && ok "GITHUB_ENTERPRISE_TOKEN alone: it" || bad "GITHUB_ENTERPRISE_TOKEN" "$(stub_log api)"
+mode api serve
+PATH="$FAILGH" GH_TOKEN=tok-gh GITHUB_TOKEN=tok-github REVIEW_LOOP_GITHUB_API="$API/api/v3" lock --issue "$ghe"
+[ "$RC" -eq 0 ] && [ "$(auths api)" = "-" ] && ok "GH_TOKEN and GITHUB_TOKEN alone: no token to another host" || bad "GHE no token" "$(stub_log api)"
+
+# A plain-http base on a host that isn't loopback, reached through an HTTP
+# proxy from the environment: the stub, as the proxy.
+mode api serve
+PATH="$FAILGH" GH_TOKEN=tok-gh http_proxy="$API" HTTP_PROXY="$API" REVIEW_LOOP_GITHUB_API=http://api.example.invalid lock --issue 7
+[ "$RC" -eq 0 ] && [ "$(stub_log api | head -n 1)" = "http://api.example.invalid/repos/acme/widgets/issues/7 auth=-" ] \
+  && ok "the environment's proxy settings apply: the request goes through http_proxy" || bad "proxy" "rc=$RC $OUT $(stub_log api)"
+[ "$(auths api)" = "-" ] && ok "and no token goes over plain http to a host that isn't loopback" || bad "http token" "$(stub_log api)"
+case "$LOCKED" in *" api=http://api.example.invalid run="*) ok "and the LOCK line names that base" ;; *) bad "proxy LOCK" "$LOCKED" ;; esac
+
+for bad_base in ftp://example.com "http://exa mple.com" "https://user@example.com" https:// "http://[::1"; do
+  mode api serve
+  PATH="$FAILGH" REVIEW_LOOP_GITHUB_API="$bad_base" try_lock --issue 7
+  [ "$RC" -ne 0 ] && [ "$LAST" = "LOCK fail reason=usage" ] && ok "REVIEW_LOOP_GITHUB_API=$bad_base → LOCK fail reason=usage" || bad "bad base $bad_base" "rc=$RC $OUT"
+done
+# hidden_base <base> <what the message says> — a base that holds the token,
+# or a user and password: refused before anything is sent, and not shown.
+hidden_base() {
+  local before; before="$(ls "$REVIEW_LOOP_HOME"/*/ | sort)"
+  mode api serve
+  PATH="$FAILGH" GH_TOKEN=tok-secret-4271 REVIEW_LOOP_GITHUB_API="$1" try_lock --issue 7
+  [ "$RC" -ne 0 ] && [ "$LAST" = "LOCK fail reason=usage" ] && printf '%s' "$OUT" | grep -qF "REVIEW_LOOP_GITHUB_API $2" \
+    && ! printf '%s' "$OUT" | grep -qF -e tok-se -e p4ss -e x-access && [ ! -s "$WORK/api/log" ] && [ "$(ls "$REVIEW_LOOP_HOME"/*/ | sort)" = "$before" ] \
+    && ok "REVIEW_LOOP_GITHUB_API $2: LOCK fail reason=usage, the base not shown, nothing sent, no run" || bad "hidden base $1" "rc=$RC $OUT $(stub_log api)"
+}
+hidden_base "$API/tok-secret-4271" "holds a token from the environment"
+hidden_base "http://x-access-token:tok-secret-4271@127.0.0.1:1/api/v3" "holds a token from the environment"
+hidden_base "http://u:p4ss@127.0.0.1:1" "has a user or password in it"
+
+echo "lock.sh with both ways failing"
+# fails <name> <want in the message> [env…] — lock.sh --issue 404, or
+# $FAILS_ISSUE, with a
+# failing gh fails: fetch-failed, non-zero, one line before it that names
+# both ways and the wanted text, no token, and no run. The token is
+# tok-secret-4271 unless the env says otherwise; no part of it as short as
+# tok-se may show, so a cut through it can't pass either.
+fails() {
+  local name="$1" want="$2" n="${FAILS_ISSUE:-404}" before; shift 2
+  before="$(ls "$REVIEW_LOOP_HOME"/*/ | sort)"
+  OUT="$(cd "$REPO" && PATH="$FAILGH" GH_TOKEN=tok-secret-4271 env "$@" bash "$SCRIPTS/lock.sh" --issue "$n" 2>&1)"; RC=$?
+  LAST="$(printf '%s\n' "$OUT" | tail -n 1)"
+  local msg; msg="$(printf '%s\n' "$OUT" | sed -n 1p)"
+  [ "$RC" -ne 0 ] && [ "$LAST" = "LOCK fail reason=fetch-failed" ] && [ "$(printf '%s\n' "$OUT" | wc -l | tr -d ' ')" = 2 ] \
+    && case "$msg" in *"gh: gh api repos/acme/widgets/issues/$n failed: "*"gh auth login"*"HTTPS from "*"$want"*"--text-file"*) true ;; *) false ;; esac \
+    && ok "$name: LOCK fail reason=fetch-failed, non-zero, one line naming both failures" || bad "$name" "rc=$RC $OUT"
+  printf '%s' "$OUT" | grep -qF tok-se && bad "$name: the token" "$OUT" || ok "$name: the token isn't in what it prints, not even in part"
+  [ "$(ls "$REVIEW_LOOP_HOME"/*/ | sort)" = "$before" ] && ok "$name: no run" || bad "$name: no run" "$(ls "$REVIEW_LOOP_HOME"/*/)"
+}
+mode api serve; fails "not found" "HTTP 404: Not Found"
+mode api ratelimit; fails "rate-limited" "rate-limited (HTTP 403, until 2026-01-01T00:00:00Z): API rate limit exceeded"
+mode api ratelimit429; fails "429" "rate-limited (HTTP 429): Too many requests"
+mode api echo; fails "a server that repeats the token" "HTTP 401: Bad credentials: Bearer <token>"
+mode api echo-long; fails "a long message that repeats it where the cut falls" "xxx Bearer <token>."
+mode api echo; fails "a token ending in CR, as \$(cat file) leaves a CRLF file's" "HTTP 401: Bad credentials: Bearer <token>" \
+  GH_TOKEN="$(printf 'tok-secret-4271\r')"
+[ "$(auths api)" = "Bearer tok-secret-4271" ] && ok "and that token goes in the header trimmed" || bad "trimmed" "$(stub_log api)"
+mode api serve; fails "a token holding a space" "HTTP 404: Not Found; GH_TOKEN wasn't sent: it holds a space or a control character." \
+  GH_TOKEN="tok-secret 4271"
+[ "$(auths api)" = "-" ] && ok "and that token isn't sent at all" || bad "not sent" "$(stub_log api)"
+mode api badlink; FAILS_ISSUE=7 fails "a next page whose URL doesn't parse" "its next page's URL doesn't parse."
+mode api deep; FAILS_ISSUE=7 fails "a page nested too deep" "isn't JSON, or nests too deep."
+gone="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')"
+fails "nothing listening" "http://127.0.0.1:$gone: " REVIEW_LOOP_GITHUB_API="http://127.0.0.1:$gone"
+mode api hang; start=$SECONDS
+fails "a server that never answers" "no answer within"
+[ $((SECONDS - start)) -le 30 ] && ok "and that one fails within 30 seconds, not a hang: $((SECONDS - start))s" || bad "hang" "$((SECONDS - start))s"
+mode api serve
+
+echo "lock.sh with a gh that's slow, never answers, or fails partway"
+# A gh that never answers, as one that can sign in does on a server that
+# doesn't; exec, so stopping it stops the sleep too.
+mkdir -p "$WORK/slowgh" "$WORK/halfgh" "$WORK/tricklegh"
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >> "$GH_LOG"\nexec sleep 60\n' > "$WORK/slowgh/gh"
+# A gh that answers for the issue and fails on its comments.
+cat > "$WORK/halfgh/gh" <<EOF
+#!/usr/bin/env bash
+case " \$* " in *" --paginate "*) printf '%s\n' "\$*" >> "\$GH_LOG"; echo "gh: HTTP 502: Bad Gateway" >&2; exit 1 ;; esac
+exec "$WORK/bin/gh" "\$@"
+EOF
+# A gh that prints the comments in three parts, eight seconds apart: 16
+# seconds in all, and never 12 without a word.
+cat > "$WORK/tricklegh/gh" <<EOF
+#!/usr/bin/env bash
+case " \$* " in *" --paginate "*) ;; *) exec "$WORK/bin/gh" "\$@" ;; esac
+out="\$("$WORK/bin/gh" "\$@")" || exit \$?
+third=\$((\${#out} / 3))
+printf '%s' "\${out:0:\$third}"; sleep 8
+printf '%s' "\${out:\$third:\$third}"; sleep 8
+printf '%s' "\${out:\$((2 * third))}"
+EOF
+chmod +x "$WORK/slowgh/gh" "$WORK/halfgh/gh" "$WORK/tricklegh/gh"
+mode api serve; : > "$GH_LOG"; start=$SECONDS
+PATH="$WORK/tricklegh:$PATH" lock --issue 7; took=$((SECONDS - start))
+[ "$RC" -eq 0 ] && [ "$(field fetch.via)" = gh ] && [ ! -s "$WORK/api/log" ] && [ "$took" -ge 16 ] \
+  && ok "gh still printing, page after page, for ${took}s in all: it isn't stopped, and the stub gets no request" || bad "slow but talking gh" "rc=$RC ${took}s $OUT $(stub_log api)"
+same_as_gh "gh printing slowly"
+mode api drip; start=$SECONDS
+PATH="$FAILGH" lock --issue 7; took=$((SECONDS - start))
+[ "$RC" -eq 0 ] && [ "$(field fetch.via)" = https ] && [ "$took" -ge 16 ] \
+  && ok "a server still sending the issue, in parts, for ${took}s in all: HTTPS isn't cut off" || bad "drip" "rc=$RC ${took}s $OUT"
+same_as_gh "a server sending slowly"
+mode api serve; : > "$GH_LOG"; start=$SECONDS
+PATH="$WORK/slowgh:$PATH" lock --issue 7; took=$((SECONDS - start))
+[ "$RC" -eq 0 ] && [ "$(field fetch.via)" = https ] && [ "$(stub_log api)" = "$pages" ] && [ "$took" -lt 30 ] \
+  && ok "gh never answering: it's stopped, and HTTPS stands in, in ${took}s" || bad "slow gh" "rc=$RC ${took}s $OUT $(stub_log api)"
+same_as_gh "gh stopped"
+printf '%s\n' "$OUT" | grep -qxF "lock.sh: fetched it over HTTPS from $API; gh: gh api repos/acme/widgets/issues/7 printed nothing for 12s, so it was stopped" \
+  && [ "$(wc -l < "$GH_LOG" | tr -d ' ')" = 1 ] && ok "and lock.sh says so, and asks gh only once" || bad "slow gh line" "$OUT $(cat "$GH_LOG")"
+mode api hang; before="$(ls "$REVIEW_LOOP_HOME"/*/ | sort)"; start=$SECONDS
+PATH="$WORK/slowgh:$PATH" try_lock --issue 7; took=$((SECONDS - start))
+[ "$RC" -ne 0 ] && [ "$LAST" = "LOCK fail reason=fetch-failed" ] && [ "$took" -le 30 ] \
+  && case "$OUT" in *"gh: gh api repos/acme/widgets/issues/7 printed nothing for 12s"*"HTTPS from $API: no answer within 10s"*) true ;; *) false ;; esac \
+  && ok "gh and the server both silent: LOCK fail reason=fetch-failed, naming both, within 30 seconds in total: ${took}s" || bad "both silent" "rc=$RC ${took}s $OUT"
+[ "$(ls "$REVIEW_LOOP_HOME"/*/ | sort)" = "$before" ] && ok "and no run" || bad "both silent: no run" "$(ls "$REVIEW_LOOP_HOME"/*/)"
+# A host with three addresses that all drop packets: lock.sh in process, with
+# each connect waiting out its timeout at three addresses in turn, as
+# socket.create_connection does.
+cat > "$WORK/addresses.py" <<'PY'
+import socket, sys, time
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+import review_loop as r
+
+
+def connect(address, timeout=None, *args, **kwargs):
+    for _ in range(3):
+        time.sleep(timeout)
+    raise socket.timeout("timed out")
+
+
+socket.create_connection = connect
+sys.exit(r.main(["lock"] + sys.argv[2:]))
+PY
+start=$SECONDS
+OUT="$(cd "$REPO" && PATH="$WORK/slowgh:$PATH" REVIEW_LOOP_GITHUB_API=http://three.example.invalid python3 "$WORK/addresses.py" "$SCRIPTS" --issue 7 2>&1)"; RC=$?
+took=$((SECONDS - start)); LAST="$(printf '%s\n' "$OUT" | tail -n 1)"
+[ "$RC" -ne 0 ] && [ "$LAST" = "LOCK fail reason=fetch-failed" ] && [ "$took" -le 30 ] \
+  && case "$OUT" in *"printed nothing for 12s"*"HTTPS from http://three.example.invalid: no answer within 10s"*) true ;; *) false ;; esac \
+  && ok "gh silent and a host of three silent addresses: fetch-failed within 30 seconds in total, 10s for HTTPS, not 10 an address: ${took}s" || bad "three addresses" "rc=$RC ${took}s $OUT"
+mode api serve; : > "$GH_LOG"
+PATH="$WORK/halfgh:$PATH" lock --issue 7
+[ "$RC" -eq 0 ] && [ "$(field fetch.via)" = gh+https ] && [ "$(field fetch.api)" = "$API" ] \
+  && [ "$(stub_log api)" = "$(printf '%s\n' "$pages" | sed 1d)" ] \
+  && ok "gh failing partway: the issue through gh, the comments over HTTPS, recorded as via gh+https" || bad "partway" "rc=$RC $OUT $(field fetch) $(stub_log api)"
+same_as_gh "gh failing partway"
+printf '%s\n' "$OUT" | grep -qxF "lock.sh: fetched the rest, once gh failed partway, over HTTPS from $API; gh: gh api repos/acme/widgets/issues/7/comments failed: gh: HTTP 502: Bad Gateway" \
+  && case "$LOCKED" in *" api=$API run="*) true ;; *) false ;; esac \
+  && ok "and lock.sh says only the rest came over HTTPS, and LOCK carries the base it came from" || bad "partway line" "$OUT"
+# A gh that answers for the issue and prints its comments nested too deep.
+mkdir -p "$WORK/deepgh"
+cat > "$WORK/deepgh/gh" <<EOF
+#!/usr/bin/env bash
+case " \$* " in *" --paginate "*) python3 -c 'import sys; sys.stdout.write("[" * 200000 + "]" * 200000)'; exit 0 ;; esac
+exec "$WORK/bin/gh" "\$@"
+EOF
+chmod +x "$WORK/deepgh/gh"
+mode api serve
+PATH="$WORK/deepgh:$PATH" lock --issue 7
+[ "$RC" -eq 0 ] && [ "$(field fetch.via)" = gh+https ] && printf '%s\n' "$OUT" | grep -qF "printed something that isn't JSON, or nests too deep" \
+  && ok "gh printing JSON nested too deep: a reason gh failed, not a traceback, and HTTPS stands in" || bad "deep gh" "rc=$RC $OUT"
+same_as_gh "gh nesting too deep"
+
+echo "lock.sh over HTTPS: the record, and api= on every line that carries source="
+new_repo "$WORK/api repo"
+(cd "$REPO" && git remote add origin https://github.com/acme/widgets.git)
+PATH="$FAILGH" GH_TOKEN=tok-secret-4271 lock --issue 7
+case "$LOCKED" in "LOCK "*" api=$API run="*) ok "LOCK carries api=<base>" ;; *) bad "LOCK api=" "$LOCKED" ;; esac
+grep -rqF tok-se "$RUN" && bad "the token on disk" "$(grep -rlF tok-se "$RUN")" || ok "the token is nowhere in the run: not in lock.json, requirement.md or state.json"
+printf '%s' "$OUT" | grep -qF tok-se && bad "the token printed" "$OUT" || ok "nor in what lock.sh printed, gh's failure included"
+mode api serve; : > "$GH_LOG"
+echo "# change" >> "$REPO/calc.py"
+PATH="$FAILGH" gate
+case "$GATED" in "GATE pass round=1 "*" source=script api=$API prompt="*) ok "GATE pass carries api=<base>" ;; *) bad "GATE api=" "$GATED" ;; esac
+grep -qF "## Requirement (issue acme/widgets#7, as lock.sh fetched it, from $API, not the host's usual API)" "$RUN/round-1/prompt.md" \
+  && ok "and prompt.md tells the reviewer where the requirement came from" || bad "prompt api" "$(sed -n '/^## Requirement/p' "$RUN/round-1/prompt.md")"
+report "Meets requirement"; PATH="$FAILGH" run verdict.sh
+case "$LAST" in "REVIEW-LOOP PASS round=1 "*" source=script api=$API") ok "REVIEW-LOOP PASS carries api=<base>" ;; *) bad "PASS api=" "$LAST" ;; esac
+PATH="$FAILGH" run verify.sh
+case "$LAST" in "REVIEW-LOOP VERIFIED round=1 "*" source=script api=$API") ok "REVIEW-LOOP VERIFIED carries api=<base>" ;; *) bad "VERIFIED api=" "$LAST" ;; esac
+[ ! -s "$WORK/api/log" ] && [ ! -s "$GH_LOG" ] && ok "gate.sh, verdict.sh and verify.sh fetch nothing: lock.sh is the only script on the network" \
+  || bad "only lock.sh fetches" "$(stub_log api) $(cat "$GH_LOG")"
+
+# The default bases, which need TLS to a real host: lock.sh's own code, in
+# process, with urllib's opener swapped for one that answers from the
+# fixtures and records what it was asked and how it was built.
+cat > "$WORK/inproc.py" <<'PY'
+import http.client, io, json, os, sys, urllib.parse, urllib.request, urllib.response
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+import review_loop as r
+
+seen, built = [], []
+
+
+class Opener:
+    def open(self, req, timeout=None):
+        u = urllib.parse.urlsplit(req.full_url)
+        seen.append({"url": req.full_url, "auth": req.get_header("Authorization"), "timeout": timeout})
+        path = u.path[len("/api/v3"):] if u.path.startswith("/api/v3/") else u.path
+        with open(os.path.join(os.environ["GH_FIXTURES"], path.lstrip("/").replace("/", "_") + ".json")) as f:
+            values = r.json_values(f.read())
+        q = urllib.parse.parse_qs(u.query)
+        page = int(q.get("page", ["1"])[0])
+        headers = http.client.HTTPMessage()
+        if page < len(values):
+            q["page"] = [str(page + 1)]
+            headers["Link"] = '<%s://%s%s?%s>; rel="next"' % (u.scheme, u.netloc, u.path, urllib.parse.urlencode(q, doseq=True))
+        return urllib.response.addinfourl(io.BytesIO(json.dumps(values[page - 1]).encode()), headers, req.full_url, 200)
+
+
+def build_opener(*handlers):
+    built.append([type(h).__name__ for h in handlers])
+    return Opener()
+
+
+urllib.request.build_opener = build_opener
+status = r.main(["lock"] + sys.argv[3:])
+with open(sys.argv[2], "w") as f:
+    json.dump({"seen": seen, "built": built}, f)
+sys.exit(status)
+PY
+# inproc_lock [args…] — lock.sh's lock in process, as above, with a failing
+# gh and no REVIEW_LOOP_GITHUB_API. Sets what try_lock does, and SEEN.
+inproc_lock() {
+  OUT="$(cd "$REPO" && env -u REVIEW_LOOP_GITHUB_API PATH="$FAILGH" python3 "$WORK/inproc.py" "$SCRIPTS" "$WORK/seen.json" "$@" 2>&1)"; RC=$?
+  LAST="$(printf '%s\n' "$OUT" | tail -n 1)"; LOCKED="$LAST"; RUN="$(run_dir)"; [ -n "$RUN" ] || RUN="$WORK/no run"
+  SEEN="$(python3 -c 'import json, sys; [print(s["url"], "auth=" + (s["auth"] or "-"), "timeout=%s" % s["timeout"]) for s in json.load(open(sys.argv[1]))["seen"]]' "$WORK/seen.json")"
+}
+git -C "$REPO" checkout -q -- .
+GH_TOKEN=tok-gh inproc_lock --issue 7
+[ "$RC" -eq 0 ] && [ "$SEEN" = "$(printf '%s\n' "$pages" | sed 's|^|https://api.github.com|; s|auth=-|auth=Bearer tok-gh timeout=10|')" ] \
+  && ok "github.com's default base: https://api.github.com/<path>, with the token, and a timeout on every request" || bad "default base" "rc=$RC $OUT $SEEN"
+[ "$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["built"])' "$WORK/seen.json")" = "[['Redirect']]" ] \
+  && ok "the opener is build_opener's with only the redirect handler added: urllib's own proxy and TLS handling stay" || bad "opener" "$(cat "$WORK/seen.json")"
+cmp -s "$WORK/gh-issue.md" "$RUN/requirement.md" && ok "the default base: requirement.md is byte for byte the gh path's" || bad "default bytes" "$(diff "$WORK/gh-issue.md" "$RUN/requirement.md")"
+[ "$(field fetch.api)" = https://api.github.com ] && [ "$(field fetch.via)" = https ] && ok "lock.json records via https and the default base" || bad "default record" "$(field fetch)"
+case "$LOCKED" in *" api="*) bad "default LOCK" "$LOCKED" ;; "LOCK "*) ok "with the default base, LOCK has no api=" ;; *) bad "default LOCK" "$LOCKED" ;; esac
+echo "# change" >> "$REPO/calc.py"; gate
+case "$GATED" in "GATE pass "*" source=script prompt="*) ok "nor GATE pass" ;; *) bad "default GATE" "$GATED" ;; esac
+report "Meets requirement"; run verdict.sh
+case "$LAST" in "REVIEW-LOOP PASS round=1 "*" source=script") ok "nor REVIEW-LOOP PASS" ;; *) bad "default PASS" "$LAST" ;; esac
+git -C "$REPO" checkout -q -- .
+GH_TOKEN=tok-gh GH_ENTERPRISE_TOKEN=tok-ghe inproc_lock --issue "$ghe"
+[ "$RC" -eq 0 ] && [ "$(printf '%s\n' "$SEEN" | head -n 1)" = "https://ghe.example.com/api/v3/repos/acme/widgets/issues/7 auth=Bearer tok-ghe timeout=10" ] \
+  && ok "another host's default base: https://<host>/api/v3/<path>, with the enterprise token" || bad "GHE default" "rc=$RC $OUT $SEEN"
+[ "$(field fetch.api)" = https://ghe.example.com/api/v3 ] && case "$LOCKED" in *" api="*) false ;; *) true ;; esac \
+  && ok "and that base is that host's default: no api=" || bad "GHE default record" "$(field fetch) $LOCKED"
 
 echo "lock.sh --text-file"
 printf 'Purpose: a zero divisor raises ValueError.\r\nreview-loop-allow: legacy/\nbytes: \377\n' > "$WORK/purpose.txt"
