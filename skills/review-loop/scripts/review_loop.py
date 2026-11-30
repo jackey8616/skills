@@ -1388,11 +1388,12 @@ def run_check(command, top, log, limit):
     """(exit status, timed out) of one check: bash -c from the repo's top,
     stdin closed, stdout and stderr to log, in a process group of its own.
     At the limit, once it ends, or when the gate itself is stopped by
-    SIGINT, SIGTERM or SIGHUP, that whole group is killed, so nothing it
-    started is left running to write in the tree once the gate has
-    fingerprinted it or is gone. A SIGKILL to the gate can't be caught, and
-    leaves it running. A signal's death reads as 128 + its number, as in a
-    shell."""
+    SIGINT, SIGTERM or SIGHUP, that whole group is killed, so nothing in its
+    process group is left running to write in the tree once the gate has
+    fingerprinted it or is gone. A process it started in a session of its
+    own, by setsid say, isn't in that group and escapes; and a SIGKILL to
+    the gate can't be caught, and leaves the group running. A signal's
+    death reads as 128 + its number, as in a shell."""
     with open(log, "wb") as out:
         p, timed_out = None, False
         try:
