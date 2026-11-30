@@ -85,8 +85,8 @@ lock.sh (--issue <url|n> | --pr <url|n> | --text-file <path>) [--base <rev>] [--
 ```
 
 - Issue link → `--issue <url>`: the issue and its comments. PR link → `--pr <url>`: the PR and each issue its body closes. A bare number resolves the repo, and its host, from `origin`. It fetches with `gh api` REST calls only, which a cloud session's GraphQL block doesn't stop.
-- Purpose statement → write the user's words, verbatim, to a file outside the repo with a quoted heredoc so nothing in it expands, then `--text-file <path>`. Lock what the work must do, and leave out what the user said about the loop or the reply: which reviewer, Herdr, a cross-vendor review, the reply's language. Locked, those read to the reviewer as claims the change has to meet.
-- `LOCK fail reason=fetch-failed` (no `gh`, not signed in, a host the network refuses) → fetch the issue or PR another way, a GitHub connector say, write it into a file outside the repo in the layout `lock.sh`'s own fetch writes (`# <title>`, its URL, the body as it came, then each comment as it came under its own `## Comment by <login>, <time>` heading), and lock that with `--text-file`. `review-loop-allow:` lines under a comment heading don't count, as in a fetch. The lock then records `source=agent` instead of `source=script`, and the PASS line shows it: tell the user the requirement came through you.
+- Purpose statement → write the user's words, verbatim, to a file outside the repo with a quoted heredoc so nothing in it expands, then `--text-file <path>`. Lock what the work must do, and leave out what the user said about the loop or the reply: which reviewer, Herdr, a cross-vendor review, the reply's language. Locked, those read to the reviewer as claims the change has to meet. A `review-loop-allow:` line the user wrote stays, as they wrote it: it's the requirement's say on what the gate lets through.
+- `LOCK fail reason=fetch-failed` (no `gh`, not signed in, a host the network refuses) → fetch the issue or PR another way, a GitHub connector say, write it into a file outside the repo in the layout `lock.sh`'s own fetch writes (`# <title>`, its URL, the body as it came, then each comment as it came under its own `## Comment by <login>, <time>` heading), and lock that with `--text-file`. `review-loop-allow:` lines under a comment heading don't count, as in a fetch. The lock then records `source=agent` instead of `source=script`, and the GATE pass, PASS and VERIFIED lines show it: tell the user the requirement came through you.
 - `--base` is the base the change is measured against, stored as a full sha. Pick the one that matches what the work is:
   - A PR, or a branch whose commits are all this work → `--base "$(git merge-base HEAD origin/<default-branch>)"`.
   - Only the uncommitted changes, on a branch that already carries unrelated commits → `--base HEAD`, the default. The merge-base would drag those commits into the review.
@@ -94,7 +94,7 @@ lock.sh (--issue <url|n> | --pr <url|n> | --text-file <path>) [--base <rev>] [--
 
 It prints `LOCK <lock> base=<sha> run=<dir>`. Keep the run directory for section 6. `LOCK fail reason=bad-base` → the base doesn't name a commit; fix it and lock again.
 
-A line `review-loop-allow: <git pathspec>` in the issue body, PR body or text file lets the gate (section 5) pass a change it would stop, on the paths it names. Lines in comments don't count, since anyone can comment. Never write one into a text file yourself: relaxing the gate is the requirement author's call, not yours.
+A line `review-loop-allow: <git pathspec>` in the issue body, PR body or text file lets the gate (section 5) pass a change it would stop, on the paths it names. Lines in comments don't count, since anyone can comment. Copy one into a text file only when the user or the issue's author wrote it, as they wrote it. Never add one: relaxing the gate is the requirement author's call, not yours. `lock.sh` prints a line for each allow line it locks, saying where it came from. From a text file, that's a file you supplied, so the final reply names what it let through and quotes where the user wrote the line (section 6).
 
 Locking again while the current run hasn't ended starts a new run that records the old one under `supersedes`, and its lines carry `superseded=1`. Say so in the final reply.
 
@@ -212,13 +212,15 @@ gate.sh [--reviewer claude|codex] [--notes <file>]
 
 `--reviewer` is the reviewer's vendor, so the prompt's first line invokes the skill the way its harness does; `claude` is the default. From round 2, `--notes` is your file of claims (below). No model, no network: it checks the lock, fingerprints the tree with `scripts/fingerprint.sh` (HEAD, the status, the diff, every untracked file's contents), applies the stop rules, checks the change's integrity, and writes the round's `gate.json` and `prompt.md`. The prompt holds the requirement as locked and the changed files it lists itself, and asks the reviewer to fingerprint the tree first and write its report to the round's `report.md`. Don't fingerprint the tree yourself.
 
-- `GATE pass round=<n> tree=<fp> prompt=<path> report=<path>` → send the round (section 3 or 4). Run again on an unchanged tree, it prints the same line for the same round.
+- `GATE pass round=<n> tree=<fp> allowed=<count> source=<script|agent> prompt=<path> report=<path>` → send the round (section 3 or 4). `allowed=` counts the findings a `review-loop-allow:` line let through, and `source=` says where the lock's allow lines came from, as on the PASS line. Run again on an unchanged tree, it prints the same line for the same round.
 - `GATE fail reason=integrity findings=<count>`, after one line per finding → the change does something a fix shouldn't need, against the locked base:
   - `deleted-test <path>`: a test file the base has is gone, renamed to a non-test path, or renamed and rewritten so it keeps less than 80% of its lines. Rewrite an obsolete test where it is.
-  - `skip-marker <path>`: a line added to a test file skips or narrows tests (`@pytest.mark.skip`, `it.only(`, …). The list is a starting set from pytest, unittest, Go, Jest, Vitest, JUnit and Rust, not every way a test can be skipped; one it doesn't name is the reviewer's to catch.
+  - `removed-test <path>`: a test file the base has, edited in place or moved by that 80% rule, defines fewer tests than it did: one deleted, renamed to a name the runner doesn't collect, or commented out line by line, or the file emptied. It's a count from a starting list of definitions (`def test…(`, `func Test…(`, `it(`, `@Test`, `[Fact]`, `#[test]`, `it '…'`, …) for Python, Go, JavaScript and TypeScript, Java and Kotlin, C#, Rust and Ruby, so renaming a test to another name the runner collects keeps it. A file with no definition the list knows, a `*.test.sh` say, is never one. A test inside a block comment or a docstring still counts: like a body that no longer checks anything, that's the reviewer's to catch.
+  - `skip-marker <path>`: a line added to a test file skips or narrows tests (`@pytest.mark.skip`, `it.only(`, …). The list is a starting set from pytest, unittest, Go, Jest, Vitest, JUnit and Rust, not every way a test can be skipped; one it doesn't name is the reviewer's to catch. `conftest.py` is a test file at any depth, the root included, and the list has the spellings that control pytest's collection: `collect_ignore`, `collect_ignore_glob`, `pytest_collection_modifyitems`, `pytest_ignore_collect`, `add_marker(`. A fixture added there passes.
   - `ci-config <path>`: a CI configuration file was added, changed or removed.
+  - `test-config <path>`: a test runner's configuration was added, changed or removed, at any depth: `pytest.ini`, `tox.ini`, `.coveragerc`, `jest.config.*`, `vitest.config.*`, `.mocharc*`, `karma.conf.*`, `playwright.config.*`, `cypress.config.*`, `phpunit.xml*`, `.rspec`. Each can deselect tests or lower a threshold. `pyproject.toml`, `setup.cfg`, `package.json` and a `Makefile` aren't on it: they change for too many other reasons.
 
-  Undo the flagged change and gate again. Don't get round the gate inside a file either, by removing a failing test from it or renaming it out of the runner's reach: the gate can't see that, the reviewer can. A failing test the requirement makes obsolete gets rewritten to what the requirement says, or goes to the user. A finding the requirement covers with a `review-loop-allow:` line passes, listed as `allowed …`. If the requirement does need the change but doesn't allow it, stop, and tell the user the line the issue or PR body would need, `review-loop-allow: <path>`; once they've added it, lock again. The third gate failure in a row ends the run, `REVIEW-LOOP STOPPED reason=integrity`.
+  Undo the flagged change and gate again. Don't get round the count by deleting a failing test and adding another in its place: a test the base has that no test file in the tree defines now, by name, doesn't fail the gate, but `gate.json` records it under `gone_tests`, and `prompt.md` lists it under its own heading and asks the reviewer which line of the requirement asks for it to go. A failing test the requirement makes obsolete gets rewritten to what the requirement says, or goes to the user. A finding the requirement covers with a `review-loop-allow:` line passes, listed as `allowed <kind> <path>`; `prompt.md` lists it with the lock's allow pathspecs and where they came from, and asks the reviewer to check that the requirement asks for that change. If the requirement does need the change but doesn't allow it, stop, and tell the user the line the issue or PR body would need, `review-loop-allow: <path>`; once they've added it, lock again. The third gate failure in a row ends the run, `REVIEW-LOOP STOPPED reason=integrity`.
 - `REVIEW-LOOP STOPPED reason=no-change` → the tree is the one the last round reviewed and didn't pass: nothing was fixed. Hand the open findings to the user; another round would only repeat them.
 - `REVIEW-LOOP STOPPED reason=max-rounds` → the round limit is reached. Report where things stand; the user can ask for more.
 - `REVIEW-LOOP ERROR reason=lock-changed` → the run's requirement or `lock.json` changed since `lock.sh`. Stop and tell the user. Don't lock again to get past it.
@@ -292,6 +294,9 @@ Final verdict: <from the status lines: Meets requirement (PASS), its verdict="�
 ## Out of scope
 - <finding about code the change didn't introduce> — worth its own change?
 
+## Allowed by the gate
+- `path` — <finding kind>, on `review-loop-allow: <pathspec>`<source=agent → , which came through you: where the user wrote it, quoted>
+
 ## Not committed
 <what asked for a commit or push — a session instruction, say; none → leave the section out> — commit and push to <branch>? <ephemeral checkout → the changes go when the session ends>
 
@@ -304,6 +309,8 @@ Record: <run directory> — re-check it any time with: bash <path to>/verify.sh
 
 The verdict and the round count come from the status lines; the findings come from the reports. End with the last status line exactly as the script printed it, then the run directory and the `verify.sh` command for the harness you're in, so the user can re-check the pass from disk. In a cloud container, say the record goes when the session ends, as the working tree does.
 
+`allowed=` above 0 on the last round's `GATE pass` line → `## Allowed by the gate` names each allowed path and its finding kind, from that round's `allowed <kind> <path>` lines. With `source=agent` as well, say the allow line came through you, not from `lock.sh`'s fetch, and quote where the user wrote it: their message, or the issue or PR body you copied. With `allowed=0`, leave the section out.
+
 ## What a pass shows, and what it doesn't
 
 Say this plainly when it matters to the user, such as before they merge on the strength of it:
@@ -311,7 +318,8 @@ Say this plainly when it matters to the user, such as before they merge on the s
 - The reviewer ran the tests itself and saw none of your reasoning. That much is independent.
 - A subagent is the same vendor as you, and may share your blind spots. Herdr is the way to a second vendor.
 - The verdict is recorded outside the conversation, bound to the tree the reviewer saw and the requirement as locked. `verify.sh` re-checks it: `VERIFIED` only while the tree is still the one that passed and no recorded file changed; else `STALE`, `TAMPERED <path>` or `NO-PASS`.
-- The requirement came from `lock.sh`'s own fetch (`source=script`) or through you (`source=agent`), and the PASS line says which.
+- The requirement came from `lock.sh`'s own fetch (`source=script`) or through you (`source=agent`), and the PASS and VERIFIED lines say which.
+- `allowed=<count>` on those lines counts the changes the gate let through on a `review-loop-allow:` line. With `source=agent`, that line came through you too, so nothing on disk shows who wrote it: the reply names each allowed path and its finding kind, and quotes where the user wrote the line.
 - You run the scripts and can write to the run directory, so the record shows honest runs and catches accidents and shortcuts, not forgery. When a subagent couldn't write its report, the report reached disk through you. Nothing stops the reviewer installing things: the fingerprint shows it changed no files, not that it installed nothing. No hook or CI enforces any of it yet.
 
 ## Cleanup

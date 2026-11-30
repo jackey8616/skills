@@ -38,8 +38,8 @@ echo "after a pass"
 passed "pass repo"
 before="$(snapshot)"
 run verify.sh
-[ "$RC" -eq 0 ] && [ "$LAST" = "REVIEW-LOOP VERIFIED round=1 tree=${TREE:0:12} lock=$(lock_of | cut -c1-12)" ] \
-  && ok "an untouched tree → REVIEW-LOOP VERIFIED round tree lock, exit 0" || bad "verified" "rc=$RC $OUT"
+[ "$RC" -eq 0 ] && [ "$LAST" = "REVIEW-LOOP VERIFIED round=1 tree=${TREE:0:12} lock=$(lock_of | cut -c1-12) allowed=0 source=agent" ] \
+  && ok "an untouched tree → REVIEW-LOOP VERIFIED round tree lock allowed source, exit 0" || bad "verified" "rc=$RC $OUT"
 [ "$(snapshot)" = "$before" ] && ok "verify.sh changed no file in the run or .git/" || bad "changed, first check" "$(diff <(echo "$before") <(snapshot))"
 echo "# later" >> "$REPO/calc.py"
 run verify.sh
@@ -51,6 +51,22 @@ printf 'y\n' > "$REPO/another.py"
 run verify.sh; [ "$LAST" = "REVIEW-LOOP STALE round=1" ] && ok "a new untracked file → STALE" || bad "stale untracked" "$OUT"
 rm "$REPO/another.py"
 [ "$(snapshot)" = "$before" ] && ok "still no file changed by verifying" || bad "changed" "$(diff <(echo "$before") <(snapshot))"
+
+echo "a run from before gone_tests"
+new_repo "$WORK/older run"; lock
+echo "# change" >> "$REPO/calc.py"; gate
+# Its gate.json as gate.sh wrote it before it recorded gone_tests, in place
+# before verdict.sh records it in the ledger.
+python3 - "$RUN/round-1/gate.json" <<'PY'
+import json, sys
+g = json.load(open(sys.argv[1]))
+del g["gone_tests"]
+json.dump(g, open(sys.argv[1], "w"), indent=2, sort_keys=True)
+PY
+report "Meets requirement"; run verdict.sh
+run verify.sh
+[ "$RC" -eq 0 ] && case "$LAST" in "REVIEW-LOOP VERIFIED round=1 "*" allowed=0 source=agent") true ;; *) false ;; esac \
+  && ok "a gate.json with no gone_tests still verifies" || bad "older run" "rc=$RC $OUT"
 
 echo "tampering"
 for f in round-1/report.md round-1/gate.json round-1/prompt.md requirement.md lock.json; do
