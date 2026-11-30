@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tests for skills/review-loop/scripts/lock.sh: what it fetches and how, what
-# the lock records, where the run lives, and a run that takes over from an
-# unfinished one. Offline: a fake gh on PATH, in throwaway repos.
+# the lock records, where the run lives, a run that takes over from an
+# unfinished one, and where an allow line came from, through every script.
+# Offline: a fake gh on PATH, in throwaway repos.
 #
 #   bash skills/review-loop/tests/lock.test.sh
 set -uo pipefail
@@ -217,6 +218,36 @@ lock
 [ "$(field supersedes)" = "null" ] && ok "locking over a run that ended doesn't supersede it" || bad "after terminal" "$(field supersedes)"
 run gate.sh
 case "$LAST" in "GATE pass round=1 "*) ok "and the new run starts at round 1" ;; *) bad "new run" "$LAST" ;; esac
+
+echo "allow lines, and where they came from"
+new_repo "$WORK/allow repo"
+(cd "$REPO" && git remote add origin https://github.com/acme/widgets.git)
+printf 'def test_old():\n    pass\n' > "$REPO/tests/old_calc.py"; commit_all "an old test"
+printf 'Retire the old test.\nreview-loop-allow: tests/old_*.py\n' > "$WORK/allow.txt"
+# through <want source> <want lock.sh line> <want prompt line> — lock.sh's
+# allow line, then a round that deletes tests/old_calc.py and passes, and
+# the lines each script prints for it.
+through() {
+  printf '%s\n' "$OUT" | grep -qxF "$2" && ok "source=$1: lock.sh says where the allow line came from" || bad "lock.sh line, $1" "$OUT"
+  rm "$REPO/tests/old_calc.py"
+  gate
+  case "$GATED" in "GATE pass round=1 tree="*" allowed=1 source=$1 prompt="*) ok "source=$1: GATE pass carries allowed=1 source=$1" ;; *) bad "GATE, $1" "$OUT" ;; esac
+  printf '%s\n' "$OUT" | grep -qx 'allowed deleted-test tests/old_calc.py' || bad "allowed line, $1" "$OUT"
+  P="$RUN/round-1/prompt.md"
+  grep -qxF -- '- deleted-test `tests/old_calc.py`' "$P" && grep -qF "The lock's allow pathspecs: \`tests/old_*.py\`" "$P" && grep -qF "$3" "$P" \
+    && ok "source=$1: prompt.md lists the allowed finding, and where its allow line came from" || bad "prompt, $1" "$(cat "$P")"
+  report "Meets requirement"; run verdict.sh
+  case "$LAST" in "REVIEW-LOOP PASS round=1 "*" allowed=1 source=$1") ok "source=$1: REVIEW-LOOP PASS carries allowed=1 source=$1" ;; *) bad "PASS, $1" "$LAST" ;; esac
+  run verify.sh
+  case "$LAST" in "REVIEW-LOOP VERIFIED round=1 "*" allowed=1 source=$1") ok "source=$1: REVIEW-LOOP VERIFIED carries allowed=1 source=$1" ;; *) bad "VERIFIED, $1" "$LAST" ;; esac
+  git -C "$REPO" checkout -q -- .
+}
+lock --text-file "$WORK/allow.txt"
+through agent "lock.sh: allows tests/old_*.py (review-loop-allow, from a file the implementer supplied: $WORK/allow.txt)" \
+  "They came through the implementer: it wrote the file lock.sh locked, so they aren't from lock.sh's own fetch"
+lock --issue 7
+through script "lock.sh: allows tests/old_*.py (review-loop-allow, from issue acme/widgets#7 as lock.sh fetched it)" \
+  "They came from issue acme/widgets#7, as lock.sh fetched it."
 
 echo "a git on PATH that can't run"
 new_repo "$WORK/badgit repo"

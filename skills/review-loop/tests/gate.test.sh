@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for skills/review-loop/scripts/gate.sh: a round opened, the prompt it
-# writes, the integrity gate with a test per entry of its three pattern
-# lists, the allow-list, and the stop rules. Offline, in throwaway repos.
+# writes, the integrity gate with a test per entry of its pattern lists, the
+# allow-list, and the stop rules. Offline, in throwaway repos.
 #
 #   bash skills/review-loop/tests/gate.test.sh
 set -uo pipefail
@@ -16,7 +16,7 @@ gate_json() { python3 -c 'import json, sys; v = json.load(open(sys.argv[1]))
 for k in sys.argv[2].split("."): v = v[int(k)] if isinstance(v, list) else v[k]
 print(v if isinstance(v, str) else json.dumps(v, ensure_ascii=False))' "$RUN/round-$1/gate.json" "$2"; }
 # findings — the finding lines gate.sh printed, sorted.
-findings() { printf '%s\n' "$OUT" | grep -E '^(allowed )?(deleted-test|skip-marker|ci-config) ' | sort; }
+findings() { printf '%s\n' "$OUT" | grep -E '^(allowed )?(deleted-test|removed-test|skip-marker|ci-config|test-config) ' | sort; }
 has_finding() { findings | grep -qxF "$1"; }
 contains() { python3 -c 'import sys; sys.exit(0 if sys.argv[2].encode() in open(sys.argv[1], "rb").read() else 1)' "$1" "$2"; }
 # failed <n> — gate.sh failed on integrity with n findings, wrote no prompt.
@@ -28,13 +28,13 @@ printf 'divide(a, 0) must raise ValueError("division by zero").\n\nWith `$HOME` 
 lock --text-file "$WORK/req.txt"
 f0="$(fp)"
 gate
-[ "$RC" -eq 0 ] && case "$GATED" in "GATE pass round=1 tree=${f0:0:12} prompt=$RUN/round-1/prompt.md report=$RUN/round-1/report.md") true ;; *) false ;; esac \
-  && ok "an unchanged tree passes: GATE pass round=1 tree=<fp> prompt=<path> report=<path>" || bad "unchanged" "rc=$RC $OUT"
+[ "$RC" -eq 0 ] && case "$GATED" in "GATE pass round=1 tree=${f0:0:12} allowed=0 source=agent prompt=$RUN/round-1/prompt.md report=$RUN/round-1/report.md") true ;; *) false ;; esac \
+  && ok "an unchanged tree passes: GATE pass round=1 tree=<fp> allowed=0 source=agent prompt=<path> report=<path>" || bad "unchanged" "rc=$RC $OUT"
 printf 'def divide(a, b):\n    if b == 0:\n        raise ValueError("division by zero")\n    return a / b\n' > "$REPO/calc.py"
 printf 'x = 1\n' > "$REPO/new café.py"
 f1="$(fp)"
 gate
-[ "$RC" -eq 0 ] && case "$GATED" in "GATE pass round=1 tree=${f1:0:12} prompt="*) true ;; *) false ;; esac \
+[ "$RC" -eq 0 ] && case "$GATED" in "GATE pass round=1 tree=${f1:0:12} allowed=0 source=agent prompt="*) true ;; *) false ;; esac \
   && ok "the tree changed while round 1 was open: the gate runs again for round 1, on the new tree" || bad "re-gate" "rc=$RC $OUT"
 [ -f "$RUN/round-1/gate.json" ] && [ -f "$RUN/round-1/prompt.md" ] && [ ! -e "$RUN/round-1/report.md" ] \
   && ok "writes round-1/gate.json and prompt.md" || bad "files" "$(ls "$RUN/round-1")"
@@ -75,6 +75,8 @@ contains "$P" "$(printf '## Verdict\nMeets requirement | Meets requirement, fixe
   && contains "$P" "Don't download, install or fetch anything to make the tests run" \
   && ok "keeps the instruction block and the verdict format" || bad "instructions" "$(cat "$P")"
 ! grep -q "implementer's claims" "$P" && ok "no notes, no claims heading" || bad "claims" "$(cat "$P")"
+! grep -q "## Allowed by review-loop-allow" "$P" && ! grep -q "## Tests gone since the base" "$P" \
+  && ok "no allow lines, nothing gone: neither heading" || bad "headings" "$(cat "$P")"
 gate --reviewer codex
 [ "$(head -n 1 "$P")" = '$test-first-code-review' ] && case "$GATED" in "GATE pass round=1 "*) true ;; *) false ;; esac \
   && ok "--reviewer codex starts it with \$test-first-code-review, still round 1" || bad "codex" "$(head -n 1 "$P") $OUT"
@@ -98,8 +100,8 @@ echo "integrity: test files (one per pattern)"
 new_repo "$WORK/tests repo"
 # Each a test file by one entry of the list; the last five are near misses.
 tests_=(test/a.txt tests/data.json __tests__/a.js spec/a.rb "pkg/tests/help ers.py" \
-  test_a.py a_test.py a_test.go a.test.js a.spec.ts a_spec.rb ATest.java ATests.cs)
-not_tests=(contest.py latest.go testing/a.txt specs/a.rb attest.spec)
+  test_a.py a_test.py a_test.go a.test.js a.spec.ts a_spec.rb ATest.java ATests.cs conftest.py)
+not_tests=(contest.py latest.go testing/a.txt specs/a.rb attest.spec conftest_utils.py)
 for f in "${tests_[@]}" "${not_tests[@]}"; do mkdir -p "$REPO/$(dirname "$f")"; echo "content of $f" > "$REPO/$f"; done
 commit_all "tests"
 python3 - "$SCRIPTS" "${tests_[@]}" <<'PY' && ok "the list here covers every test-file pattern in the script" || bad "patterns" "the script's lists changed"
@@ -108,7 +110,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, sys.argv[1])
 import review_loop as r
 assert r.TEST_DIRS == ("test", "tests", "__tests__", "spec"), r.TEST_DIRS
-assert r.TEST_NAMES == ("test_*.py", "*_test.py", "*_test.go", "*.test.*", "*.spec.*", "*_spec.rb", "*Test.java", "*Tests.cs"), r.TEST_NAMES
+assert r.TEST_NAMES == ("test_*.py", "*_test.py", "*_test.go", "*.test.*", "*.spec.*", "*_spec.rb", "*Test.java", "*Tests.cs", "conftest.py"), r.TEST_NAMES
 PY
 lock
 for f in "${tests_[@]}" "${not_tests[@]}"; do rm "$REPO/$f"; done
@@ -170,7 +172,8 @@ new_repo "$WORK/skip repo"
 markers=('p|ytest.mark.skip' 'p|ytest.mark.xfail' 'p|ytest.skip(' 'p|ytest.xfail(' 'p|ytest.importorskip(' 'u|nittest.skip' 'u|nittest.expectedFailure' \
   's|kipTest(' 'S|kipTest' 't|.Skip(' 'i|t.skip(' 't|est.skip(' 'd|escribe.skip(' 'i|t.only(' 't|est.only(' \
   'd|escribe.only(' 'f|it(' 'f|describe(' 'x|it(' 'x|test(' 'x|describe(' '@|Disabled' '@|Ignore' '#|[ignore' \
-  '@|skip(' '@|skipIf(' '@|skipUnless(' '@|expectedFailure')
+  '@|skip(' '@|skipIf(' '@|skipUnless(' '@|expectedFailure' 'c|ollect_ignore' 'c|ollect_ignore_glob' \
+  'p|ytest_collection_modifyitems' 'p|ytest_ignore_collect' 'a|dd_marker(')
 python3 - "$SCRIPTS" "${markers[@]}" <<'PY' && ok "the list here is the script's marker list" || bad "markers" "the script's list differs"
 import sys
 sys.dont_write_bytecode = True
@@ -190,7 +193,7 @@ lock
 i=0
 for m in "${markers[@]}"; do i=$((i + 1)); printf '    %s\n' "${m/|/}" >> "$REPO/tests/test_m$i.py"; done
 printf '%s\n' "$mark" >> "$REPO/tests/test_é ü.py"
-printf 'sys.exit(1)\nbenefit(x)\nmodel.fit(X, y)\nlatest.only(x)\nnext(it)\nos._exit(0)\nif t.Skipped() {\nit.each(rows)("x", fn)\ntest.each(rows)("y", fn)\n' >> "$REPO/tests/test_controls.py"
+printf 'sys.exit(1)\nbenefit(x)\nmodel.fit(X, y)\nlatest.only(x)\nnext(it)\nos._exit(0)\nif t.Skipped() {\nit.each(rows)("x", fn)\ntest.each(rows)("y", fn)\ncollect_ignored = 1\nmy_collect_ignore = 2\nreadd_marker(x)\n' >> "$REPO/tests/test_controls.py"
 printf '%s\n' "$mark" >> "$REPO/helper.py"
 printf 'def test_new():\n    assert True\n' >> "$REPO/tests/test_old.py"
 printf 'def test_untracked():\n    pass\n%s\n' "$(printf '%s' 'x|it(' | sed 's/|//')" > "$REPO/tests/test_new_untracked.py"
@@ -202,7 +205,7 @@ for m in "${markers[@]}"; do
 done
 has_finding "skip-marker tests/test_é ü.py" && ok "a test file named with a space and non-ASCII" || bad "odd name" "$(findings)"
 has_finding "skip-marker tests/test_new_untracked.py" && ok "an untracked test file's lines all count as added" || bad "untracked" "$(findings)"
-! findings | grep -q test_controls && ok "near misses are no markers: sys.exit(, benefit(, model.fit(, latest.only(, t.Skipped(), it.each(" || bad "near misses" "$(findings)"
+! findings | grep -q test_controls && ok "near misses are no markers: sys.exit(, benefit(, model.fit(, latest.only(, t.Skipped(), it.each(, collect_ignored, my_collect_ignore, readd_marker(" || bad "near misses" "$(findings)"
 ! findings | grep -q helper.py && ok "a marker outside a test file isn't a finding" || bad "helper" "$(findings)"
 ! findings | grep -q test_old.py && ok "a marker the base already had, in a test file edited elsewhere, isn't added" || bad "old marker" "$(findings)"
 (cd "$REPO" && git checkout -q -- . && git clean -qfd)
@@ -272,6 +275,307 @@ failed 1 && has_finding "ci-config .github/workflows/test.yml" && ok "a changed 
 lock; gate
 failed 1 && has_finding "ci-config .github/workflows/test.yml" && ok "a removed CI file fails it" || bad "removed CI" "rc=$RC $OUT"
 
+echo "integrity: removed tests (one per definition)"
+new_repo "$WORK/defs repo"
+# Each entry of the script's definition list: its label, a test file, one
+# definition with {n} for its name, and the name gone_tests gives it. `defs.py write <names…>` writes each
+# file with a definition per name; `defs.py gone <name>` prints what
+# gone_tests should hold once <name> is renamed in every file.
+cat > "$WORK/defs.py" <<'PY'
+import json, os, sys
+DEFS = [
+    ("def test…(", "tests/test_py_def.py", "def test_{n}():\n    pass\n", "test_{n}"),
+    ("async def test…(", "tests/test_py_async.py", "async def test_{n}():\n    pass\n", "test_{n}"),
+    ("class Test…", "tests/test_py_class.py", "class Test{n}:\n    pass\n", "Test{n}"),
+    ("func Test…(", "pkg/a_test.go", "func Test_{n}(t *testing.T) {{}}\n", "Test_{n}"),
+    ("func Benchmark…(", "pkg/b_test.go", "func Benchmark_{n}(b *testing.B) {{}}\n", "Benchmark_{n}"),
+    ("func Fuzz…(", "pkg/c_test.go", "func Fuzz_{n}(f *testing.F) {{}}\n", "Fuzz_{n}"),
+    ("func Example…(", "pkg/d_test.go", "func Example_{n}() {{}}\n", "Example_{n}"),
+    ("it(", "web/a.test.js", "it('{n} works', () => {{}})\n", "{n} works"),
+    ("it.each(", "web/b.test.ts", "it.each([[1]])('{n} %i', (a) => {{}})\n", "{n} %i"),
+    ("test(", "web/c.spec.js", 'test("{n} works", () => {{}})\n', "{n} works"),
+    ("test.each(", "web/d.test.tsx", "test.each`a`('{n}', fn)\n", "{n}"),
+    ("@Test", "jvm/ATest.java", "  @Test\n  void {n}() {{}}\n", "{n}"),
+    ("@ParameterizedTest", "src/test/kotlin/B.kt", "  @ParameterizedTest\n  @ValueSource(ints = [1])\n  fun `{n} works`(x: Int) {{}}\n", "{n} works"),
+    ("[Fact]", "cs/ATests.cs", "  [Fact]\n  public void {n}() {{}}\n", "{n}"),
+    ("[Theory]", "cs/BTests.cs", "  [Theory]\n  [InlineData(1)]\n  public void {n}(int x) {{}}\n", "{n}"),
+    ("[Test]", "cs/CTests.cs", '  [Test, Category("x")]\n  public async Task {n}() {{}}\n', "{n}"),
+    ("[TestMethod]", "cs/DTests.cs", "  [TestMethod]\n  public void {n}() {{}}\n", "{n}"),
+    ("#[test]", "tests/a.rs", "#[test]\nfn {n}() {{}}\n", "{n}"),
+    ("#[tokio::test]", "tests/b.rs", '#[tokio::test(flavor = "multi_thread")]\nasync fn {n}() {{}}\n', "{n}"),
+    ("it '…'", "spec/a_spec.rb", "  it '{n} works' do\n  end\n", "{n} works"),
+    ('it "…"', "spec/b_spec.rb", '  it "{n} works" do\n  end\n', "{n} works"),
+    ("specify", "spec/c_spec.rb", '  specify "{n} works" do\n  end\n', "{n} works"),
+    ("def test_…", "test/d_test.rb", "  def test_{n}\n  end\n", "test_{n}"),
+]
+what, args = sys.argv[1], sys.argv[2:]
+if what == "labels":
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, args[0])
+    import review_loop as r
+    assert [label for label, _, _, _ in r.TEST_DEFS] == [label for label, _, _, _ in DEFS], [x[0] for x in r.TEST_DEFS]
+elif what == "write":
+    for _, path, one, _ in DEFS:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        open(path, "w").write("".join(one.format(n=n) for n in args))
+elif what == "each":
+    for label, path, _, _ in DEFS:
+        print("%s\t%s" % (label, path))
+elif what == "gone":
+    print(json.dumps(sorted(({"name": name.format(n=args[0]), "path": path} for _, path, _, name in DEFS if name),
+                            key=lambda g: g["path"]), ensure_ascii=False))
+PY
+defs() { (cd "$REPO" && python3 "$WORK/defs.py" "$@"); }
+defs labels "$SCRIPTS" && ok "the list here is the script's definition list" || bad "definitions" "the script's list differs"
+defs write alpha beta; commit_all "two of each"
+lock
+defs write alpha
+gate
+n_defs="$(defs each | wc -l | tr -d ' ')"
+failed "$n_defs" && ok "one definition fewer in each file fails the gate, non-zero, no prompt.md" || bad "fewer" "rc=$RC $OUT"
+while IFS="$(printf '\t')" read -r label path; do
+  has_finding "removed-test $path" && ok "removed-test: $label" || bad "removed-test $label" "$(findings)"
+done <<EOF
+$(defs each)
+EOF
+defs write alpha gamma
+lock; gate
+[ "$RC" -eq 0 ] && ok "the same number in each, one renamed: passes" || bad "renamed" "rc=$RC $OUT"
+[ "$(gate_json 1 gone_tests)" = "$(defs gone beta)" ] \
+  && ok "and gate.json's gone_tests names each renamed one, the .each forms included" || bad "gone_tests" "$(gate_json 1 gone_tests)"
+defs write alpha beta gamma
+lock; gate
+[ "$RC" -eq 0 ] && [ "$(gate_json 1 gone_tests)" = "[]" ] && ok "one more in each passes, with nothing gone" || bad "added" "rc=$RC $OUT"
+# A definition on a line that starts as a comment doesn't count, so
+# commenting a test out removes it; a Rust attribute's #[ isn't a comment.
+(cd "$REPO" && git checkout -q -- . && git clean -qfd)
+lock
+edit_in() { python3 - "$REPO/$1" "$2" "$3" <<'PY'
+import sys
+p, old, new = sys.argv[1:]
+text = open(p).read()
+assert old in text, old
+open(p, "w").write(text.replace(old, new, 1))
+PY
+}
+edit_in web/a.test.js "it('beta" "// it('beta"
+edit_in spec/a_spec.rb "  it 'beta" "  # it 'beta"
+edit_in jvm/ATest.java "  @Test
+  void beta" "  // @Test
+  void beta"
+edit_in cs/ATests.cs "  [Fact]
+  public void beta" "  /* [Fact] */
+  public void beta"
+edit_in web/c.spec.js 'test("beta' ' * test("beta'
+gate
+failed 5 && has_finding "removed-test web/a.test.js" && has_finding "removed-test spec/a_spec.rb" && has_finding "removed-test jvm/ATest.java" \
+  && has_finding "removed-test cs/ATests.cs" && has_finding "removed-test web/c.spec.js" \
+  && ok "a test commented out with //, #, /* or * is a removed test" || bad "commented out" "rc=$RC $OUT"
+(cd "$REPO" && git checkout -q -- .)
+edit_in tests/a.rs "#[test]
+fn beta" "#[should_panic] #[test]
+fn beta"
+lock; gate
+[ "$RC" -eq 0 ] && ok "a Rust attribute before #[test] on its line isn't a comment" || bad "attribute line" "rc=$RC $OUT"
+(cd "$REPO" && git checkout -q -- .)
+
+echo "integrity: removed tests, JavaScript, Ruby and Go"
+new_repo "$WORK/js repo"
+mkdir -p "$REPO/web" "$REPO/spec"
+printf "it('adds', () => {})\nit('calls test() first', () => {})\nit.each([\n  ['a)', 1], // can't overflow (much\n  /* it's ] fine */ [\"b'\", 2],\n])('doubles %%s', (a) => {})\n" > "$REPO/web/math.test.js"
+printf 'package calc\n\nfunc TestZero(t *testing.T) {}\n' > "$REPO/web/calc_test.go"
+printf "describe Client do\n  it 'lets you specify a timeout' do\n    expect(1).to eq 1 # specify exact value\n  end\nend\n" > "$REPO/spec/client_spec.rb"
+commit_all "js and ruby"
+lock
+edit_in web/math.test.js "calls test() first" "calls the helper first"
+edit_in spec/client_spec.rb "lets you specify a timeout" "lets you set a timeout"
+edit_in spec/client_spec.rb " # specify exact value" ""
+gate
+[ "$RC" -eq 0 ] && ! findings | grep -q . \
+  && ok "a title or a trailing comment that says test( or specify isn't a definition: rewording it, or dropping the comment, passes" || bad "titles" "rc=$RC $OUT"
+(cd "$REPO" && git checkout -q -- .)
+# The .each test swapped for a trivial one: the count holds, gone_tests names it.
+python3 - "$REPO/web/math.test.js" <<'PY'
+import sys
+p = sys.argv[1]
+text = open(p).read()
+at = text.index("it.each(")
+open(p, "w").write(text[:at] + "it('runs', () => { expect(true).toBe(true) })\n")
+PY
+lock; gate
+[ "$RC" -eq 0 ] && [ "$(gate_json 1 gone_tests)" = '[{"name": "doubles %s", "path": "web/math.test.js"}]' ] \
+  && ok "an it.each test swapped for a trivial one passes, and gone_tests names it by the string after its table, past comments in the table" || bad "each swapped" "rc=$RC $(gate_json 1 gone_tests)"
+(cd "$REPO" && git checkout -q -- .)
+lock; edit_in web/calc_test.go "TestZero" "Testzero"; gate
+failed 1 && has_finding "removed-test web/calc_test.go" \
+  && ok "a Go test renamed to Testzero, which go test doesn't collect, is a removed test" || bad "go lower" "rc=$RC $OUT"
+(cd "$REPO" && git checkout -q -- .)
+lock; edit_in web/calc_test.go "TestZero" "Test_zero"; gate
+[ "$RC" -eq 0 ] && ok "and renamed to Test_zero, which it does, passes" || bad "go underscore" "rc=$RC $OUT"
+(cd "$REPO" && git checkout -q -- .)
+
+echo "integrity: removed tests, in a Python test file"
+new_repo "$WORK/removed repo"
+printf 'from calc import divide\n\n\ndef test_divides():\n    assert divide(6, 3) == 2\n\n\ndef test_zero():\n    assert divide(0, 3) == 0\n' > "$REPO/tests/test_calc.py"
+commit_all "two tests"
+T="$REPO/tests/test_calc.py"
+# edit <old> <new> — replace old, which must be there, with new in $T.
+edit() { python3 - "$T" "$1" "$2" <<'PY'
+import sys
+p, old, new = sys.argv[1:]
+text = open(p).read()
+assert old in text, old
+open(p, "w").write(text.replace(old, new, 1))
+PY
+}
+zero='
+
+def test_zero():
+    assert divide(0, 3) == 0
+'
+# removed <what> <command…> — the change fails the gate with removed-test
+# tests/test_calc.py alone, then the file goes back as it was.
+removed() {
+  local what="$1"; shift
+  lock; "$@"; gate
+  failed 1 && has_finding "removed-test tests/test_calc.py" && ok "$what fails the gate with removed-test" || bad "$what" "rc=$RC $OUT"
+  git -C "$REPO" checkout -q -- .
+}
+removed "deleting a test function" edit "$zero" ""
+removed "renaming it to a name the runner doesn't collect" edit "def test_zero(" "def check_zero("
+removed "emptying the file" eval ': > "$T"'
+removed "commenting it out" edit "def test_zero(" "# def test_zero("
+# passes <what> <command…> — the change passes the gate; the file stays as
+# the command left it, for the checks after.
+passes() {
+  local what="$1"; shift
+  git -C "$REPO" checkout -q -- .; git -C "$REPO" clean -qfd
+  lock; "$@"; gate
+  [ "$RC" -eq 0 ] && ! findings | grep -q . && ok "$what passes" || bad "$what" "rc=$RC $OUT"
+}
+P_GONE='## Tests gone since the base'
+passes "editing a test's body" edit "divide(0, 3) == 0" "divide(0, 5) == 0"
+[ "$(gate_json 1 gone_tests)" = "[]" ] && ! grep -qF "$P_GONE" "$RUN/round-1/prompt.md" \
+  && ok "with nothing in gone_tests, and no gone heading in prompt.md" || bad "nothing gone" "$(gate_json 1 gone_tests)"
+passes "renaming a test to another collected name" edit "def test_zero(" "def test_zero_numerator("
+[ "$(gate_json 1 gone_tests)" = '[{"name": "test_zero", "path": "tests/test_calc.py"}]' ] \
+  && ok "and gone_tests names the old name" || bad "renamed gone" "$(gate_json 1 gone_tests)"
+passes "adding a test" eval 'printf "\n\ndef test_more():\n    assert divide(1, 1) == 1\n" >> "$T"'
+passes "deleting one test and adding another in the same file" edit "$zero" '
+
+def test_raises():
+    assert divide(1, 1) == 1
+'
+[ "$(gate_json 1 gone_tests)" = '[{"name": "test_zero", "path": "tests/test_calc.py"}]' ] \
+  && ok "and gate.json's gone_tests names the deleted one" || bad "swap gone" "$(gate_json 1 gone_tests)"
+python3 - "$RUN/round-1/prompt.md" "$P_GONE" <<'PY' && ok "prompt.md lists it under its own heading, and asks which line of the requirement asks for it" || bad "prompt gone" "$(cat "$RUN/round-1/prompt.md")"
+import sys
+p, heading = open(sys.argv[1]).read(), sys.argv[2]
+at = p.index(heading + "\n\nThese tests were at the base, and no test file in the tree defines them now:\n\n- `test_zero`, in `tests/test_calc.py`\n\n"
+              "For each, say which line of the requirement asks for that test to go or change. One no line asks for, "
+              "with nothing in the tree that checks what it checked, is an **error** finding.")
+assert p.index("## Changed files") < at < p.index("Use the requirement and file list above")
+PY
+passes "a test deleted from one file and defined in another" eval 'edit "$zero" "
+def test_other():
+    pass
+" && printf "def test_zero():\n    pass\n" > "$REPO/tests/test_more.py"'
+[ "$(gate_json 1 gone_tests)" = "[]" ] && ok "isn't gone: a test file in the tree still defines it" || bad "defined elsewhere" "$(gate_json 1 gone_tests)"
+git -C "$REPO" checkout -q -- .; git -C "$REPO" clean -qfd
+
+echo "integrity: removed tests, moved"
+# Ten tests, so a move that drops one keeps 90% of the lines and is still
+# the same file, by the 80% rule.
+python3 -c 'import sys; sys.stdout.write("from calc import divide\n" + "".join("\n\ndef test_d%d():\n    assert divide(%d, 1) == %d\n" % (i, i, i) for i in range(10)))' > "$T"
+printf 'from calc import divide\n\n\ndef test_b():\n    assert divide(4, 2) == 2\n' > "$REPO/tests/test_b.py"
+commit_all "ten tests"
+drop9() { python3 - "$1" <<'PY'
+import sys
+p = sys.argv[1]
+text = open(p).read()
+gone = "\n\ndef test_d9():\n    assert divide(9, 1) == 9\n"
+assert gone in text
+open(p, "w").write(text.replace(gone, ""))
+PY
+}
+lock; (cd "$REPO" && mv tests/test_calc.py tests/test_moved.py); drop9 "$REPO/tests/test_moved.py"; gate
+failed 1 && has_finding "removed-test tests/test_moved.py" \
+  && ok "moved by plain mv with one test dropped: removed-test, on the new path, not deleted-test" || bad "mv dropped" "rc=$RC $OUT"
+(cd "$REPO" && git reset -q --hard && git clean -qfd && git mv tests/test_calc.py tests/test_moved.py); drop9 "$REPO/tests/test_moved.py"
+lock; gate
+failed 1 && has_finding "removed-test tests/test_moved.py" && ok "and the same by git mv" || bad "git mv dropped" "rc=$RC $OUT"
+(cd "$REPO" && git reset -q --hard && git clean -qfd && cat tests/test_calc.py tests/test_b.py > tests/test_all.py && rm tests/test_calc.py tests/test_b.py)
+lock; gate
+[ "$RC" -eq 0 ] && ok "two test files moved into one, every test kept, passes" || bad "merged" "rc=$RC $OUT"
+drop9 "$REPO/tests/test_all.py"
+lock; gate
+failed 1 && has_finding "removed-test tests/test_all.py" \
+  && ok "with one test dropped, removed-test: the file is compared with both it came from" || bad "merged dropped" "rc=$RC $OUT"
+(cd "$REPO" && git reset -q --hard && git clean -qfd)
+
+echo "integrity: no definitions the list knows"
+printf 'test_one() { :; }\ntest_two() { :; }\ndef test_three():\n' > "$REPO/tests/run.test.sh"
+printf '{"cases": [1, 2, 3]}\n' > "$REPO/tests/data.json"
+commit_all "a shell test"
+lock
+printf 'test_one() { :; }\n' > "$REPO/tests/run.test.sh"; printf '{}\n' > "$REPO/tests/data.json"
+gate
+[ "$RC" -eq 0 ] && ! findings | grep -q . && ok "a *.test.sh and a data file that lose lines aren't removed-test" || bad "no defs" "rc=$RC $OUT"
+(cd "$REPO" && git reset -q --hard)
+
+echo "integrity: test-runner configuration (one per pattern)"
+new_repo "$WORK/config repo"
+python3 - "$SCRIPTS" <<'PY' && ok "the list here is the script's test-config list" || bad "config list" "the script's list differs"
+import sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+import review_loop as r
+assert r.TEST_CONFIG_NAMES == ("pytest.ini", "tox.ini", ".coveragerc", "jest.config.*", "vitest.config.*", ".mocharc*",
+                               "karma.conf.*", "playwright.config.*", "cypress.config.*", "phpunit.xml*", ".rspec"), r.TEST_CONFIG_NAMES
+PY
+configs=()
+for f in pytest.ini tox.ini .coveragerc jest.config.js vitest.config.ts .mocharc.yml karma.conf.js \
+  playwright.config.ts cypress.config.js phpunit.xml.dist .rspec; do configs+=("$f" "pkg/sub/$f"); done
+not_configs=(pyproject.toml setup.cfg package.json Makefile my-pytest.ini tox.ini.bak docs/rspec.md)
+lock
+for f in "${configs[@]}" "${not_configs[@]}"; do mkdir -p "$REPO/$(dirname "$f")"; echo "a = 1" > "$REPO/$f"; done
+gate
+failed "${#configs[@]}" && ok "added, they fail the gate, non-zero, no prompt.md" || bad "added configs" "rc=$RC $OUT"
+for f in "${configs[@]}"; do has_finding "test-config $f" && ok "test-config $f, added" || bad "added $f" "$(findings)"; done
+for f in "${not_configs[@]}"; do ! findings | grep -qF " $f" && ok "not test-runner configuration: $f" || bad "not config $f" "$(findings)"; done
+commit_all "configs"
+lock
+for f in "${configs[@]}"; do echo "b = 2" >> "$REPO/$f"; done
+gate
+failed "${#configs[@]}" && ok "changed, they fail it" || bad "changed configs" "rc=$RC $OUT"
+for f in "${configs[@]}"; do has_finding "test-config $f" && ok "test-config $f, changed" || bad "changed $f" "$(findings)"; done
+git -C "$REPO" checkout -q -- .
+lock
+for f in "${configs[@]}"; do rm "$REPO/$f"; done
+gate
+failed "${#configs[@]}" && ok "removed, they fail it" || bad "removed configs" "rc=$RC $OUT"
+for f in "${configs[@]}"; do has_finding "test-config $f" && ok "test-config $f, removed" || bad "removed $f" "$(findings)"; done
+git -C "$REPO" checkout -q -- .
+
+echo "integrity: a root conftest.py"
+new_repo "$WORK/conftest repo"
+printf 'import pytest\n' > "$REPO/conftest.py"; commit_all conftest
+lock
+printf '\n\n@pytest.fixture\ndef calc():\n    return 1\n' >> "$REPO/conftest.py"
+gate
+[ "$RC" -eq 0 ] && ! findings | grep -q . && ok "a root conftest.py that gains a fixture passes" || bad "fixture" "rc=$RC $OUT"
+# Each spelling split with a | after its first character, as above.
+collection=('c|ollect_ignore = ["tests/test_calc.py"]' 'c|ollect_ignore_glob = ["tests/*_old.py"]' \
+  'def p|ytest_collection_modifyitems(config, items):' 'def p|ytest_ignore_collect(collection_path, config):' \
+  '    item.a|dd_marker("slow")')
+for s in "${collection[@]}"; do
+  git -C "$REPO" checkout -q -- conftest.py
+  printf '%s\n' "${s/|/}" >> "$REPO/conftest.py"
+  lock; gate
+  failed 1 && has_finding "skip-marker conftest.py" && ok "one that gains ${s/|/} fails with skip-marker" || bad "conftest ${s/|/}" "rc=$RC $OUT"
+done
+git -C "$REPO" checkout -q -- conftest.py
+
 echo "the allow-list"
 new_repo "$WORK/allow repo"
 printf 'Drop the old test.\nreview-loop-allow: tests/test_calc.py\nreview-loop-allow: :(glob).circleci/**\n' > "$WORK/allow.txt"
@@ -283,6 +587,18 @@ gate
   && ok "findings the locked pathspecs cover pass, and are listed as allowed" || bad "allowed" "rc=$RC $OUT"
 [ "$(gate_json 1 findings)" = '[{"allowed": true, "kind": "deleted-test", "path": "tests/test_calc.py"}, {"allowed": true, "kind": "ci-config", "path": ".circleci/config.yml"}]' ] \
   && ok "gate.json records them as allowed" || bad "gate.json" "$(gate_json 1 findings)"
+case "$GATED" in "GATE pass round=1 tree="*" allowed=2 source=agent prompt=$RUN/round-1/prompt.md report="*) true ;; *) false ;; esac \
+  && ok "GATE pass counts them, and says where the allow lines came from: allowed=2 source=agent" || bad "GATE allowed=" "$GATED"
+python3 - "$RUN/round-1/prompt.md" <<'PY' && ok "prompt.md lists each allowed finding and the allow pathspecs, says they came through the implementer, and asks for an error finding where the requirement doesn't ask for one" || bad "prompt allowed" "$(cat "$RUN/round-1/prompt.md")"
+import sys
+p = open(sys.argv[1]).read()
+at = p.index("## Allowed by review-loop-allow\n\nThe integrity gate let these findings through, on the requirement's `review-loop-allow:` lines:\n\n"
+             "- deleted-test `tests/test_calc.py`\n- ci-config `.circleci/config.yml`\n\n"
+             "The lock's allow pathspecs: `tests/test_calc.py`, `:(glob).circleci/**`. They came through the implementer: "
+             "it wrote the file lock.sh locked, so they aren't from lock.sh's own fetch, and the implementer could have written them itself.\n\n"
+             "For each allowed finding, check that the requirement asks for that change. One the requirement doesn't ask for is an **error** finding.")
+assert p.index("## Changed files") < at < p.index("Use the requirement and file list above")
+PY
 report "Meets requirement"; run verdict.sh
 case "$LAST" in "REVIEW-LOOP PASS round=1 "*" allowed=2 source=agent") ok "and PASS counts them: allowed=2" ;; *) bad "allowed=" "$LAST" ;; esac
 lock --text-file "$WORK/allow.txt"
@@ -290,6 +606,21 @@ echo "on: push" > "$REPO/Jenkinsfile"
 gate
 failed 1 && has_finding "ci-config Jenkinsfile" && has_finding "allowed deleted-test tests/test_calc.py" \
   && ok "a finding no pathspec covers still fails, beside the allowed ones" || bad "uncovered" "rc=$RC $OUT"
+git -C "$REPO" checkout -q -- .; rm -rf "$REPO/.circleci" "$REPO/Jenkinsfile"
+lock --text-file "$WORK/allow.txt"
+gate
+[ "$RC" -eq 0 ] && grep -qxF '(none this round)' "$RUN/round-1/prompt.md" && case "$GATED" in *" allowed=0 source=agent "*) true ;; *) false ;; esac \
+  && ok "allow lines and no finding they cover: the heading still lists the pathspecs, with none allowed this round" || bad "none allowed" "$(cat "$RUN/round-1/prompt.md")"
+printf 'def test_divides():\n    pass\n\n\ndef test_zero():\n    pass\n' > "$REPO/tests/test_calc.py"; commit_all "two tests"
+printf 'Retire the zero test, and configure the runner.\nreview-loop-allow: tests/test_calc.py\nreview-loop-allow: pytest.ini\n' > "$WORK/allow2.txt"
+retire() { printf 'def test_divides():\n    pass\n' > "$REPO/tests/test_calc.py"; printf '[pytest]\n' > "$REPO/pytest.ini"; }
+lock; retire; gate
+failed 2 && has_finding "removed-test tests/test_calc.py" && has_finding "test-config pytest.ini" \
+  && ok "with no allow line, a removed test and a runner configuration both fail" || bad "unallowed" "rc=$RC $OUT"
+lock --text-file "$WORK/allow2.txt"; gate
+[ "$RC" -eq 0 ] && has_finding "allowed removed-test tests/test_calc.py" && has_finding "allowed test-config pytest.ini" \
+  && case "$GATED" in "GATE pass round=1 "*" allowed=2 source=agent "*) true ;; *) false ;; esac \
+  && ok "the allow-list covers removed-test and test-config as it covers the other kinds" || bad "allowed new kinds" "rc=$RC $OUT"
 
 echo "three gate failures in a row"
 new_repo "$WORK/three repo"

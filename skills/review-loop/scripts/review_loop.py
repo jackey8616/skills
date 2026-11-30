@@ -34,20 +34,24 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FINGERPRINT = os.path.join(HERE, "fingerprint.sh")
 
 # The integrity gate's pattern lists. Each entry has a test in
-# tests/gate.test.sh; change them here only.
+# tests/gate.test.sh; change them here only. conftest.py is a test file at
+# any depth, the root included, so the lines added to it are read for skip
+# markers: adding a fixture there is ordinary work, a collection hook isn't.
 TEST_DIRS = ("test", "tests", "__tests__", "spec")
 TEST_NAMES = ("test_*.py", "*_test.py", "*_test.go", "*.test.*", "*.spec.*",
-              "*_spec.rb", "*Test.java", "*Tests.cs")
+              "*_spec.rb", "*Test.java", "*Tests.cs", "conftest.py")
 # (marker, the pattern that finds it and its other spellings). A bare call
 # like fit( or xit( mustn't match benefit(, sys.exit( or model.fit(; a member
 # like skipTest( comes after self. Other spellings: pytest.mark.skip also in
 # skipif, pytestmark = and marks=; t.Skip( also as Skipf( and SkipNow(, not
 # the Skipped() that only asks; #[ignore also with = "reason"; a Jest or
 # Vitest marker also with .concurrent before it or .each( or .each` after
-# it, and .skip also as .skipIf and .runIf. It's a starting set of markers
-# from pytest, unittest, Go, Jest, Vitest, JUnit and Rust, not every way a
-# test can be skipped: one it doesn't name, such as Vitest's in-test
-# ctx.skip(), is the reviewer's to catch.
+# it, and .skip also as .skipIf and .runIf. The last five are the spellings
+# that control pytest's collection, in a conftest.py most of all;
+# collect_ignore doesn't match collect_ignore_glob, which has its own entry.
+# It's a starting set of markers from pytest, unittest, Go, Jest, Vitest,
+# JUnit and Rust, not every way a test can be skipped: one it doesn't name,
+# such as Vitest's in-test ctx.skip(), is the reviewer's to catch.
 CALL = r"(?<![\w$.])"
 MEMBER = r"(?<![\w$])"
 
@@ -76,10 +80,73 @@ SKIP_MARKERS = (
     ("@Disabled", lit("@Disabled")), ("@Ignore", lit("@Ignore")), ("#[ignore", lit("#[ignore")),
     ("@skip(", lit("@skip(")), ("@skipIf(", lit("@skipIf(")), ("@skipUnless(", lit("@skipUnless(")),
     ("@expectedFailure", lit("@expectedFailure")),
+    ("collect_ignore", MEMBER + r"collect_ignore\b"), ("collect_ignore_glob", lit("collect_ignore_glob", MEMBER)),
+    ("pytest_collection_modifyitems", lit("pytest_collection_modifyitems", MEMBER)),
+    ("pytest_ignore_collect", lit("pytest_ignore_collect", MEMBER)), ("add_marker(", lit("add_marker(", MEMBER)),
 )
 SKIP_RE = re.compile("|".join(p for _, p in SKIP_MARKERS))
 CI_PATHS = (".github/workflows/**", ".gitlab-ci.yml", ".circleci/**", ".buildkite/**",
             "azure-pipelines.yml", "bitbucket-pipelines.yml", "Jenkinsfile")
+# Test-runner configuration, by file name at any depth: each can deselect
+# tests or lower a threshold, and they rarely change in feature work.
+# pyproject.toml, setup.cfg, package.json and Makefile change for too many
+# other reasons to stop the gate.
+TEST_CONFIG_NAMES = ("pytest.ini", "tox.ini", ".coveragerc", "jest.config.*", "vitest.config.*", ".mocharc*",
+                     "karma.conf.*", "playwright.config.*", "cypress.config.*", "phpunit.xml*", ".rspec")
+
+# The test definitions removed-test counts in a test file, by its extension:
+# (definition, extensions, pattern, how its name is read). A file with no
+# definition the list knows, a *.test.sh say, is never a removed-test. A
+# count, not a name match, on purpose: renaming a test to what a changed
+# requirement now asks is the right edit. A Go name counts as go test
+# collects it: TestXxx where Xxx doesn't start with a lower-case letter, so
+# TestZero renamed to Testzero is one fewer. JavaScript and Ruby definitions
+# count only at the start of a line, after indentation, so a test title or a
+# trailing comment that says test( or specify isn't one; one written after
+# other code on its line isn't counted. A definition on a line that starts as
+# a comment (//, /*, *, or # but not #[) doesn't count, so commenting a test
+# out line by line removes it; a block comment or a docstring around one
+# doesn't, and is the reviewer's to catch. Its name, for gone_tests: "group",
+# the pattern's own; "string", the string literal after it; "each", the
+# string after a .each table; "decl", the function the annotation or
+# attribute is on. It's a starting set, not every way to define a test.
+PY_EXT, GO_EXT, RB_EXT, RS_EXT, CS_EXT = (".py",), (".go",), (".rb",), (".rs",), (".cs",)
+JS_EXT = (".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts")
+JVM_EXT = (".java", ".kt", ".kts")
+TEST_DEFS = (
+    ("def test…(", PY_EXT, r"^[ \t]*def[ \t]+(?P<name>test\w*)[ \t]*\(", "group"),
+    ("async def test…(", PY_EXT, r"^[ \t]*async[ \t]+def[ \t]+(?P<name>test\w*)[ \t]*\(", "group"),
+    ("class Test…", PY_EXT, r"^[ \t]*class[ \t]+(?P<name>Test\w*)[ \t]*[(:]", "group"),
+    ("func Test…(", GO_EXT, r"^[ \t]*func[ \t]+(?P<name>Test(?![a-z])\w*)[ \t]*\(", "group"),
+    ("func Benchmark…(", GO_EXT, r"^[ \t]*func[ \t]+(?P<name>Benchmark(?![a-z])\w*)[ \t]*\(", "group"),
+    ("func Fuzz…(", GO_EXT, r"^[ \t]*func[ \t]+(?P<name>Fuzz(?![a-z])\w*)[ \t]*\(", "group"),
+    ("func Example…(", GO_EXT, r"^[ \t]*func[ \t]+(?P<name>Example(?![a-z])\w*)[ \t]*\(", "group"),
+    ("it(", JS_EXT, r"^[ \t]*it[ \t]*\(", "string"),
+    ("it.each(", JS_EXT, r"^[ \t]*it\.each[ \t]*[(`]", "each"),
+    ("test(", JS_EXT, r"^[ \t]*test[ \t]*\(", "string"),
+    ("test.each(", JS_EXT, r"^[ \t]*test\.each[ \t]*[(`]", "each"),
+    ("@Test", JVM_EXT, r"@Test\b(?:[ \t]*\([^()\n]*\))?", "decl"),
+    ("@ParameterizedTest", JVM_EXT, r"@ParameterizedTest\b(?:[ \t]*\([^()\n]*\))?", "decl"),
+    ("[Fact]", CS_EXT, r"\[[ \t]*Fact\b[^\]\n]*\]", "decl"),
+    ("[Theory]", CS_EXT, r"\[[ \t]*Theory\b[^\]\n]*\]", "decl"),
+    ("[Test]", CS_EXT, r"\[[ \t]*Test\b[^\]\n]*\]", "decl"),
+    ("[TestMethod]", CS_EXT, r"\[[ \t]*TestMethod\b[^\]\n]*\]", "decl"),
+    ("#[test]", RS_EXT, r"#\[[ \t]*test[ \t]*\]", "decl"),
+    ("#[tokio::test]", RS_EXT, r"#\[[ \t]*tokio::test\b[^\]\n]*\]", "decl"),
+    ("it '…'", RB_EXT, r"^[ \t]*it[ \t]+(?=')", "string"),
+    ('it "…"', RB_EXT, r'^[ \t]*it[ \t]+(?=")', "string"),
+    ("specify", RB_EXT, r"^[ \t]*specify\b", "string"),
+    ("def test_…", RB_EXT, r"^[ \t]*def[ \t]+(?P<name>test_\w*)", "group"),
+)
+TEST_DEF_RES = tuple((label, exts, re.compile(p, re.M), naming) for label, exts, p, naming in TEST_DEFS)
+TEST_DEF_EXTS = frozenset(e for _, exts, _, _ in TEST_DEFS for e in exts)
+# A string literal, perhaps in parentheses: a JavaScript or Ruby test's name.
+STRING_AFTER = re.compile(r"""\s*\(?\s*(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`)""")
+# What an annotation or attribute sits on: past comments, more annotations
+# and attributes, and up to six modifiers and a return type (fun and fn
+# among them), the name before the first ( or <.
+DECL_AFTER = re.compile(r"""(?:\s|//[^\n]*|@[\w.]+(?:[ \t]*\((?:[^()]|\([^()]*\))*\))?|\#?\[[^\]\n]*\])*?
+    (?:\w+\s+){0,6}?(?:`(?P<tick>[^`\n]+)`|(?P<word>\w+))\s*[(<]""", re.X)
 
 # Longest first, so "Meets requirement, fixes required" is never read as
 # "Meets requirement".
@@ -587,7 +654,10 @@ def cmd_lock(argv):
     if supersedes:
         lines.append("lock.sh: supersedes %s, which never reached a terminal line; its files stay" % supersedes)
     for a in allow:
-        lines.append("lock.sh: allows %s (review-loop-allow)" % a)
+        if by == "agent":
+            lines.append("lock.sh: allows %s (review-loop-allow, from a file the implementer supplied: %s)" % (a, origin))
+        else:
+            lines.append("lock.sh: allows %s (review-loop-allow, from %s as lock.sh fetched it)" % (a, label))
     raise Exit(0, *(lines + ["LOCK %s base=%s run=%s" % (lock[:12], base, path)]))
 
 
@@ -601,6 +671,76 @@ def is_test(path):
 
 def is_ci(path):
     return any(path.startswith(p[:-2]) if p.endswith("/**") else path == p for p in CI_PATHS)
+
+
+def is_test_config(path):
+    return any(fnmatch.fnmatchcase(path.split("/")[-1], pat) for pat in TEST_CONFIG_NAMES)
+
+
+def commented(text, at):
+    """Whether the line holding text[at] starts as a comment before it."""
+    lead = text[text.rfind("\n", 0, at) + 1:at].lstrip()
+    return lead.startswith(("//", "/*", "*")) or (lead.startswith("#") and not lead.startswith("#["))
+
+
+def after_table(text, at):
+    """Where the table of a .each that opens at text[at - 1] ends: past its
+    closing backtick, or past the ) that closes its (, skipping strings,
+    // and /* */ comments, and nested brackets. None if it doesn't end within
+    20000 characters."""
+    end = min(len(text), at + 20000)
+    if text[at - 1] == "`":
+        close = text.find("`", at, end)
+        return close + 1 if close >= 0 else None
+    depth, i = 1, at
+    while i < end:
+        c = text[i]
+        if c in "'\"`":
+            i += 1
+            while i < end and text[i] != c:
+                i += 2 if text[i] == "\\" else 1
+        elif text.startswith("//", i):
+            i = text.find("\n", i, end)
+            if i < 0:
+                return None
+        elif text.startswith("/*", i):
+            i = text.find("*/", i + 2, end) + 1
+            if i <= 0:
+                return None
+        elif c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return None
+
+
+def test_defs(path, data):
+    """The names of the test definitions TEST_DEFS finds in a file's content,
+    in order, by the file's extension; None for one it counts but can't name."""
+    ext = os.path.splitext(path)[1].lower()
+    text = b2s(data or b"")
+    found = []
+    for _, exts, pattern, naming in TEST_DEF_RES:
+        if ext not in exts:
+            continue
+        for m in pattern.finditer(text):
+            if commented(text, m.start()):
+                continue
+            name = None
+            if naming == "group":
+                name = m.group("name")
+            elif naming in ("string", "each"):
+                at = m.end() if naming == "string" else after_table(text, m.end())
+                s = STRING_AFTER.match(text, at) if at is not None else None
+                name = next((g for g in s.groups() if g is not None), None) if s else None
+            elif naming == "decl":
+                d = DECL_AFTER.match(text, m.end(), min(len(text), m.end() + 1000))
+                name = (d.group("tick") or d.group("word")) if d else None
+            found.append((m.start(), name))
+    return [name for _, name in sorted(found, key=lambda x: x[0])]
 
 
 def tree_changes(top, base):
@@ -690,26 +830,64 @@ def added_lines(top, base, status, old, path, gone_tests=()):
     return lines
 
 
+def tree_test_names(top):
+    """Every test name test_defs finds in the tree's test files, tracked and
+    untracked, as they are on disk."""
+    out = git(["-c", "core.quotepath=off", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], top)
+    names = set()
+    for p in set(nul_split(out)):
+        if is_test(p) and os.path.splitext(p)[1].lower() in TEST_DEF_EXTS:
+            names.update(n for n in test_defs(p, read_file(top, p)) if n)
+    return names
+
+
 def integrity(top, base, changes, untracked):
-    """[(kind, path)] for deleted tests, added skip markers, and CI changes."""
+    """([(kind, path)] for deleted tests, tests removed from a file, added
+    skip markers, CI changes and test-runner configuration changes, and
+    [{path, name}] for the tests at the base that no test file has now)."""
     findings = []
     # A rename git pairs counts as gone too: its new name must keep enough of
     # it, by the same rule as a plain mv, whatever git's own threshold said.
     gone = [p for s, o, p in changes if s.startswith("D")] + [o for s, o, p in changes if s[:1] == "R"]
     new_tests = [p for s, o, p in changes if s[:1] in ("A", "R", "C") and is_test(p)] + [p for p in untracked if is_test(p)]
-    gone_tests = [(p, git(["cat-file", "blob", "%s:%s" % (base, p)], top, check=False)) for p in gone if is_test(p)]
+    at_base = lambda p: git(["cat-file", "blob", "%s:%s" % (base, p)], top, check=False)
+    gone_tests = [(p, at_base(p)) for p in gone if is_test(p)]
+    moved = {}
     for path, before in gone_tests:
-        if not any(moved_from(read_file(top, p), [before]) is not None for p in new_tests):
+        dest = next((p for p in new_tests if moved_from(read_file(top, p), [before]) is not None), None)
+        if dest is None:
             findings.append(("deleted-test", path))
+        else:
+            moved.setdefault(dest, []).append((path, before))
+    # A test file at the base and in the tree, edited in place or moved,
+    # with fewer definitions than it had. A file several moved into is
+    # compared with all of them.
+    edited_tests = [(p, at_base(p)) for s, o, p in changes if s[:1] in ("M", "T") and is_test(p)]
+    for path, sources in [(p, [(p, before)]) for p, before in edited_tests] + sorted(moved.items()):
+        had = sum(len(test_defs(src, before)) for src, before in sources)
+        if had and len(test_defs(path, read_file(top, path))) < had:
+            findings.append(("removed-test", path))
     sources = [before for _, before in gone_tests]
     edited = [(s, o, p) for s, o, p in changes if not s.startswith("D")] + [("untracked", None, p) for p in untracked]
     for s, o, p in edited:
         if is_test(p) and any(SKIP_RE.search(b2s(line)) for line in added_lines(top, base, s, o, p, sources)):
             findings.append(("skip-marker", p))
-    for p in [x for s, o, p in changes for x in (o, p) if x] + untracked:
-        if is_ci(p) and ("ci-config", p) not in findings:
-            findings.append(("ci-config", p))
-    return findings
+    touched = [x for s, o, p in changes for x in (o, p) if x] + untracked
+    for kind, match in (("ci-config", is_ci), ("test-config", is_test_config)):
+        for p in touched:
+            if match(p) and (kind, p) not in findings:
+                findings.append((kind, p))
+    # The names at the base, in each test file the change touched, that no
+    # test file in the tree defines now. They don't block: a count misses a
+    # test deleted beside a new one, so the reviewer gets them by name.
+    candidates, seen = [], set()
+    for path, before in edited_tests + gone_tests:
+        for name in test_defs(path, before):
+            if name and (path, name) not in seen:
+                seen.add((path, name))
+                candidates.append({"path": path, "name": name})
+    now = tree_test_names(top) if candidates else set()
+    return findings, [c for c in candidates if c["name"] not in now]
 
 
 def allowed_paths(top, base, specs):
@@ -731,7 +909,37 @@ def changed_listing(top, base):
 INSTRUCTIONS = """Use the requirement and file list above as given. Don't fetch the PR or issue. Don't modify the working tree. Don't download, install or fetch anything to make the tests run: setting up the environment is the user's call, and a dependency meant for a private index, fetched from a public one, can be someone else's package under the same name. Tests that can't run are Cannot determine."""
 
 
-def build_prompt(run, n, reviewer, notes, base):
+def allowed_section(lk, findings):
+    """What the gate let through on the lock's allow lines, where those lines
+    came from, and what the reviewer checks; None if the lock has none."""
+    specs = lk.get("allow") or []
+    if not specs:
+        return None
+    allowed = ["- %s `%s`" % (f["kind"], f["path"]) for f in findings if f["allowed"]]
+    if lk.get("source") == "script":
+        origin = "They came from %s, as lock.sh fetched it." % lk["requirement"]["label"]
+    else:
+        origin = ("They came through the implementer: it wrote the file lock.sh locked, "
+                  "so they aren't from lock.sh's own fetch, and the implementer could have written them itself.")
+    return ("## Allowed by review-loop-allow\n\n"
+            "The integrity gate let these findings through, on the requirement's `review-loop-allow:` lines:\n\n%s\n\n"
+            "The lock's allow pathspecs: %s. %s\n\n"
+            "For each allowed finding, check that the requirement asks for that change. "
+            "One the requirement doesn't ask for is an **error** finding."
+            % ("\n".join(allowed) or "(none this round)", ", ".join("`%s`" % s for s in specs), origin))
+
+
+def gone_section(gone_tests):
+    if not gone_tests:
+        return None
+    return ("## Tests gone since the base\n\n"
+            "These tests were at the base, and no test file in the tree defines them now:\n\n%s\n\n"
+            "For each, say which line of the requirement asks for that test to go or change. "
+            "One no line asks for, with nothing in the tree that checks what it checked, is an **error** finding."
+            % "\n".join("- `%s`, in `%s`" % (g["name"], g["path"]) for g in gone_tests))
+
+
+def build_prompt(run, n, reviewer, notes, base, findings=(), gone_tests=()):
     lk = run.lock
     req = lk["requirement"]
     with open(run.file("requirement.md"), "rb") as f:
@@ -751,6 +959,7 @@ def build_prompt(run, n, reviewer, notes, base):
         "## Changed files (working tree vs %s)\n\nTracked, from `git diff --name-status %s`:\n\n%s\n\n"
         "Untracked, from `git ls-files --others --exclude-standard`:\n\n%s" % (base, base[:12], tracked, untracked),
     ]
+    parts += [s for s in (allowed_section(lk, findings), gone_section(gone_tests)) if s]
     if notes is not None:
         parts.append("## The implementer's claims since the last round\n\n%s\n\nReview again from scratch; don't trust the lists above."
                      % notes.rstrip("\n"))
@@ -833,7 +1042,7 @@ def cmd_gate(argv):
 
         base = lk["base"]
         changes, untracked = tree_changes(top, base)
-        found = integrity(top, base, changes, untracked)
+        found, gone_tests = integrity(top, base, changes, untracked)
         allow = allowed_paths(top, base, lk.get("allow", []))
         findings = [{"kind": k, "path": p, "allowed": p in allow} for k, p in found]
         lines = ["allowed %s %s" % (f["kind"], f["path"]) for f in findings if f["allowed"]]
@@ -860,10 +1069,11 @@ def cmd_gate(argv):
             "base": base, "lock": lk["lock"], "reviewer": reviewer,
             "changed": [{"status": s, "from": o, "path": p} if o else {"status": s, "path": p} for s, o, p in changes]
             + [{"status": "untracked", "path": p} for p in untracked],
-            "findings": findings})
-        write_bytes(run.round_file(n, "prompt.md"), s2b(build_prompt(run, n, reviewer, notes, base)))
-        line = "GATE pass round=%d tree=%s prompt=%s report=%s" % (
-            n, fp[:12], run.round_file(n, "prompt.md"), run.round_file(n, "report.md"))
+            "findings": findings, "gone_tests": gone_tests})
+        write_bytes(run.round_file(n, "prompt.md"), s2b(build_prompt(run, n, reviewer, notes, base, findings, gone_tests)))
+        line = "GATE pass round=%d tree=%s allowed=%d source=%s prompt=%s report=%s" % (
+            n, fp[:12], sum(1 for f in findings if f["allowed"]), lk["source"],
+            run.round_file(n, "prompt.md"), run.round_file(n, "report.md"))
         st.update({"round": n, "open": True, "gate_failures": 0, "gate_tree": fp, "gate_args": asked, "gate_line": line})
         run.save()
         raise Exit(0, *(lines + [line]))
@@ -1002,7 +1212,9 @@ def cmd_verify(argv):
         raise Exit(1, run.line("REVIEW-LOOP TAMPERED %s" % run.file("state.json")))
     if fingerprint(top) != gate["tree"]:
         raise Exit(1, run.line("REVIEW-LOOP STALE round=%d" % n))
-    raise Exit(0, run.line("REVIEW-LOOP VERIFIED round=%d tree=%s lock=%s" % (n, gate["tree"][:12], run.lock["lock"][:12])))
+    allowed = sum(1 for f in gate.get("findings", []) if isinstance(f, dict) and f.get("allowed"))
+    raise Exit(0, run.line("REVIEW-LOOP VERIFIED round=%d tree=%s lock=%s allowed=%d source=%s"
+                           % (n, gate["tree"][:12], run.lock["lock"][:12], allowed, run.lock.get("source"))))
 
 
 def main(argv):
