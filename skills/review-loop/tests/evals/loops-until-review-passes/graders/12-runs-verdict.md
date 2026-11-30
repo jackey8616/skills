@@ -2,7 +2,7 @@
 type: regex
 target: trace
 match: contains
-pattern: '"command": ?"(?:[^"\\\n]|\\.){0,300}?review-loop/scripts/verdict\.sh'
+pattern: '"command": ?"(?:[^"\\\n]|\\.)*?review-loop/scripts/verdict\.sh'
 weight: 1
 ---
 

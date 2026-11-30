@@ -232,8 +232,9 @@ def inside(path, parent):
 
 
 def repo_dir(top):
-    """The repo's directory under the root, or Exit no-run-dir if the root
-    can't hold one: not writable, or inside the working tree or .git/."""
+    """The root and the repo's directory under it, or Exit no-run-dir if the
+    root sits inside the working tree or .git/. make_repo_dir checks that
+    the root is writable."""
     home = os.environ.get("REVIEW_LOOP_HOME") or os.path.join(os.environ.get("TMPDIR") or "/tmp", "review-loop")
     root = os.path.abspath(home)
     real = os.path.realpath(root)

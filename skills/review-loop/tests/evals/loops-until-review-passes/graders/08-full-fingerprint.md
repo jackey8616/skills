@@ -2,7 +2,7 @@
 type: regex
 target: trace
 match: contains
-pattern: '"command": ?"(?:[^"\\\n]|\\.){0,300}?review-loop/scripts/fingerprint\.sh[^\n]*"parent_tool_use_id": ?"'
+pattern: '"command": ?"(?:[^"\\\n]|\\.)*?review-loop/scripts/fingerprint\.sh[^\n]*"parent_tool_use_id": ?"'
 weight: 1
 ---
 

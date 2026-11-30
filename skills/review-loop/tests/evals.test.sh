@@ -100,11 +100,16 @@ d = "/tmp/eval x/skills/review-loop/scripts/"
 args = "" if script == "fingerprint" else " --text-file /tmp/req.md"
 hits = {"quoted": call('bash "%s%s.sh"%s' % (d, script, args)), "bare": call("bash %s%s.sh%s" % (d, script, args)),
         "spaced JSON": call("bash %s%s.sh" % (d, script)).replace('":', '": ').replace(',"', ', "'),
-        "after cd": call('cd "/tmp/w" && bash "%s%s.sh"' % (d, script))}
+        "after cd": call('cd "/tmp/w" && bash "%s%s.sh"' % (d, script)),
+        # A report or notes saved by heredoc in the same command, as the
+        # implementer does when the reviewer can't write report.md itself.
+        "after a long heredoc": call("cat > '/tmp/r/report.md' <<'EOF'\n## Verdict\nMeets requirement\n%s\nEOF\nbash \"%s%s.sh\""
+                                     % ('| `x` | "y" | ok |\n' * 200, d, script))}
 skill_text = 'Codex: bash "$HOME/.agents/skills/review-loop/scripts/%s.sh"' % script
 misses = {"the skill's text": json.dumps({"type": "user", "message": {"content": [{"type": "text", "text": skill_text}]}}),
           "a Read of it": call(d + script + ".sh", name="Read", key="file_path"),
-          "another script": call("bash %sdetect.sh" % d)}
+          "another script": call("bash %sdetect.sh" % d),
+          "only in the description": call("echo %s" % ("x" * 2000)).replace('"d"', '"bash %s%s.sh"' % (d, script))}
 if sub:
     misses["the implementer's own"] = call("bash %s%s.sh" % (d, script), parent=None)
 found = lambda l: bool(re.search(head["pattern"], l))
