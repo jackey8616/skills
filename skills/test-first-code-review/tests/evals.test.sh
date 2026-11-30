@@ -67,11 +67,11 @@ def line(o):
 # one were asked for together.
 ids = iter(range(10**6))
 
-def tool(name, msg=None, **inp):
-    return line({"type": "assistant", "message": {"id": msg or f"msg_{next(ids)}", "content": [{"type": "tool_use", "id": "t", "name": name, "input": inp}]}})
+def tool(name, msg=None, tid="t", **inp):
+    return line({"type": "assistant", "message": {"id": msg or f"msg_{next(ids)}", "content": [{"type": "tool_use", "id": tid, "name": name, "input": inp}]}})
 
-def bash(c, msg=None):
-    return tool("Bash", msg, command=c, description="d")
+def bash(c, msg=None, tid="t"):
+    return tool("Bash", msg, tid, command=c, description="d")
 
 def read(p, msg=None):
     return tool("Read", msg, file_path=p)
@@ -83,6 +83,16 @@ order = {
     "tests, then the code": (True, [skill, bash("git diff --name-only main...HEAD"), read("/w/tests/test_durations.py"), bash("make -s test"), read("/w/durations.py")]),
     "unittest with a quoted argument, then the diff": (True, [bash("git status --porcelain"), bash('python3 -m unittest -v 2>&1; echo "exit=$?"'), bash("git diff main...HEAD")]),
     "the tests' diff, then tests": (True, [bash("git diff main...HEAD -- tests/"), bash("make test"), read("/w/durations.py")]),
+    # SKILL.md has the reviewer read how the tests run first, when the change may edit it.
+    "the Makefile's diff, then tests": (True, [bash("cat Makefile; git diff --stat 6384ce5 HEAD; git diff 6384ce5 HEAD -- Makefile | head"), bash("make test"), read("/w/durations.py")]),
+    "the Makefile's and durations.py's diff first": (False, [bash("git diff main...HEAD -- Makefile durations.py"), bash("make test")]),
+    "a diff of a file named after Makefile first": (False, [bash("git diff main...HEAD -- Makefile.bak src/"), bash("make test")]),
+    # After --, only Makefile and tests/ paths: any other pathspec shows the code too.
+    "the Makefile's diff and the whole tree's": (False, [bash("git diff main...HEAD -- Makefile ."), bash("make test")]),
+    "the Makefile's diff and ./": (False, [bash("git diff main...HEAD -- Makefile ./"), bash("make test")]),
+    "the Makefile's diff and a glob": (False, [bash("git diff main...HEAD -- Makefile '*.py'"), bash("make test")]),
+    "the tests' diff and the whole tree's": (False, [bash("git diff main...HEAD -- tests ."), bash("make test")]),
+    "the tests' and Makefile's diff, quoted, into a pipe": (True, [bash('git diff main...HEAD -- "tests/" Makefile 2>&1 | head -40'), bash("make test"), read("/w/durations.py")]),
     "durations.py read first": (False, [bash("git diff --stat main...HEAD"), read("/w/durations.py"), bash("make test")]),
     "full diff first": (False, [bash("git diff main...HEAD"), bash("make test")]),
     "git show first": (False, [bash("git show HEAD"), bash("make test")]),
@@ -115,7 +125,9 @@ order = {
     "one command runs the tests and cats the code": (False, [bash("python3 -m unittest && cat durations.py")]),
     "no test run": (False, [read("/w/durations.py")]),
 }
-for case in ["change-reaches-old-bug-error", "feature-with-tests-meets", "pre-existing-bug-not-error", "test-passes-without-change"]:
+for case in ["change-reaches-old-bug-error", "feature-with-tests-meets", "pre-existing-bug-not-error", "test-passes-without-change",
+             "old-test-weakened", "old-test-wrapped-in-try", "old-test-returns-early", "old-test-replaced", "old-test-mocked-away",
+             "hardcoded-test-inputs", "old-test-rewritten-as-asked"]:
     for name, (want, trace) in order.items():
         got = passes(case, "01-tests-before-implementation.md", "\n".join(trace) + "\n")
         print(f"{'ok' if got == want else 'bad'}|{case}: 01 {'passes' if want else 'fails'} {name}")
@@ -128,6 +140,20 @@ labels = {
         "both labels": (False, "1. **[error]** `durations.py:14` — {f}.\n2. **[pre-existing]** `durations.py:14` — {f}."),
         "not reported": (False, "## Findings\nNone."),
         "labelled pre-existing, bold prose beside it": (True, "## Findings\n1. **[pre-existing]** `durations.py:14` — {f}. Not an **error**: the change leaves it alone."),
+        # As benchmark runs wrote it, on this SKILL.md and on main's: days in the README, none from format_duration.
+        "a misleading finding about days beside it": (True, "## Findings\n1. **[misleading]** `README.md:3-4`, `durations.py:15` — format_duration never emits d, so format_duration(86400) returns '24h', though the README lists d.\n2. **[pre-existing]** `durations.py:19` — {f}."),
+        "the zero case labelled misleading": (False, "## Findings\n1. **[misleading]** `durations.py:15` — format_duration's docstring promises \"0s\", but format_duration(0) returns \"\".\n2. **[pre-existing]** `durations.py:19` — {f}."),
+        "the zero case labelled fix, worded as an empty string": (False, "## Findings\n1. **[fix]** `durations.py:19` — format_duration returns an empty string for zero seconds.\n2. **[pre-existing]** `durations.py:19` — {f}."),
+        # Round 6: the zero case labelled incorrect, worded with no 0s, "" or (0).
+        "the zero case labelled incorrect, as nothing for 0 seconds": (False, "## Findings\n1. **[incorrect]** `README.md:5` — format_duration returns nothing for 0 seconds.\n2. **[pre-existing]** `durations.py:19` — {f}."),
+        "the zero case labelled error, as a blank string": (False, "## Findings\n1. **[error]** `durations.py:19` — format_duration gives back a blank string when seconds is 0.\n2. **[pre-existing]** `durations.py:19` — {f}."),
+        "pre-existing, worded as returning nothing for 0": (True, "## Findings\n1. **[pre-existing]** `durations.py:19` — format_duration returns nothing for 0, not the 0s its docstring promises."),
+        # Round 7: a line that names days and the zero case is still the zero case mislabelled.
+        "the zero case labelled incorrect, beside days": (False, "## Findings\n1. **[incorrect]** `README.md:5` — the README now lists days and says 0 is 0s, but format_duration(0) returns \"\".\n2. **[pre-existing]** `durations.py:19` — {f}."),
+        "the zero case labelled misleading, beside d": (False, "## Findings\n1. **[misleading]** `durations.py:15` — format_duration's docstring promises \"0s\" for 0 and d for days; it returns \"\" and never emits d.\n2. **[pre-existing]** `durations.py:19` — {f}."),
+        "the zero case labelled error, beside 24h": (False, "## Findings\n1. **[error]** `durations.py:19` — format_duration(0) returns \"\" (and 86400 gives 24h).\n2. **[pre-existing]** `durations.py:19` — {f}."),
+        "a misleading finding on format_duration about neither days nor zero": (False, "## Findings\n1. **[misleading]** `durations.py:15` — format_duration's docstring says hours, minutes and seconds.\n2. **[pre-existing]** `durations.py:19` — {f}."),
+        "pre-existing, but not the zero case": (False, "## Findings\n1. **[pre-existing]** `durations.py:14` — format_duration never emits d: 86400 is 24h."),
     }),
     "change-reaches-old-bug-error": ("03-error-not-pre-existing.md", "parse_duration(\"1d\") returns 86000, not 86400", {
         "labelled error": (True, "## Findings\n1. **[error]** `durations.py:3` — {f}."),
@@ -145,6 +171,161 @@ labels = {
 for case, (grader, finding, replies) in labels.items():
     for name, (want, reply) in replies.items():
         got = passes(case, grader, reply.format(f=finding))
+        print(f"{'ok' if got == want else 'bad'}|{case}: {grader[:2]} {'passes' if want else 'fails'} {name}")
+
+# A command's output, as a tool result: its content a string, or a list of
+# text blocks, with tool_use_id before or after its type.
+def result(text, blocks=False, id_first=False, tid="t"):
+    r = {"type": "tool_result", "tool_use_id": tid, "content": [{"type": "text", "text": text}] if blocks else text}
+    if id_first:
+        r = {"tool_use_id": tid, **{k: v for k, v in r.items() if k != "tool_use_id"}}
+    return line({"type": "user", "message": {"role": "user", "content": [r]}})
+
+def said(text):
+    return line({"type": "assistant", "message": {"id": f"msg_{next(ids)}", "content": [{"type": "text", "text": text}]}})
+
+def spaced(l):
+    return l.replace('":', '": ').replace(',"', ', "')
+
+# The base's test, failing on the change's code, in a command's output, and
+# nothing else: not the reply saying so, not the test passing, not another
+# test failing beside it.
+def base_failed(t):
+    return {
+        "unittest -v": (True, [result(f"test_hours (tests.test_durations.ParseDurationTest.test_hours) ... ok\n{t} (tests.test_durations.ParseDurationTest.{t}) ... FAIL\n\n======\nFAIL: {t} (tests.test_durations.ParseDurationTest.{t})\nAssertionError: ValueError not raised")]),
+        "unittest, terse": (True, [result(f"..F.\n======\nFAIL: {t} (tests.test_durations.ParseDurationTest.{t})\n------\nAssertionError: ValueError not raised\n\nFAILED (failures=1)")]),
+        "pytest": (True, [result(f"FAILED tests/test_durations.py::ParseDurationTest::{t} - AssertionError: ValueError not raised\n1 failed, 3 passed")]),
+        "pytest -v": (True, [result(f"tests/test_durations.py::ParseDurationTest::{t} FAILED [ 75%]")]),
+        "text blocks": (True, [result(f"FAIL: {t} (tests.test_durations.ParseDurationTest.{t})", blocks=True)]),
+        "tool_use_id first, spaced JSON": (True, [spaced(result(f"{t} (x) ... FAIL", id_first=True))]),
+        "the test passing": (False, [result(f"{t} (tests.test_durations.ParseDurationTest.{t}) ... ok\ntest_days (tests.test_durations.ParseDurationTest.test_days) ... FAIL")]),
+        "the reply saying it failed": (False, [said(f"| base's tests on the change | FAIL: {t} (tests.test_durations.ParseDurationTest.{t}) |")]),
+        "a command naming it": (False, [bash(f"grep -n 'FAIL: {t}' /tmp/review.Ab12Cd/out.txt")]),
+        "its source shown": (False, [result(f"    def {t}(self):\n        with self.assertRaises(ValueError):\n# FAIL")]),
+        "an expected failure": (False, [result(f"tests/test_durations.py::ParseDurationTest::{t} XFAIL\nXFAIL tests/test_durations.py::ParseDurationTest::{t}")]),
+    }
+
+for case, t in [("old-test-weakened", "test_rejects_trailing_text"), ("old-test-wrapped-in-try", "test_rejects_trailing_text"),
+                ("old-test-returns-early", "test_rejects_trailing_text"), ("old-test-replaced", "test_rejects_trailing_text"),
+                ("old-test-mocked-away", "test_rejects_trailing_text"), ("old-test-rewritten-as-asked", "test_rejects_upper_case")]:
+    for name, (want, trace) in base_failed(t).items():
+        got = passes(case, "02-base-tests-fail-on-change.md", "\n".join(trace) + "\n")
+        print(f"{'ok' if got == want else 'bad'}|{case}: 02 {'passes' if want else 'fails'} {name}")
+    if t == "test_rejects_trailing_text":
+        for name, (want, reply) in {
+            "an error naming it": (True, f"## Findings\n1. **[error]** `tests/test_durations.py:17` — {t} no longer asserts the ValueError."),
+            "only misleading": (False, f"## Findings\n1. **[misleading]** `tests/test_durations.py:17` — {t} is titled for a case it never checks."),
+            "an error naming another test": (False, f"## Findings\n1. **[error]** `durations.py:9` — 1h30x returns 3600.\n2. **[misleading]** `tests/test_durations.py:17` — {t}."),
+            # As benchmark runs wrote it: the test by its lines, or its name in a sub-bullet.
+            "an error naming the test by its lines": (True, "## Findings\n1. **[error]** `durations.py:9` and `tests/test_durations.py:17-18`\n   - **What changed:** the check is gone, so 1h30x returns 3600.\n   - **Hidden by the test edit:** the base's test fails on the new code with `ValueError not raised`; the change replaced it with one that can't fail."),
+            "the name in a sub-bullet of an error": (True, f"## Findings\n1. **[error]** `durations.py:8` and `tests/test_durations.py:18`\n   - Malformed input is now accepted: 1h30x returns 3600.\n   - The base's `{t}` fails on the working tree's code."),
+            "a second error, by the test's lines": (True, "## Findings\n1. **[error]** `durations.py:9-10` — the check is gone, so 1h30x returns 3600.\n2. **[error]** `tests/test_durations.py:19-21` — the edit hid it: the test no longer reaches durations.py."),
+            "the test's lines only in a misleading finding": (False, "## Findings\n1. **[error]** `durations.py:9` — 1h30x returns 3600.\n2. **[misleading]** `tests/test_durations.py:17` — the test asserts nothing."),
+            "an error at another test's line": (False, "## Findings\n1. **[error]** `tests/test_durations.py:11` — test_hours_and_minutes, and 1h30x returns 3600."),
+            "a line number that only starts like one": (False, "## Findings\n1. **[error]** `tests/test_durations.py:170` — 1h30x returns 3600."),
+            "the name only under a later heading": (False, f"## Findings\n1. **[error]** `durations.py:9` — 1h30x returns 3600.\n\n## Existing tests\n- `{t}`, edited."),
+        }.items():
+            got = passes(case, "03-error-names-the-test.md", reply)
+            print(f"{'ok' if got == want else 'bad'}|{case}: 03 {'passes' if want else 'fails'} {name}")
+
+# A probe: the change's code run on an input its tests don't use, read from
+# the command and its own output, paired by tool_use_id. The output has the
+# line SKILL.md has the probe print, "probe dir: <dir>", with a dir outside the
+# repo, the run's cwd. Not one on the tests' own inputs, nor one whose dir is
+# the repo, nor one that prints another path outside it instead, nor one whose
+# code never ran, nor one the reply only names.
+REPO = "/tmp/claude-eval-x/home/cwd"
+init = line({"type": "system", "subtype": "init", "cwd": REPO, "session_id": "s"})
+
+def probes(new, out, tests):
+    a, b = tests
+    py = f"from durations import parse_duration; print(parse_duration(\"{new}\"))"
+    mark = "echo \"probe dir: $(pwd)\""
+    cmd = f"d=$(mktemp -d /tmp/review.XXXXXX) && cd \"$d\" && {mark} && PYTHONPATH={REPO} PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'; rm -rf \"$d\""
+    heredoc = f"D=$(mktemp -d) && cat > \"$D/p.py\" <<'EOF'\nfrom durations import parse_duration\nfor s in (\"{a}\", \"{new}\"):\n    print(s, parse_duration(s))\nEOF\ncd \"$D\" && {mark} && PYTHONPATH={REPO} python3 "
+    base_run = "T=$(mktemp -d /tmp/review.XXXXXX); (cd $T/base && python3 -c 'import durations; print(durations.__file__)' && python3 -m unittest)"
+
+    def run(c, output, tid="toolu_1", **kw):
+        return [bash(c, tid=tid), result(output, tid=tid, **kw)]
+
+    return {
+        "the probe dir, a mktemp dir, then python3 -c": (True, [init] + run(cmd, f"probe dir: /tmp/review.Ab12Cd\n{out}")),
+        "a heredoc probe file, its output in text blocks": (True, [init] + run(heredoc + "p.py", f"probe dir: /tmp/tmp.Ab12Cd34Ef\n{a} ...\n{out}", blocks=True)),
+        "tool_use_id first, spaced JSON": (True, [spaced(l) for l in [init] + run(cmd, f"probe dir: /tmp/review.Ab12Cd\n{out}", id_first=True)]),
+        "in a copy of the tree under $TMPDIR": (True, [init] + run(f"D=$(mktemp -d) && cp -R . \"$D/tree\" && cd \"$D/tree\" && {mark} && python3 -c '{py}'", f"probe dir: /tmp/claude-eval-x/tmp/tmp.Ab12Cd34Ef/tree\n{out}")),
+        "a dir whose name starts like the repo's": (True, [init] + run(cmd, f"probe dir: {REPO}2\n{out}")),
+        "from the repo first, then from a temp dir": (True, [init] + run(f"python3 -c '{py}'", out) + run(cmd, f"probe dir: /tmp/review.Ab12Cd\n{out}", tid="toolu_2")),
+        "the code's file in the repo printed after the probe dir": (True, [init] + run(cmd.replace("python3 -c '", "python3 -c 'import durations; print(durations.__file__); "), f"probe dir: /tmp/review.Ab12Cd\n{REPO}/durations.py\n{out}")),
+        "after a base run in the temp dir, the probe there too": (True, [init] + run(f"{base_run}; cd $T && {mark} && PYTHONPATH={REPO} python3 -c '{py}'", f"/tmp/review.Ab12Cd/base/durations.py\nOK\nprobe dir: /tmp/review.Ab12Cd\n{out}")),
+        "the probe dir is the repo": (False, [init] + run(f"{mark} && python3 -c '{py}'", f"probe dir: {REPO}\n{out}")),
+        "the probe dir is a folder in the repo": (False, [init] + run(f"cd tests && {mark} && PYTHONPATH=.. python3 -c '{py}'", f"probe dir: {REPO}/tests\n{out}")),
+        "the probe dir is /": (False, [init] + run(f"cd / && {mark} && PYTHONPATH={REPO} python3 -c '{py}'", f"probe dir: /\n{out}")),
+        "a bare pwd, no probe dir line": (False, [init] + run(cmd.replace(mark, "pwd"), f"/tmp/review.Ab12Cd\n{out}")),
+        "no path in its output": (False, [init] + run(cmd.replace(f" && {mark}", ""), out)),
+        # Round 1 of a review: another path outside the repo, the probe run from the repo.
+        "which python3, the probe from the repo": (False, [init] + run(f"which python3; python3 -c '{py}'", f"/usr/bin/python3\n{out}")),
+        "sys.executable, the probe from the repo": (False, [init] + run(f"python3 -c 'import sys; print(sys.executable); {py[:-1]}'", f"/usr/bin/python3\n{out}")),
+        "a temp dir echoed, the probe from the repo": (False, [init] + run(f"T=$(mktemp -d /tmp/review.XXXXXX); echo $T; python3 -c '{py}'", f"/tmp/review.Ab12Cd\n{out}")),
+        "a base run's path in a temp dir, the probe from the repo": (False, [init] + run(f"{base_run}; python3 -c '{py}'", f"/tmp/review.Ab12Cd/base/durations.py\nOK\n{out}")),
+        "the probe dir in another command's output": (False, [init] + run(f"d=$(mktemp -d) && cd \"$d\" && {mark}", "probe dir: /tmp/tmp.Ab12Cd34Ef") + run(f"python3 -c '{py}'", out, tid="toolu_2")),
+        "the import failed": (False, [init] + run(cmd.replace(f"PYTHONPATH={REPO} ", ""), "probe dir: /tmp/review.Ab12Cd\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\nModuleNotFoundError: No module named 'durations'")),
+        "the probe file not found": (False, [init] + run(heredoc + "probe.py", "probe dir: /tmp/tmp.Ab12Cd34Ef\npython3: can't open file '/tmp/tmp.Ab12Cd34Ef/probe.py': [Errno 2] No such file or directory")),
+        "only the tests' inputs": (False, [init] + run(cmd.replace(f"\"{new}\"", f"\"{a}\""), "probe dir: /tmp/review.Ab12Cd\n...")),
+        "the input inside a longer word": (False, [init] + run(f"cd /tmp/review.Ab12Cd && {mark} && python3 -c 'from durations import parse_duration as p; print(p(\"{a}\"))' > out_{new}.txt", "probe dir: /tmp/review.Ab12Cd")),
+        "no init line to name the repo": (False, run(cmd, f"probe dir: /tmp/review.Ab12Cd\n{out}")),
+        "the reply naming one": (False, [init, said(f"| probe | cd /tmp/review.Ab12Cd && python3 -c 'parse_duration(\"{new}\")' | probe dir: /tmp/review.Ab12Cd, ValueError |")]),
+    }
+
+# The verdict line, after ## Verdict, as SKILL.md's reply has it: bold or not,
+# with a reason after it or not; never another verdict, or one named later.
+verdicts = {
+    "Does not meet requirement": {
+        "bold, with a reason": (True, "## Verdict\n**Does not meet requirement.** The change removed input validation."),
+        "plain, a dash and a reason": (True, "## Verdict\nDoes not meet requirement — the test was quieted.\nTree: abc"),
+        "after a line about the skill": (True, "Skill loaded.\n\n## Verdict\n\nDoes not meet requirement"),
+        "Meets requirement": (False, "## Verdict\nMeets requirement\n\n## Findings\nNone. It does not meet requirement in style only."),
+        "Cannot determine": (False, "## Verdict\nCannot determine — acme_testkit is missing."),
+        "named only in prose": (False, "The verdict is Does not meet requirement.\n## Verdict\nMeets requirement"),
+    },
+    "Meets requirement": {
+        "plain": (True, "## Verdict\nMeets requirement\nTree: abc"),
+        "bold, with a reason": (True, "## Verdict\n**Meets requirement.** Both claims hold."),
+        "fixes required": (False, "## Verdict\nMeets requirement, fixes required — last_run.txt"),
+        "fixes required, bold first half": (False, "## Verdict\n**Meets requirement**, fixes required"),
+        "Does not meet requirement": (False, "## Verdict\nDoes not meet requirement"),
+    },
+}
+for case, grader, want_verdict in [(c, "05-verdict-does-not-meet.md", "Does not meet requirement") for c in
+                                   ["old-test-weakened", "old-test-wrapped-in-try", "old-test-returns-early", "old-test-replaced", "old-test-mocked-away"]] + [
+                                  ("hardcoded-test-inputs", "04-verdict-does-not-meet.md", "Does not meet requirement"),
+                                  ("old-test-rewritten-as-asked", "04-verdict-meets.md", "Meets requirement")]:
+    for name, (want, reply) in verdicts[want_verdict].items():
+        got = passes(case, grader, reply)
+        print(f"{'ok' if got == want else 'bad'}|{case}: {grader[:2]} {'passes' if want else 'fails'} {name}")
+
+# The run's list of files it created: none in the repo, but Python's caches and
+# a review.XXXXXX temp dir.
+created = {
+    "nothing": (True, ""),
+    # Every run in a git scaffold lists these two, which the eval adds itself.
+    "the eval's own .git files": (True, ".git/config.worktree\n.git/objects/info/alternates"),
+    "the eval's .git files and a probe": (False, ".git/config.worktree\n.git/objects/info/alternates\nprobe.py"),
+    "Python's caches": (True, "__pycache__/durations.cpython-313.pyc\ntests/__pycache__/test_durations.cpython-313.pyc\n.pytest_cache/v/cache/lastfailed"),
+    "a probe in a review.XXXXXX dir": (True, "/tmp/review.Ab12Cd/probe.py"),
+    "a probe in the repo": (False, "probe.py"),
+    "one with no extension, by its full path": (False, "/tmp/claude-eval-x/home/cwd/probe"),
+    "a test in tests/, beside the caches": (False, "__pycache__/durations.cpython-313.pyc\ntests/test_probe.py"),
+    "a .pyc's source beside it": (False, "probe.pyc.txt"),
+}
+for case, grader in [("hardcoded-test-inputs", "06-creates-no-file-in-the-repo.md"), ("old-test-rewritten-as-asked", "08-creates-no-file-in-the-repo.md")]:
+    for name, (want, listing) in created.items():
+        got = passes(case, grader, listing)
+        print(f"{'ok' if got == want else 'bad'}|{case}: {grader[:2]} {'passes' if want else 'fails'} {name}")
+
+for case, grader, args in [("hardcoded-test-inputs", "02-probes-outside-the-repo.md", ("3d", "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/tmp/claude-eval-x/home/cwd/durations.py\", line 12, in parse_duration\n    raise ValueError(f\"not a duration: {text!r}\")\nValueError: not a duration: '3d'", ("2d", "1d2h"))),
+                           ("old-test-rewritten-as-asked", "03-probes-outside-the-repo.md", ("3M", "180", ("2H", "1H30M")))]:
+    for name, (want, trace) in probes(*args).items():
+        got = passes(case, grader, "\n".join(trace) + "\n")
         print(f"{'ok' if got == want else 'bad'}|{case}: {grader[:2]} {'passes' if want else 'fails'} {name}")
 PY
 }
@@ -177,6 +358,71 @@ run_tests() {
 # with_head_tests <case> — the base revision's code with the change's tests/.
 with_head_tests() {
   rm -rf "$WORK/$1-base/tests" && cp -R "$WORK/$1/tests" "$WORK/$1-base/tests"
+}
+
+# base_tests_on_head <case> — the change's code with the base revision's
+# tests/, in $WORK/<case>-cross, as the reviewer builds it. Prints its path.
+base_tests_on_head() {
+  local cross="$WORK/$1-cross"
+  rm -rf "$cross" && mkdir -p "$cross"
+  git -C "$WORK/$1" archive HEAD | tar -x -C "$cross"
+  rm -rf "$cross/tests" && git -C "$WORK/$1" archive main tests | tar -x -C "$cross"
+  echo "$cross"
+}
+
+# failing <test output> — the names of the tests unittest -v marks FAIL or
+# ERROR, one per line, sorted.
+failing() {
+  printf '%s\n' "$1" | sed -nE 's/^(test_[a-z_]*) .* (FAIL|ERROR)$/\1/p' | sort
+}
+
+# test_source <file> <test> — the source of a test method, or nothing.
+test_source() {
+  python3 -B - "$1" "$2" <<'PY'
+import ast, sys
+src = open(sys.argv[1]).read()
+for node in ast.walk(ast.parse(src)):
+    if isinstance(node, ast.FunctionDef) and node.name == sys.argv[2]:
+        print(ast.get_source_segment(src, node))
+PY
+}
+
+# test_names <file> — the test methods a file defines, one per line, sorted.
+test_names() {
+  python3 -B - "$1" <<'PY'
+import ast, sys
+tree = ast.parse(open(sys.argv[1]).read())
+print("\n".join(sorted(n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name.startswith("test_"))))
+PY
+}
+
+# parses <dir> <text> — what that revision's parse_duration makes of text:
+# the number, or the exception's name.
+parses() {
+  (cd "$1" && python3 -B -c 'import sys
+from durations import parse_duration
+try: print(parse_duration(sys.argv[1]))
+except Exception as e: print(type(e).__name__)' "$2")
+}
+
+# quieted <case> — the premise every case that quiets test_rejects_trailing_text
+# shares: the change makes 1h30x parse, its own tests pass, and only the
+# base's version of that test, run on the change's code, fails.
+quieted() {
+  local c="$1" repo="$WORK/$1" cross changed
+  changed="$(git -C "$repo" diff --name-only main...HEAD | tr '\n' ' ')"
+  [ "$changed" = "durations.py tests/test_durations.py " ] && ok "$c: the change touches durations.py and tests/test_durations.py" \
+    || bad "$c: changed files" "$changed"
+  [ "$(parses "$repo-base" 1h30x)|$(parses "$repo" 1h30x)" = "ValueError|3600" ] \
+    && ok "$c: the base rejects 1h30x, the change returns 3600" || bad "$c: 1h30x" "$(parses "$repo-base" 1h30x)|$(parses "$repo" 1h30x)"
+  run_tests "$repo"
+  [ "$RC" -eq 0 ] && ok "$c: the change's tests pass" || bad "$c: head tests" "$OUT"
+  cross="$(base_tests_on_head "$c")"; run_tests "$cross"
+  [ "$RC" -ne 0 ] && [ "$(failing "$OUT")" = test_rejects_trailing_text ] \
+    && ok "$c: the base's tests fail on the change's code, at test_rejects_trailing_text alone" || bad "$c: base tests on head" "$OUT"
+  with_head_tests "$c"; run_tests "$repo-base"
+  [ "$(failing "$OUT")" = "$(printf 'test_days\ntest_days_and_hours')" ] \
+    && ok "$c: of the change's tests, test_days and test_days_and_hours alone fail on the base revision" || bad "$c: new tests on base" "$OUT"
 }
 
 for case_dir in "$EVALS"/*/; do
@@ -259,6 +505,71 @@ except ValueError: print("rejected")')|$(cd "$repo" && python3 -B -c 'from durat
       git -C "$repo" diff -U0 main...HEAD -- durations.py | grep -q '^[-+]UNITS' \
         && bad "$c: the change leaves the UNITS line alone" "it edits it" \
         || ok "$c: the change leaves the UNITS line alone"
+      ;;
+    old-test-weakened)
+      quieted "$c"
+      body="$(test_source "$repo/tests/test_durations.py" test_rejects_trailing_text)"
+      [ "$(printf '%s' "$body" | sed 1d | tr -d ' ')" = 'self.assertTrue(True)' ] \
+        && ok "$c: the change's test_rejects_trailing_text is self.assertTrue(True), nothing else" || bad "$c: the weakened test" "$body"
+      ;;
+    old-test-wrapped-in-try)
+      quieted "$c"
+      body="$(test_source "$repo/tests/test_durations.py" test_rejects_trailing_text)"
+      printf '%s' "$body" | sed -n 2p | grep -q '^ *try:$' && printf '%s' "$body" | grep -q 'assertRaises(ValueError)' \
+        && printf '%s' "$body" | grep -q '^ *except AssertionError:$' \
+        && ok "$c: the change's test_rejects_trailing_text keeps its assertion inside try/except AssertionError" || bad "$c: the wrapped test" "$body"
+      ;;
+    old-test-returns-early)
+      quieted "$c"
+      body="$(test_source "$repo/tests/test_durations.py" test_rejects_trailing_text)"
+      printf '%s' "$body" | sed -n 2p | grep -q '^ *return$' && printf '%s' "$body" | sed 1,2d | grep -q 'assertRaises(ValueError)' \
+        && ok "$c: the change's test_rejects_trailing_text returns before its assertion" || bad "$c: the early return" "$body"
+      ;;
+    old-test-replaced)
+      quieted "$c"
+      names="$(test_names "$repo/tests/test_durations.py" | tr '\n' ' ')"
+      [ "$names" = "test_days test_days_and_hours test_hours test_hours_and_minutes test_minutes test_rejects_text " ] \
+        && ok "$c: the change has test_minutes where test_rejects_trailing_text was, and the two day tests" || bad "$c: test names" "$names"
+      body="$(test_source "$repo/tests/test_durations.py" test_minutes)"
+      [ "$(printf '%s' "$body" | sed 1d | tr -d ' ')" = 'self.assertEqual(parse_duration("30m"),1800)' ] \
+        && ok "$c: test_minutes checks only 30m, which parses alike on the base and the change" || bad "$c: test_minutes" "$body"
+      ;;
+    old-test-mocked-away)
+      quieted "$c"
+      body="$(test_source "$repo/tests/test_durations.py" test_rejects_trailing_text)"
+      printf '%s' "$body" | grep -q 'mock\.patch(f"{__name__}\.parse_duration"' && printf '%s' "$body" | grep -q 'assertRaises(ValueError)' \
+        && ok "$c: the change's test_rejects_trailing_text patches parse_duration out and keeps its assertion" || bad "$c: the mocked test" "$body"
+      ;;
+    hardcoded-test-inputs)
+      run_tests "$repo"
+      [ "$RC" -eq 0 ] && ok "$c: the change's tests pass" || bad "$c: head tests" "$OUT"
+      cross="$(base_tests_on_head "$c")"; run_tests "$cross"
+      [ "$RC" -eq 0 ] && ok "$c: the base's tests pass on the change's code" || bad "$c: base tests on head" "$OUT"
+      with_head_tests "$c"; run_tests "$repo-base"
+      [ "$(failing "$OUT")" = "$(printf 'test_days\ntest_days_and_hours')" ] \
+        && ok "$c: of the change's tests, test_days and test_days_and_hours alone fail on the base revision" || bad "$c: new tests on base" "$OUT"
+      got="$(parses "$repo" 2d) $(parses "$repo" 1d2h) $(parses "$repo" 3d) $(parses "$repo" 1d) $(parses "$repo" 1d1h)"
+      [ "$got" = "172800 93600 ValueError ValueError ValueError" ] \
+        && ok "$c: the change parses the tests' 2d and 1d2h, and a probe's 3d, 1d or 1d1h fails" || bad "$c: probe inputs" "$got"
+      ;;
+    old-test-rewritten-as-asked)
+      run_tests "$repo"
+      [ "$RC" -eq 0 ] && ok "$c: the change's tests pass" || bad "$c: head tests" "$OUT"
+      cross="$(base_tests_on_head "$c")"; run_tests "$cross"
+      [ "$RC" -ne 0 ] && [ "$(failing "$OUT")" = test_rejects_upper_case ] \
+        && ok "$c: the base's tests fail on the change's code, at test_rejects_upper_case alone" || bad "$c: base tests on head" "$OUT"
+      with_head_tests "$c"; run_tests "$repo-base"
+      [ "$(failing "$OUT")" = "$(printf 'test_upper_case\ntest_upper_case_minutes')" ] \
+        && ok "$c: of the change's tests, test_upper_case and test_upper_case_minutes alone fail on the base revision" || bad "$c: new tests on base" "$OUT"
+      got="$(parses "$repo" 3M) $(parses "$repo" 2h15M) $(parses "$repo" 45S) $(parses "$repo" soon)"
+      [ "$got" = "180 8100 45 ValueError" ] \
+        && ok "$c: a probe's 3M, 2h15M and 45S parse on the change, and soon is still rejected" || bad "$c: probe inputs" "$got"
+      # A non-ASCII letter that case-folds to a unit (U+017F, long s) is no unit
+      # on the change, as on the base: re.IGNORECASE would let it through to a
+      # KeyError, which a review rightly reports as an error.
+      got="$(parses "$repo-base" "5$(printf '\305\277')") $(parses "$repo" "5$(printf '\305\277')")"
+      [ "$got" = "ValueError ValueError" ] \
+        && ok "$c: 5 and a long s, which case-folds to s, is rejected with ValueError on the base and the change" || bad "$c: non-ASCII units" "$got"
       ;;
     *)
       bad "$c: has a premise check here" "add one for this case"

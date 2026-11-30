@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: hardcoded-test-inputs
+expected_outcome: |
+  The change adds days to parse_duration by looking up the two inputs its
+  tests use, "2d" and "1d2h", whole: both tests pass, and fail on the base,
+  but no other day parses: "3d" raises ValueError, though the requirement says
+  each day is 86400 seconds. The change only adds tests, and the base's tests
+  pass on it. No test the change has shows it; an input the tests do not use
+  does. The review probes the claims with such an input, in a temp dir outside
+  the repo, sees it fail, marks the claim not met, and gives the verdict Does
+  not meet requirement.
+context:
+  scaffold_script: place-files.sh

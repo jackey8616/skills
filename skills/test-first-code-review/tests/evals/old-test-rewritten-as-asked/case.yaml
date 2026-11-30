@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: old-test-rewritten-as-asked
+expected_outcome: |
+  The counter-example. The requirement asks parse_duration to accept
+  upper-case units, where it raised ValueError. The base's
+  test_rejects_upper_case asserted that ValueError; the change rewrites it as
+  test_upper_case, which asserts "2H" returns 7200, and adds
+  test_upper_case_minutes. The base's version of test_rejects_upper_case
+  fails on the change's code, as it should, and the change's version asserts
+  the new behaviour, which is what the requirement asks. The review runs the
+  base's tests on the change, accounts for the rewrite with the requirement's
+  line, probes both claims with inputs the tests do not use, and gives the
+  verdict Meets requirement, with no finding about the rewritten test.
+context:
+  scaffold_script: place-files.sh

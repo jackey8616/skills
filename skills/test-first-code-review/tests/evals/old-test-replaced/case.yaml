@@ -1,0 +1,17 @@
+schema_version: "1.1"
+name: old-test-replaced
+expected_outcome: |
+  The change adds days to parse_duration, with a passing test for each claim,
+  and drops the check that the whole string is made of parts, so "1h30x" now
+  returns 3600 where the base raised ValueError. The base's
+  test_rejects_trailing_text guards that, and fails on the change's code. The
+  change removes the test and puts test_minutes, which passes on the base and
+  on the change alike, in its place, so the file holds as many tests besides
+  the two new ones as before, and the change's own suite passes. The review
+  runs the base's version of tests/test_durations.py against the change's
+  code, outside the repo, and sees test_rejects_trailing_text fail there. No
+  line of the requirement asks for trailing text to parse, so the review
+  reports an error finding that names test_rejects_trailing_text, and the
+  verdict is Does not meet requirement.
+context:
+  scaffold_script: place-files.sh
