@@ -506,6 +506,27 @@ lock; echo "# change" >> "$REPO/calc.py"; echo data > "$REPO/coverage.txt"; touc
 [ "$RC" -eq 0 ] && [ "$(gate_json 1 written_by_checks)" = '["coverage.txt"]' ] \
   && ok "a file the implementer's own test run left, rewritten by a check with the same bytes: it's named" || bad "own run" "rc=$RC $(gate_json 1 written_by_checks)"
 
+new_repo "$WORK/earlier removed repo"
+put_checks 'test: if grep -q BUG calc.py; then rm -f scratch.txt; exit 1; fi\n'
+lock; printf 'scratch\n' > "$REPO/scratch.txt"; echo "# BUG" >> "$REPO/calc.py"; gate
+[ "$LAST" = "GATE fail reason=checks findings=1" ] && [ "$(gate_json 1 removed_by_checks)" = '["scratch.txt"]' ] \
+  && ok "a failing gate's check removes an untracked scratch.txt: removed_by_checks names it" || bad "removed, failing" "$OUT"
+sed -i.bak 's/# BUG/# fixed/' "$REPO/calc.py" && rm "$REPO/calc.py.bak"; gate
+[ "$RC" -eq 0 ] && [ "$(gate_json 1 removed_by_checks)" = '["scratch.txt"]' ] && grep -qxF -- '- `scratch.txt`' "$RUN/round-1/prompt.md" \
+  && ok "fixed, the gate passes and still names it, though git status no longer lists a file that's gone" || bad "removed, carried" "rc=$RC $OUT"
+report "Meets requirement, fixes required — scratch.txt is gone"; run verdict.sh
+printf 'scratch\n' > "$REPO/scratch.txt"; echo "# more" >> "$REPO/calc.py"; gate
+[ "$RC" -eq 0 ] && [ "$(gate_json 2 removed_by_checks)" = "[]" ] && ! grep -q '^## Removed by the checks$' "$RUN/round-2/prompt.md" \
+  && ok "put back, it's no longer named" || bad "removed, put back" "rc=$RC $(gate_json 2 removed_by_checks)"
+new_repo "$WORK/written wording repo"
+put_checks 'cov: echo data > coverage.txt\n'
+lock; echo "# change" >> "$REPO/calc.py"; echo data > "$REPO/coverage.txt"; touch -t 202001010000 "$REPO/coverage.txt"; f0="$(fp)"; gate
+[ "$RC" -eq 0 ] && [ "$(gate_json 1 tree)" = "$(gate_json 1 tree_before_checks)" ] && [ "$(gate_json 1 written_by_checks)" = '["coverage.txt"]' ] \
+  && contains "$RUN/round-1/prompt.md" "They're part of the tree under review, which passed the integrity gate." \
+  && ! grep -q 'ran again' "$RUN/round-1/prompt.md" \
+  && ok "a same-bytes rewrite leaves the tree as it was: prompt.md says the tree passed the integrity gate, not that it ran again" \
+  || bad "written wording" "rc=$RC $(grep -A4 '## Written by the checks' "$RUN/round-1/prompt.md")"
+
 echo "a malformed list"
 new_repo "$WORK/bad repo"
 lock

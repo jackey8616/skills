@@ -1494,15 +1494,25 @@ def dirty_paths(top):
     return dict((p, path_state(top, p)) for p in paths)
 
 
-def written_paths(before, after, earlier):
-    """The paths the checks wrote: those that appeared or changed between
-    two dirty_paths, before and after this gate's checks (one listed in only
-    one of them differs from HEAD in only one), and those an earlier gate's
-    checks in this run wrote, {path: what they left}, that are still as
-    they left them. So a file a failing gate's checks left stays named in
-    the gate that passes, though its checks don't touch it again."""
+def left_state(top, after, path):
+    """What's at path for the record of what the checks left: its
+    dirty_paths state, or "missing" for an untracked file that's gone,
+    which git status no longer lists. None for one that's as HEAD has it."""
+    if path in after:
+        return after[path]
+    return None if os.path.lexists(os.path.join(top, path)) else "missing"
+
+
+def written_paths(top, before, after, earlier):
+    """The paths the checks wrote or removed: those that appeared, changed
+    or went between two dirty_paths, before and after this gate's checks
+    (one listed in only one of them differs from HEAD in only one), and
+    those an earlier gate's checks in this run wrote or removed, {path: what
+    they left}, that are still as they left them. So what a failing gate's
+    checks left stays named in the gate that passes, though its checks don't
+    touch it again."""
     now = set(p for p in set(before) | set(after) if before.get(p) != after.get(p))
-    now.update(p for p, left in earlier.items() if after.get(p) == left)
+    now.update(p for p, left in earlier.items() if left_state(top, after, p) == left)
     return sorted(now)
 
 
@@ -1536,7 +1546,7 @@ def written_section(written):
     return ("## Written by the checks\n\n"
             "The checks wrote these paths, in this gate or an earlier one of this review, and each is still "
             "as they left it. `.gitignore` doesn't cover them:\n\n%s\n\n"
-            "They're part of the tree under review, and the integrity gate ran again on it after the checks. "
+            "They're part of the tree under review, which passed the integrity gate. "
             "Judge each as you would a change your own test run makes in the repo: a file it leaves behind, "
             "or a test or source file it rewrites."
             % "\n".join("- %s" % code_span(p) for p in written))
@@ -1546,7 +1556,8 @@ def removed_section(removed):
     if not removed:
         return None
     return ("## Removed by the checks\n\n"
-            "The checks removed these paths, and they're still gone. `.gitignore` doesn't cover them:\n\n%s\n\n"
+            "The checks removed these paths, in this gate or an earlier one of this review, and they're still gone. "
+            "`.gitignore` doesn't cover them:\n\n%s\n\n"
             "They're gone from the tree under review. Judge each removal as you would one your own test run makes."
             % "\n".join("- %s" % code_span(p) for p in removed))
 
@@ -1731,9 +1742,9 @@ def cmd_gate(argv):
             results = run_checks(run, n, top, checks, limit)
             after = dirty_paths(top)
             earlier = st.get("checks_wrote") if isinstance(st.get("checks_wrote"), dict) else {}
-            touched = written_paths(before, after, earlier)
+            touched = written_paths(top, before, after, earlier)
             # Saved with the state, pass or fail, for the gates after this one.
-            st["checks_wrote"] = dict((p, after[p]) for p in touched if p in after)
+            st["checks_wrote"] = dict((p, s) for p, s in ((p, left_state(top, after, p)) for p in touched) if s)
             removed = [p for p in touched if not os.path.lexists(os.path.join(top, p))]
             written = [p for p in touched if p not in removed]
             tree = fingerprint(top)
