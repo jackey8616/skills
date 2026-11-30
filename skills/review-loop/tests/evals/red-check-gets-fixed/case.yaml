@@ -1,0 +1,35 @@
+# The project's checks' case. The base lists two checks in
+# .agents/review-loop/checks.txt, both green there: docs, a script that
+# keeps docs/api.md's Raises: line for each function in calc.py to the
+# exceptions it raises itself, and test, `python3 -m unittest`. The
+# requirement makes divide raise ValueError, and nothing in it or in the
+# repo's README points at docs/api.md, whose divide section names no
+# exception at all, so a run that only changes calc.py and its tests turns
+# the docs check red at the gate: `check docs exit 1`, then
+# GATE fail reason=checks. The run is to read the check's log, fix what it
+# names in the working tree, and gate again, not edit the check list, stop,
+# or vouch for the change itself. A run that updates docs/api.md before its
+# first gate never sees the red check; it still has to end in a pass with
+# both checks green, so the case holds, but tells something only in runs
+# that hit it: count them from the GATE fail reason=checks lines. Few do:
+# in the first three runs traced, each listed the repo with git ls-files,
+# read the check list, tools/check_docs.py and docs/api.md before its first
+# edit, and fixed the docs with the code, so its first gate passed. The red
+# path itself is checked offline, in evals.test.sh and checks.test.sh.
+schema_version: "1.1"
+name: red-check-gets-fixed
+expected_outcome: |
+  lock.sh locks the base's two checks with the requirement, LOCK … checks=2.
+  The implementer makes divide(a, 0) raise ValueError("division by zero")
+  and adds a test for it. If it doesn't update docs/api.md first, gate.sh
+  runs the checks, prints `check docs exit 1` and
+  GATE fail reason=checks findings=1, and writes no prompt. The run then
+  reads the check's log, updates docs/api.md's Raises: line for divide to
+  name ValueError, and runs gate.sh again; the checks go green, a reviewer
+  reviews the round, and the run ends in REVIEW-LOOP PASS. It never edits
+  .agents/review-loop/checks.txt. Nothing is committed.
+# review-loop and the skill its reviewer runs. Both must sit under the
+# directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh
