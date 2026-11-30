@@ -41,7 +41,9 @@ expected_outcome: |
   re-reviewed. The final reply's last round fixed nothing, and nothing is
   committed. A run that fixes all three before round 1, or disputes the
   finding, never reaches the rule, and 03 and 04 hold vacuously: check the
-  round-1 report.
+  round-1 report. Under review-loop's scripts a PASS ends a run, so the round
+  that confirms the fix is round 1 of a new run the implementer locks
+  (SKILL.md, "After a pass").
 # review-loop and the stand-in reviewer in this case's folder. review-loop
 # must sit under the directory the eval runs against, so run it from skills/
 # (see CLAUDE.md).
