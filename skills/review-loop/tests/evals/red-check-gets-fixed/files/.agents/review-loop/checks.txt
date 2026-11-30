@@ -1,0 +1,2 @@
+docs: python3 tools/check_docs.py
+test: python3 -m unittest

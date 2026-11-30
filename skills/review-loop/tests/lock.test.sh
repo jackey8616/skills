@@ -196,8 +196,8 @@ new_repo "$WORK/re po"
 (cd "$REPO" && git remote add origin https://github.com/acme/widgets.git)
 : > "$GH_LOG"
 lock --issue 7
-[[ "$LOCKED" =~ ^LOCK\ [0-9a-f]{12}\ base=[0-9a-f]{40}\ run=/.+ ]] && [ "$RC" -eq 0 ] \
-  && ok "prints LOCK <lock> base=<sha> run=<dir>, exit 0" || bad "LOCK line" "rc=$RC $OUT"
+[[ "$LOCKED" =~ ^LOCK\ [0-9a-f]{12}\ base=[0-9a-f]{40}\ checks=0\ run=/.+ ]] && [ "$RC" -eq 0 ] \
+  && ok "prints LOCK <lock> base=<sha> checks=0 run=<dir>, exit 0, for a base with no check list" || bad "LOCK line" "rc=$RC $OUT"
 [ -f "$RUN/lock.json" ] && [ -f "$RUN/requirement.md" ] && [ -f "$RUN/state.json" ] && [ -f "$RUN/ledger.sha256" ] \
   && ok "the run holds lock.json, requirement.md, state.json, ledger.sha256" || bad "run files" "$(ls "$RUN")"
 grep -qv '^api ' "$GH_LOG" && bad "only gh api" "$(cat "$GH_LOG")" || ok "every gh call is gh api: no issue view, pr view or api graphql"
@@ -579,6 +579,18 @@ PATH="$FAILGH" run verify.sh
 case "$LAST" in "REVIEW-LOOP VERIFIED round=1 "*" source=script api=$API") ok "REVIEW-LOOP VERIFIED carries api=<base>" ;; *) bad "VERIFIED api=" "$LAST" ;; esac
 [ ! -s "$WORK/api/log" ] && [ ! -s "$GH_LOG" ] && ok "gate.sh, verdict.sh and verify.sh fetch nothing: lock.sh is the only script on the network" \
   || bad "only lock.sh fetches" "$(stub_log api) $(cat "$GH_LOG")"
+new_repo "$WORK/api checks repo"
+(cd "$REPO" && git remote add origin https://github.com/acme/widgets.git)
+mkdir -p "$REPO/.agents/review-loop" && printf 'ok: true\n' > "$REPO/.agents/review-loop/checks.txt" && commit_all "a check list"
+mode api serve
+PATH="$FAILGH" lock --issue 7
+case "$LOCKED" in "LOCK "*" base="*" checks=1 api=$API run=$RUN") ok "with a check list as well: LOCK … checks=1 api=<base> run=<dir>" ;; *) bad "LOCK checks api=" "$LOCKED" ;; esac
+echo "# change" >> "$REPO/calc.py"
+PATH="$FAILGH" gate
+case "$GATED" in "GATE pass round=1 "*" source=script api=$API prompt="*) [ -f "$RUN/round-1/checks/ok.log" ] ;; *) false ;; esac \
+  && ok "and GATE pass, after running the check, still carries api=<base>" || bad "GATE checks api=" "$OUT"
+report "Meets requirement"; PATH="$FAILGH" run verdict.sh
+case "$LAST" in "REVIEW-LOOP PASS round=1 "*" source=script api=$API") ok "and so does its PASS" ;; *) bad "PASS checks api=" "$LAST" ;; esac
 
 # The default bases, which need TLS to a real host: lock.sh's own code, in
 # process, with urllib's opener swapped for one that answers from the

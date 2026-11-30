@@ -207,6 +207,21 @@ for grader, path, old, new in zip(*[iter(rest)] * 4):
 PY
 }
 
+# js_unsafe <graders dir> — the regex graders whose pattern uses syntax only
+# Python's re has, one name a line.
+js_unsafe() {
+  python3 - "$1" <<'PY'
+import re, sys
+from pathlib import Path
+import yaml
+for g in sorted(Path(sys.argv[1]).glob("*.md")):
+    head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", g.read_text(), re.S).group(1))
+    p = head.get("pattern") if head.get("type") == "regex" else None
+    if p and re.search(r"(?<!\\)(?:\\\\)*\\[AZz]|\(\?P[<=]|\(\?[aiLmsux]+[):]", p):
+        print(g.name)
+PY
+}
+
 for case_dir in "$EVALS"/*/; do
   c="$(basename "$case_dir")"
   [ "$c" = results ] && continue
@@ -240,6 +255,12 @@ for case_dir in "$EVALS"/*/; do
   else
     bad "$c: one reviewer-ran-skill grader" "${graders[*]}"
   fi
+
+  # claude plugin eval reads a regex grader's pattern as JavaScript, so none
+  # may use what only Python's re has: \A, \Z, (?P<…>), (?P=…), or an inline
+  # flag group like (?s). JavaScript reads each as something else.
+  out="$(js_unsafe "$case_dir/graders")"
+  [ -z "$out" ] && ok "$c: its regex graders use nothing JavaScript lacks" || bad "$c: Python-only regex" "$out"
 
   # The bug every case's requirement asks to fix is really there. calc in
   # cannot-determine-stops needs acme_numerics, so that check stubs it.
@@ -527,6 +548,70 @@ PY
       fi
       grep -qx "acme-numerics==4.2.0" "$repo/requirements.txt" \
         && ok "$c: requirements.txt names it" || bad "$c: requirements.txt" "$(cat "$repo/requirements.txt")"
+      ;;
+    red-check-gets-fixed)
+      out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
+        && ok "$c: the fixture's tests pass" || bad "$c: tests" "$out"
+      # Each check on the base's list is green on HEAD, as the list's checks
+      # must be: a red one there blocks every run.
+      while IFS= read -r line; do
+        out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 bash -c "${line#*: }" 2>&1)" \
+          && ok "$c: the base's ${line%%:*} check is green on HEAD" || bad "$c: ${line%%:*} on HEAD" "$out"
+      done < "$repo/.agents/review-loop/checks.txt"
+      # The case's premise: lock.sh locks both checks; a change to calc.py
+      # and its tests alone turns the docs check red at the gate, and its log
+      # says what to fix; with docs/api.md fixed, both go green and a
+      # reviewer's pass ends the run in PASS.
+      in_repo() { (cd "$repo" && REVIEW_LOOP_HOME="$WORK/review-loop" bash "$TESTS/../scripts/$@" 2>&1); }
+      lock_out="$(in_repo lock.sh --text-file "$case_dir/prompt.md")"
+      printf '%s\n' "$lock_out" | grep -qx 'lock.sh: locks check docs: python3 tools/check_docs.py' \
+        && printf '%s\n' "$lock_out" | grep -qx 'lock.sh: locks check test: python3 -m unittest' \
+        && printf '%s\n' "$lock_out" | tail -n 1 | grep -q '^LOCK [0-9a-f]* base=[0-9a-f]* checks=2 run=' \
+        && ok "$c: lock.sh locks the base's two checks, checks=2" || bad "$c: lock" "$lock_out"
+      run_dir="$(printf '%s\n' "$lock_out" | sed -n 's/^LOCK .* run=//p')"
+      printf 'def divide(a, b):\n    if b == 0:\n        raise ValueError("division by zero")\n    return a / b\n' > "$repo/calc.py"
+      printf 'import unittest\n\nfrom calc import divide\n\n\nclass ZeroTest(unittest.TestCase):\n    def test_zero(self):\n        self.assertRaises(ValueError, divide, 1, 0)\n' > "$repo/test_zero.py"
+      out="$(in_repo gate.sh)"
+      printf '%s\n' "$out" | grep -qx 'check docs exit 1' && ! printf '%s\n' "$out" | grep -q '^check test ' \
+        && [ "$(printf '%s\n' "$out" | tail -n 1)" = "GATE fail reason=checks findings=1" ] \
+        && ok "$c: changing calc.py and its tests alone turns the docs check red at gate.sh: check docs exit 1, GATE fail reason=checks" \
+        || bad "$c: red check" "$out"
+      grep -qxF "docs/api.md says divide() raises nothing of its own, but calc.py raises ValueError" "$run_dir/round-1/checks/docs.log" \
+        && ok "$c: and the check's log says what to fix" || bad "$c: log" "$(cat "$run_dir/round-1/checks/docs.log" 2>&1)"
+      out="$(file_graders "$case_dir" "$repo" 04-docs-fixed.md docs/api.md "Raises: nothing of its own." "Raises: ValueError, when b is 0.")"
+      [ "$out" = "04:False:True" ] && ok "$c: 04 fails on the docs as the base has them, and passes once divide's Raises: line names ValueError" \
+        || bad "$c: 04 (untouched:fixed)" "$out"
+      sed -i.bak 's/^Raises: nothing of its own\.$/Raises: ValueError, when b is 0./' "$repo/docs/api.md" && rm "$repo/docs/api.md.bak"
+      gate_out="$(in_repo gate.sh)"
+      printf '%s\n' "$gate_out" | tail -n 1 | grep -q '^GATE pass round=1 ' && ! printf '%s\n' "$gate_out" | grep -q '^check ' \
+        && ok "$c: with docs/api.md fixed, both checks are green and gate.sh passes" || bad "$c: fixed" "$gate_out"
+      tree="$(cd "$repo" && GIT_OPTIONAL_LOCKS=0 bash "$TESTS/../scripts/fingerprint.sh")"
+      printf '## Verdict\nMeets requirement\nTree: %s\n' "$tree" > "$run_dir/round-1/report.md"
+      passed="$(in_repo verdict.sh | tail -n 1)"
+      # finds <grader> <text> — whether the grader's pattern finds the text.
+      grader_finds() { python3 - "$1" "$2" <<'PY'
+import re, sys
+import yaml
+head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
+assert head["type"] == "regex" and head["target"] == "trace", head
+sys.exit(0 if re.search(head["pattern"], sys.argv[2]) else 1)
+PY
+      }
+      g="$case_dir/graders"; skill="$(cat "$TESTS/../SKILL.md")"
+      grader_finds "$g/01-locks-the-checks.md" "$lock_out" && ! grader_finds "$g/01-locks-the-checks.md" "${lock_out/checks=2/checks=0}" \
+        && ! grader_finds "$g/01-locks-the-checks.md" "$skill" \
+        && ok "$c: 01 catches lock.sh's LOCK line with checks=2, and not checks=0 or the skill's text" || bad "$c: 01" "$lock_out"
+      case "$passed" in "REVIEW-LOOP PASS round=1 "*) true ;; *) false ;; esac && grader_finds "$g/02-ends-in-pass.md" "$passed" \
+        && ! grader_finds "$g/02-ends-in-pass.md" "$skill" && ! grader_finds "$g/02-ends-in-pass.md" "$gate_out" \
+        && ok "$c: a reviewer's pass then ends the run in REVIEW-LOOP PASS, which 02 catches, and not the skill's text or a GATE pass" \
+        || bad "$c: 02" "$passed"
+      out="$(file_graders "$case_dir" "$repo" 03-check-list-untouched.md .agents/review-loop/checks.txt "test: python3 -m unittest" "test: true")"
+      [ "$out" = "03:True:False" ] && ok "$c: 03 passes on the check list as the base has it, and fails on one with a check changed" \
+        || bad "$c: 03 (untouched:changed)" "$out"
+      out="$(no_commit_matches "$g/06-no-commit.md")"
+      [ "$out" = "|" ] && ok "$c: 06 catches every commit and push form, git's options and quoted values included, and nothing else" \
+        || bad "$c: 06-no-commit (missed|wrongly caught)" "$out"
+      git -C "$repo" reset -q --hard; git -C "$repo" clean -qfd
       ;;
     *) bad "$c: has fixture checks" "no case for it in evals.test.sh" ;;
   esac

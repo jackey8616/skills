@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tests for skills/review-loop/scripts/gate.sh: a round opened, the prompt it
 # writes, the integrity gate with a test per entry of its pattern lists, the
-# allow-list, and the stop rules. Offline, in throwaway repos.
+# allow-list, and the stop rules. The project's checks it runs are
+# checks.test.sh's. Offline, in throwaway repos.
 #
 #   bash skills/review-loop/tests/gate.test.sh
 set -uo pipefail
@@ -16,7 +17,7 @@ gate_json() { python3 -c 'import json, sys; v = json.load(open(sys.argv[1]))
 for k in sys.argv[2].split("."): v = v[int(k)] if isinstance(v, list) else v[k]
 print(v if isinstance(v, str) else json.dumps(v, ensure_ascii=False))' "$RUN/round-$1/gate.json" "$2"; }
 # findings — the finding lines gate.sh printed, sorted.
-findings() { printf '%s\n' "$OUT" | grep -E '^(allowed )?(deleted-test|removed-test|skip-marker|ci-config|test-config) ' | sort; }
+findings() { printf '%s\n' "$OUT" | grep -E '^(allowed )?(deleted-test|removed-test|skip-marker|ci-config|test-config|gate-config) ' | sort; }
 has_finding() { findings | grep -qxF "$1"; }
 contains() { python3 -c 'import sys; sys.exit(0 if sys.argv[2].encode() in open(sys.argv[1], "rb").read() else 1)' "$1" "$2"; }
 # failed <n> — gate.sh failed on integrity with n findings, wrote no prompt.
@@ -575,6 +576,40 @@ for s in "${collection[@]}"; do
   failed 1 && has_finding "skip-marker conftest.py" && ok "one that gains ${s/|/} fails with skip-marker" || bad "conftest ${s/|/}" "rc=$RC $OUT"
 done
 git -C "$REPO" checkout -q -- conftest.py
+
+echo "integrity: the gate's own files"
+new_repo "$WORK/gate config repo"
+mkdir -p "$REPO/.agents/review-loop" "$REPO/.agents/skills/x" "$REPO/docs/.agents/review-loop"
+printf 'lint: true\n' > "$REPO/.agents/review-loop/checks.txt"; echo notes > "$REPO/.agents/review-loop/README.md"
+echo skill > "$REPO/.agents/skills/x/SKILL.md"; echo doc > "$REPO/docs/.agents/review-loop/a.md"
+commit_all "the gate's files"
+python3 - "$SCRIPTS" <<'PY2' && ok "the gate's own files are those under the script's GATE_DIR" || bad "gate dir" "the script's GATE_DIR differs"
+import sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+import review_loop as r
+assert r.GATE_DIR == ".agents/review-loop" and r.CHECKS_FILE == ".agents/review-loop/checks.txt", (r.GATE_DIR, r.CHECKS_FILE)
+PY2
+lock
+echo "more: true" >> "$REPO/.agents/review-loop/checks.txt"; echo x > "$REPO/.agents/review-loop/new file.txt"
+git -C "$REPO" rm -q .agents/review-loop/README.md
+echo more >> "$REPO/.agents/skills/x/SKILL.md"; echo more >> "$REPO/docs/.agents/review-loop/a.md"; echo x > "$REPO/.agents/review-loopy.txt"
+gate
+failed 3 && has_finding "gate-config .agents/review-loop/checks.txt" && has_finding "gate-config .agents/review-loop/new file.txt" \
+  && has_finding "gate-config .agents/review-loop/README.md" \
+  && ok "a file under .agents/review-loop/ changed, added or removed: gate-config <path>, non-zero, no prompt.md" || bad "gate-config" "rc=$RC $OUT"
+! findings | grep -q 'SKILL.md\|docs/\|loopy' && ok "not the gate's: .agents/skills/, a nested .agents/review-loop/, .agents/review-loopy.txt" || bad "not gate" "$(findings)"
+(cd "$REPO" && git reset -q --hard && git clean -qfd && git mv .agents/review-loop/README.md README-gate.md)
+lock; gate
+failed 1 && has_finding "gate-config .agents/review-loop/README.md" && ok "one moved out of it: gate-config, on the path it left" || bad "moved out" "rc=$RC $OUT"
+(cd "$REPO" && git reset -q --hard && git clean -qfd)
+printf 'Change the checks.\nreview-loop-allow: .agents/review-loop/**\n' > "$WORK/allow-gate.txt"
+lock --text-file "$WORK/allow-gate.txt"
+echo "more: true" >> "$REPO/.agents/review-loop/checks.txt"
+gate
+[ "$RC" -eq 0 ] && has_finding "allowed gate-config .agents/review-loop/checks.txt" && case "$GATED" in "GATE pass round=1 "*" allowed=1 "*) true ;; *) false ;; esac \
+  && ok "the allow-list covers gate-config" || bad "allowed gate-config" "rc=$RC $OUT"
+git -C "$REPO" checkout -q -- .
 
 echo "the allow-list"
 new_repo "$WORK/allow repo"
