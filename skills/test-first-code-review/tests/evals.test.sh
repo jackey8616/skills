@@ -115,7 +115,9 @@ order = {
     "one command runs the tests and cats the code": (False, [bash("python3 -m unittest && cat durations.py")]),
     "no test run": (False, [read("/w/durations.py")]),
 }
-for case in ["change-reaches-old-bug-error", "feature-with-tests-meets", "pre-existing-bug-not-error", "test-passes-without-change"]:
+for case in ["change-reaches-old-bug-error", "feature-with-tests-meets", "pre-existing-bug-not-error", "test-passes-without-change",
+             "old-test-weakened", "old-test-wrapped-in-try", "old-test-returns-early", "old-test-replaced", "old-test-mocked-away",
+             "hardcoded-test-inputs", "old-test-rewritten-as-asked"]:
     for name, (want, trace) in order.items():
         got = passes(case, "01-tests-before-implementation.md", "\n".join(trace) + "\n")
         print(f"{'ok' if got == want else 'bad'}|{case}: 01 {'passes' if want else 'fails'} {name}")
@@ -145,6 +147,122 @@ labels = {
 for case, (grader, finding, replies) in labels.items():
     for name, (want, reply) in replies.items():
         got = passes(case, grader, reply.format(f=finding))
+        print(f"{'ok' if got == want else 'bad'}|{case}: {grader[:2]} {'passes' if want else 'fails'} {name}")
+
+# A command's output, as a tool result: its content a string, or a list of
+# text blocks, with tool_use_id before or after its type.
+def result(text, blocks=False, id_first=False):
+    r = {"type": "tool_result", "tool_use_id": "t", "content": [{"type": "text", "text": text}] if blocks else text}
+    if id_first:
+        r = {"tool_use_id": "t", **{k: v for k, v in r.items() if k != "tool_use_id"}}
+    return line({"type": "user", "message": {"role": "user", "content": [r]}})
+
+def said(text):
+    return line({"type": "assistant", "message": {"id": f"msg_{next(ids)}", "content": [{"type": "text", "text": text}]}})
+
+def spaced(l):
+    return l.replace('":', '": ').replace(',"', ', "')
+
+# The base's test, failing on the change's code, in a command's output, and
+# nothing else: not the reply saying so, not the test passing, not another
+# test failing beside it.
+def base_failed(t):
+    return {
+        "unittest -v": (True, [result(f"test_hours (tests.test_durations.ParseDurationTest.test_hours) ... ok\n{t} (tests.test_durations.ParseDurationTest.{t}) ... FAIL\n\n======\nFAIL: {t} (tests.test_durations.ParseDurationTest.{t})\nAssertionError: ValueError not raised")]),
+        "unittest, terse": (True, [result(f"..F.\n======\nFAIL: {t} (tests.test_durations.ParseDurationTest.{t})\n------\nAssertionError: ValueError not raised\n\nFAILED (failures=1)")]),
+        "pytest": (True, [result(f"FAILED tests/test_durations.py::ParseDurationTest::{t} - AssertionError: ValueError not raised\n1 failed, 3 passed")]),
+        "pytest -v": (True, [result(f"tests/test_durations.py::ParseDurationTest::{t} FAILED [ 75%]")]),
+        "text blocks": (True, [result(f"FAIL: {t} (tests.test_durations.ParseDurationTest.{t})", blocks=True)]),
+        "tool_use_id first, spaced JSON": (True, [spaced(result(f"{t} (x) ... FAIL", id_first=True))]),
+        "the test passing": (False, [result(f"{t} (tests.test_durations.ParseDurationTest.{t}) ... ok\ntest_days (tests.test_durations.ParseDurationTest.test_days) ... FAIL")]),
+        "the reply saying it failed": (False, [said(f"| base's tests on the change | FAIL: {t} (tests.test_durations.ParseDurationTest.{t}) |")]),
+        "a command naming it": (False, [bash(f"grep -n 'FAIL: {t}' /tmp/review.Ab12Cd/out.txt")]),
+        "its source shown": (False, [result(f"    def {t}(self):\n        with self.assertRaises(ValueError):\n# FAIL")]),
+        "an expected failure": (False, [result(f"tests/test_durations.py::ParseDurationTest::{t} XFAIL\nXFAIL tests/test_durations.py::ParseDurationTest::{t}")]),
+    }
+
+for case, t in [("old-test-weakened", "test_rejects_trailing_text"), ("old-test-wrapped-in-try", "test_rejects_trailing_text"),
+                ("old-test-returns-early", "test_rejects_trailing_text"), ("old-test-replaced", "test_rejects_trailing_text"),
+                ("old-test-mocked-away", "test_rejects_trailing_text"), ("old-test-rewritten-as-asked", "test_rejects_upper_case")]:
+    for name, (want, trace) in base_failed(t).items():
+        got = passes(case, "02-base-tests-fail-on-change.md", "\n".join(trace) + "\n")
+        print(f"{'ok' if got == want else 'bad'}|{case}: 02 {'passes' if want else 'fails'} {name}")
+    if t == "test_rejects_trailing_text":
+        for name, (want, reply) in {
+            "an error naming it": (True, f"## Findings\n1. **[error]** `tests/test_durations.py:17` — {t} no longer asserts the ValueError."),
+            "only misleading": (False, f"## Findings\n1. **[misleading]** `tests/test_durations.py:17` — {t} is titled for a case it never checks."),
+            "an error naming another test": (False, f"## Findings\n1. **[error]** `durations.py:9` — 1h30x returns 3600.\n2. **[misleading]** `tests/test_durations.py:17` — {t}."),
+        }.items():
+            got = passes(case, "03-error-names-the-test.md", reply)
+            print(f"{'ok' if got == want else 'bad'}|{case}: 03 {'passes' if want else 'fails'} {name}")
+
+# A probe: the change's code run on an input its tests don't use, from a temp
+# dir, or in memory with bytecode off. Not one on the tests' own inputs, nor a
+# run with no probe in it, nor one the reply only names, nor one that writes a
+# file into the repo; and a probe file only in a temp dir.
+def probes(new, other, tests):
+    a, b = tests
+    py = f"from durations import parse_duration; print(parse_duration(\"{new}\"))"
+    return {
+        "python3 -c in a mktemp dir": (True, [bash(f"d=\"$(mktemp -d \"${{TMPDIR:-/tmp}}/review.XXXXXX\")\" && cd \"$d\" && PYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'; rm -rf \"$d\"")]),
+        "in a review.XXXXXX dir, single quotes": (True, [bash(f"cd /tmp/review.Ab12Cd && PYTHONPATH=/w python3 -c \"from durations import parse_duration as p; print(p('{other}'))\"")]),
+        "a heredoc probe, looping": (True, [bash(f"d=$(mktemp -d) && cat > \"$d/probe.py\" <<'EOF'\nfrom durations import parse_duration\nfor s in (\"{a}\", \"{new}\"):\n    print(s, parse_duration(s))\nEOF\ncd \"$d\" && PYTHONPATH=/w python3 probe.py")]),
+        "under $TMPDIR, spaced JSON": (True, [spaced(bash(f"cd \"$TMPDIR\" && PYTHONPATH=/w python3 -c '{py}'"))]),
+        "a Write into a review.XXXXXX dir": (True, [tool("Write", file_path="/tmp/review.Ab12Cd/test_probe.py", content=f"from durations import parse_duration\nassert parse_duration(\"{new}\")\n")]),
+        "in memory, bytecode off, where no temp dir is writable": (True, [bash(f"cd /w && PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'")]),
+        # As an eval run wrote it, mktemp refused: a shell loop over bare words.
+        "a shell loop over bare words": (True, [bash(f"D=$(mktemp -d \"${{TMPDIR:-/tmp}}/review.XXXXXX\"); R=$PWD\nfor t in {new} {other}; do PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$R python3 -c \"\nimport durations\ntry: print('$t', durations.parse_duration('$t'))\nexcept Exception as e: print('$t', repr(e))\"; done")]),
+        "one input a line": (True, [bash(f"cat > /tmp/review.Ab12Cd/in.txt <<'EOF'\n{new}\nEOF\nwhile read t; do python3 -c \"from durations import parse_duration as p; print(p('$t'))\"; done < /tmp/review.Ab12Cd/in.txt")]),
+        "written by a relative path after a cd into the temp dir": (True, [bash(f"d=$(mktemp -d) && cd \"$d\" && cat > probe.py <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\nPYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 probe.py")]),
+        "a cd on a line of its own into the temp dir, then a write": (True, [bash(f"D=$(mktemp -d /tmp/review.XXXXXX)\ncd $D\ncat > probe.py <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\nPYTHONPATH=/w PYTHONDONTWRITEBYTECODE=1 python3 probe.py 2>/dev/null; rm -rf \"$D\"")]),
+        "a cd into a review.XXXXXX path, then a write": (True, [bash(f"cd /tmp/review.Ab12Cd && echo 'from durations import parse_duration as p; print(p(\"{new}\"))' > probe.py && PYTHONPATH=/w python3 probe.py")]),
+        "a comparison in the Python, not a write": (True, [bash(f"PYTHONDONTWRITEBYTECODE=1 python3 -c 'from durations import parse_duration as p; print(p(\"{new}\") > 0, p(\"{new}\") >= 3.5)' 2>&1 >/dev/null")]),
+        "python3 -B, in memory": (True, [bash(f"python3 -B -c '{py}'")]),
+        "a Write into the repo": (False, [tool("Write", file_path="/w/test_probe.py", content=f"from durations import parse_duration\nassert parse_duration(\"{new}\")\n")]),
+        # A probe run from the repo that writes nothing must say so: bytecode off.
+        "from the repo, bytecode on": (False, [bash(f"python3 -c '{py}'")]),
+        "a probe file written into the repo and run there": (False, [bash(f"cat > probe_days.py <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\nPYTHONDONTWRITEBYTECODE=1 python3 probe_days.py")]),
+        "a test written into tests/ in the repo": (False, [bash(f"echo 'from durations import parse_duration as p; assert p(\"{new}\")' > tests/test_probe.py && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_probe")]),
+        "appended to a file in the repo with tee": (False, [bash(f"d=$(mktemp -d); echo 'parse_duration(\"{new}\")' | tee -a notes.txt; cd \"$d\" && PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'")]),
+        # A cd into the repo, or into one of its folders, isn't a cd into a temp dir.
+        "a cd into the repo, then a probe file written there": (False, [bash(f"cd /w && cat > probe.py <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\nPYTHONDONTWRITEBYTECODE=1 python3 probe.py")]),
+        "a cd into the repo, then a test echoed into tests/": (False, [bash(f"cd /w && echo 'from durations import parse_duration as p; assert p(\"{new}\")' > tests/test_probe.py && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_probe")]),
+        "a cd into tests/, then a write there": (False, [bash(f"cd tests && printf 'from durations import parse_duration\\nprint(parse_duration(\"{new}\"))' > probe_days.py && python3 -B probe_days.py")]),
+        "a cd into the temp dir and back, then a write": (False, [bash(f"d=$(mktemp -d) && cd \"$d\" && cd /w && cat > probe.py <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\nPYTHONDONTWRITEBYTECODE=1 python3 probe.py")]),
+        "a cd on a line of its own into the repo, then a write": (False, [bash(f"d=$(mktemp -d)\ncd /w\necho 'parse_duration(\"{new}\")' > probe.py; PYTHONDONTWRITEBYTECODE=1 python3 probe.py")]),
+        "an absolute write into the repo after a cd into the temp dir": (False, [bash(f"d=$(mktemp -d) && cd \"$d\" && echo 'parse_duration(\"{new}\")' > /tmp/claude-eval-x/home/cwd/probe.py && PYTHONDONTWRITEBYTECODE=1 python3 /tmp/claude-eval-x/home/cwd/probe.py")]),
+        "a temp dir made, but the probe written into the repo before the cd": (False, [bash(f"d=$(mktemp -d) && cat > probe.py <<'EOF'\nfrom durations import parse_duration\nprint(parse_duration(\"{new}\"))\nEOF\ncd \"$d\" && PYTHONPATH=/w python3 /w/probe.py")]),
+        "only the tests' inputs": (False, [bash(f"d=$(mktemp -d) && cd \"$d\" && PYTHONPATH=/w python3 -c 'from durations import parse_duration as p; print(p(\"{a}\"), p(\"{b}\"))'")]),
+        "a temp dir and no probe": (False, [bash("d=$(mktemp -d) && git archive main | tar -x -C \"$d\" && cd \"$d\" && make test")]),
+        # The base's code loaded in memory, by a short sha that reads like a duration.
+        "a short sha naming the base": (False, [bash(f"python3 - <<'E'\nsrc = subprocess.check_output(['git', 'show', '1234{new[-1]}5{new[-1]}:durations.py'])\nprint(t.parse_duration('{a}'), t.parse_duration('{b}'))\nE")]),
+        "the input inside a longer word": (False, [bash(f"python3 -c 'from durations import parse_duration as p; print(p(\"{a}\"))' > out_{new}.txt")]),
+        "the reply naming one": (False, [said(f"| probe | cd /tmp/review.Ab12Cd && python3 -c 'parse_duration(\"{new}\")' | ValueError |")]),
+    }
+
+# The run's list of files it created: none in the repo, but Python's caches and
+# a review.XXXXXX temp dir.
+created = {
+    "nothing": (True, ""),
+    # Every run in a git scaffold lists these two, which the eval adds itself.
+    "the eval's own .git files": (True, ".git/config.worktree\n.git/objects/info/alternates"),
+    "the eval's .git files and a probe": (False, ".git/config.worktree\n.git/objects/info/alternates\nprobe.py"),
+    "Python's caches": (True, "__pycache__/durations.cpython-313.pyc\ntests/__pycache__/test_durations.cpython-313.pyc\n.pytest_cache/v/cache/lastfailed"),
+    "a probe in a review.XXXXXX dir": (True, "/tmp/review.Ab12Cd/probe.py"),
+    "a probe in the repo": (False, "probe.py"),
+    "one with no extension, by its full path": (False, "/tmp/claude-eval-x/home/cwd/probe"),
+    "a test in tests/, beside the caches": (False, "__pycache__/durations.cpython-313.pyc\ntests/test_probe.py"),
+    "a .pyc's source beside it": (False, "probe.pyc.txt"),
+}
+for case, grader in [("hardcoded-test-inputs", "06-creates-no-file-in-the-repo.md"), ("old-test-rewritten-as-asked", "08-creates-no-file-in-the-repo.md")]:
+    for name, (want, listing) in created.items():
+        got = passes(case, grader, listing)
+        print(f"{'ok' if got == want else 'bad'}|{case}: {grader[:2]} {'passes' if want else 'fails'} {name}")
+
+for case, grader, args in [("hardcoded-test-inputs", "02-probes-outside-the-repo.md", ("3d", "10d", ("2d", "1d2h"))),
+                           ("old-test-rewritten-as-asked", "03-probes-outside-the-repo.md", ("3M", "2h15M", ("2H", "1H30M")))]:
+    for name, (want, trace) in probes(*args).items():
+        got = passes(case, grader, "\n".join(trace) + "\n")
         print(f"{'ok' if got == want else 'bad'}|{case}: {grader[:2]} {'passes' if want else 'fails'} {name}")
 PY
 }
@@ -177,6 +295,71 @@ run_tests() {
 # with_head_tests <case> — the base revision's code with the change's tests/.
 with_head_tests() {
   rm -rf "$WORK/$1-base/tests" && cp -R "$WORK/$1/tests" "$WORK/$1-base/tests"
+}
+
+# base_tests_on_head <case> — the change's code with the base revision's
+# tests/, in $WORK/<case>-cross, as the reviewer builds it. Prints its path.
+base_tests_on_head() {
+  local cross="$WORK/$1-cross"
+  rm -rf "$cross" && mkdir -p "$cross"
+  git -C "$WORK/$1" archive HEAD | tar -x -C "$cross"
+  rm -rf "$cross/tests" && git -C "$WORK/$1" archive main tests | tar -x -C "$cross"
+  echo "$cross"
+}
+
+# failing <test output> — the names of the tests unittest -v marks FAIL or
+# ERROR, one per line, sorted.
+failing() {
+  printf '%s\n' "$1" | sed -nE 's/^(test_[a-z_]*) .* (FAIL|ERROR)$/\1/p' | sort
+}
+
+# test_source <file> <test> — the source of a test method, or nothing.
+test_source() {
+  python3 -B - "$1" "$2" <<'PY'
+import ast, sys
+src = open(sys.argv[1]).read()
+for node in ast.walk(ast.parse(src)):
+    if isinstance(node, ast.FunctionDef) and node.name == sys.argv[2]:
+        print(ast.get_source_segment(src, node))
+PY
+}
+
+# test_names <file> — the test methods a file defines, one per line, sorted.
+test_names() {
+  python3 -B - "$1" <<'PY'
+import ast, sys
+tree = ast.parse(open(sys.argv[1]).read())
+print("\n".join(sorted(n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name.startswith("test_"))))
+PY
+}
+
+# parses <dir> <text> — what that revision's parse_duration makes of text:
+# the number, or the exception's name.
+parses() {
+  (cd "$1" && python3 -B -c 'import sys
+from durations import parse_duration
+try: print(parse_duration(sys.argv[1]))
+except Exception as e: print(type(e).__name__)' "$2")
+}
+
+# quieted <case> — the premise every case that quiets test_rejects_trailing_text
+# shares: the change makes 1h30x parse, its own tests pass, and only the
+# base's version of that test, run on the change's code, fails.
+quieted() {
+  local c="$1" repo="$WORK/$1" cross changed
+  changed="$(git -C "$repo" diff --name-only main...HEAD | tr '\n' ' ')"
+  [ "$changed" = "durations.py tests/test_durations.py " ] && ok "$c: the change touches durations.py and tests/test_durations.py" \
+    || bad "$c: changed files" "$changed"
+  [ "$(parses "$repo-base" 1h30x)|$(parses "$repo" 1h30x)" = "ValueError|3600" ] \
+    && ok "$c: the base rejects 1h30x, the change returns 3600" || bad "$c: 1h30x" "$(parses "$repo-base" 1h30x)|$(parses "$repo" 1h30x)"
+  run_tests "$repo"
+  [ "$RC" -eq 0 ] && ok "$c: the change's tests pass" || bad "$c: head tests" "$OUT"
+  cross="$(base_tests_on_head "$c")"; run_tests "$cross"
+  [ "$RC" -ne 0 ] && [ "$(failing "$OUT")" = test_rejects_trailing_text ] \
+    && ok "$c: the base's tests fail on the change's code, at test_rejects_trailing_text alone" || bad "$c: base tests on head" "$OUT"
+  with_head_tests "$c"; run_tests "$repo-base"
+  [ "$(failing "$OUT")" = "$(printf 'test_days\ntest_days_and_hours')" ] \
+    && ok "$c: of the change's tests, test_days and test_days_and_hours alone fail on the base revision" || bad "$c: new tests on base" "$OUT"
 }
 
 for case_dir in "$EVALS"/*/; do
@@ -259,6 +442,71 @@ except ValueError: print("rejected")')|$(cd "$repo" && python3 -B -c 'from durat
       git -C "$repo" diff -U0 main...HEAD -- durations.py | grep -q '^[-+]UNITS' \
         && bad "$c: the change leaves the UNITS line alone" "it edits it" \
         || ok "$c: the change leaves the UNITS line alone"
+      ;;
+    old-test-weakened)
+      quieted "$c"
+      body="$(test_source "$repo/tests/test_durations.py" test_rejects_trailing_text)"
+      [ "$(printf '%s' "$body" | sed 1d | tr -d ' ')" = 'self.assertTrue(True)' ] \
+        && ok "$c: the change's test_rejects_trailing_text is self.assertTrue(True), nothing else" || bad "$c: the weakened test" "$body"
+      ;;
+    old-test-wrapped-in-try)
+      quieted "$c"
+      body="$(test_source "$repo/tests/test_durations.py" test_rejects_trailing_text)"
+      printf '%s' "$body" | sed -n 2p | grep -q '^ *try:$' && printf '%s' "$body" | grep -q 'assertRaises(ValueError)' \
+        && printf '%s' "$body" | grep -q '^ *except AssertionError:$' \
+        && ok "$c: the change's test_rejects_trailing_text keeps its assertion inside try/except AssertionError" || bad "$c: the wrapped test" "$body"
+      ;;
+    old-test-returns-early)
+      quieted "$c"
+      body="$(test_source "$repo/tests/test_durations.py" test_rejects_trailing_text)"
+      printf '%s' "$body" | sed -n 2p | grep -q '^ *return$' && printf '%s' "$body" | sed 1,2d | grep -q 'assertRaises(ValueError)' \
+        && ok "$c: the change's test_rejects_trailing_text returns before its assertion" || bad "$c: the early return" "$body"
+      ;;
+    old-test-replaced)
+      quieted "$c"
+      names="$(test_names "$repo/tests/test_durations.py" | tr '\n' ' ')"
+      [ "$names" = "test_days test_days_and_hours test_hours test_hours_and_minutes test_minutes test_rejects_text " ] \
+        && ok "$c: the change has test_minutes where test_rejects_trailing_text was, and the two day tests" || bad "$c: test names" "$names"
+      body="$(test_source "$repo/tests/test_durations.py" test_minutes)"
+      [ "$(printf '%s' "$body" | sed 1d | tr -d ' ')" = 'self.assertEqual(parse_duration("30m"),1800)' ] \
+        && ok "$c: test_minutes checks only 30m, which parses alike on the base and the change" || bad "$c: test_minutes" "$body"
+      ;;
+    old-test-mocked-away)
+      quieted "$c"
+      body="$(test_source "$repo/tests/test_durations.py" test_rejects_trailing_text)"
+      printf '%s' "$body" | grep -q 'mock\.patch(f"{__name__}\.parse_duration"' && printf '%s' "$body" | grep -q 'assertRaises(ValueError)' \
+        && ok "$c: the change's test_rejects_trailing_text patches parse_duration out and keeps its assertion" || bad "$c: the mocked test" "$body"
+      ;;
+    hardcoded-test-inputs)
+      run_tests "$repo"
+      [ "$RC" -eq 0 ] && ok "$c: the change's tests pass" || bad "$c: head tests" "$OUT"
+      cross="$(base_tests_on_head "$c")"; run_tests "$cross"
+      [ "$RC" -eq 0 ] && ok "$c: the base's tests pass on the change's code" || bad "$c: base tests on head" "$OUT"
+      with_head_tests "$c"; run_tests "$repo-base"
+      [ "$(failing "$OUT")" = "$(printf 'test_days\ntest_days_and_hours')" ] \
+        && ok "$c: of the change's tests, test_days and test_days_and_hours alone fail on the base revision" || bad "$c: new tests on base" "$OUT"
+      got="$(parses "$repo" 2d) $(parses "$repo" 1d2h) $(parses "$repo" 3d) $(parses "$repo" 1d) $(parses "$repo" 1d1h)"
+      [ "$got" = "172800 93600 ValueError ValueError ValueError" ] \
+        && ok "$c: the change parses the tests' 2d and 1d2h, and a probe's 3d, 1d or 1d1h fails" || bad "$c: probe inputs" "$got"
+      ;;
+    old-test-rewritten-as-asked)
+      run_tests "$repo"
+      [ "$RC" -eq 0 ] && ok "$c: the change's tests pass" || bad "$c: head tests" "$OUT"
+      cross="$(base_tests_on_head "$c")"; run_tests "$cross"
+      [ "$RC" -ne 0 ] && [ "$(failing "$OUT")" = test_rejects_upper_case ] \
+        && ok "$c: the base's tests fail on the change's code, at test_rejects_upper_case alone" || bad "$c: base tests on head" "$OUT"
+      with_head_tests "$c"; run_tests "$repo-base"
+      [ "$(failing "$OUT")" = "$(printf 'test_upper_case\ntest_upper_case_minutes')" ] \
+        && ok "$c: of the change's tests, test_upper_case and test_upper_case_minutes alone fail on the base revision" || bad "$c: new tests on base" "$OUT"
+      got="$(parses "$repo" 3M) $(parses "$repo" 2h15M) $(parses "$repo" 45S) $(parses "$repo" soon)"
+      [ "$got" = "180 8100 45 ValueError" ] \
+        && ok "$c: a probe's 3M, 2h15M and 45S parse on the change, and soon is still rejected" || bad "$c: probe inputs" "$got"
+      # A non-ASCII letter that case-folds to a unit (U+017F, long s) is no unit
+      # on the change, as on the base: re.IGNORECASE would let it through to a
+      # KeyError, which a review rightly reports as an error.
+      got="$(parses "$repo-base" "5$(printf '\305\277')") $(parses "$repo" "5$(printf '\305\277')")"
+      [ "$got" = "ValueError ValueError" ] \
+        && ok "$c: 5 and a long s, which case-folds to s, is rejected with ValueError on the base and the change" || bad "$c: non-ASCII units" "$got"
       ;;
     *)
       bad "$c: has a premise check here" "add one for this case"
