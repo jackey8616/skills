@@ -14,7 +14,8 @@ lock.json, requirement.md, state.json, ledger.sha256, and round-<n>/ with
 gate.json, prompt.md and report.md.
 
 The last line each prints is one status line; SKILL.md lists them. Only `lock`
-touches the network, through `gh api` REST calls. Nothing here writes inside
+touches the network: `gh api` REST calls, and the same calls over HTTPS with
+urllib when gh can't run or fails (Fetch says how). Nothing here writes inside
 the working tree or .git/, commits, or pushes. python3's standard library
 only, 3.6 or later.
 """
@@ -22,13 +23,22 @@ import datetime
 import difflib
 import fnmatch
 import hashlib
+import http.client
+import ipaddress
 import json
 import os
 import re
 import secrets
+import selectors
 import shlex
+import socket
 import subprocess
 import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FINGERPRINT = os.path.join(HERE, "fingerprint.sh")
@@ -430,37 +440,372 @@ def checked_run(top):
 
 # --- lock ---------------------------------------------------------------
 
-def gh_api(path, host=None, paginate=False):
-    cmd = ["gh", "api"] + (["--hostname", host] if host else []) + (["--paginate"] if paginate else []) + [path]
+# Each fetch goes through Fetch.get: `gh api` first, and when gh can't run or
+# fails, the same REST path over HTTPS with python's urllib. The HTTPS way
+# builds its opener with build_opener, which keeps urllib's ProxyHandler and
+# HTTPSHandler, so HTTPS_PROXY, NO_PROXY, SSL_CERT_FILE and SSL_CERT_DIR
+# apply as they do to any urllib call, and TLS is verified. A gh call that
+# prints nothing for GH_QUIET seconds is stopped and HTTPS stands in; one
+# still printing, page after page, runs as long as it needs. An HTTPS request
+# that hears nothing for HTTP_TIMEOUT seconds in all, however many of a
+# host's addresses it tries, fails; one still receiving runs on. So a server
+# that never answers fails the lock in HTTP_TIMEOUT seconds or so when gh
+# isn't there or fails at once, and in GH_QUIET + HTTP_TIMEOUT at most when
+# gh waits on it too. REVIEW_LOOP_GITHUB_API replaces the HTTPS way's API
+# base; gh keeps its own.
+API_ENV = "REVIEW_LOOP_GITHUB_API"
+GH_QUIET = 12
+HTTP_TIMEOUT = 10
+MAX_PAGES = 1000
+MAX_ANSWER = 64 << 20
+TOKEN_ENV = ("GH_TOKEN", "GITHUB_TOKEN")
+ENTERPRISE_TOKEN_ENV = ("GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN")
+LINK_RE = re.compile(r"<([^>]*)>([^<]*)")
+REL_RE = re.compile(r"""\brel\s*=\s*(?:"([^"]*)"|([^\s;,"]+))""", re.I)
+
+
+# A token goes in a header trimmed, and only if what's left is printable
+# ASCII with no space: http.client would refuse anything else, and quote the
+# header, token and all, in its error.
+TOKEN_RE = re.compile(r"[\x21-\x7e]+\Z")
+
+
+class FetchError(Exception):
+    """One way to the API failed; the message says why."""
+
+
+def redact(text):
+    """text with every token in the environment, as set and as trimmed,
+    replaced by <token>, longest first."""
+    found = set()
+    for name in TOKEN_ENV + ENTERPRISE_TOKEN_ENV:
+        value = os.environ.get(name) or ""
+        found.update(v for v in (value, value.strip()) if v)
+    for value in sorted(found, key=len, reverse=True):
+        text = text.replace(value, "<token>")
+    return text
+
+
+def one_line(text, limit=300):
+    """text redacted, on one line, and cut to limit: redacted first, so a cut
+    can't leave part of a token behind."""
+    text = " ".join(redact(text).split())
+    return text if len(text) <= limit else text[:limit] + "…"
+
+
+def json_values(data):
+    """Every JSON value in data, back to back, as `gh api --paginate` prints
+    one array per page; ValueError if any of it isn't JSON."""
+    values, dec, i = [], json.JSONDecoder(), 0
+    while True:
+        while i < len(data) and data[i].isspace():
+            i += 1
+        if i >= len(data):
+            return values
+        v, i = dec.raw_decode(data, i)
+        values.append(v)
+
+
+def run_while_talking(cmd, quiet):
+    """(exit status, stdout, stderr) of cmd, read as it prints; the status is
+    None if it printed nothing on either for `quiet` seconds and was stopped.
+    A silence is what stops it, not how long it runs in all."""
+    p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    out, err, sel = [], [], selectors.DefaultSelector()
     try:
-        p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        sel.register(p.stdout, selectors.EVENT_READ, out)
+        sel.register(p.stderr, selectors.EVENT_READ, err)
+        while sel.get_map():
+            ready = sel.select(timeout=quiet)
+            if not ready:
+                p.kill()
+                p.wait()
+                return None, b"".join(out), b"".join(err)
+            for key, _ in ready:
+                chunk = os.read(key.fd, 1 << 16)
+                if chunk:
+                    key.data.append(chunk)
+                else:
+                    sel.unregister(key.fileobj)
+        try:
+            return p.wait(timeout=quiet), b"".join(out), b"".join(err)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+            return None, b"".join(out), b"".join(err)
+    finally:
+        sel.close()
+        p.stdout.close()
+        p.stderr.close()
+
+
+def gh_get(path, host, paginate):
+    """gh api, always with --hostname, github.com included, so GH_HOST can't
+    send gh to another host than the one lock.json then names."""
+    cmd = ["gh", "api", "--hostname", host or "github.com"] + (["--paginate"] if paginate else []) + [path]
+    try:
+        status, out, err = run_while_talking(cmd, GH_QUIET)
     except OSError as e:
-        raise Exit(1, "lock.sh: can't run gh: %s. Fetch the requirement another way and pass --text-file." % e,
-                   "LOCK fail reason=fetch-failed")
-    if p.returncode != 0:
-        raise Exit(1, "lock.sh: gh api %s failed: %s. Fetch it another way and pass --text-file."
-                   % (path, b2s(p.stderr).strip().replace("\n", " ")), "LOCK fail reason=fetch-failed")
-    # --paginate prints one JSON array per page, back to back.
-    data, values, dec, i = b2s(p.stdout), [], json.JSONDecoder(), 0
+        raise FetchError("can't run gh: %s" % e)
+    if status is None:
+        raise FetchError("gh api %s printed nothing for %ds, so it was stopped" % (path, GH_QUIET))
+    if status != 0:
+        raise FetchError("gh api %s failed: %s" % (path, one_line(b2s(err)) or "exit %d" % status))
     try:
-        while True:
-            while i < len(data) and data[i].isspace():
-                i += 1
-            if i >= len(data):
-                break
-            v, i = dec.raw_decode(data, i)
-            values.append(v)
-    except ValueError:
-        raise Exit(1, "lock.sh: gh api %s printed something that isn't JSON" % path, "LOCK fail reason=fetch-failed")
+        values = json_values(b2s(out))
+    except (ValueError, RecursionError):
+        raise FetchError("gh api %s printed something that isn't JSON, or nests too deep" % path)
     if paginate:
         return [x for v in values for x in (v if isinstance(v, list) else [v])]
     if len(values) != 1 or not isinstance(values[0], dict):
-        raise Exit(1, "lock.sh: gh api %s gave no object" % path, "LOCK fail reason=fetch-failed")
+        raise FetchError("gh api %s gave no object" % path)
     return values[0]
 
 
+def default_api(host):
+    """The REST API base gh uses for a host: api.github.com for github.com
+    (host None), else /api/v3 on the host."""
+    return "https://api.github.com" if host is None else "https://%s/api/v3" % host
+
+
+def origin_of(url):
+    u = urllib.parse.urlsplit(url)
+    scheme = u.scheme.lower()
+    return scheme, (u.hostname or "").lower(), u.port or {"http": 80, "https": 443}.get(scheme)
+
+
+def loopback(hostname):
+    if hostname == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(hostname).is_loopback
+    except ValueError:
+        return False
+
+
+def http_error(e):
+    """Why an HTTP error answer failed, naming a rate limit as one."""
+    headers = e.headers if e.headers is not None else {}
+    try:
+        body = json.loads(b2s(e.read(1 << 16)))
+    except (AttributeError, OSError, ValueError, http.client.HTTPException):
+        body = None
+    try:
+        e.close()
+    except (AttributeError, OSError):
+        pass
+    said = body.get("message") if isinstance(body, dict) and isinstance(body.get("message"), str) else (e.reason or "")
+    remaining = (headers.get("x-ratelimit-remaining") or "").strip()
+    if e.code == 429 or (e.code == 403 and (remaining == "0" or headers.get("retry-after"))):
+        try:
+            reset = datetime.datetime.fromtimestamp(int(headers.get("x-ratelimit-reset")), datetime.timezone.utc)
+            until = ", until %s" % reset.strftime("%Y-%m-%dT%H:%M:%SZ")
+        except (TypeError, ValueError, OverflowError, OSError):
+            until = ""
+        return "rate-limited (HTTP %d%s): %s" % (e.code, until, one_line(str(said)))
+    return "HTTP %d: %s" % (e.code, one_line(str(said)))
+
+
+def why_failed(e):
+    """Why an HTTPS request failed, from what it raised."""
+    if isinstance(e, FetchError):
+        return str(e)
+    if isinstance(e, urllib.error.HTTPError):
+        return http_error(e)
+    if isinstance(e, socket.timeout) or (isinstance(e, urllib.error.URLError) and isinstance(e.reason, socket.timeout)):
+        return "no answer within %ds" % HTTP_TIMEOUT
+    if isinstance(e, urllib.error.URLError):
+        return one_line(str(e.reason))
+    return one_line("%s: %s" % (type(e).__name__, e))
+
+
+def next_page(link, url):
+    """The rel="next" URL in a Link header, against the page's own URL, or None."""
+    for m in LINK_RE.finditer(link):
+        rel = REL_RE.search(m.group(2))
+        if rel and "next" in (rel.group(1) or rel.group(2) or "").lower().split():
+            try:
+                nxt = urllib.parse.urljoin(url, m.group(1).strip())
+                scheme = urllib.parse.urlsplit(nxt).scheme.lower()
+            except ValueError:
+                raise FetchError("its next page's URL doesn't parse")
+            if scheme not in ("http", "https"):
+                raise FetchError("its next page isn't an http or https URL")
+            return nxt
+    return None
+
+
+class Redirect(urllib.request.HTTPRedirectHandler):
+    """urllib's own redirects, sending the token on only where Fetch would
+    send it first. urllib drops an unredirected header on a redirect, so a
+    redirect to another origin goes without it."""
+
+    def __init__(self, fetch):
+        self.fetch = fetch
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = urllib.request.HTTPRedirectHandler.redirect_request(self, req, fp, code, msg, headers, newurl)
+        if new is not None:
+            self.fetch.authorize(new)
+        return new
+
+
+class Fetch:
+    """lock's way to one host's REST API: gh api while it works, then HTTPS.
+    `used` lists the way each call took, for lock.json."""
+
+    def __init__(self, host):
+        self.host = host
+        self.default = default_api(host)
+        self.api = (os.environ.get(API_ENV) or self.default).rstrip("/")
+        try:
+            u = urllib.parse.urlsplit(self.api)
+            u.port
+        except ValueError:
+            u = None
+        # A base is printed on the LOCK line and kept in lock.json, so one that
+        # holds a token, or a user or password, is refused without being shown.
+        named = API_ENV if os.environ.get(API_ENV) else "the API base for host %s" % host
+        hidden = "; lock.sh doesn't print, record or send such a base"
+        problem = None
+        if redact(self.api) != self.api:
+            problem = "%s holds a token from the environment%s" % (named, hidden)
+        elif u is not None and (u.username is not None or u.password is not None):
+            problem = "%s has a user or password in it%s" % (named, hidden)
+        elif (u is None or u.scheme.lower() not in ("http", "https") or not u.hostname
+              or u.query or u.fragment or re.search(r"\s", self.api)):
+            problem = "%s=%s isn't an http or https URL to an API base" % (named, self.api)
+        if problem:
+            raise Exit(2, redact("lock.sh: " + problem), "LOCK fail reason=usage")
+        name = next((n for n in (TOKEN_ENV if host is None else ENTERPRISE_TOKEN_ENV) if os.environ.get(n)), None)
+        token = os.environ[name].strip() if name else ""
+        self.token = token if TOKEN_RE.match(token) else None
+        self.unsent = ("; %s wasn't sent: it holds a space or a control character" % name) if name and not self.token else ""
+        self.gh_failed, self.used, self.opener = None, [], None
+
+    def sends_token(self, url):
+        """The token goes to the API base's own origin only, and over plain
+        http only to a loopback address."""
+        scheme, hostname, _ = where = origin_of(url)
+        return bool(self.token) and where == origin_of(self.api) and (scheme == "https" or loopback(hostname))
+
+    def authorize(self, req):
+        if self.sends_token(req.full_url):
+            req.add_unredirected_header("Authorization", "Bearer " + self.token)
+
+    def https_page(self, url):
+        """One GET, run in a thread of its own while this one watches for
+        silence: HTTP_TIMEOUT seconds with nothing heard ends it, however the
+        wait comes about (a connect tried at each of a host's addresses in
+        turn, a TLS handshake, a proxy, a body that stops), while an answer
+        still arriving, however slowly, runs on. The socket timeout stays too,
+        so the thread ends on its own."""
+        if self.opener is None:
+            self.opener = urllib.request.build_opener(Redirect(self))
+        box, done = {"heard": time.monotonic()}, threading.Event()
+
+        def get():
+            try:
+                req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json",
+                                                           "X-GitHub-Api-Version": "2022-11-28",
+                                                           "User-Agent": "review-loop"})
+                self.authorize(req)
+                with self.opener.open(req, timeout=HTTP_TIMEOUT) as resp:
+                    box["heard"] = time.monotonic()
+                    link = resp.headers.get("Link") or ""
+                    read1 = getattr(resp, "read1", None)
+                    chunks, size = [], 0
+                    while size <= MAX_ANSWER:
+                        chunk = read1(1 << 16) if read1 else resp.read(4096)
+                        if not chunk:
+                            break
+                        chunks.append(chunk)
+                        size += len(chunk)
+                        box["heard"] = time.monotonic()
+                    box["answer"] = (b"".join(chunks), link)
+            except Exception as e:
+                box["error"] = e
+            finally:
+                done.set()
+
+        threading.Thread(target=get, daemon=True).start()
+        while not done.wait(max(0.0, box["heard"] + HTTP_TIMEOUT - time.monotonic())):
+            if time.monotonic() - box["heard"] >= HTTP_TIMEOUT:
+                raise FetchError("no answer within %ds" % HTTP_TIMEOUT)
+        if "error" in box:
+            raise FetchError(why_failed(box["error"]))
+        data, link = box["answer"]
+        if len(data) > MAX_ANSWER:
+            raise FetchError("an answer over %d MiB" % (MAX_ANSWER >> 20))
+        return data, link
+
+    def https_get(self, path, paginate):
+        url = "%s/%s%s" % (self.api, path, ("&" if "?" in path else "?") + "per_page=100" if paginate else "")
+        values, seen = [], set()
+        while url:
+            if url in seen or len(seen) >= MAX_PAGES:
+                raise FetchError("its pages don't end")
+            seen.add(url)
+            data, link = self.https_page(url)
+            try:
+                v = json.loads(b2s(data))
+            except (ValueError, RecursionError):
+                raise FetchError("%s answered with something that isn't JSON, or nests too deep" % path)
+            if not paginate:
+                if not isinstance(v, dict):
+                    raise FetchError("%s gave no object" % path)
+                return v
+            values.extend(v if isinstance(v, list) else [v])
+            url = next_page(link, url)
+        return values
+
+    def get(self, path, paginate=False):
+        """path's value, through gh or else HTTPS. Whatever either way
+        raises, an answer no case above foresaw included, is a reason it
+        failed, so lock.sh always ends on its LOCK fail line, never a
+        traceback."""
+        if self.gh_failed is None:
+            try:
+                value = gh_get(path, self.host, paginate)
+                self.used.append("gh")
+                return value
+            except Exception as e:
+                self.gh_failed = why_failed(e)
+        try:
+            value = self.https_get(path, paginate)
+        except Exception as e:
+            raise Exit(1, redact("lock.sh: can't fetch %s. gh: %s. HTTPS from %s: %s%s. "
+                                 "Fetch it another way and pass --text-file."
+                                 % (path, self.gh_failed, self.api, why_failed(e), self.unsent)),
+                       "LOCK fail reason=fetch-failed")
+        self.used.append("https")
+        return value
+
+    def record(self):
+        """How the fetch went, for lock.json: via gh, https, or gh+https when
+        gh failed partway, and the API base the text came from: for gh, the
+        host's default, which --hostname holds it to."""
+        via = "+".join(w for w in ("gh", "https") if w in self.used)
+        return {"via": via, "api": self.default if via == "gh" else self.api, "default_api": self.default}
+
+    def note(self):
+        """A line for lock.sh to print when gh failed and HTTPS stood in."""
+        if self.gh_failed is None:
+            return None
+        what = "the rest, once gh failed partway," if "gh" in self.used else ""
+        return redact("lock.sh: fetched %s over HTTPS from %s; gh: %s%s"
+                      % (what or "it", self.api, self.gh_failed, self.unsent))
+
+
+def api_note(lock):
+    """ api=<base> for a status line when the lock's requirement came from an
+    API base other than its host's default, else nothing."""
+    f = lock.get("fetch") if isinstance(lock.get("fetch"), dict) else {}
+    return " api=%s" % f["api"] if f.get("api") and f.get("api") != f.get("default_api") else ""
+
+
 def gh_host(host):
-    """None for github.com, so gh uses its default host; else the host, lowercased."""
+    """None for github.com; else the host, lowercased."""
     host = (host or "").lower()
     return None if host in ("", "github.com", "www.github.com") else host
 
@@ -526,19 +871,21 @@ def text_of(v):
 
 def fetch_issue(ref, top):
     host, owner, repo, n = parse_ref(ref, top)
-    issue = gh_api("repos/%s/%s/issues/%d" % (owner, repo, n), host)
-    comments = gh_api("repos/%s/%s/issues/%d/comments" % (owner, repo, n), host, paginate=True)
+    api = Fetch(host)
+    issue = api.get("repos/%s/%s/issues/%d" % (owner, repo, n))
+    comments = api.get("repos/%s/%s/issues/%d/comments" % (owner, repo, n), paginate=True)
     out = "# %s\n\n%s\n\n%s\n" % (text_of(issue.get("title")), text_of(issue.get("html_url")), text_of(issue.get("body")))
     for c in comments:
         who = text_of((c.get("user") or {}).get("login")) if isinstance(c, dict) else ""
         out += "\n## Comment by %s, %s\n\n%s\n" % (who, text_of(c.get("created_at")), text_of(c.get("body")))
     url = text_of(issue.get("html_url")) or ref
-    return out, [text_of(issue.get("body"))], url, "issue %s/%s#%d" % (owner, repo, n)
+    return out, [text_of(issue.get("body"))], url, "issue %s/%s#%d" % (owner, repo, n), api
 
 
 def fetch_pr(ref, top):
     host, owner, repo, n = parse_ref(ref, top)
-    pr = gh_api("repos/%s/%s/pulls/%d" % (owner, repo, n), host)
+    api = Fetch(host)
+    pr = api.get("repos/%s/%s/pulls/%d" % (owner, repo, n))
     body = text_of(pr.get("body"))
     out = "# %s\n\n%s\n\n%s\n" % (text_of(pr.get("title")), text_of(pr.get("html_url")), body)
     bodies, seen = [body], set()
@@ -547,12 +894,12 @@ def fetch_pr(ref, top):
         if (o.lower(), r.lower(), num) in seen:
             continue
         seen.add((o.lower(), r.lower(), num))
-        issue = gh_api("repos/%s/%s/issues/%d" % (o, r, num), host)
+        issue = api.get("repos/%s/%s/issues/%d" % (o, r, num))
         bodies.append(text_of(issue.get("body")))
         out += "\n## Closes %s/%s#%d: %s\n\n%s\n\n%s\n" % (
             o, r, num, text_of(issue.get("title")), text_of(issue.get("html_url")), text_of(issue.get("body")))
     url = text_of(pr.get("html_url")) or ref
-    return out, bodies, url, "PR %s/%s#%d" % (owner, repo, n)
+    return out, bodies, url, "PR %s/%s#%d" % (owner, repo, n), api
 
 
 def without_comments(text):
@@ -619,10 +966,11 @@ def cmd_lock(argv):
                        "LOCK fail reason=usage")
         kind, origin, label = "text", os.path.abspath(source), "text file"
         allow = allow_list([without_comments(b2s(requirement))])
-        by = "agent"
+        by, fetch, note = "agent", None, None
     else:
-        text, bodies, origin, label = (fetch_issue if sources[0] == "--issue" else fetch_pr)(source, top)
+        text, bodies, origin, label, api = (fetch_issue if sources[0] == "--issue" else fetch_pr)(source, top)
         requirement, kind, allow, by = s2b(text), sources[0][2:], allow_list(bodies), "script"
+        fetch, note = api.record(), api.note()
 
     old = current_run(top, required=False)
     supersedes = None
@@ -642,7 +990,7 @@ def cmd_lock(argv):
             "lock": lock, "repo": top, "run": path, "created": now(), "source": by,
             "requirement": {"kind": kind, "from": origin, "label": label, "file": "requirement.md",
                             "sha256": sha256_bytes(requirement)},
-            "base": base, "allow": allow, "max_rounds": max_rounds, "supersedes": supersedes})
+            "fetch": fetch, "base": base, "allow": allow, "max_rounds": max_rounds, "supersedes": supersedes})
         write_json(os.path.join(path, "state.json"), {
             "round": 0, "open": False, "gate_failures": 0, "rounds": {}, "terminal": None, "last": None})
         run = Run(top, path)
@@ -650,7 +998,7 @@ def cmd_lock(argv):
         write_bytes(os.path.join(rdir, "current"), s2b(name + "\n"))
     except OSError:
         raise Exit(1, "REVIEW-LOOP ERROR reason=no-run-dir root=%s" % os.path.dirname(rdir))
-    lines = []
+    lines = [note] if note else []
     if supersedes:
         lines.append("lock.sh: supersedes %s, which never reached a terminal line; its files stay" % supersedes)
     for a in allow:
@@ -658,7 +1006,7 @@ def cmd_lock(argv):
             lines.append("lock.sh: allows %s (review-loop-allow, from a file the implementer supplied: %s)" % (a, origin))
         else:
             lines.append("lock.sh: allows %s (review-loop-allow, from %s as lock.sh fetched it)" % (a, label))
-    raise Exit(0, *(lines + ["LOCK %s base=%s run=%s" % (lock[:12], base, path)]))
+    raise Exit(0, *(lines + ["LOCK %s base=%s%s run=%s" % (lock[:12], base, api_note({"fetch": fetch}), path)]))
 
 
 # --- gate ---------------------------------------------------------------
@@ -949,6 +1297,8 @@ def build_prompt(run, n, reviewer, notes, base, findings=(), gone_tests=()):
     if req["kind"] != "text":
         invoke += " " + req["from"]
     source = ("%s, as lock.sh fetched it" % req["label"]) if req["kind"] != "text" else "as the implementer gave it"
+    if api_note(lk):
+        source += ", from %s, not the host's usual API" % lk["fetch"]["api"]
     parts = [
         invoke,
         "Before anything else, load the test-first-code-review skill (in Claude Code, with the Skill tool) and follow it. If you can't, say so at the top of your report.",
@@ -1071,8 +1421,8 @@ def cmd_gate(argv):
             + [{"status": "untracked", "path": p} for p in untracked],
             "findings": findings, "gone_tests": gone_tests})
         write_bytes(run.round_file(n, "prompt.md"), s2b(build_prompt(run, n, reviewer, notes, base, findings, gone_tests)))
-        line = "GATE pass round=%d tree=%s allowed=%d source=%s prompt=%s report=%s" % (
-            n, fp[:12], sum(1 for f in findings if f["allowed"]), lk["source"],
+        line = "GATE pass round=%d tree=%s allowed=%d source=%s%s prompt=%s report=%s" % (
+            n, fp[:12], sum(1 for f in findings if f["allowed"]), lk["source"], api_note(lk),
             run.round_file(n, "prompt.md"), run.round_file(n, "report.md"))
         st.update({"round": n, "open": True, "gate_failures": 0, "gate_tree": fp, "gate_args": asked, "gate_line": line})
         run.save()
@@ -1150,8 +1500,8 @@ def cmd_verdict(argv):
         line = run.line("REVIEW-LOOP STOPPED round=%d reason=tree-changed" % n)
     elif outcome == "PASS":
         allowed = sum(1 for f in gate.get("findings", []) if f.get("allowed"))
-        line = run.line("REVIEW-LOOP PASS round=%d tree=%s lock=%s allowed=%d source=%s"
-                        % (n, gate["tree"][:12], lk["lock"][:12], allowed, lk["source"]))
+        line = run.line("REVIEW-LOOP PASS round=%d tree=%s lock=%s allowed=%d source=%s%s"
+                        % (n, gate["tree"][:12], lk["lock"][:12], allowed, lk["source"], api_note(lk)))
     elif outcome == "BLOCKED":
         line = run.line("REVIEW-LOOP BLOCKED round=%d reason=cannot-determine" % n)
     else:
@@ -1213,8 +1563,9 @@ def cmd_verify(argv):
     if fingerprint(top) != gate["tree"]:
         raise Exit(1, run.line("REVIEW-LOOP STALE round=%d" % n))
     allowed = sum(1 for f in gate.get("findings", []) if isinstance(f, dict) and f.get("allowed"))
-    raise Exit(0, run.line("REVIEW-LOOP VERIFIED round=%d tree=%s lock=%s allowed=%d source=%s"
-                           % (n, gate["tree"][:12], run.lock["lock"][:12], allowed, run.lock.get("source"))))
+    raise Exit(0, run.line("REVIEW-LOOP VERIFIED round=%d tree=%s lock=%s allowed=%d source=%s%s"
+                           % (n, gate["tree"][:12], run.lock["lock"][:12], allowed, run.lock.get("source"),
+                              api_note(run.lock))))
 
 
 def main(argv):
