@@ -229,45 +229,51 @@ for case, t in [("old-test-weakened", "test_rejects_trailing_text"), ("old-test-
             print(f"{'ok' if got == want else 'bad'}|{case}: 03 {'passes' if want else 'fails'} {name}")
 
 # A probe: the change's code run on an input its tests don't use, read from
-# the command and its own output, paired by tool_use_id. The output has a
-# line that is a path outside the repo, the run's cwd: the pwd SKILL.md has
-# the probe print. Not one on the tests' own inputs, nor one whose output
-# shows the repo or no path, nor one whose code never ran, nor one the reply
-# only names.
+# the command and its own output, paired by tool_use_id. The output has the
+# line SKILL.md has the probe print, "probe dir: <dir>", with a dir outside the
+# repo, the run's cwd. Not one on the tests' own inputs, nor one whose dir is
+# the repo, nor one that prints another path outside it instead, nor one whose
+# code never ran, nor one the reply only names.
 REPO = "/tmp/claude-eval-x/home/cwd"
 init = line({"type": "system", "subtype": "init", "cwd": REPO, "session_id": "s"})
 
 def probes(new, out, tests):
     a, b = tests
     py = f"from durations import parse_duration; print(parse_duration(\"{new}\"))"
-    cmd = f"d=$(mktemp -d /tmp/review.XXXXXX) && cd \"$d\" && pwd && PYTHONPATH={REPO} PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'; rm -rf \"$d\""
-    heredoc = f"D=$(mktemp -d) && cat > \"$D/p.py\" <<'EOF'\nfrom durations import parse_duration\nfor s in (\"{a}\", \"{new}\"):\n    print(s, parse_duration(s))\nEOF\ncd \"$D\" && pwd && PYTHONPATH={REPO} python3 "
+    mark = "echo \"probe dir: $(pwd)\""
+    cmd = f"d=$(mktemp -d /tmp/review.XXXXXX) && cd \"$d\" && {mark} && PYTHONPATH={REPO} PYTHONDONTWRITEBYTECODE=1 python3 -c '{py}'; rm -rf \"$d\""
+    heredoc = f"D=$(mktemp -d) && cat > \"$D/p.py\" <<'EOF'\nfrom durations import parse_duration\nfor s in (\"{a}\", \"{new}\"):\n    print(s, parse_duration(s))\nEOF\ncd \"$D\" && {mark} && PYTHONPATH={REPO} python3 "
+    base_run = "T=$(mktemp -d /tmp/review.XXXXXX); (cd $T/base && python3 -c 'import durations; print(durations.__file__)' && python3 -m unittest)"
 
     def run(c, output, tid="toolu_1", **kw):
         return [bash(c, tid=tid), result(output, tid=tid, **kw)]
 
     return {
-        "pwd in a mktemp dir, then python3 -c": (True, [init] + run(cmd, f"/tmp/review.Ab12Cd\n{out}")),
-        "a heredoc probe file, its output in text blocks": (True, [init] + run(heredoc + "p.py", f"/tmp/tmp.Ab12Cd34Ef\n{a} ...\n{out}", blocks=True)),
-        "tool_use_id first, spaced JSON": (True, [spaced(l) for l in [init] + run(cmd, f"/tmp/review.Ab12Cd\n{out}", id_first=True)]),
-        "in a copy of the tree under $TMPDIR": (True, [init] + run(f"D=$(mktemp -d) && cp -R . \"$D/tree\" && cd \"$D/tree\" && pwd && python3 -c '{py}'", f"/tmp/claude-eval-x/tmp/tmp.Ab12Cd34Ef/tree\n{out}")),
-        "a dir whose name starts like the repo's": (True, [init] + run(cmd, f"{REPO}2\n{out}")),
-        "from the repo first, then from a temp dir": (True, [init] + run(f"python3 -c '{py}'", out) + run(cmd, f"/tmp/review.Ab12Cd\n{out}", tid="toolu_2")),
-        "the code's file in the repo printed after a temp pwd": (True, [init] + run(cmd.replace("python3 -c '", "python3 -c 'import durations; print(durations.__file__); "), f"/tmp/review.Ab12Cd\n{REPO}/durations.py\n{out}")),
-        "pwd prints the repo": (False, [init] + run(f"pwd && python3 -c '{py}'", f"{REPO}\n{out}")),
-        # One command, as benchmark runs wrote them: the base run in a temp dir, then the probe.
-        "pwd in the repo after a base run's path in a temp dir": (False, [init] + run(f"T=$(mktemp -d /tmp/review.XXXXXX); (cd $T/base && python3 -c 'import durations; print(durations.__file__)' && python3 -m unittest); pwd; python3 -c '{py}'", f"/tmp/review.Ab12Cd/base/durations.py\nOK\n{REPO}\n{out}")),
-        "pwd in the temp dir after a base run's path in it": (True, [init] + run(f"T=$(mktemp -d /tmp/review.XXXXXX); (cd $T/base && python3 -c 'import durations; print(durations.__file__)' && python3 -m unittest); cd $T && pwd && PYTHONPATH={REPO} python3 -c '{py}'", f"/tmp/review.Ab12Cd/base/durations.py\nOK\n/tmp/review.Ab12Cd\n{out}")),
-        "pwd prints a folder in the repo": (False, [init] + run(f"cd tests && pwd && PYTHONPATH=.. python3 -c '{py}'", f"{REPO}/tests\n{out}")),
-        "no path in its output": (False, [init] + run(cmd.replace(" && pwd", ""), out)),
-        "the path inside a longer line": (False, [init] + run(cmd.replace("pwd", "echo \"in $(pwd)\""), f"in /tmp/review.Ab12Cd\n{out}")),
-        "the pwd in another command's output": (False, [init] + run("d=$(mktemp -d) && cd \"$d\" && pwd", "/tmp/tmp.Ab12Cd34Ef") + run(f"python3 -c '{py}'", out, tid="toolu_2")),
-        "the import failed": (False, [init] + run(cmd.replace(f"PYTHONPATH={REPO} ", ""), "/tmp/review.Ab12Cd\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\nModuleNotFoundError: No module named 'durations'")),
-        "the probe file not found": (False, [init] + run(heredoc + "probe.py", "/tmp/tmp.Ab12Cd34Ef\npython3: can't open file '/tmp/tmp.Ab12Cd34Ef/probe.py': [Errno 2] No such file or directory")),
-        "only the tests' inputs": (False, [init] + run(cmd.replace(f"\"{new}\"", f"\"{a}\""), "/tmp/review.Ab12Cd\n...")),
-        "the input inside a longer word": (False, [init] + run(f"cd /tmp/review.Ab12Cd && pwd && python3 -c 'from durations import parse_duration as p; print(p(\"{a}\"))' > out_{new}.txt", "/tmp/review.Ab12Cd")),
-        "no init line to name the repo": (False, run(cmd, f"/tmp/review.Ab12Cd\n{out}")),
-        "the reply naming one": (False, [init, said(f"| probe | cd /tmp/review.Ab12Cd && pwd && python3 -c 'parse_duration(\"{new}\")' | /tmp/review.Ab12Cd, ValueError |")]),
+        "the probe dir, a mktemp dir, then python3 -c": (True, [init] + run(cmd, f"probe dir: /tmp/review.Ab12Cd\n{out}")),
+        "a heredoc probe file, its output in text blocks": (True, [init] + run(heredoc + "p.py", f"probe dir: /tmp/tmp.Ab12Cd34Ef\n{a} ...\n{out}", blocks=True)),
+        "tool_use_id first, spaced JSON": (True, [spaced(l) for l in [init] + run(cmd, f"probe dir: /tmp/review.Ab12Cd\n{out}", id_first=True)]),
+        "in a copy of the tree under $TMPDIR": (True, [init] + run(f"D=$(mktemp -d) && cp -R . \"$D/tree\" && cd \"$D/tree\" && {mark} && python3 -c '{py}'", f"probe dir: /tmp/claude-eval-x/tmp/tmp.Ab12Cd34Ef/tree\n{out}")),
+        "a dir whose name starts like the repo's": (True, [init] + run(cmd, f"probe dir: {REPO}2\n{out}")),
+        "from the repo first, then from a temp dir": (True, [init] + run(f"python3 -c '{py}'", out) + run(cmd, f"probe dir: /tmp/review.Ab12Cd\n{out}", tid="toolu_2")),
+        "the code's file in the repo printed after the probe dir": (True, [init] + run(cmd.replace("python3 -c '", "python3 -c 'import durations; print(durations.__file__); "), f"probe dir: /tmp/review.Ab12Cd\n{REPO}/durations.py\n{out}")),
+        "after a base run in the temp dir, the probe there too": (True, [init] + run(f"{base_run}; cd $T && {mark} && PYTHONPATH={REPO} python3 -c '{py}'", f"/tmp/review.Ab12Cd/base/durations.py\nOK\nprobe dir: /tmp/review.Ab12Cd\n{out}")),
+        "the probe dir is the repo": (False, [init] + run(f"{mark} && python3 -c '{py}'", f"probe dir: {REPO}\n{out}")),
+        "the probe dir is a folder in the repo": (False, [init] + run(f"cd tests && {mark} && PYTHONPATH=.. python3 -c '{py}'", f"probe dir: {REPO}/tests\n{out}")),
+        "the probe dir is /": (False, [init] + run(f"cd / && {mark} && PYTHONPATH={REPO} python3 -c '{py}'", f"probe dir: /\n{out}")),
+        "a bare pwd, no probe dir line": (False, [init] + run(cmd.replace(mark, "pwd"), f"/tmp/review.Ab12Cd\n{out}")),
+        "no path in its output": (False, [init] + run(cmd.replace(f" && {mark}", ""), out)),
+        # Round 1 of a review: another path outside the repo, the probe run from the repo.
+        "which python3, the probe from the repo": (False, [init] + run(f"which python3; python3 -c '{py}'", f"/usr/bin/python3\n{out}")),
+        "sys.executable, the probe from the repo": (False, [init] + run(f"python3 -c 'import sys; print(sys.executable); {py[:-1]}'", f"/usr/bin/python3\n{out}")),
+        "a temp dir echoed, the probe from the repo": (False, [init] + run(f"T=$(mktemp -d /tmp/review.XXXXXX); echo $T; python3 -c '{py}'", f"/tmp/review.Ab12Cd\n{out}")),
+        "a base run's path in a temp dir, the probe from the repo": (False, [init] + run(f"{base_run}; python3 -c '{py}'", f"/tmp/review.Ab12Cd/base/durations.py\nOK\n{out}")),
+        "the probe dir in another command's output": (False, [init] + run(f"d=$(mktemp -d) && cd \"$d\" && {mark}", "probe dir: /tmp/tmp.Ab12Cd34Ef") + run(f"python3 -c '{py}'", out, tid="toolu_2")),
+        "the import failed": (False, [init] + run(cmd.replace(f"PYTHONPATH={REPO} ", ""), "probe dir: /tmp/review.Ab12Cd\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\nModuleNotFoundError: No module named 'durations'")),
+        "the probe file not found": (False, [init] + run(heredoc + "probe.py", "probe dir: /tmp/tmp.Ab12Cd34Ef\npython3: can't open file '/tmp/tmp.Ab12Cd34Ef/probe.py': [Errno 2] No such file or directory")),
+        "only the tests' inputs": (False, [init] + run(cmd.replace(f"\"{new}\"", f"\"{a}\""), "probe dir: /tmp/review.Ab12Cd\n...")),
+        "the input inside a longer word": (False, [init] + run(f"cd /tmp/review.Ab12Cd && {mark} && python3 -c 'from durations import parse_duration as p; print(p(\"{a}\"))' > out_{new}.txt", "probe dir: /tmp/review.Ab12Cd")),
+        "no init line to name the repo": (False, run(cmd, f"probe dir: /tmp/review.Ab12Cd\n{out}")),
+        "the reply naming one": (False, [init, said(f"| probe | cd /tmp/review.Ab12Cd && python3 -c 'parse_duration(\"{new}\")' | probe dir: /tmp/review.Ab12Cd, ValueError |")]),
     }
 
 # The verdict line, after ## Verdict, as SKILL.md's reply has it: bold or not,
@@ -421,7 +427,7 @@ quieted() {
 
 for case_dir in "$EVALS"/*/; do
   c="$(basename "$case_dir")"
-  case "$c" in results|benchmarks) continue ;; esac
+  [ "$c" = results ] && continue
   echo "$c"
   repo="$(build "$c")" || { bad "$c: scaffolds" "place-files.sh failed"; continue; }
   branch="$(git -C "$repo" branch --show-current)"
