@@ -47,7 +47,7 @@ none_alive() {
 echo "a base with no check list"
 new_repo "$WORK/none repo"
 lock
-[[ "$LOCKED" =~ ^LOCK\ [0-9a-f]{12}\ base=[0-9a-f]{40}\ checks=0\ run=/.+ ]] && ! printf '%s\n' "$OUT" | grep -q 'locks check' \
+[[ "$LOCKED" =~ ^LOCK\ [0-9a-f]{12}\ base=[0-9a-f]{40}\ checks=0\ protected=0\ run=/.+ ]] && ! printf '%s\n' "$OUT" | grep -q 'locks check' \
   && ok "LOCK … checks=0, and no check printed" || bad "checks=0" "$OUT"
 [ "$(json_at "$RUN/lock.json" checks)" = "[]" ] && [ ! -e "$RUN/checks.txt" ] \
   && ok "lock.json records no checks, and the run holds no checks.txt" || bad "no checks" "$(cat "$RUN/lock.json")"
@@ -75,7 +75,7 @@ new_repo "$WORK/list repo"
 put_checks 'lint: echo lint ok\n\n   \ntest: python3 -c "print(1)"\r\ntypecheck: absent\n'
 f_list="$REPO/.agents/review-loop/checks.txt"
 lock
-[[ "$LOCKED" =~ ^LOCK\ [0-9a-f]{12}\ base=[0-9a-f]{40}\ checks=3\ run=/.+ ]] && ok "LOCK … checks=3, blank lines skipped" || bad "checks=3" "$OUT"
+[[ "$LOCKED" =~ ^LOCK\ [0-9a-f]{12}\ base=[0-9a-f]{40}\ checks=3\ protected=0\ run=/.+ ]] && ok "LOCK … checks=3, blank lines skipped" || bad "checks=3" "$OUT"
 [ "$(printf '%s\n' "$OUT" | grep 'locks check')" = "$(printf '%s\n' 'lock.sh: locks check lint: echo lint ok' \
   'lock.sh: locks check test: python3 -c "print(1)"' 'lock.sh: locks check typecheck: absent')" ] \
   && [ "$(printf '%s\n' "$OUT" | tail -n 1)" = "$LOCKED" ] \
@@ -172,7 +172,7 @@ run verify.sh
 last_is "REVIEW-LOOP TAMPERED $RUN/checks.txt" && ok "and verify.sh says TAMPERED <its path>" || bad "verify checks.txt" "$OUT"
 first="$(git -C "$REPO" rev-parse HEAD~1)"
 lock --text-file "$WORK/req.txt" --base "$first"
-case "$LOCKED" in *" checks=0 run="*) ok "--base a commit before the list: checks=0" ;; *) bad "older base" "$LOCKED" ;; esac
+case "$LOCKED" in *" checks=0 protected=0 run="*) ok "--base a commit before the list: checks=0" ;; *) bad "older base" "$LOCKED" ;; esac
 put_checks 'lint: echo second list\n'
 lock --text-file "$WORK/req.txt" --base HEAD~1
 [ "$(json_at "$RUN/lock.json" checks.0.command)" = "echo lint ok" ] && [ "$(json_at "$RUN/lock.json" checks.1.name)" = test ] \

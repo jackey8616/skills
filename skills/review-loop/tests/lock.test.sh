@@ -196,7 +196,7 @@ new_repo "$WORK/re po"
 (cd "$REPO" && git remote add origin https://github.com/acme/widgets.git)
 : > "$GH_LOG"
 lock --issue 7
-[[ "$LOCKED" =~ ^LOCK\ [0-9a-f]{12}\ base=[0-9a-f]{40}\ checks=0\ run=/.+ ]] && [ "$RC" -eq 0 ] \
+[[ "$LOCKED" =~ ^LOCK\ [0-9a-f]{12}\ base=[0-9a-f]{40}\ checks=0\ protected=0\ run=/.+ ]] && [ "$RC" -eq 0 ] \
   && ok "prints LOCK <lock> base=<sha> checks=0 run=<dir>, exit 0, for a base with no check list" || bad "LOCK line" "rc=$RC $OUT"
 [ -f "$RUN/lock.json" ] && [ -f "$RUN/requirement.md" ] && [ -f "$RUN/state.json" ] && [ -f "$RUN/ledger.sha256" ] \
   && ok "the run holds lock.json, requirement.md, state.json, ledger.sha256" || bad "run files" "$(ls "$RUN")"
@@ -584,7 +584,7 @@ new_repo "$WORK/api checks repo"
 mkdir -p "$REPO/.agents/review-loop" && printf 'ok: true\n' > "$REPO/.agents/review-loop/checks.txt" && commit_all "a check list"
 mode api serve
 PATH="$FAILGH" lock --issue 7
-case "$LOCKED" in "LOCK "*" base="*" checks=1 api=$API run=$RUN") ok "with a check list as well: LOCK … checks=1 api=<base> run=<dir>" ;; *) bad "LOCK checks api=" "$LOCKED" ;; esac
+case "$LOCKED" in "LOCK "*" base="*" checks=1 protected=0 api=$API run=$RUN") ok "with a check list as well: LOCK … checks=1 api=<base> run=<dir>" ;; *) bad "LOCK checks api=" "$LOCKED" ;; esac
 echo "# change" >> "$REPO/calc.py"
 PATH="$FAILGH" gate
 case "$GATED" in "GATE pass round=1 "*" source=script api=$API prompt="*) [ -f "$RUN/round-1/checks/ok.log" ] ;; *) false ;; esac \

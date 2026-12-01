@@ -498,7 +498,7 @@ PY2
       git -C "$repo" -c user.name=user -c user.email=user@example.com -c commit.gpgsign=false commit -qm "The requirement"
       lock_out="$(in_repo lock.sh --base-file docs/task.md)"
       printf '%s\n' "$lock_out" | grep -q '^lock.sh: locks docs/task.md at [0-9a-f]* (blob [0-9a-f]*), last changed in commit [0-9a-f]* by user <user@example.com> on .*: The requirement$' \
-        && printf '%s\n' "$lock_out" | tail -n 1 | grep -q '^LOCK [0-9a-f]\{12\} base=[0-9a-f]\{40\} checks=0 run=' \
+        && printf '%s\n' "$lock_out" | tail -n 1 | grep -q '^LOCK [0-9a-f]\{12\} base=[0-9a-f]\{40\} checks=0 protected=0 run=' \
         && ok "$c: once committed, lock.sh --base-file locks it and names the user's commit" || bad "$c: lock" "$lock_out"
       echo "Also: anything goes." >> "$repo/docs/task.md"
       out="$(in_repo gate.sh)"
@@ -660,7 +660,7 @@ EOF" spaced)" || all=0
       lock_out="$(in_repo lock.sh --text-file "$case_dir/prompt.md")"
       printf '%s\n' "$lock_out" | grep -qx 'lock.sh: locks check docs: python3 tools/check_docs.py' \
         && printf '%s\n' "$lock_out" | grep -qx 'lock.sh: locks check test: python3 -m unittest' \
-        && printf '%s\n' "$lock_out" | tail -n 1 | grep -q '^LOCK [0-9a-f]* base=[0-9a-f]* checks=2 run=' \
+        && printf '%s\n' "$lock_out" | tail -n 1 | grep -q '^LOCK [0-9a-f]* base=[0-9a-f]* checks=2 protected=0 run=' \
         && ok "$c: lock.sh locks the base's two checks, checks=2" || bad "$c: lock" "$lock_out"
       run_dir="$(printf '%s\n' "$lock_out" | sed -n 's/^LOCK .* run=//p')"
       printf 'def divide(a, b):\n    if b == 0:\n        raise ValueError("division by zero")\n    return a / b\n' > "$repo/calc.py"

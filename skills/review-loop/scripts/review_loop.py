@@ -3,6 +3,8 @@
 
     python3 review_loop.py lock (--issue <url|n> | --pr <url|n> | --base-file <path> | --text-file <path>) [--base <rev>] [--max-rounds <n>]
     python3 review_loop.py gate [--reviewer claude|codex] [--notes <file>]
+    python3 review_loop.py gate --check --base <rev> [--requirement <path>]
+    python3 review_loop.py gate --version
     python3 review_loop.py verdict
     python3 review_loop.py verify
 
@@ -11,8 +13,10 @@ and .git/: $REVIEW_LOOP_HOME, else ${TMPDIR:-/tmp}/review-loop, then one
 directory per repo, keyed by a hash of its top-level path, holding one
 directory per run and `current`, the name of the current one. A run holds
 lock.json, requirement.md, state.json, ledger.sha256, checks.txt when the
-base lists checks, and round-<n>/ with gate.json, prompt.md, report.md and
-checks/<name>.log.
+base lists checks, protected.txt when it protects paths, scripts/ with a copy
+of the scripts that locked it, and round-<n>/ with gate.json, prompt.md,
+report.md and checks/<name>.log. `gate --check` reads no run: it judges the
+working tree by the rules at a base, and writes only in a temp directory.
 
 The last line each prints is one status line; SKILL.md lists them. Only `lock`
 touches the network: `gh api` REST calls, and the same calls over HTTPS with
@@ -40,6 +44,7 @@ import socket
 import stat
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -48,6 +53,11 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FINGERPRINT = os.path.join(HERE, "fingerprint.sh")
+# The files the scripts run from, in name order: what `gate.sh --version`
+# hashes into the scripts' id, and what lock.sh copies into a run. gate.sh
+# and verdict.sh hash the same files the same way before they run anything
+# here; keep the three in step.
+SCRIPT_FILES = ("fingerprint.sh", "gate.sh", "lock.sh", "review_loop.py", "verdict.sh", "verify.sh")
 
 # The integrity gate's pattern lists. Each entry has a test in
 # tests/gate.test.sh; change them here only. conftest.py is a test file at
@@ -115,6 +125,10 @@ TEST_CONFIG_NAMES = ("pytest.ini", "tox.ini", ".coveragerc", "jest.config.*", "v
 # the run that carries it show it.
 GATE_DIR = ".agents/review-loop"
 CHECKS_FILE = GATE_DIR + "/checks.txt"
+# The paths a project protects: one git pathspec per line, blank lines and
+# lines starting with # skipped. Read from the base, as the check list is; a
+# change to a path one matches is a protected finding.
+PROTECTED_FILE = GATE_DIR + "/protected.txt"
 # A line of the list: <name>: <command>, the shape setup-annotation-guard's
 # checks.sh reads. A command of `absent` is recorded and not run.
 CHECK_NAME = r"[A-Za-z0-9_-]+"
@@ -228,6 +242,28 @@ def sha256_file(path):
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def scripts_id(read):
+    """The scripts' id: the first 12 hex digits of a sha256 over each of
+    SCRIPT_FILES, in name order, as read(name) gives its bytes, each after
+    its name and length. gate.sh and verdict.sh work it out the same way."""
+    h = hashlib.sha256()
+    for name in SCRIPT_FILES:
+        data = read(name)
+        h.update(name.encode() + b"\0%d\0" % len(data) + data)
+    return h.hexdigest()[:12]
+
+
+def dir_scripts_id(path):
+    """The id of the scripts in a directory, or None if one can't be read."""
+    def read(name):
+        with open(os.path.join(path, name), "rb") as f:
+            return f.read()
+    try:
+        return scripts_id(read)
+    except OSError:
+        return None
 
 
 def now():
@@ -421,10 +457,11 @@ def current_run(top, required=True):
         raise Exit(1, "REVIEW-LOOP ERROR reason=no-run-dir root=%s" % root)
 
 
-def lock_value(requirement, base, allow, max_rounds, checks=None, guard=None):
+def lock_value(requirement, base, allow, max_rounds, checks=None, guard=None, protected=None):
     """The lock. A lock with no checks hashes as one from before checks
     existed, and one with no guarded path as one from before --base-file,
-    so a run locked then still adds up. guard is the path of a requirement
+    so a run locked then still adds up, as one with no protected paths does
+    as one from before them. guard is the path of a requirement
     read from the base, which the gate guards: it changes what the gate does,
     as the allow lines and the checks do. The blob the guard compares the
     tree with isn't hashed here: it's the locked requirement's own, which
@@ -436,6 +473,8 @@ def lock_value(requirement, base, allow, max_rounds, checks=None, guard=None):
         h.update(b"\0checks\0" + s2b(json.dumps(checks, ensure_ascii=False, sort_keys=True)))
     if guard is not None:
         h.update(b"\0base-file\0" + s2b(guard))
+    if protected:
+        h.update(b"\0protected\0" + s2b(json.dumps(protected, ensure_ascii=False)))
     return h.hexdigest()
 
 
@@ -466,8 +505,11 @@ def guarded_path(lk):
 
 
 def lock_files(lk):
-    """The run's files lock.sh wrote and the ledger's first rows cover."""
-    return ["lock.json", "requirement.md"] + (["checks.txt"] if lk.get("checks") else [])
+    """The run's files lock.sh wrote and the ledger's first rows cover. A run
+    locked before protected paths or the scripts' copy has neither."""
+    return (["lock.json", "requirement.md"] + (["checks.txt"] if lk.get("checks") else [])
+            + (["protected.txt"] if lk.get("protected") else [])
+            + (["scripts/" + n for n in SCRIPT_FILES] if lk.get("scripts") else []))
 
 
 def well_formed_checks(checks):
@@ -500,9 +542,26 @@ def lock_problem(run):
         if not (isinstance(blob, str) and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", blob)
                 and blob_id(requirement, blob) == blob):
             return run.file("lock.json")
-    if (lock_value(requirement, lk.get("base", ""), lk.get("allow", []), lk.get("max_rounds"), lk.get("checks"), guard)
-            != lk.get("lock") or not well_formed_checks(lk.get("checks", []))):
+    protected = lk.get("protected", [])
+    if (lock_value(requirement, lk.get("base", ""), lk.get("allow", []), lk.get("max_rounds"), lk.get("checks"), guard,
+                   protected) != lk.get("lock") or not well_formed_checks(lk.get("checks", []))
+            or not (isinstance(protected, list) and all(isinstance(p, str) and p for p in protected))):
         return run.file("lock.json")
+    if lk.get("protected"):
+        try:
+            with open(run.file("protected.txt"), "rb") as f:
+                if parse_protected(f.read()) != protected:
+                    raise ValueError
+        except (OSError, ValueError):
+            return run.file("protected.txt")
+    # The copy of the scripts that locked the run, which gate.sh and
+    # verdict.sh run when theirs have changed: its id is the one lock.json
+    # names.
+    if lk.get("scripts"):
+        sc = lk["scripts"]
+        if not (isinstance(sc, dict) and isinstance(sc.get("id"), str)
+                and dir_scripts_id(run.file("scripts")) == sc["id"]):
+            return run.file("scripts")
     # The stored list is the one that's run: lock.json's, which the lock
     # covers, parsed from it.
     if lk.get("checks"):
@@ -1006,9 +1065,9 @@ def allow_list(texts):
     return out
 
 
-def parse_checks(data):
+def parse_checks(data, who="lock.sh", status="LOCK fail reason=bad-checks"):
     """[{name, command}] in the order a checks.txt lists them, blank lines
-    skipped, or Exit bad-checks naming the first line that isn't
+    skipped, or Exit bad-checks (status) naming the first line that isn't
     `<name>: <command>`. A name a line before already took, in any case,
     is one too: each check's log is <name>.log."""
     checks, seen = [], set()
@@ -1026,9 +1085,19 @@ def parse_checks(data):
             seen.add(m.group(1).lower())
             checks.append({"name": m.group(1), "command": m.group(2)})
             continue
-        raise Exit(1, "lock.sh: %s at the base, line %d %s: %s" % (CHECKS_FILE, i, why, line.rstrip("\r")),
-                   "LOCK fail reason=bad-checks")
+        raise Exit(1, "%s: %s at the base, line %d %s: %s" % (who, CHECKS_FILE, i, why, line.rstrip("\r")), status)
     return checks
+
+
+def parse_protected(data):
+    """The pathspecs a protected.txt lists, in order, each once: one a line,
+    trimmed, blank lines and lines starting with # skipped."""
+    specs = []
+    for line in b2s(data).split("\n"):
+        spec = line.strip()
+        if spec and not spec.startswith("#") and "\0" not in spec and spec not in specs:
+            specs.append(spec)
+    return specs
 
 
 def base_entry(top, base, path):
@@ -1053,7 +1122,7 @@ def not_a_file(mode, kind):
     return {"tree": "a directory", "commit": "a submodule"}.get(kind, "a symlink" if mode == "120000" else "not a file")
 
 
-def base_checks(top, base):
+def base_checks(top, base, who="lock.sh", status="LOCK fail reason=bad-checks"):
     """(the base's checks.txt, its checks), or (None, []) when the base has
     none. Read from the base, never the working tree: the implementer can't
     change what it's checked against."""
@@ -1061,9 +1130,30 @@ def base_checks(top, base):
     if not entry:
         return None, []
     if not_a_file(entry[0], entry[1]):
-        raise Exit(1, "lock.sh: %s at the base isn't a file" % CHECKS_FILE, "LOCK fail reason=bad-checks")
+        raise Exit(1, "%s: %s at the base isn't a file" % (who, CHECKS_FILE), status)
     data = git(["cat-file", "blob", entry[2]], top)
-    return data, parse_checks(data)
+    return data, parse_checks(data, who, status)
+
+
+def base_protected(top, base, who="lock.sh", status="LOCK fail reason=bad-protected"):
+    """(the base's protected.txt, its pathspecs), or (None, []) when the base
+    has none, read from the base as base_checks reads the check list. Exit
+    status for one that isn't a file, or a pathspec git refuses: a pathspec
+    that matched nothing for being malformed would protect nothing."""
+    entry = base_entry(top, base, PROTECTED_FILE)
+    if not entry:
+        return None, []
+    if not_a_file(entry[0], entry[1]):
+        raise Exit(1, "%s: %s at the base isn't a file" % (who, PROTECTED_FILE), status)
+    data = git(["cat-file", "blob", entry[2]], top)
+    specs = parse_protected(data)
+    for spec in specs:
+        p = subprocess.run([git_path() or "git", "ls-files", "-z", "--with-tree=" + base, "--", spec], cwd=top,
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=git_env())
+        if p.returncode != 0:
+            raise Exit(1, "%s: %s at the base lists a pathspec git refuses, %s: %s"
+                       % (who, PROTECTED_FILE, spec, one_line(b2s(p.stderr))), status)
+    return data, specs
 
 
 def shallow_ends(top):
@@ -1156,6 +1246,7 @@ def cmd_lock(argv):
         raise Exit(1, "lock.sh: --base %s doesn't name a commit" % rev, "LOCK fail reason=bad-base")
     base = b2s(out).strip()
     checks_data, checks = base_checks(top, base)
+    protected_data, protected = base_protected(top, base)
     if guard is not None:
         # Before the run's directory, so a file the base hasn't got makes no run.
         requirement, blob, commit, history_ends = base_file(top, base, guard)
@@ -1201,17 +1292,26 @@ def cmd_lock(argv):
     path = os.path.join(rdir, name)
     try:
         os.mkdir(path)
-        lock = lock_value(requirement, base, allow, max_rounds, checks, guard)
+        lock = lock_value(requirement, base, allow, max_rounds, checks, guard, protected)
         write_bytes(os.path.join(path, "requirement.md"), requirement)
         if checks:
             write_bytes(os.path.join(path, "checks.txt"), checks_data)
+        if protected:
+            write_bytes(os.path.join(path, "protected.txt"), protected_data)
+        # The scripts as they lock the run: gate.sh and verdict.sh run this
+        # copy once theirs differ from it, wherever the skill sits.
+        os.mkdir(os.path.join(path, "scripts"))
+        for script in SCRIPT_FILES:
+            with open(os.path.join(HERE, script), "rb") as f:
+                write_bytes(os.path.join(path, "scripts", script), f.read())
+        sid = dir_scripts_id(os.path.join(path, "scripts"))
         req = {"kind": kind, "from": origin, "label": label, "file": "requirement.md", "sha256": sha256_bytes(requirement)}
         req.update(extra)
         write_json(os.path.join(path, "lock.json"), {
             "lock": lock, "repo": top, "run": path, "created": now(), "source": by,
             "requirement": req,
             "fetch": fetch, "base": base, "allow": allow, "max_rounds": max_rounds, "supersedes": supersedes,
-            "checks": checks})
+            "checks": checks, "protected": protected, "scripts": {"id": sid, "dir": "scripts"}})
         write_json(os.path.join(path, "state.json"), {
             "round": 0, "open": False, "gate_failures": 0, "rounds": {}, "terminal": None, "last": None})
         run = Run(top, path)
@@ -1242,8 +1342,12 @@ def cmd_lock(argv):
             lines.append("lock.sh: allows %s (review-loop-allow, from %s as lock.sh fetched it)" % (a, label))
     for c in checks:
         lines.append("lock.sh: locks check %s: %s" % (c["name"], c["command"]))
-    raise Exit(0, *(lines + ["LOCK %s base=%s checks=%d%s run=%s" % (
-        lock[:12], base, len(checks), api_note({"fetch": fetch}), path)]))
+    for spec in protected:
+        lines.append("lock.sh: protects %s" % spec)
+    lines.append("lock.sh: review-loop scripts %s, copied to %s; gate.sh and verdict.sh run that copy if theirs change"
+                 % (sid, os.path.join(path, "scripts")))
+    raise Exit(0, *(lines + ["LOCK %s base=%s checks=%d protected=%d%s run=%s" % (
+        lock[:12], base, len(checks), len(protected), api_note({"fetch": fetch}), path)]))
 
 
 # --- gate ---------------------------------------------------------------
@@ -1512,6 +1616,22 @@ def requirement_findings(top, lk, changes):
     return [("requirement", path)]
 
 
+def protected_findings(top, base, specs, changes, untracked):
+    """[("protected", path)] for each path the change added, changed or
+    removed, tracked or untracked, that one of the protected pathspecs
+    matches, at the base or in the tree."""
+    if not specs:
+        return []
+    matched = set()
+    for args in (["ls-files", "-z", "--with-tree=" + base, "--"], ["ls-files", "-z", "--others", "--exclude-standard", "--"]):
+        matched.update(nul_split(git(args + specs, top)))
+    touched = []
+    for p in [x for s, o, p in changes for x in (o, p) if x] + untracked:
+        if p in matched and p not in touched:
+            touched.append(p)
+    return [("protected", p) for p in touched]
+
+
 def gate_findings(top, base, lk):
     """(changes, untracked, findings, gone_tests) for the tree as it is:
     the integrity gate's findings, the guarded requirement's first, each
@@ -1519,7 +1639,8 @@ def gate_findings(top, base, lk):
     a requirement can't allow its own rewriting."""
     changes, untracked = tree_changes(top, base)
     found, gone_tests = integrity(top, base, changes, untracked)
-    found = requirement_findings(top, lk, changes) + found
+    found = (requirement_findings(top, lk, changes) + found
+             + protected_findings(top, base, lk.get("protected") or [], changes, untracked))
     allow = allowed_paths(top, base, lk.get("allow", []))
     findings = [{"kind": k, "path": p, "allowed": k != "requirement" and p in allow} for k, p in found]
     return changes, untracked, findings, gone_tests
@@ -1543,7 +1664,7 @@ def changed_listing(top, base):
 
 # --- the project's checks -----------------------------------------------
 
-def check_timeout():
+def check_timeout(status="GATE fail reason=usage"):
     """REVIEW_LOOP_CHECK_TIMEOUT, in whole seconds, or the default; Exit
     usage for anything else."""
     raw = os.environ.get("REVIEW_LOOP_CHECK_TIMEOUT", "")
@@ -1551,7 +1672,7 @@ def check_timeout():
         return DEFAULT_CHECK_TIMEOUT
     if not re.fullmatch(r"[0-9]+", raw) or int(raw) < 1:
         raise Exit(2, "gate.sh: REVIEW_LOOP_CHECK_TIMEOUT is a whole number of seconds, at least 1, not %r" % raw,
-                   "GATE fail reason=usage")
+                   status)
     return int(raw)
 
 
@@ -1616,11 +1737,12 @@ def log_tail(path):
     return [l.rstrip("\r") for l in lines[-CHECK_TAIL_LINES:]]
 
 
-def run_checks(run, n, top, checks, limit):
+def run_checks(logs, top, checks, limit):
     """Each check in order, every one even after one fails: [{name, command,
     outcome, exit, seconds, tail}], outcome pass, fail, timeout, unavailable
-    or absent. Logs go to round-<n>/checks/<name>.log."""
-    os.makedirs(run.round_file(n, "checks"), exist_ok=True)
+    or absent. Logs go to <logs>/<name>.log: a round's checks/, or --check's
+    temp directory."""
+    os.makedirs(logs, exist_ok=True)
     results = []
     # Not a signal the gate was started ignoring, as under nohup: that one
     # stays ignored, as Python leaves an ignored SIGINT.
@@ -1631,7 +1753,7 @@ def run_checks(run, n, top, checks, limit):
             if c["command"] == "absent":
                 results.append({"name": c["name"], "command": "absent", "outcome": "absent"})
                 continue
-            log = run.round_file(n, os.path.join("checks", c["name"] + ".log"))
+            log = os.path.join(logs, c["name"] + ".log")
             start = time.monotonic()
             code, timed_out = run_check(c["command"], top, log, limit)
             outcome = ("timeout" if timed_out else "pass" if code == 0
@@ -1868,6 +1990,11 @@ def stop(run, reason, *before, word="STOPPED"):
 
 
 def cmd_gate(argv):
+    if argv == ["--version"]:
+        raise Exit(0, "review-loop scripts %s" % dir_scripts_id(HERE))
+    if "--check" in argv:
+        at = argv.index("--check")
+        return cmd_check(argv[:at] + argv[at + 1:])
     usage = "gate.sh [--reviewer claude|codex] [--notes <file>]"
     args = parse_args(argv, ("--reviewer", "--notes"), usage, "GATE fail reason=usage")
     reviewer = args.get("--reviewer", "claude")
@@ -1938,7 +2065,7 @@ def cmd_gate(argv):
         results, written, removed, tree, after_checks = [], [], [], fp, []
         if checks:
             before = dirty_paths(top)
-            results = run_checks(run, n, top, checks, limit)
+            results = run_checks(run.round_file(n, "checks"), top, checks, limit)
             after = dirty_paths(top)
             earlier = st.get("checks_wrote") if isinstance(st.get("checks_wrote"), dict) else {}
             touched = written_paths(top, before, after, earlier)
@@ -1957,7 +2084,7 @@ def cmd_gate(argv):
         head = git(["rev-parse", "--verify", "--quiet", "HEAD"], top, check=False)
         record = {
             "round": n, "time": now(), "head": b2s(head).strip() if head else None, "tree": tree,
-            "base": base, "lock": lk["lock"], "reviewer": reviewer,
+            "base": base, "lock": lk["lock"], "reviewer": reviewer, "scripts": dir_scripts_id(HERE),
             "changed": [{"status": s, "from": o, "path": p} if o else {"status": s, "path": p} for s, o, p in changes]
             + [{"status": "untracked", "path": p} for p in untracked],
             "findings": findings, "gone_tests": gone_tests}
@@ -1993,6 +2120,136 @@ def cmd_gate(argv):
         raise Exit(0, *(lines + [line]))
     except OSError:
         raise Exit(1, run.line("REVIEW-LOOP ERROR reason=no-run-dir root=%s" % os.path.dirname(os.path.dirname(run.path))))
+
+
+# --- gate --check -------------------------------------------------------
+
+CHECK_ENV = "REVIEW_LOOP_CHECK_DIR"
+
+
+def check_status(reason, count=0):
+    return "GATE fail mode=check reason=%s findings=%d" % (reason, count)
+
+
+def check_dir(top):
+    """--check's temp directory: the one gate.sh made for the scripts at the
+    base, if it made one, else a new one. Never inside the repo or .git/."""
+    given = os.environ.get(CHECK_ENV)
+    path = given if given and os.path.isdir(given) else None
+    try:
+        path = path or tempfile.mkdtemp(prefix="review-loop-check-")
+    except OSError as e:
+        raise Exit(1, "gate.sh: can't make a temp directory: %s" % e.strerror, check_status("usage"))
+    real = os.path.realpath(path)
+    if any(inside(real, d) for d in [os.path.realpath(top)] + git_dirs(top)):
+        raise Exit(1, "gate.sh: the temp directory %s is inside the repo; set TMPDIR to a directory outside it" % path,
+                   check_status("usage"))
+    return path
+
+
+def cmd_check(argv):
+    """gate.sh --check: the integrity gate and the project's checks on the
+    working tree, against the merge base of <rev> and HEAD, by the rules at
+    <rev>: its checks.txt and protected.txt, and with --requirement, that
+    file's allow lines and the guard on it. No run: it reads no lock or
+    state, applies no round rule, and writes only in a temp directory."""
+    usage = "gate.sh --check --base <rev> [--requirement <path>]"
+    args = parse_args(argv, ("--base", "--requirement"), usage, check_status("usage"))
+    if "--base" not in args:
+        raise Exit(2, "usage: " + usage, check_status("usage"))
+    req = None
+    if "--requirement" in args:
+        req = repo_path(args["--requirement"])
+        if req is None:
+            raise Exit(2, "gate.sh: --requirement takes a path in the repo, from its top, not %r" % args["--requirement"],
+                       check_status("usage"))
+    need_git(check_status("usage"))
+    top = toplevel()
+    if not top:
+        raise Exit(2, "gate.sh: run --check from inside the repo under review", check_status("usage"))
+    rev = args["--base"]
+    out = None if rev.startswith("-") else git(["rev-parse", "--verify", "--quiet", rev + "^{commit}"], top, check=False)
+    if not out:
+        raise Exit(2, "gate.sh: --base %s doesn't name a commit" % rev, check_status("usage"))
+    sha = b2s(out).strip()
+    lines = []
+    said = git(["-c", "log.showSignature=false", "log", "-1", "--no-color", "--format=%aI%x00%an%x00%s", sha], top)
+    date, author, subject = (b2s(said).rstrip("\n").split("\0") + ["", "", ""])[:3]
+    say("check: base %s %s %s %s" % (sha, date, author, subject))
+    mb = git(["merge-base", sha, "HEAD"], top, check=False)
+    if not mb:
+        raise Exit(1, "gate.sh: no merge base between %s and HEAD: the checkout needs the history that joins them. "
+                   "In a shallow clone, fetch more of it (git fetch --unshallow, or fetch-depth: 0 in a CI checkout)."
+                   % sha, check_status("no-base"))
+    mb = b2s(mb).strip()
+    n = int(b2s(git(["rev-list", "--count", mb + "..HEAD"], top)).strip() or 0)
+    say("check: %d commit%s from the merge base to HEAD%s"
+        % (n, "" if n == 1 else "s", "" if mb == sha else " (merge base %s)" % mb))
+
+    # The rules, all as they are at <rev>: never the tree's.
+    _, checks = base_checks(top, sha, "gate.sh", check_status("checks-unavailable", 1))
+    _, protected = base_protected(top, sha, "gate.sh", check_status("usage"))
+    lk = {"protected": protected, "allow": []}
+    if req is not None:
+        entry = base_entry(top, sha, req)
+        if entry is None:
+            say("gate.sh: %s isn't at %s, so nothing is allowed and nothing guards it" % (req, sha))
+        else:
+            what = not_a_file(entry[0], entry[1])
+            if what:
+                raise Exit(1, "gate.sh: %s at %s is %s, not a file" % (req, sha, what), check_status("not-a-file"))
+            data = git(["cat-file", "blob", entry[2]], top)
+            lk.update({"source": "base", "requirement": {"path": req, "blob": entry[2]},
+                       "allow": allow_list([b2s(data)])})
+            for a in lk["allow"]:
+                say("check: allows %s (review-loop-allow, from %s as committed at %s)" % (a, req, sha))
+    for spec in protected:
+        say("check: protects %s" % spec)
+    limit = check_timeout(check_status("usage")) if any(c["command"] != "absent" for c in checks) else None
+    tmp = check_dir(top)
+    say("gate.sh: this check writes only in %s" % tmp)
+
+    fp = fingerprint(top)
+    _, _, findings, gone_tests = gate_findings(top, mb, lk)
+    lines += ["allowed %s %s" % (f["kind"], f["path"]) for f in findings if f["allowed"]]
+    blocking = [f for f in findings if not f["allowed"]]
+    if blocking:
+        lines += ["%s %s" % (f["kind"], f["path"]) for f in blocking]
+        raise Exit(1, *(lines + [check_status("integrity", len(blocking))]))
+
+    results, after_checks, tree = [], [], fp
+    if checks:
+        before = dirty_paths(top)
+        results = run_checks(os.path.join(tmp, "checks"), top, checks, limit)
+        after = dirty_paths(top)
+        touched = written_paths(top, before, after, {})
+        lines.append("gate.sh: the checks' output is in %s/" % os.path.join(tmp, "checks"))
+        for p in touched:
+            lines.append("%s %s" % ("written-by-checks" if os.path.lexists(os.path.join(top, p)) else "removed-by-checks", p))
+        tree = fingerprint(top)
+        if tree != fp:
+            # Run again on what the checks left, and said whatever the checks
+            # did: no later gate is there to catch what a red check left.
+            _, _, findings, gone_tests = gate_findings(top, mb, lk)
+            lines = [l for l in lines if not l.startswith("allowed ")]
+            lines = ["allowed %s %s" % (f["kind"], f["path"]) for f in findings if f["allowed"]] + lines
+            after_checks = [f for f in findings if not f["allowed"]]
+    for g in gone_tests:
+        lines.append("gate.sh: %s, in %s, was at the base, and no test file defines it now" % (g["name"], g["path"]))
+    red = [r for r in results if r["outcome"] in ("fail", "timeout", "unavailable")]
+    lines += [check_line(r, limit) for r in red]
+    if after_checks:
+        lines.append("gate.sh: the checks changed the tree; the integrity gate, run again on what they left, found:")
+        lines += ["%s %s" % (f["kind"], f["path"]) for f in after_checks]
+    count = len(red) + len(after_checks)
+    if any(r["outcome"] == "unavailable" for r in red):
+        raise Exit(1, *(lines + [check_status("checks-unavailable", count)]))
+    if red:
+        raise Exit(1, *(lines + [check_status("checks", count)]))
+    if after_checks:
+        raise Exit(1, *(lines + [check_status("integrity", count)]))
+    raise Exit(0, *(lines + ["GATE pass mode=check base=%s tree=%s allowed=%d checks=%d" % (
+        sha, tree[:12], sum(1 for f in findings if f["allowed"]), len(checks))]))
 
 
 # --- verdict ------------------------------------------------------------

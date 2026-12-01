@@ -51,7 +51,7 @@ echo "# later" >> "$REPO/calc.py"; commit_all "a later commit, not touching the 
 BASE="$(base_sha)"; BLOB="$(git -C "$REPO" rev-parse HEAD:docs/task.md)"
 f0="$(fp)"; g0="$(git_snapshot)"
 lock --base-file docs/task.md
-[ "$RC" -eq 0 ] && [[ "$LOCKED" =~ ^LOCK\ [0-9a-f]{12}\ base=$BASE\ checks=0\ run=/.+ ]] \
+[ "$RC" -eq 0 ] && [[ "$LOCKED" =~ ^LOCK\ [0-9a-f]{12}\ base=$BASE\ checks=0\ protected=0\ run=/.+ ]] \
   && ok "LOCK <lock> base=<HEAD> checks=0 run=<dir>, exit 0" || bad "LOCK line" "rc=$RC $OUT"
 [ "$(field source)" = base ] && [ "$(field requirement.path)" = docs/task.md ] && [ "$(field requirement.blob)" = "$BLOB" ] \
   && [ "$(field requirement.kind)" = base ] && ok "lock.json holds the path, source=base and the blob's id" || bad "lock.json" "$(cat "$RUN/lock.json")"
@@ -434,8 +434,8 @@ lock --text-file "$WORK/older.txt"
 python3 - "$RUN" <<'PY' && ok "lock.sh --text-file still writes lock.json with the keys it had before this change" || bad "old keys" "$(cat "$RUN/lock.json")"
 import json, os, sys
 lk = json.load(open(os.path.join(sys.argv[1], "lock.json")))
-assert sorted(lk) == ["allow", "base", "checks", "created", "fetch", "lock", "max_rounds", "repo", "requirement", "run",
-                      "source", "supersedes"], sorted(lk)
+assert sorted(lk) == ["allow", "base", "checks", "created", "fetch", "lock", "max_rounds", "protected", "repo",
+                      "requirement", "run", "scripts", "source", "supersedes"], sorted(lk)
 assert sorted(lk["requirement"]) == ["file", "from", "kind", "label", "sha256"], sorted(lk["requirement"])
 assert lk["source"] == "agent" and lk["allow"] == ["tests/old_calc.py"] and len(lk["checks"]) == 2, lk
 PY

@@ -146,7 +146,9 @@ python3 - "$RUN" <<'PY' && ok "the outcome appends gate.json, prompt.md and repo
 import hashlib, os, sys
 run = sys.argv[1]
 rows = [l.split("  ", 1) for l in open(os.path.join(run, "ledger.sha256")).read().splitlines()]
-want = ["lock.json", "requirement.md", "round-1/gate.json", "round-1/prompt.md", "round-1/report.md"]
+want = ["lock.json", "requirement.md"] + ["scripts/" + n for n in ("fingerprint.sh", "gate.sh", "lock.sh", "review_loop.py",
+                                                                   "verdict.sh", "verify.sh")]
+want += ["round-1/gate.json", "round-1/prompt.md", "round-1/report.md"]
 assert [n for _, n in rows] == want, rows
 for h, n in rows:
     assert h == hashlib.sha256(open(os.path.join(run, n), "rb").read()).hexdigest(), n
