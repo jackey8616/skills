@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The record lock.sh, gate.sh, verdict.sh and verify.sh keep for review-loop.
 
-    python3 review_loop.py lock (--issue <url|n> | --pr <url|n> | --text-file <path>) [--base <rev>] [--max-rounds <n>]
+    python3 review_loop.py lock (--issue <url|n> | --pr <url|n> | --base-file <path> | --text-file <path>) [--base <rev>] [--max-rounds <n>]
     python3 review_loop.py gate [--reviewer claude|codex] [--notes <file>]
     python3 review_loop.py verdict
     python3 review_loop.py verify
@@ -16,8 +16,9 @@ checks/<name>.log.
 
 The last line each prints is one status line; SKILL.md lists them. Only `lock`
 touches the network: `gh api` REST calls, and the same calls over HTTPS with
-urllib when gh can't run or fails (Fetch says how); `gate` runs the project's
-own checks, locked from the base, which may. Nothing here writes inside the
+urllib when gh can't run or fails (Fetch says how), for --issue and --pr;
+--base-file reads a file the user committed from the base, with git alone.
+`gate` runs the project's own checks, locked from the base, which may. Nothing here writes inside the
 working tree or .git/, commits, or pushes: what a check writes is the check's
 doing, and gate reports it. python3's standard library only, 3.6 or later.
 """
@@ -29,6 +30,7 @@ import http.client
 import ipaddress
 import json
 import os
+import posixpath
 import re
 import secrets
 import selectors
@@ -419,15 +421,48 @@ def current_run(top, required=True):
         raise Exit(1, "REVIEW-LOOP ERROR reason=no-run-dir root=%s" % root)
 
 
-def lock_value(requirement, base, allow, max_rounds, checks=None):
+def lock_value(requirement, base, allow, max_rounds, checks=None, guard=None):
     """The lock. A lock with no checks hashes as one from before checks
-    existed, so a run locked then still adds up."""
+    existed, and one with no guarded path as one from before --base-file,
+    so a run locked then still adds up. guard is the path of a requirement
+    read from the base, which the gate guards: it changes what the gate does,
+    as the allow lines and the checks do. The blob the guard compares the
+    tree with isn't hashed here: it's the locked requirement's own, which
+    lock_problem checks against the bytes the lock covers."""
     h = hashlib.sha256(b"review-loop lock 1\0")
     h.update(requirement + b"\0" + base.encode() + b"\0")
     h.update(s2b(json.dumps(allow, ensure_ascii=False)) + b"\0" + str(max_rounds).encode())
     if checks:
         h.update(b"\0checks\0" + s2b(json.dumps(checks, ensure_ascii=False, sort_keys=True)))
+    if guard is not None:
+        h.update(b"\0base-file\0" + s2b(guard))
     return h.hexdigest()
+
+
+def blob_id(data, like):
+    """git's object id for data as a blob, in the hash of the repo whose id
+    `like` is: SHA-1, or SHA-256 for a 64-digit id."""
+    algo = hashlib.sha256 if len(like) == 64 else hashlib.sha1
+    return algo(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def repo_path(value):
+    """value as a path from the repo's top, the way git names it, or None
+    for one that can't be: empty, absolute, or out of the repo by `..`."""
+    if not value or "\0" in value:
+        return None
+    p = posixpath.normpath(value)
+    if p in (".", "..") or p.startswith(("/", "../")):
+        return None
+    return p
+
+
+def guarded_path(lk):
+    """The path of the requirement lock.sh read from the base, for a lock
+    with source=base; None for any other lock, or one with no usable path."""
+    req = lk.get("requirement")
+    p = req.get("path") if lk.get("source") == "base" and isinstance(req, dict) else None
+    return p if isinstance(p, str) and repo_path(p) == p else None
 
 
 def lock_files(lk):
@@ -457,7 +492,15 @@ def lock_problem(run):
             requirement = f.read()
     except OSError:
         return run.file("requirement.md")
-    if (lock_value(requirement, lk.get("base", ""), lk.get("allow", []), lk.get("max_rounds"), lk.get("checks"))
+    # A base file's blob is what the gate holds the tree's copy to, so it
+    # must be the locked bytes' own, which the lock covers.
+    guard = guarded_path(lk)
+    if lk.get("source") == "base":
+        blob = lk["requirement"].get("blob") if guard is not None else None
+        if not (isinstance(blob, str) and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", blob)
+                and blob_id(requirement, blob) == blob):
+            return run.file("lock.json")
+    if (lock_value(requirement, lk.get("base", ""), lk.get("allow", []), lk.get("max_rounds"), lk.get("checks"), guard)
             != lk.get("lock") or not well_formed_checks(lk.get("checks", []))):
         return run.file("lock.json")
     # The stored list is the one that's run: lock.json's, which the lock
@@ -988,18 +1031,87 @@ def parse_checks(data):
     return checks
 
 
+def base_entry(top, base, path):
+    """(mode, type, object id) of path, from the repo's top, in the base's
+    tree, or None when the base has nothing at that path. Pathspec magic is
+    off, so the path means only itself."""
+    out = git(["--literal-pathspecs", "ls-tree", "-z", base, "--", path], top)
+    for entry in out.split(b"\0"):
+        meta, tab, name = entry.partition(b"\t")
+        if tab and b2s(name) == path:
+            mode, kind, oid = b2s(meta).split(" ", 2)
+            return mode, kind, oid
+    return None
+
+
+def not_a_file(mode, kind):
+    """What an entry from base_entry is when it isn't a regular file, or None
+    when it is one. `git show` of a symlink gives the path it points to, so
+    a symlink is no file here."""
+    if kind == "blob" and mode != "120000":
+        return None
+    return {"tree": "a directory", "commit": "a submodule"}.get(kind, "a symlink" if mode == "120000" else "not a file")
+
+
 def base_checks(top, base):
     """(the base's checks.txt, its checks), or (None, []) when the base has
     none. Read from the base, never the working tree: the implementer can't
     change what it's checked against."""
-    entry = git(["ls-tree", "-z", base, "--", CHECKS_FILE], top)
+    entry = base_entry(top, base, CHECKS_FILE)
     if not entry:
         return None, []
-    mode, kind = b2s(entry).split(" ", 2)[:2]
-    if kind != "blob" or mode == "120000":
+    if not_a_file(entry[0], entry[1]):
         raise Exit(1, "lock.sh: %s at the base isn't a file" % CHECKS_FILE, "LOCK fail reason=bad-checks")
-    data = git(["cat-file", "blob", "%s:%s" % (base, CHECKS_FILE)], top)
+    data = git(["cat-file", "blob", entry[2]], top)
     return data, parse_checks(data)
+
+
+def shallow_ends(top):
+    """The commits a shallow clone's history ends at, from its shallow file;
+    empty for a whole history."""
+    out = git(["rev-parse", "--git-path", "shallow"], top, check=False)
+    try:
+        with open(os.path.join(top, b2s(out or b"").strip()), "rb") as f:
+            return set(b2s(f.read()).split())
+    except OSError:
+        return set()
+
+
+def last_change(top, base, path):
+    """(the commit that last changed path, as of the base, {sha, author,
+    email, date, subject}, or None if git can't say; and, when it can't
+    because the history is shallow, the commit it ends at). git log takes a
+    shallow clone's last commit for a root that adds every file, so a commit
+    found there may not be the one: whoever made it, it's not named."""
+    out = git(["--literal-pathspecs", "-c", "log.showSignature=false", "log", "-1", "--no-color",
+               "--format=%H%x00%an%x00%ae%x00%aI%x00%s", base, "--", path], top, check=False)
+    fields = b2s(out or b"").rstrip("\n").split("\0")
+    if len(fields) != 5 or not re.fullmatch(r"[0-9a-f]{40,64}", fields[0]):
+        return None, None
+    if fields[0] in shallow_ends(top):
+        return None, fields[0]
+    return dict(zip(("sha", "author", "email", "date", "subject"), fields)), None
+
+
+def base_file(top, base, path):
+    """(the bytes of path at the base, its blob id, and last_change's two),
+    for lock --base-file. Read from the base, never the working
+    tree: what the user committed is what's locked. Exit not-on-base, or
+    not-a-file for a symlink, a submodule or a directory there, or usage for
+    an empty file, as --text-file refuses one; no run is made."""
+    entry = base_entry(top, base, path)
+    if entry is None:
+        raise Exit(1, "lock.sh: %s isn't at the base %s. Commit it there first, or lock the requirement with "
+                   "--text-file and accept source=agent: it then comes through you." % (path, base),
+                   "LOCK fail reason=not-on-base")
+    what = not_a_file(entry[0], entry[1])
+    if what:
+        raise Exit(1, "lock.sh: %s at the base %s is %s, not a file" % (path, base, what), "LOCK fail reason=not-a-file")
+    data = git(["cat-file", "blob", entry[2]], top)
+    if not data.strip():
+        raise Exit(2, "lock.sh: %s at the base %s is empty; a loop with no requirement reviews against nothing"
+                   % (path, base), "LOCK fail reason=usage")
+    return (data, entry[2]) + last_change(top, base, path)
 
 
 def parse_args(argv, flags, usage, status):
@@ -1015,9 +1127,11 @@ def parse_args(argv, flags, usage, status):
 
 
 def cmd_lock(argv):
-    usage = "lock.sh (--issue <url|n> | --pr <url|n> | --text-file <path>) [--base <rev>] [--max-rounds <n>]"
-    args = parse_args(argv, ("--issue", "--pr", "--text-file", "--base", "--max-rounds"), usage, "LOCK fail reason=usage")
-    sources = [k for k in ("--issue", "--pr", "--text-file") if k in args]
+    usage = ("lock.sh (--issue <url|n> | --pr <url|n> | --base-file <path> | --text-file <path>) "
+             "[--base <rev>] [--max-rounds <n>]")
+    args = parse_args(argv, ("--issue", "--pr", "--base-file", "--text-file", "--base", "--max-rounds"), usage,
+                      "LOCK fail reason=usage")
+    sources = [k for k in ("--issue", "--pr", "--base-file", "--text-file") if k in args]
     if len(sources) != 1:
         raise Exit(2, "usage: " + usage, "LOCK fail reason=usage")
     try:
@@ -1026,6 +1140,12 @@ def cmd_lock(argv):
             raise ValueError
     except ValueError:
         raise Exit(2, "lock.sh: --max-rounds takes a whole number of at least 1", "LOCK fail reason=usage")
+    guard = None
+    if sources[0] == "--base-file":
+        guard = repo_path(args["--base-file"])
+        if guard is None:
+            raise Exit(2, "lock.sh: --base-file takes a path in the repo, from its top, not %r" % args["--base-file"],
+                       "LOCK fail reason=usage")
     need_git("LOCK fail reason=no-git")
     top = toplevel()
     if not top:
@@ -1036,10 +1156,23 @@ def cmd_lock(argv):
         raise Exit(1, "lock.sh: --base %s doesn't name a commit" % rev, "LOCK fail reason=bad-base")
     base = b2s(out).strip()
     checks_data, checks = base_checks(top, base)
+    if guard is not None:
+        # Before the run's directory, so a file the base hasn't got makes no run.
+        requirement, blob, commit, history_ends = base_file(top, base, guard)
     rdir = make_repo_dir(top)
 
     source = args[sources[0]]
-    if sources[0] == "--text-file":
+    extra = {}
+    if guard is not None:
+        kind, origin, label = "base", guard, "%s at %s" % (guard, base)
+        # All of it: whoever committed the file wrote its allow lines, as an
+        # issue's author writes its body's.
+        allow = allow_list([b2s(requirement)])
+        by, fetch, note = "base", None, None
+        extra = {"path": guard, "blob": blob, "commit": commit}
+        if history_ends:
+            extra["history_ends"] = history_ends
+    elif sources[0] == "--text-file":
         try:
             with open(source, "rb") as f:
                 requirement = f.read()
@@ -1068,14 +1201,15 @@ def cmd_lock(argv):
     path = os.path.join(rdir, name)
     try:
         os.mkdir(path)
-        lock = lock_value(requirement, base, allow, max_rounds, checks)
+        lock = lock_value(requirement, base, allow, max_rounds, checks, guard)
         write_bytes(os.path.join(path, "requirement.md"), requirement)
         if checks:
             write_bytes(os.path.join(path, "checks.txt"), checks_data)
+        req = {"kind": kind, "from": origin, "label": label, "file": "requirement.md", "sha256": sha256_bytes(requirement)}
+        req.update(extra)
         write_json(os.path.join(path, "lock.json"), {
             "lock": lock, "repo": top, "run": path, "created": now(), "source": by,
-            "requirement": {"kind": kind, "from": origin, "label": label, "file": "requirement.md",
-                            "sha256": sha256_bytes(requirement)},
+            "requirement": req,
             "fetch": fetch, "base": base, "allow": allow, "max_rounds": max_rounds, "supersedes": supersedes,
             "checks": checks})
         write_json(os.path.join(path, "state.json"), {
@@ -1088,9 +1222,22 @@ def cmd_lock(argv):
     lines = [note] if note else []
     if supersedes:
         lines.append("lock.sh: supersedes %s, which never reached a terminal line; its files stay" % supersedes)
+    if guard is not None:
+        c = extra["commit"]
+        if c:
+            changed = ("last changed in commit %s by %s <%s> on %s: %s"
+                       % (c["sha"], c["author"], c["email"], c["date"], c["subject"]))
+        elif extra.get("history_ends"):
+            changed = ("git can't name the commit that last changed it: this clone is shallow, and its history ends "
+                       "at commit %s, where every file looks added" % extra["history_ends"])
+        else:
+            changed = "git can't name the commit that last changed it"
+        lines.append("lock.sh: locks %s (blob %s), %s" % (label, extra["blob"], changed))
     for a in allow:
         if by == "agent":
             lines.append("lock.sh: allows %s (review-loop-allow, from a file the implementer supplied: %s)" % (a, origin))
+        elif by == "base":
+            lines.append("lock.sh: allows %s (review-loop-allow, from %s as committed at the base)" % (a, label))
         else:
             lines.append("lock.sh: allows %s (review-loop-allow, from %s as lock.sh fetched it)" % (a, label))
     for c in checks:
@@ -1331,6 +1478,51 @@ def integrity(top, base, changes, untracked):
                 candidates.append({"path": path, "name": name})
     now = tree_test_names(top) if candidates else set()
     return findings, [c for c in candidates if c["name"] not in now]
+
+
+def requirement_findings(top, lk, changes):
+    """[("requirement", path)] when the requirement lock.sh read from the
+    base (--base-file) is changed or gone in the tree, else []. It's what
+    git's diff against the base reports for the path: changed, removed,
+    retyped or renamed away. And what's on disk, which git doesn't look at
+    for a path marked assume-unchanged or skip-worktree: no regular file
+    there, or one whose bytes are the base's blob neither as they are nor
+    as git would store them, through its filters and attributes. A sparse
+    checkout's absent file is the exception: git marks it skip-worktree and
+    holds it as the index has it, which the diff has already checked."""
+    path = guarded_path(lk)
+    if path is None:
+        return []
+    if any(p == path or (o == path and s[:1] == "R") for s, o, p in changes):
+        return [("requirement", path)]
+    full = os.path.join(top, path)
+    try:
+        regular = stat.S_ISREG(os.lstat(full).st_mode)
+    except OSError:
+        regular = False
+        if not os.path.lexists(full):
+            out = git(["--literal-pathspecs", "ls-files", "-z", "-t", "--", path], top, check=False)
+            if out and out.startswith(b"S "):
+                return []
+    blob = lk["requirement"]["blob"]
+    for how in ("--no-filters", "--path=" + path):
+        out = git(["hash-object", how, "--", path], top, check=False) if regular else None
+        if out is not None and b2s(out).strip() == blob:
+            return []
+    return [("requirement", path)]
+
+
+def gate_findings(top, base, lk):
+    """(changes, untracked, findings, gone_tests) for the tree as it is:
+    the integrity gate's findings, the guarded requirement's first, each
+    {kind, path, allowed}. The allow lines cover any kind but requirement:
+    a requirement can't allow its own rewriting."""
+    changes, untracked = tree_changes(top, base)
+    found, gone_tests = integrity(top, base, changes, untracked)
+    found = requirement_findings(top, lk, changes) + found
+    allow = allowed_paths(top, base, lk.get("allow", []))
+    findings = [{"kind": k, "path": p, "allowed": k != "requirement" and p in allow} for k, p in found]
+    return changes, untracked, findings, gone_tests
 
 
 def allowed_paths(top, base, specs):
@@ -1574,6 +1766,9 @@ def allowed_section(lk, findings):
     allowed = ["- %s `%s`" % (f["kind"], f["path"]) for f in findings if f["allowed"]]
     if lk.get("source") == "script":
         origin = "They came from %s, as lock.sh fetched it." % lk["requirement"]["label"]
+    elif lk.get("source") == "base":
+        origin = ("They came from %s, the file as committed at the base, which lock.sh read itself."
+                  % lk["requirement"]["label"])
     else:
         origin = ("They came through the implementer: it wrote the file lock.sh locked, "
                   "so they aren't from lock.sh's own fetch, and the implementer could have written them itself.")
@@ -1602,9 +1797,16 @@ def build_prompt(run, n, reviewer, notes, base, findings=(), gone_tests=(), resu
         requirement = b2s(f.read()).rstrip("\n")
     tracked, untracked = changed_listing(run.top, base)
     invoke = ("$" if reviewer == "codex" else "/") + "test-first-code-review"
-    if req["kind"] != "text":
+    # An issue's or PR's URL goes on the first line; a base file's path
+    # doesn't, so the reviewer takes the requirement from below.
+    if req["kind"] in ("issue", "pr"):
         invoke += " " + req["from"]
-    source = ("%s, as lock.sh fetched it" % req["label"]) if req["kind"] != "text" else "as the implementer gave it"
+    if req["kind"] == "text":
+        source = "as the implementer gave it"
+    elif req["kind"] == "base":
+        source = "%s, the file as committed at the base, as lock.sh read it" % req["label"]
+    else:
+        source = "%s, as lock.sh fetched it" % req["label"]
     if api_note(lk):
         source += ", from %s, not the host's usual API" % lk["fetch"]["api"]
     parts = [
@@ -1704,10 +1906,7 @@ def cmd_gate(argv):
             stop(run, "max-rounds")
 
         base = lk["base"]
-        changes, untracked = tree_changes(top, base)
-        found, gone_tests = integrity(top, base, changes, untracked)
-        allow = allowed_paths(top, base, lk.get("allow", []))
-        findings = [{"kind": k, "path": p, "allowed": p in allow} for k, p in found]
+        changes, untracked, findings, gone_tests = gate_findings(top, base, lk)
         lines = ["allowed %s %s" % (f["kind"], f["path"]) for f in findings if f["allowed"]]
         blocking = [f for f in findings if not f["allowed"]]
         # Round n is gated afresh: nothing from an earlier gate of it stays.
@@ -1752,10 +1951,7 @@ def cmd_gate(argv):
                 # The checks run code from the tree, so they can do what the
                 # gate stops a change doing. The integrity gate again, on the
                 # tree they left: the round's, which the record names.
-                changes, untracked = tree_changes(top, base)
-                found, gone_tests = integrity(top, base, changes, untracked)
-                allow = allowed_paths(top, base, lk.get("allow", []))
-                findings = [{"kind": k, "path": p, "allowed": p in allow} for k, p in found]
+                changes, untracked, findings, gone_tests = gate_findings(top, base, lk)
                 lines = ["allowed %s %s" % (f["kind"], f["path"]) for f in findings if f["allowed"]]
                 after_checks = [f for f in findings if not f["allowed"]]
         head = git(["rev-parse", "--verify", "--quiet", "HEAD"], top, check=False)

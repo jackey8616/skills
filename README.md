@@ -52,7 +52,7 @@ Model-invoked — the agent uses it when your request fits. You can also type th
 | Skill | What it does |
 | ----- | ------------ |
 | [`test-first-code-review`](skills/test-first-code-review/SKILL.md) | Review a change, fix or feature, by running its tests first, then reading the code. Never touches the codebase. |
-| [`review-loop`](skills/review-loop/SKILL.md) | Implement, have a fresh-context reviewer run `test-first-code-review`, fix what it finds, repeat until it passes; up to ten rounds. The reviewer is a same-vendor subagent, or the other vendor in a Herdr tab when you ask for a cross-vendor review. A repo can list its own checks for the gate to run before each round. The verdict is recorded on disk, bound to the reviewed tree and the requirement, and you can re-check it with `verify.sh`. Pairs with `/goal`. |
+| [`review-loop`](skills/review-loop/SKILL.md) | Implement, have a fresh-context reviewer run `test-first-code-review`, fix what it finds, repeat until it passes; up to ten rounds. The requirement is locked first, from an issue, a PR, or a file you committed, so it can't be reworded along the way. The reviewer is a same-vendor subagent, or the other vendor in a Herdr tab when you ask for a cross-vendor review. A repo can list its own checks for the gate to run before each round. The verdict is recorded on disk, bound to the reviewed tree and the requirement, and you can re-check it with `verify.sh`. Pairs with `/goal`. |
 | [`mine-deviation`](skills/mine-deviation/SKILL.md) | When an agent notices it didn't follow a skill, it drafts an issue for the skill's maintainer and files it once you say yes. |
 
 User-invoked — type the name to run it.
