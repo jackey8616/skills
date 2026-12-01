@@ -10,7 +10,9 @@
 # verdict.sh, works out the scripts' id: a sha256 over the files beside this
 # one, as review_loop.py's scripts_id does. A run is judged by the scripts
 # that locked it, so when theirs differ from the id lock.json holds, it runs
-# the copy lock.sh kept in the run instead, and says so. gate.sh --check has
+# the copy lock.sh kept in the run instead, and says so. Either way it passes
+# its own id on, as REVIEW_LOOP_CALLED, and the record keeps it as `called`,
+# beside the id of the copy that ran. gate.sh --check has
 # no run: from a copy git tracks inside the repo, it runs the copy at --base
 # when this one differs; from one inside the repo git doesn't track, it says
 # it can't compare. It's here, not in review_loop.py, so an edit there can't
@@ -65,6 +67,12 @@ def say(line):
 
 
 def run(d):
+    # The id of the scripts this was called from, which review_loop.py
+    # records as `called` beside the id of the copy that runs.
+    if mine:
+        os.environ["REVIEW_LOOP_CALLED"] = mine
+    else:
+        os.environ.pop("REVIEW_LOOP_CALLED", None)
     os.execv(sys.executable, [sys.executable, os.path.join(d, "review_loop.py"), cmd] + args)
 
 
