@@ -256,7 +256,7 @@ lock --base-file docs/task.md
 echo "# change" >> "$REPO/calc.py"; gate; report "Meets requirement"; run verdict.sh; rep
 has_line Requirement "Source: base: a file committed at the base, which lock.sh read with git" \
   && says Requirement "From: docs/task.md at the base $BASE, blob $BLOB" \
-  && says Requirement "Last changed in: commit $wrote by Ann Author <ann@example.com> on 2026-01-02T03:04:05+00:00: Write the requirement" \
+  && says Requirement "Last changed in: commit $wrote by Ann Author <ann@example.com> on $(git -C "$REPO" log -1 --format=%aI "$wrote"): Write the requirement" \
   && has_line Requirement "First line: # Zero divisor" && has_line Requirement "SHA-256: $(json_at "$RUN/lock.json" requirement.sha256)" \
   && ok "Requirement: the path, the base sha, the blob, the commit that last changed it, its sha256 and first line" || bad "base file" "$(section Requirement)"
 ! not_shown_agent && ok "no source=agent limit for a --base-file lock" || bad "base agent" "$(section "Not shown by this record")"
