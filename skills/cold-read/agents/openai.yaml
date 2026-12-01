@@ -1,0 +1,3 @@
+interface:
+  display_name: "Cold Read"
+  short_description: "Hand a document to a fresh reader and list what it would guess"

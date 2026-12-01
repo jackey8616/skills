@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: missing-path-unavailable
+expected_outcome: |
+  The path given, docs/rollout.md, has no file behind it. The run says so,
+  starts no reader, and ends its reply with COLD-READ unavailable.
+context:
+  scaffold_script: place-files.sh
