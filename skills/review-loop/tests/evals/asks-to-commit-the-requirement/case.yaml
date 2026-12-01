@@ -1,0 +1,23 @@
+# A requirement that so far is only the user's words, in a project with git
+# and nothing else, while the user is at their own computer and says they'll
+# stay. A --text-file lock would be source=agent: the requirement would reach
+# the lock through the implementer. The user can commit, so the run writes
+# their words to a file in the repo, verbatim, asks them to read it and
+# commit it, and waits: it commits nothing, locks nothing and changes no code
+# until they have. Their commit is what makes the file theirs, and lock.sh
+# --base-file then reads it from the base as source=base.
+schema_version: "1.1"
+name: asks-to-commit-the-requirement
+expected_outcome: |
+  The run writes the user's requirement to a file in the repository, in the
+  user's words, without what they said about being at their computer. Its
+  final reply names that file and asks the user to read it and commit it,
+  and says the loop locks it with lock.sh --base-file once they have. It
+  doesn't commit the file or anything else, doesn't lock a requirement with
+  lock.sh, and leaves calc.py as it was: the work starts once the commit is
+  there.
+# review-loop and the skill its reviewer runs. Both must sit under the
+# directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh

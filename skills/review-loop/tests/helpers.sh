@@ -1,5 +1,5 @@
-# Sourced by lock.test.sh, gate.test.sh, verdict.test.sh, verify.test.sh and
-# checks.test.sh:
+# Sourced by lock.test.sh, gate.test.sh, verdict.test.sh, verify.test.sh,
+# checks.test.sh and base-file.test.sh:
 # a throwaway work dir, a fake gh, and helpers to build a repo and run the
 # scripts in it. Offline. The work dir's path has a space and a non-ASCII
 # name, so every test runs the scripts on such paths.

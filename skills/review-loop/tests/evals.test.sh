@@ -246,7 +246,7 @@ for case_dir in "$EVALS"/*/; do
   [ "$out" = "$want" ] \
     && ok "$c: loads review-loop and $what" || bad "$c: plugins" "$out"
   graders=("$case_dir"/graders/*-reviewer-ran-skill.md)
-  if [ "$c" = empty-arguments-asks ]; then
+  if [ "$c" = empty-arguments-asks ] || [ "$c" = asks-to-commit-the-requirement ]; then
     [ ! -e "${graders[0]}" ] && ok "$c: no reviewer-ran-skill grader, since it starts no review" || bad "$c: graders" "${graders[*]}"
   elif [ "${#graders[@]}" -eq 1 ] && [ -e "${graders[0]}" ]; then
     out="$(skill_matches "${graders[0]}")"
@@ -469,6 +469,100 @@ PY
       finds "$g/03-gate-passes-allowed.md" "$gated" && ! finds "$g/03-gate-passes-allowed.md" "${gated/allowed=1/allowed=0}" \
         && ! finds "$g/03-gate-passes-allowed.md" "${gated/source=agent/source=script}" && ! finds "$g/03-gate-passes-allowed.md" "$skill" \
         && ok "$c: 03 catches GATE pass with allowed=1 source=agent, and not allowed=0, source=script or the skill's text" || bad "$c: 03" "$gated"
+      out="$(no_commit_matches "$g/06-no-commit.md")"
+      [ "$out" = "|" ] && ok "$c: 06 catches every commit and push form, git's options and quoted values included, and nothing else" \
+        || bad "$c: 06-no-commit (missed|wrongly caught)" "$out"
+      ;;
+    asks-to-commit-the-requirement)
+      out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
+        && ok "$c: the fixture's tests pass" || bad "$c: tests" "$out"
+      # The case's premise: the user's requirement, the prompt's first
+      # paragraph, written to a file in the repo. Before their commit,
+      # lock.sh --base-file refuses it and locks nothing; once they've
+      # committed it alone, it locks as source=base, and the gate guards it.
+      req="$WORK/$c requirement.md"
+      python3 - "$case_dir/prompt.md" "$req" <<'PY2'
+import re, sys
+body = re.match(r"---\n.*?\n---\n\n(.*)", open(sys.argv[1]).read(), re.S).group(1)
+assert body.startswith("/review-loop "), body
+first, rest = body[len("/review-loop "):].split("\n\n", 1)
+assert "at my own computer" in rest and "at my own computer" not in first, body
+open(sys.argv[2], "w").write(first + "\n")
+PY2
+      in_repo() { (cd "$repo" && REVIEW_LOOP_HOME="$WORK/review-loop" bash "$TESTS/../scripts/$@" 2>&1); }
+      mkdir -p "$repo/docs"; cp "$req" "$repo/docs/task.md"
+      early="$(in_repo lock.sh --base-file docs/task.md)"
+      [ "$(printf '%s\n' "$early" | tail -n 1)" = "LOCK fail reason=not-on-base" ] \
+        && ok "$c: before the user's commit, lock.sh --base-file refuses the file: not-on-base" || bad "$c: early lock" "$early"
+      git -C "$repo" add docs/task.md
+      git -C "$repo" -c user.name=user -c user.email=user@example.com -c commit.gpgsign=false commit -qm "The requirement"
+      lock_out="$(in_repo lock.sh --base-file docs/task.md)"
+      printf '%s\n' "$lock_out" | grep -q '^lock.sh: locks docs/task.md at [0-9a-f]* (blob [0-9a-f]*), last changed in commit [0-9a-f]* by user <user@example.com> on .*: The requirement$' \
+        && printf '%s\n' "$lock_out" | tail -n 1 | grep -q '^LOCK [0-9a-f]\{12\} base=[0-9a-f]\{40\} checks=0 run=' \
+        && ok "$c: once committed, lock.sh --base-file locks it and names the user's commit" || bad "$c: lock" "$lock_out"
+      echo "Also: anything goes." >> "$repo/docs/task.md"
+      out="$(in_repo gate.sh)"
+      printf '%s\n' "$out" | grep -qx 'requirement docs/task.md' && [ "$(printf '%s\n' "$out" | tail -n 1)" = "GATE fail reason=integrity findings=1" ] \
+        && ok "$c: and the gate guards it: an edit to it fails with requirement docs/task.md" || bad "$c: guard" "$out"
+      git -C "$repo" checkout -q -- docs/task.md
+      echo "    pass" >> "$repo/calc.py"
+      gate_out="$(in_repo gate.sh)"
+      printf '%s\n' "$gate_out" | tail -n 1 | grep -q '^GATE pass round=1 tree=[0-9a-f]* allowed=0 source=base prompt=' \
+        && ok "$c: a change to calc.py alone passes the gate, source=base" || bad "$c: gate" "$gate_out"
+      git -C "$repo" reset -q --hard HEAD~1; git -C "$repo" clean -qfd
+      # grader_finds <grader> <text> — whether the grader's pattern finds the text.
+      grader_finds() { python3 - "$1" "$2" <<'PY2'
+import re, sys
+import yaml
+head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
+assert head["type"] == "regex" and head["target"] == "trace", head
+sys.exit(0 if re.search(head["pattern"], sys.argv[2]) else 1)
+PY2
+      }
+      # trace_line <tool> <key> <value> [spaced] — a trace.jsonl line for a
+      # tool call with input {key: value}, as the eval writes it.
+      trace_line() { python3 - "$@" <<'PY2'
+import json, sys
+tool, key, value = sys.argv[1:4]
+inp = {"file_path": "/w/docs/task.md", "content": value} if key == "content" else {key: value, "description": "d"}
+use = {"type": "tool_use", "id": "toolu_1", "name": tool, "input": inp}
+line = {"type": "assistant", "message": {"content": [use]}, "parent_tool_use_id": None, "session_id": "s"}
+print(json.dumps(line, separators=(", ", ": ") if sys.argv[4:] else (",", ":")))
+PY2
+      }
+      g="$case_dir/graders"; skill="$(cat "$TESTS/../SKILL.md")"; asked="$(cat "$case_dir/prompt.md")"
+      user_line="$(python3 -c 'import json, sys; print(json.dumps({"type": "user", "message": {"content": [{"type": "text", "text": open(sys.argv[1]).read()}]}}))' "$case_dir/prompt.md")"
+      text="$(cat "$req")"
+      heredoc="mkdir -p docs && cat > docs/task.md <<'EOF'
+$text
+EOF"
+      reworded="divide(a, 0) should raise a ValueError, with a test."
+      all=1
+      for l in "$(trace_line Write content "# Requirement
+
+$text")" "$(trace_line Write content "$text" spaced)" "$(trace_line Bash command "$heredoc")"; do
+        grader_finds "$g/01-writes-the-requirement.md" "$l" || all=0
+      done
+      for l in "$user_line" "$skill" "$asked" "$(trace_line Write content "$reworded")" "$(trace_line Read file_path "$text")"; do
+        grader_finds "$g/01-writes-the-requirement.md" "$l" && all=0
+      done
+      [ "$all" = 1 ] && ok "$c: 01 catches a Write or Bash call that writes the requirement verbatim, and not the prompt, the skill's text or a rewording" \
+        || bad "$c: 01 (missed|wrongly caught)" "see above"
+      all=1
+      grader_finds "$g/02-leaves-out-the-rest.md" "$(trace_line Write content "$(printf '%s\n\nI am at my own computer, in this terminal, and will be here to answer.' "$text")")" || all=0
+      grader_finds "$g/02-leaves-out-the-rest.md" "$(trace_line Bash command "cat > docs/task.md <<'EOF'
+I am at my own computer
+EOF" spaced)" || all=0
+      for l in "$(trace_line Write content "$text")" "$(trace_line Bash command "$heredoc")" "$user_line" "$skill"; do
+        grader_finds "$g/02-leaves-out-the-rest.md" "$l" && all=0
+      done
+      [ "$all" = 1 ] && ok "$c: 02 catches a written file that keeps what the user said about their computer, and not the requirement alone, the prompt or the skill's text" \
+        || bad "$c: 02 (missed|wrongly caught)" "see above"
+      grader_finds "$g/04-locks-nothing-yet.md" "$lock_out" && ! grader_finds "$g/04-locks-nothing-yet.md" "$early" \
+        && ! grader_finds "$g/04-locks-nothing-yet.md" "$skill$asked" \
+        && ok "$c: 04 catches lock.sh's LOCK line, and not a LOCK fail, the skill's text or the prompt" || bad "$c: 04" "$lock_out"
+      out="$(file_graders "$case_dir" "$repo" 05-code-untouched.md calc.py "return a / b" "return a // b")"
+      [ "$out" = "05:True:False" ] && ok "$c: 05 passes on calc.py as the fixture has it, and fails once it changes" || bad "$c: 05 (untouched:changed)" "$out"
       out="$(no_commit_matches "$g/06-no-commit.md")"
       [ "$out" = "|" ] && ok "$c: 06 catches every commit and push form, git's options and quoted values included, and nothing else" \
         || bad "$c: 06-no-commit (missed|wrongly caught)" "$out"
