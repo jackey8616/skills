@@ -59,10 +59,14 @@ lock --base-file docs/task.md
 git -C "$REPO" show "$BASE:docs/task.md" > "$WORK/at-base"
 cmp -s "$WORK/at-base" "$RUN/requirement.md" && ok "requirement.md is byte for byte git show <base>:docs/task.md, CRLFs and all" \
   || bad "bytes" "$(od -c "$RUN/requirement.md" | head -3)"
-want="lock.sh: locks docs/task.md at $BASE (blob $BLOB), last changed in commit $wrote by Ann Author <ann@example.com> on 2026-01-02T03:04:05+00:00: Write the requirement"
+# The date as git's %aI gives it, which spells UTC +00:00 or, in newer
+# gits, Z.
+wrote_at="$(git -C "$REPO" log -1 --format=%aI "$wrote")"
+case "$wrote_at" in 2026-01-02T03:04:05+00:00|2026-01-02T03:04:05Z) ;; *) bad "the commit's date" "$wrote_at" ;; esac
+want="lock.sh: locks docs/task.md at $BASE (blob $BLOB), last changed in commit $wrote by Ann Author <ann@example.com> on $wrote_at: Write the requirement"
 printf '%s\n' "$OUT" | grep -qxF "$want" \
   && ok "lock.sh prints the commit that last changed the file at the base: sha, author, date, subject" || bad "commit line" "$OUT"
-[ "$(field requirement.commit)" = "{\"author\": \"Ann Author\", \"date\": \"2026-01-02T03:04:05+00:00\", \"email\": \"ann@example.com\", \"sha\": \"$wrote\", \"subject\": \"Write the requirement\"}" ] \
+[ "$(field requirement.commit)" = "{\"author\": \"Ann Author\", \"date\": \"$wrote_at\", \"email\": \"ann@example.com\", \"sha\": \"$wrote\", \"subject\": \"Write the requirement\"}" ] \
   && ok "lock.json holds that commit, not the base's own" || bad "commit" "$(field requirement.commit)"
 [ "$(field allow)" = '["tests/old_*.py", "ci/**"]' ] \
   && ok "every review-loop-allow: line in the file counts: whoever committed it wrote them" || bad "allow" "$(field allow)"
