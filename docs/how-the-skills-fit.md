@@ -30,7 +30,7 @@ The diagram shows who decides, not who enforces. The implementer runs the script
 ![review-loop from start to end](review-loop-flow.svg)
 
 - You do the two ends: settle the requirement before the run, and decide whether to commit after it. The middle runs without you.
-- `lock.sh` runs once. It locks the requirement, the base, the round limit, the allow lines and the base's `checks.txt`, then prints a `LOCK` line that names the run.
+- `lock.sh` runs once. It locks the requirement, the base, the round limit, the allow lines, and the base's `checks.txt` and `protected.txt`, then prints a `LOCK` line that names the run.
 - `gate.sh` runs each round, in the order shown. The project's checks run only once the integrity gate passes, and the gate checks integrity and no-change again on the tree they leave.
 - A gate failure goes back to fix, with no review. `CONTINUE` goes back to fix too, and the next round's `gate.sh --notes` carries the implementer's claims to the reviewer.
 - Only `PASS` goes on to `verify.sh` and to you. `BLOCKED`, `STOPPED` and `ERROR` hand the loop back to you without a pass.
