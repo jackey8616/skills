@@ -1,6 +1,6 @@
 # How the skills fit together
 
-Two diagrams: what each skill is for and where it hands off to the next, then what happens inside one round of `review-loop`.
+Three diagrams: what each skill is for and where it hands off to the next, what happens inside one round of `review-loop`, and a whole `review-loop` run from start to end, with what's built and what's still an open issue.
 
 ## The skills
 
@@ -25,8 +25,19 @@ Purple is model-invoked: the agent uses the skill when the request fits. Green i
 
 The diagram shows who decides, not who enforces. The implementer runs the scripts itself and nothing makes it. "What a pass shows, and what it doesn't" in [`review-loop`'s SKILL.md](../skills/review-loop/SKILL.md) says where that leaves a pass.
 
+## review-loop from start to end
+
+![review-loop from start to end](review-loop-flow.svg)
+
+- You do the two ends: settle the requirement before the run, and decide whether to commit after it. The middle runs without you.
+- `lock.sh` runs once. It locks the requirement, the base, the round limit, the allow lines and the base's `checks.txt`, then prints a `LOCK` line that names the run.
+- `gate.sh` runs each round, in the order shown. The project's checks run only once the integrity gate passes, and the gate checks integrity and no-change again on the tree they leave.
+- A gate failure goes back to fix, with no review. `CONTINUE` goes back to fix too, and the next round's `gate.sh --notes` carries the implementer's claims to the reviewer.
+- Only `PASS` goes on to `verify.sh` and to you. `BLOCKED`, `STOPPED` and `ERROR` hand the loop back to you without a pass.
+- ✓ marks a part that's on `main`, with the issue or PR that added it. ○ marks an open issue, not built yet. The marks are as they were when the diagram was drawn.
+
 ## Editing the diagrams
 
-`skills-flow.excalidraw` holds both diagrams as one scene. Open it at [excalidraw.com](https://excalidraw.com), edit, and export each diagram as an SVG over the file it replaces.
+`skills-flow.excalidraw` holds the three diagrams as one scene. Open it at [excalidraw.com](https://excalidraw.com), edit, and export each diagram as an SVG over the file it replaces.
 
 The SVGs here were drawn by a script from the same layout as that scene, not exported from Excalidraw. Their text is drawn as outlines, so they look the same wherever they're shown.
