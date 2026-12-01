@@ -7,7 +7,8 @@ Three diagrams: what each skill is for and where it hands off to the next, what 
 ![How the skills fit together](skills-overview.svg)
 
 - The left column is one piece of work, top to bottom. `deepen` is optional and comes first: it rewrites the prompt. `/goal` isn't a skill. It's what keeps the agent from stopping before the loop ends. `review-loop` implements and fixes, and each round a fresh reviewer runs `test-first-code-review`. The work ends on a status line that a script prints.
-- `mine-deviation` works with any skill, not only `review-loop`. When an agent notices it didn't follow one, it drafts an issue for that skill's maintainer. An issue filed here can become the next requirement, which is the arrow back to `/goal`.
+- `mine-deviation` works with any skill, not only `review-loop`. When an agent notices it didn't follow one, it drafts an issue for that skill's maintainer. An issue filed here can become the next requirement, which is the way back to `/goal`.
+- `cold-read` sits on that way back. It hands one document, such as an issue that will be the next requirement, to a fresh reader with none of the conversation, and passes back the reader's list of what it would have to guess. It judges nothing and changes nothing: what to do with each guess is yours. Any document written for another session to act on can go through it, and another skill can hand it one.
 - `setup-annotation-guard` is run once in a repo and stands apart from the loop.
 - `skills-audit` and `skills-replay` work on the skills themselves. One runs a skill's evals and improves it. The other replays merged PRs to measure what the skills add.
 

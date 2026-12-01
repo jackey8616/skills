@@ -187,7 +187,7 @@
           "type": "arrow"
         },
         {
-          "id": "el033",
+          "id": "ov004",
           "type": "arrow"
         }
       ],
@@ -1057,6 +1057,122 @@
       "autoResize": false
     },
     {
+      "id": "ov001",
+      "type": "rectangle",
+      "x": 410,
+      "y": 150,
+      "width": 320,
+      "height": 64,
+      "angle": 0,
+      "strokeColor": "#6741d9",
+      "backgroundColor": "#e5dbff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "skills-overview.svg-cold"
+      ],
+      "frameId": null,
+      "roundness": {
+        "type": 3
+      },
+      "seed": 8000,
+      "version": 1,
+      "versionNonce": 8001,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "el033",
+          "type": "arrow"
+        },
+        {
+          "id": "ov004",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1764470000000,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "ov002",
+      "type": "text",
+      "x": 410,
+      "y": 158,
+      "width": 320,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "skills-overview.svg-cold"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 8002,
+      "version": 1,
+      "versionNonce": 8003,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1764470000000,
+      "link": null,
+      "locked": false,
+      "text": "cold-read",
+      "originalText": "cold-read",
+      "fontSize": 20,
+      "fontFamily": 5,
+      "textAlign": "center",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": false
+    },
+    {
+      "id": "ov003",
+      "type": "text",
+      "x": 410,
+      "y": 185,
+      "width": 320,
+      "height": 20,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [
+        "skills-overview.svg-cold"
+      ],
+      "frameId": null,
+      "roundness": null,
+      "seed": 8004,
+      "version": 1,
+      "versionNonce": 8005,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1764470000000,
+      "link": null,
+      "locked": false,
+      "text": "lists what a fresh reader would guess",
+      "originalText": "lists what a fresh reader would guess",
+      "fontSize": 16,
+      "fontFamily": 5,
+      "textAlign": "center",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": false
+    },
+    {
       "id": "el028",
       "type": "arrow",
       "x": 195,
@@ -1316,8 +1432,8 @@
       "type": "arrow",
       "x": 570,
       "y": 262,
-      "width": 202,
-      "height": 80,
+      "width": 0,
+      "height": 40,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -1344,16 +1460,63 @@
         ],
         [
           0,
-          -80
-        ],
-        [
-          -202,
-          -80
+          -40
         ]
       ],
       "lastCommittedPoint": null,
       "startBinding": {
         "elementId": "el019",
+        "focus": 0,
+        "gap": 6
+      },
+      "endBinding": {
+        "elementId": "ov001",
+        "focus": 0,
+        "gap": 8
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false
+    },
+    {
+      "id": "ov004",
+      "type": "arrow",
+      "x": 404,
+      "y": 182,
+      "width": 36,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 8010,
+      "version": 1,
+      "versionNonce": 8011,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1764470000000,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -36,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "ov001",
         "focus": 0,
         "gap": 6
       },
