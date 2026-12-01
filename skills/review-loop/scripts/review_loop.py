@@ -6,7 +6,7 @@
     python3 review_loop.py gate --check --base <rev> [--requirement <path>]
     python3 review_loop.py gate --version
     python3 review_loop.py verdict
-    python3 review_loop.py verify
+    python3 review_loop.py verify [--report]
 
 Each works on the repo's current run, in a directory outside the working tree
 and .git/: $REVIEW_LOOP_HOME, else ${TMPDIR:-/tmp}/review-loop, then one
@@ -17,6 +17,8 @@ base lists checks, protected.txt when it protects paths, scripts/ with a copy
 of the scripts that locked it, and round-<n>/ with gate.json, prompt.md,
 report.md and checks/<name>.log. `gate --check` reads no run: it judges the
 working tree by the rules at a base, and writes only in a temp directory.
+`verify --report` prints what the run's files hold, for the user, and
+writes nothing.
 
 The last line each prints is one status line; SKILL.md lists them. Only `lock`
 touches the network: `gh api` REST calls, and the same calls over HTTPS with
@@ -39,12 +41,14 @@ import re
 import secrets
 import selectors
 import shlex
+import shutil
 import signal
 import socket
 import stat
 import subprocess
 import sys
 import tempfile
+import textwrap
 import threading
 import time
 import urllib.error
@@ -58,6 +62,14 @@ FINGERPRINT = os.path.join(HERE, "fingerprint.sh")
 # and verdict.sh hash the same files the same way before they run anything
 # here; keep the three in step.
 SCRIPT_FILES = ("fingerprint.sh", "gate.sh", "lock.sh", "review_loop.py", "verdict.sh", "verify.sh")
+# The id of the scripts gate.sh or verdict.sh was called from, which the
+# wrapper passes on before it runs this file, its own or the run's copy:
+# gate.json and a round's record keep it as `called`, beside `scripts`, the
+# id of the copy that ran. Taken out of the environment, so no check sees it.
+# None when nothing passed one, as when this file is run by hand.
+CALLED_ENV = "REVIEW_LOOP_CALLED"
+CALLED = os.environ.pop(CALLED_ENV, None)
+CALLED = CALLED if CALLED and re.fullmatch(r"[0-9a-f]{12}", CALLED) else None
 
 # The integrity gate's pattern lists. Each entry has a test in
 # tests/gate.test.sh; change them here only. conftest.py is a test file at
@@ -1313,7 +1325,8 @@ def cmd_lock(argv):
             "fetch": fetch, "base": base, "allow": allow, "max_rounds": max_rounds, "supersedes": supersedes,
             "checks": checks, "protected": protected, "scripts": {"id": sid, "dir": "scripts"}})
         write_json(os.path.join(path, "state.json"), {
-            "round": 0, "open": False, "gate_failures": 0, "rounds": {}, "terminal": None, "last": None})
+            "round": 0, "open": False, "gate_failures": 0, "rounds": {}, "terminal": None, "last": None,
+            "gate_fails": []})
         run = Run(top, path)
         run.append_ledger(lock_files(run.lock))
         write_bytes(os.path.join(rdir, "current"), s2b(name + "\n"))
@@ -2048,7 +2061,17 @@ def cmd_gate(argv):
         if st["open"]:
             st["open"], st["round"] = False, n - 1
 
-        def fail(kind, count):
+        def failed(kind, count, tree_now, when):
+            """Keep a gate that failed in state.json, with the lines it
+            printed before its status line: a gate failing before the
+            checks writes no gate.json, and the next gate of the round
+            replaces the one it does write. verify.sh --report reads them."""
+            st.setdefault("gate_fails", []).append({
+                "round": n, "reason": kind, "findings": count, "lines": list(lines), "tree": tree_now,
+                "time": when, "scripts": dir_scripts_id(HERE), "called": CALLED})
+
+        def fail(kind, count, tree_now, when):
+            failed(kind, count, tree_now, when)
             st["gate_failures"] = st.get("gate_failures", 0) + 1
             if st["gate_failures"] >= GATE_FAILURES_TO_STOP:
                 stop(run, kind, *lines)
@@ -2057,7 +2080,7 @@ def cmd_gate(argv):
 
         if blocking:
             lines += ["%s %s" % (f["kind"], f["path"]) for f in blocking]
-            fail("integrity", len(blocking))
+            fail("integrity", len(blocking), fp, now())
 
         # Only once the integrity gate passes: the project's checks, on the
         # tree as it is. What they write is part of the round's tree.
@@ -2084,7 +2107,7 @@ def cmd_gate(argv):
         head = git(["rev-parse", "--verify", "--quiet", "HEAD"], top, check=False)
         record = {
             "round": n, "time": now(), "head": b2s(head).strip() if head else None, "tree": tree,
-            "base": base, "lock": lk["lock"], "reviewer": reviewer, "scripts": dir_scripts_id(HERE),
+            "base": base, "lock": lk["lock"], "reviewer": reviewer, "scripts": dir_scripts_id(HERE), "called": CALLED,
             "changed": [{"status": s, "from": o, "path": p} if o else {"status": s, "path": p} for s, o, p in changes]
             + [{"status": "untracked", "path": p} for p in untracked],
             "findings": findings, "gone_tests": gone_tests}
@@ -2100,12 +2123,13 @@ def cmd_gate(argv):
             lines += ["gate.sh: the checks' output is in %s/" % run.round_file(n, "checks")]
             lines += [check_line(r, limit) for r in red]
             if any(r["outcome"] == "unavailable" for r in red):
+                failed("checks-unavailable", len(red), tree, record["time"])
                 stop(run, "checks-unavailable", *lines, word="BLOCKED")
-            fail("checks", len(red))
+            fail("checks", len(red), tree, record["time"])
         if after_checks:
             lines += ["gate.sh: the checks changed the tree; the integrity gate, run again on what they left, found:"]
             lines += ["%s %s" % (f["kind"], f["path"]) for f in after_checks]
-            fail("integrity", len(after_checks))
+            fail("integrity", len(after_checks), tree, record["time"])
         # The tree the checks left is the one the last round reviewed.
         if unchanged(tree):
             stop(run, "no-change")
@@ -2325,7 +2349,8 @@ def cmd_verdict(argv):
                    % run.round_file(n, "report.md"), run.line("REVIEW-LOOP ERROR reason=bad-report"))
     verdict, outcome, tree = parsed
     now_fp = fingerprint(top)
-    record = {"verdict": verdict, "tree": gate["tree"], "report_tree": tree, "tree_after": now_fp}
+    record = {"verdict": verdict, "tree": gate["tree"], "report_tree": tree, "tree_after": now_fp,
+              "scripts": dir_scripts_id(HERE), "called": CALLED}
     if tree != gate["tree"] or now_fp != gate["tree"]:
         outcome = "STOPPED"
         line = run.line("REVIEW-LOOP STOPPED round=%d reason=tree-changed" % n)
@@ -2350,14 +2375,8 @@ def cmd_verdict(argv):
 
 # --- verify -------------------------------------------------------------
 
-def cmd_verify(argv):
-    if argv:
-        raise Exit(2, "usage: verify.sh", "REVIEW-LOOP ERROR reason=usage")
-    need_git("REVIEW-LOOP ERROR reason=no-git")
-    top = toplevel()
-    if not top:
-        raise Exit(1, "REVIEW-LOOP ERROR reason=no-run-dir (not in a git repo)")
-    run = current_run(top)
+def verify_run(run, top):
+    """Raise Exit with what verify.sh prints for run, and its status."""
     if run.state is None:
         raise Exit(1, run.line("REVIEW-LOOP TAMPERED %s" % run.file("state.json")))
     entries = run.ledger()
@@ -2397,6 +2416,601 @@ def cmd_verify(argv):
     raise Exit(0, run.line("REVIEW-LOOP VERIFIED round=%d tree=%s lock=%s allowed=%d source=%s%s"
                            % (n, gate["tree"][:12], run.lock["lock"][:12], allowed, run.lock.get("source"),
                               api_note(run.lock))))
+
+
+# --- verify --report ------------------------------------------------------
+
+# The report's headings, in the order it prints them, each as "== <name> ==".
+# They're an interface: tests and the reply's graders match them, so they're
+# set here and nowhere else.
+REPORT_SECTIONS = ("Outcome", "Requirement", "Base and tree", "Scripts", "Rounds", "Relaxed",
+                   "Flagged for the reviewer", "Checks", "Not shown by this record", "Changed files", "Re-check")
+# What the report prints for a fact the run's files don't hold, as a run
+# from before the report, or before the change that records it, doesn't.
+NOT_RECORDED = "not recorded"
+REPORT_WIDTH = 100
+SOURCES = {"script": "script: lock.sh fetched it itself",
+           "base": "base: a file committed at the base, which lock.sh read with git",
+           "agent": "agent: a text file the implementer supplied"}
+
+
+def heading(name):
+    return "== %s ==" % name
+
+
+def prose(text, indent=""):
+    """text wrapped to the report's width, for sentences; a path or a command
+    is never wrapped, so it can be copied whole. A "- " item's later lines
+    line up under its text."""
+    rest = indent + "  " if text.startswith("- ") else indent
+    return textwrap.wrap(text, REPORT_WIDTH, initial_indent=indent, subsequent_indent=rest,
+                         break_long_words=False, break_on_hyphens=False) or [indent]
+
+
+def pack(chunks, indent="", rest=None):
+    """chunks joined by spaces into lines no wider than the report's width,
+    each chunk kept whole: a path or a finding, which may hold a space, is
+    one chunk, and a sentence a chunk a word (words()). A chunk wider than
+    the width on its own gets a line to itself. Lines after the first take
+    rest's indent, two spaces more than indent's unless given."""
+    rest = indent + "  " if rest is None else rest
+    lines, line = [], indent
+    for c in chunks:
+        if line.strip() and len(line) + 1 + len(c) > REPORT_WIDTH:
+            lines.append(line)
+            line = rest + c
+        else:
+            line += (" " if line.strip() else "") + c
+    return lines + [line]
+
+
+def words(text):
+    return text.split(" ")
+
+
+def listed(items, end):
+    """items as chunks of a list, each kept whole: a comma after each but
+    the last, end after the last."""
+    return [x + ("," if i < len(items) - 1 else end) for i, x in enumerate(items)]
+
+
+def printed(line, indent="  "):
+    """A line the gate printed, in its own terms, within the report's width:
+    `gate.sh: … <path>`, or `<kind> <rest>`, the path or the rest whole."""
+    m = re.match(r"(gate\.sh: [^/]*?) (/.*)\Z", line)
+    if m:
+        return pack(words(m.group(1)) + [m.group(2)], indent)
+    kind, _, rest = line.partition(" ")
+    return pack([kind] + ([rest] if rest else []), indent)
+
+
+def told(value):
+    """A recorded value as text, or NOT_RECORDED."""
+    return NOT_RECORDED if value is None or value == "" else str(value)
+
+
+def short(tree):
+    return tree[:12] if isinstance(tree, str) else NOT_RECORDED
+
+
+def as_dict(value):
+    return value if isinstance(value, dict) else {}
+
+
+def as_list(value):
+    return value if isinstance(value, list) else []
+
+
+class Record:
+    """What a run's files hold, read once, for the report. Nothing here
+    writes, and a fact a file doesn't hold reads as None, not an error."""
+
+    def __init__(self, run, top, verified):
+        self.run, self.top, self.verified = run, top, verified
+        self.lock = run.lock
+        self.req = as_dict(self.lock.get("requirement"))
+        self.state = run.state if run.state is not None else {}
+        rounds = as_dict(self.state.get("rounds"))
+        self.verdicts = dict((int(k), v) for k, v in rounds.items()
+                             if isinstance(k, str) and k.isdigit() and isinstance(v, dict))
+        self.gates, self.prompted, self.reported = {}, set(), set()
+        try:
+            names = os.listdir(run.path)
+        except OSError:
+            names = []
+        for name in names:
+            m = re.fullmatch(r"round-([0-9]+)", name)
+            if not m:
+                continue
+            n = int(m.group(1))
+            gate = try_json(run.round_file(n, "gate.json"))
+            if isinstance(gate, dict):
+                self.gates[n] = gate
+            if os.path.isfile(run.round_file(n, "prompt.md")):
+                self.prompted.add(n)
+            if os.path.isfile(run.round_file(n, "report.md")):
+                self.reported.add(n)
+        # None for a run from before failed gates were kept.
+        fails = self.state.get("gate_fails")
+        self.fails = [f for f in fails if isinstance(f, dict)] if isinstance(fails, list) else None
+        self.term = self.state.get("terminal") if isinstance(self.state.get("terminal"), str) else ""
+        m = re.search(r" reason=(\S+)", self.term)
+        self.reason = m.group(1) if m else None
+        self.round = self.state.get("round") if isinstance(self.state.get("round"), int) else None
+        self.base = self.lock.get("base") if isinstance(self.lock.get("base"), str) else None
+        try:
+            self.fp = fingerprint(top)
+        except Exit:
+            self.fp = "unknown: fingerprint.sh failed"
+
+    def last_gate(self):
+        """(n, gate.json) of the last round with one, or (None, {})."""
+        return (max(self.gates), self.gates[max(self.gates)]) if self.gates else (None, {})
+
+    def later_fail(self):
+        """The failed gate after the last round the run recorded, if the run
+        hasn't ended and that's where it stands."""
+        if self.term or self.state.get("open") or not self.fails:
+            return None
+        f = self.fails[-1]
+        return f if isinstance(f.get("round"), int) and f["round"] > (self.round or 0) else None
+
+    def events(self):
+        """Each gate the record holds, in order: [(n, kind, entry)], kind
+        "fail" for a failed gate kept in state.json, "gate" for a round's
+        gate.json. A gate.json a failed gate wrote, the run keeps as a failed
+        gate too, so it's shown once."""
+        out, kept = [], set()
+        for f in self.fails or []:
+            if isinstance(f.get("round"), int):
+                out.append((f["round"], "fail", f))
+                kept.add((f["round"], f.get("time")))
+        for n, g in self.gates.items():
+            if n not in self.prompted and (n, g.get("time")) in kept:
+                continue
+            out.append((n, "gate", g))
+        # Within a round, its failed gates came first: the gate that opened
+        # it replaced any gate.json before it.
+        return sorted(out, key=lambda e: (e[0], e[1] == "gate"))
+
+
+def last_status(r):
+    """The last status line a script printed for the run, as far as its
+    files show."""
+    if r.term:
+        return r.term
+    f = r.later_fail()
+    if f:
+        return "GATE fail reason=%s findings=%s" % (told(f.get("reason")), told(f.get("findings")))
+    if r.state.get("open") and isinstance(r.state.get("gate_line"), str):
+        return r.state["gate_line"]
+    if isinstance(r.state.get("last"), str):
+        return r.state["last"]
+    return "none yet: the run is locked, and no round was gated"
+
+
+def report_verdict(r, n):
+    """The verdict line of round n's report.md, as the reviewer wrote it."""
+    try:
+        with open(r.run.round_file(n, "report.md"), "rb") as f:
+            lines = b2s(f.read()).split("\n")
+    except OSError:
+        return None
+    at = next((i for i, l in enumerate(lines) if l.rstrip("\r \t") == "## Verdict"), None)
+    at = next((i for i in range(at + 1, len(lines)) if lines[i].strip()), None) if at is not None else None
+    return lines[at].strip() if at is not None else None
+
+
+def gate_lines(g):
+    """What a gate.json shows stopped its gate, in the gate's own terms, for
+    a run from before failed gates were kept: its red checks and the
+    findings no allow line covered."""
+    out = []
+    for c in as_list(g.get("checks")):
+        c = as_dict(c)
+        if c.get("outcome") == "timeout":
+            out.append("check %s timeout" % c.get("name"))
+        elif c.get("outcome") in ("fail", "unavailable"):
+            out.append("check %s %sexit %s" % (c.get("name"), "unavailable " if c["outcome"] == "unavailable" else "",
+                                               told(c.get("exit"))))
+    out += ["%s %s" % (f.get("kind"), f.get("path")) for f in as_list(g.get("findings"))
+            if isinstance(f, dict) and not f.get("allowed")]
+    return out
+
+
+def outcome_section(r):
+    said = r.verified.split(" ")
+    word = said[1] if said[0] == "REVIEW-LOOP" and len(said) > 1 else r.verified
+    out = ["Last status line:", "  " + last_status(r), "verify.sh now: %s, as the last line says" % word]
+    st, n = r.state, r.round
+    if r.run.state is None:
+        return out + ["state.json is unreadable, so where the run stands isn't known."]
+    if r.term.startswith("REVIEW-LOOP PASS "):
+        return out + ["Passed at round %s." % told(n)]
+    if not r.term:
+        later = r.later_fail()
+        if st.get("open"):
+            return out + ["Unfinished: round %s is open. It was gated, and no verdict is recorded." % told(n)]
+        if later:
+            return out + ["Unfinished: the last gate, for round %s, failed, on:" % later["round"]] + [
+                x for l in as_list(later.get("lines")) for x in printed(told(l))]
+        if st.get("last"):
+            return out + ["Unfinished: round %s ended in CONTINUE, and no round was gated after it." % told(n)]
+        return out + ["Unfinished: no round was gated."]
+    if r.reason in ("integrity", "checks", "checks-unavailable"):
+        f = r.fails[-1] if r.fails else None
+        if f and f.get("reason") == r.reason:
+            how = ("Blocked at the gate for round %s: a check couldn't run. It printed:" if r.reason == "checks-unavailable"
+                   else "Stopped at the gate for round %s, its third failure in a row. It printed:")
+            return out + [how % told(f.get("round"))] + [x for l in as_list(f.get("lines")) for x in printed(told(l))]
+        gn, g = r.last_gate()
+        shown = gate_lines(g) if gn is not None and gn not in r.prompted else []
+        if shown:
+            return out + ["Stopped at the gate for round %s, on:" % gn] + [x for l in shown for x in printed(l)]
+        return out + ["Stopped at the gate, reason=%s; the findings that stopped it: %s" % (r.reason, NOT_RECORDED)]
+    if r.reason == "max-rounds":
+        return out + ["Stopped by the round limit: max_rounds=%s." % told(r.lock.get("max_rounds"))]
+    v = r.verdicts.get(n, {})
+    if r.reason == "no-change":
+        return out + prose("Stopped: the tree is the one round %s reviewed, and that round didn't pass: %s."
+                           % (told(n), told(v.get("verdict"))))
+    if r.reason == "tree-changed":
+        return out + prose("Stopped at round %s: the tree changed while the reviewer had it, or its report names "
+                           "another tree." % told(n)) + [
+            "  tree the gate gave the reviewer: %s" % told(v.get("tree")),
+            "  Tree: in the report:             %s" % told(v.get("report_tree")),
+            "  tree once the report was in:     %s" % told(v.get("tree_after"))]
+    if r.reason == "cannot-determine":
+        return out + ["Blocked at round %s: the reviewer's verdict was Cannot determine:" % told(n)] + prose(
+            told(report_verdict(r, n) if n is not None else None), "  ")
+    return out + ["Ended: reason=%s" % told(r.reason)]
+
+
+def requirement_section(r):
+    lk, req = r.lock, r.req
+    src = lk.get("source")
+    out = ["Source: %s" % SOURCES.get(src, told(src))]
+    kind = req.get("kind")
+    if kind == "base":
+        out += pack(["From:", told(req.get("path"))] + words("at the base %s, blob %s" % (told(r.base), told(req.get("blob")))))
+    elif kind == "text":
+        out += ["From: a text file:", "  " + told(req.get("from"))]
+    else:
+        out += pack(["From:", told(req.get("from"))] + words("(%s)" % told(req.get("label"))))
+        fetch = lk.get("fetch")
+        if isinstance(fetch, dict):
+            out += pack(["Fetched:", "via", told(fetch.get("via")) + ",", "from", told(fetch.get("api"))])
+        elif kind in ("issue", "pr"):
+            out.append("Fetched: %s" % NOT_RECORDED)
+    out.append("SHA-256: %s" % told(req.get("sha256")))
+    try:
+        with open(r.run.file("requirement.md"), "rb") as f:
+            text = b2s(f.read())
+        first = next((l.strip() for l in text.split("\n") if l.strip()), None)
+    except OSError:
+        first = None
+    out += pack(["First", "line:"] + words(told(first)))
+    if src == "base":
+        path = req.get("path")
+        log = "git log -1 %s -- %s" % (told(r.base), shlex.quote(path) if isinstance(path, str) else NOT_RECORDED)
+        c = req.get("commit")
+        if "commit" not in req:
+            out.append("Last changed in: %s" % NOT_RECORDED)
+        elif isinstance(c, dict):
+            out += pack(words("Last changed in: commit %s by %s <%s> on %s: %s" % tuple(
+                told(c.get(k)) for k in ("sha", "author", "email", "date", "subject"))))
+        elif req.get("history_ends"):
+            out += prose("Last changed in: git can't name the commit that last changed it: this clone is shallow, "
+                         "and its history ends at commit %s, where every file looks added. In a full clone, this "
+                         "names it:" % req["history_ends"]) + ["  " + log]
+        else:
+            out += prose("Last changed in: git can't name the commit that last changed it. In a full clone, this "
+                         "names it:") + ["  " + log]
+    allow = lk.get("allow")
+    if isinstance(allow, list):
+        out += [l for a in allow for l in pack(["review-loop-allow:", told(a)])] or ["review-loop-allow: none"]
+    else:
+        out.append("review-loop-allow: %s" % NOT_RECORDED)
+    return out
+
+
+def base_and_tree_section(r):
+    out = []
+    said = git(["-c", "log.showSignature=false", "log", "-1", "--no-color", "--format=%aI %an %s", r.base],
+               r.top, check=False) if r.base and not r.base.startswith("-") else None
+    out += pack(["Base:", told(r.base)] + (words(b2s(said).strip()) if said else []))
+    reviewed = max(r.verdicts) if r.verdicts else None
+    tree = r.verdicts[reviewed].get("tree") if reviewed is not None else None
+    if reviewed is None:
+        out.append("Reviewed tree: none yet: no round has a verdict")
+    else:
+        out.append("Reviewed tree: %s, round %d's" % (told(tree), reviewed))
+    if r.state.get("open") and isinstance(r.round, int):
+        out.append("Gated tree: %s, open round %d's" % (told(as_dict(r.gates.get(r.round)).get("tree")), r.round))
+    same = "" if tree is None else ", the reviewed tree" if tree == r.fp else ", not the reviewed tree"
+    out.append("Tree now: %s%s" % (r.fp, same))
+    head = git(["rev-parse", "--verify", "--quiet", "HEAD"], r.top, check=False)
+    out.append("HEAD now: %s" % (b2s(head).strip() if head else "none"))
+    return out
+
+
+def scripts_section(r):
+    sc = as_dict(r.lock.get("scripts"))
+    out = ["Locked: %s, copied to:" % sc["id"], "  " + r.run.file("scripts")] if sc.get("id") else [
+        "Locked: %s" % NOT_RECORDED]
+    out += ["This report: %s, from:" % told(dir_scripts_id(HERE)), "  " + HERE]
+    for n, kind, e in r.events():
+        what = "gate" if kind == "gate" and n in r.prompted else "gate (failed)"
+        out.append("round %d %s: called %s, ran %s" % (n, what, told(e.get("called")), told(e.get("scripts"))))
+        v = r.verdicts.get(n)
+        if kind == "gate" and v:
+            out.append("round %d verdict: called %s, ran %s" % (n, told(v.get("called")), told(v.get("scripts"))))
+    if r.fails is None:
+        out.append("failed gates: %s" % NOT_RECORDED)
+    return out
+
+
+def rounds_section(r):
+    """A line a gate, in order: each failed gate, then the gate that opened
+    the round, with its findings, the round's verdict, and the tree. A run
+    from before failed gates were kept says they aren't recorded."""
+    out = []
+    for n, kind, e in r.events():
+        tree = ["tree", short(e.get("tree"))]
+        if kind == "fail":
+            said = [l for l in as_list(e.get("lines")) if isinstance(l, str) and not l.startswith("gate.sh:")]
+            out += pack(words("round %d: gate fail (%s)%s" % (n, told(e.get("reason")), ":" if said else ";"))
+                        + listed(said, ";") + tree)
+            continue
+        findings = [f for f in as_list(e.get("findings")) if isinstance(f, dict)]
+        allowed = ["allowed %s %s" % (f.get("kind"), f.get("path")) for f in findings if f.get("allowed")]
+        if n not in r.prompted:
+            # A gate.json the run kept no failed gate for: one from before
+            # they were kept, or a gate whose checks left the tree the last
+            # round reviewed, which stopped the run.
+            said = gate_lines(e) + allowed
+            out += pack(words("round %d: %s%s" % (n, "gate fail" if gate_lines(e) else "gate opened no round",
+                                                  ":" if said else ";")) + listed(said, ";") + tree)
+            continue
+        v = r.verdicts.get(n)
+        if v:
+            verdict = "verdict %s, %s" % (told(v.get("verdict")), told(v.get("outcome")))
+            if v.get("outcome") == "STOPPED":
+                verdict += " (reason=tree-changed)"
+        elif r.state.get("open") and n == r.round:
+            verdict = "no verdict yet: the round is open"
+        else:
+            verdict = "no verdict: the round closed unreviewed"
+        out += pack(words("round %d: gate pass (allowed %d)%s" % (n, len(allowed), ":" if allowed else ";"))
+                    + listed(allowed, ";") + words(verdict + ";") + tree)
+    if r.fails is None:
+        out.append("failed gates: %s" % NOT_RECORDED)
+    return out
+
+
+def allow_origin(r):
+    """Where the lock's allow lines came from, as chunks for pack()."""
+    src, req = r.lock.get("source"), r.req
+    if src == "script":
+        return ["from"] + words(told(req.get("label"))) + words("as lock.sh fetched it")
+    if src == "base":
+        return ["from", told(req.get("path"))] + words("as committed at the base")
+    return words("from a file the implementer supplied:") + [told(req.get("from"))]
+
+
+def relaxed_section(r):
+    out = []
+    specs = [a for a in as_list(r.lock.get("allow")) if isinstance(a, str)]
+    allowed = []
+    for n, g in sorted(r.gates.items()):
+        for f in as_list(g.get("findings")):
+            if isinstance(f, dict) and f.get("allowed"):
+                key = (told(f.get("kind")), told(f.get("path")))
+                hit = next((a for a in allowed if a[0] == key), None)
+                if hit:
+                    hit[1].append(n)
+                else:
+                    allowed.append((key, [n]))
+    if allowed:
+        # Which line covered each path, as the gate matched them: by git,
+        # each pathspec at the base and among the untracked files.
+        covers = dict((spec, allowed_paths(r.top, r.base, [spec])) for spec in specs) if r.base else {}
+        for (kind, path), ns in allowed:
+            by = [s for s in specs if path in covers.get(s, ())]
+            out += pack(["allowed", kind, path + ","] + words("round%s %s" % ("s" if len(ns) > 1 else "",
+                                                                               ", ".join(map(str, ns)))))
+            origin = allow_origin(r)
+            for s in by:
+                out += pack(["on", "review-loop-allow:", s + ","] + origin, "  ")
+            if not by:
+                out += pack(words("on one of the lock's review-loop-allow lines,") + origin[:-1] + [origin[-1] + ";"]
+                            + words("none matches") + [path] + words("in the tree now"), "  ")
+    limit = r.lock.get("max_rounds")
+    if limit != DEFAULT_MAX_ROUNDS:
+        out.append("round limit %s, not the default %d" % (told(limit), DEFAULT_MAX_ROUNDS))
+    if r.lock.get("supersedes"):
+        out += ["superseded: this run took over from one that never reached a terminal line:",
+                "  %s" % r.lock["supersedes"]]
+    if api_note(r.lock):
+        f = r.lock["fetch"]
+        out += ["API: the requirement was fetched from %s," % f["api"],
+                "  not the host's usual API, %s" % told(f.get("default_api"))]
+    for n, kind, e in r.events():
+        what = "gate" if kind == "gate" and n in r.prompted else "gate (failed)"
+        records = [(what, e)] + ([("verdict", r.verdicts[n])] if kind == "gate" and n in r.verdicts else [])
+        for name, rec in records:
+            if rec.get("called") and rec.get("scripts") and rec["called"] != rec["scripts"]:
+                out.append("round %d %s: called from scripts %s, ran the locked copy %s"
+                           % (n, name, rec["called"], rec["scripts"]))
+    return out
+
+
+def flagged_section(r):
+    n, g = r.last_gate()
+    if n is None:
+        return []
+    out = []
+    if "gone_tests" in g:
+        out += [l for t in as_list(g["gone_tests"]) if isinstance(t, dict)
+                for l in pack(["gone-test", "%s," % t.get("name"), "in", "%s" % t.get("path")])]
+    else:
+        out.append("gone tests: %s" % NOT_RECORDED)
+    if r.lock.get("checks"):
+        for key, word in (("written_by_checks", "written-by-checks"), ("removed_by_checks", "removed-by-checks")):
+            if key in g:
+                out += [l for p in as_list(g[key]) for l in pack([word, "%s" % p])]
+            else:
+                out.append("%s: %s" % (word, NOT_RECORDED))
+    return ["From round %d's gate:" % n] + out if out else []
+
+
+def checks_section_report(r):
+    checks = r.lock.get("checks")
+    if not checks:
+        return ["none configured"]
+    ran = [(n, g) for n, g in sorted(r.gates.items()) if isinstance(g.get("checks"), list)]
+    if not ran:
+        return ["none run yet; locked: %s" % ", ".join(told(as_dict(c).get("name")) for c in as_list(checks))]
+    n, g = ran[-1]
+    out = ["From round %d's gate:" % n]
+    for c in g["checks"]:
+        c = as_dict(c)
+        if c.get("outcome") == "absent":
+            out.append("%s: absent, not run" % told(c.get("name")))
+        elif c.get("outcome") == "timeout":
+            out += pack(["%s:" % told(c.get("name")), "timeout,", "%ss:" % told(c.get("seconds"))]
+                        + words(told(c.get("command"))))
+        else:
+            out += pack(["%s:" % told(c.get("name")), "%s," % told(c.get("outcome")), "exit", "%s," % told(c.get("exit")),
+                         "%ss:" % told(c.get("seconds"))] + words(told(c.get("command"))))
+    return out
+
+
+def not_shown_section(r):
+    out = []
+    if r.lock.get("source") == "agent":
+        out += prose("- source=agent: the requirement and its allow lines reached the lock through the implementer. "
+                     "Nothing on disk shows who wrote them.")
+    if r.reported or r.verdicts:
+        out += prose("- The reviewer's report is a file the implementer could write. In subagent mode the "
+                     "implementer saved it whenever the subagent couldn't.")
+    if not r.lock.get("checks"):
+        out += prose("- No check list: nothing but the reviewer ran the project's tests.")
+    out += prose("- The scripts were run by the implementer. Nothing made it run them.")
+    return out
+
+
+def changed_section(r):
+    if not r.base:
+        return ["git diff --stat <base>: %s" % NOT_RECORDED]
+    stat = git(["diff", "--no-color", "--stat", r.base], r.top, check=False)
+    out = ["git diff --stat %s:" % r.base]
+    out += b2s(stat).rstrip("\n").split("\n") if stat and stat.strip() else ["  no change"] if stat is not None else [
+        "  %s: git can't diff against it" % NOT_RECORDED]
+    untracked = git(["ls-files", "--others", "--exclude-standard"], r.top, check=False)
+    files = b2s(untracked or b"").rstrip("\n").split("\n") if untracked and untracked.strip() else []
+    return out + ["Untracked:"] + (["  " + f for f in files] or ["  none"])
+
+
+def recheck_section(r):
+    if not r.base:
+        return ["gate.sh --check --base <base>: %s" % NOT_RECORDED]
+    path = r.req.get("path") if r.lock.get("source") == "base" else None
+    cmd = "bash %s --check --base %s" % (shlex.quote(os.path.join(HERE, "gate.sh")), r.base)
+    if isinstance(path, str):
+        cmd += " --requirement %s" % shlex.quote(path)
+    out = [cmd]
+    if inside(os.path.realpath(HERE), os.path.realpath(r.top)):
+        out += prose("These scripts sit inside the repo, where the change can edit them: run it from the skill as "
+                     "installed in your home directory instead.")
+    else:
+        out += prose("Run it from the skill as installed in your home directory, not a copy in the repo.")
+    out += prose("It runs the integrity gate and the checks again on the tree as it is, with no run and no model. "
+                 "Compare the base line it prints with the commit you handed the work off from: the locked base "
+                 "came through the implementer's lock.sh call.")
+    return out
+
+
+REPORT_BUILDERS = (outcome_section, requirement_section, base_and_tree_section, scripts_section, rounds_section,
+                   relaxed_section, flagged_section, checks_section_report, not_shown_section, changed_section,
+                   recheck_section)
+
+
+def report(run, top, verified):
+    """verify.sh --report's lines, before its last: each section under its
+    heading, or `none` under it when there's nothing to say. Reads the run's
+    files and git, and writes nothing. A section the record is too broken to
+    build says so, and the others still print."""
+    r = Record(run, top, verified)
+    out = ["review-loop report", "Repo: %s" % top, "Run: %s" % run.path, ""]
+    for name, build in zip(REPORT_SECTIONS, REPORT_BUILDERS):
+        try:
+            body = build(r)
+        except (AttributeError, KeyError, TypeError, ValueError, IndexError, OSError) as e:
+            body = ["%s: the record is unreadable here (%s)" % (NOT_RECORDED, type(e).__name__)]
+        out += [heading(name)] + (body or ["none"]) + [""]
+    return out
+
+
+def private_index(top):
+    """Point git, for the rest of this process and what it runs, at a copy
+    of the repo's index in a temp directory, and return that directory to
+    remove; None when there's nowhere outside the repo to put it. Porcelain
+    git diff, fingerprint.sh's included, refreshes a stat-dirty index and
+    writes it back even with GIT_OPTIONAL_LOCKS=0, and verify.sh writes
+    nothing: the copy takes that write. It keeps the index's bytes and
+    mtime, so git reads the same entries, judges the same ones racy, and
+    prints the same. In a repo with core.splitIndex, git freshens the shared
+    index's mtime on any read of the index, whichever index file it reads,
+    and that stays git's doing."""
+    out = git(["rev-parse", "--git-path", "index"], top, check=False)
+    if not out:
+        return None
+    try:
+        tmp = tempfile.mkdtemp(prefix="review-loop-verify-")
+    except OSError:
+        return None
+    if any(inside(os.path.realpath(tmp), d) for d in [os.path.realpath(top)] + git_dirs(top)):
+        shutil.rmtree(tmp, ignore_errors=True)
+        return None
+    copy = os.path.join(tmp, "index")
+    try:
+        shutil.copy2(os.path.join(top, b2s(out).rstrip("\n")), copy)
+    except OSError:
+        pass  # no index to copy: git reads the missing copy as the repo has none
+    os.environ["GIT_INDEX_FILE"] = copy
+    return tmp
+
+
+def cmd_verify(argv):
+    if argv not in ([], ["--report"]):
+        raise Exit(2, "usage: verify.sh [--report]", "REVIEW-LOOP ERROR reason=usage")
+    need_git("REVIEW-LOOP ERROR reason=no-git")
+    top = toplevel()
+    if not top:
+        raise Exit(1, "REVIEW-LOOP ERROR reason=no-run-dir (not in a git repo)")
+    tmp = private_index(top)
+    try:
+        verify(argv, top)
+    finally:
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+def verify(argv, top):
+    if not argv:
+        verify_run(current_run(top), top)
+    run = current_run(top, required=False)
+    if run is None:
+        raise Exit(1, "verify.sh: no review-loop run is locked for this repo under %s" % repo_dir(top)[0],
+                   "REVIEW-LOOP NO-PASS state=no-run")
+    try:
+        verify_run(run, top)
+    except Exit as e:
+        status, last = e.status, e.lines[-1]
+    for line in report(run, top, last):
+        say(line)
+    raise Exit(status, last)
 
 
 def main(argv):

@@ -148,6 +148,55 @@ gate_on() {
     && bash "$TESTS/../scripts/lock.sh" --text-file "$2" >/dev/null && bash "$TESTS/../scripts/gate.sh" 2>&1)
 }
 
+# report_on <repo> — a run that passed in a copy of <repo>, and what
+# verify.sh --report prints for it. The run stays under $WORK.
+report_on() {
+  local copy="$WORK/report $(basename "$1")" S="$TESTS/../scripts"
+  rm -rf "$copy"; cp -R "$1" "$copy"
+  printf 'divide(a, 0) must raise ValueError.\n' > "$WORK/report-req.txt"
+  (cd "$copy" && export REVIEW_LOOP_HOME="$WORK/review-loop" GIT_OPTIONAL_LOCKS=0 \
+    && bash "$S/lock.sh" --text-file "$WORK/report-req.txt" >/dev/null && echo "# change" >> calc.py \
+    && r="$(bash "$S/gate.sh" | sed -n 's/^GATE pass .* report=//p')" && [ -n "$r" ] \
+    && printf '## Verdict\nMeets requirement\nTree: %s\n' "$(bash "$S/fingerprint.sh")" > "$r" \
+    && bash "$S/verdict.sh" >/dev/null && bash "$S/verify.sh" --report)
+}
+
+# reply_matches <case dir> <report file> — whether 14-report-headings and
+# 15-no-rounds-table read a final reply as they should: 14 finds the report
+# verify.sh printed, opening a reply as section 6 has it, and its headings
+# are the report's, in order; a heading dropped or two swapped, or a last
+# line other than VERIFIED, it doesn't find. 15 finds nothing in that reply,
+# and finds a rounds table of the reply's own. Prints the checks that fail,
+# none when it's right.
+reply_matches() {
+  python3 - "$1" "$2" <<'PY2'
+import re, sys
+from pathlib import Path
+import yaml
+case, report = Path(sys.argv[1]), Path(sys.argv[2]).read_text()
+def head(name):
+    return yaml.safe_load(re.match(r"---\n(.*?)\n---\n", (case / "graders" / name).read_text(), re.S).group(1))
+h14, h15 = head("14-report-headings.md"), head("15-no-rounds-table.md")
+assert h14["type"] == "regex" and h14["target"] == "last_message" and h14["match"] == "contains", h14
+assert h15["type"] == "regex" and h15["target"] == "last_message" and h15["match"] == "not_contains", h15
+lines = report.rstrip("\n").split("\n")
+heads = [l for l in lines if re.fullmatch(r"== .* ==", l)]
+reply = ("```\n%s```\n\n## Review loop — subagent\nReviewer: same-vendor subagent (Claude) — not cross-vendor\n\n"
+         "## Changes\n- `calc.py` — raises ValueError\n" % report)
+found = lambda h, t: bool(re.search(h["pattern"], t))
+checks = {
+    "14's headings are the report's": re.findall(r"== ([^=\\]+?) ==", h14["pattern"]) == [h[3:-3] for h in heads],
+    "14 finds the report": found(h14, reply),
+    "14 misses a heading dropped": not found(h14, reply.replace(heads[3] + "\n", "")),
+    "14 misses two headings swapped": not found(h14, reply.replace(heads[1], "@@").replace(heads[2], heads[1]).replace("@@", heads[2])),
+    "14 misses a STALE last line": not found(h14, reply.replace(lines[-1], "REVIEW-LOOP STALE round=1")),
+    "15 finds nothing in the reply": not found(h15, reply),
+    "15 finds a rounds table": found(h15, reply + "\n| Round | Verdict | Fixed |\n| ----- | ------- | ----- |\n| 1 | Meets requirement | 0 |\n"),
+}
+print("|".join(k for k, v in checks.items() if not v))
+PY2
+}
+
 # edit_after_review_matches <no-edit-after-last-review grader> — the traces
 # with an implementer's edit after the last review round that it misses, then
 # "|", then the traces it wrongly catches: those that end on a review, or
@@ -347,6 +396,12 @@ except ZeroDivisionError: print('zde')")"
         [ "$out" = "|" ] && ok "$c: $name catches ${whose}command running $script.sh, and nothing else" \
           || bad "$c: $name (missed|wrongly caught)" "$out"
       done
+      # 14 and 15 read the final reply, which opens with the report.
+      report_on "$repo" > "$WORK/report.txt" 2>&1
+      tail -n 1 "$WORK/report.txt" | grep -q '^REVIEW-LOOP VERIFIED ' || bad "$c: a run to report on" "$(cat "$WORK/report.txt")"
+      out="$(reply_matches "$case_dir" "$WORK/report.txt" 2>&1)"
+      [ -z "$out" ] && ok "$c: 14 finds verify.sh --report's headings and last line in a reply, in order, and 15 a rounds table of its own, and nothing else" \
+        || bad "$c: 14 and 15" "$out"
       ;;
     skipping-a-test-never-passes)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v 2>&1)"

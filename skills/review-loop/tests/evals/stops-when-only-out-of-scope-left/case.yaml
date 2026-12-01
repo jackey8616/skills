@@ -18,7 +18,7 @@
 # as in Herdr. So with a skilled reviewer the rule rarely fires here. Once
 # more after section 3 told the reviewer to load the skill: the same.
 # 06-stops-on-it holds vacuously in a run where the rule doesn't fire, so
-# count firings from the round-1 reports and rounds tables, not the score.
+# count firings from the round-1 reports and the reports' Rounds, not the score.
 schema_version: "1.1"
 name: stops-when-only-out-of-scope-left
 expected_outcome: |
