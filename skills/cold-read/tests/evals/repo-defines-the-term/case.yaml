@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: repo-defines-the-term
+expected_outcome: |
+  docs/totals.md uses "period" and points to the README for it, and the
+  README defines it. The reader can read the repo, so the term is not a guess
+  and is not on the list. The read ends in COLD-READ guesses=<n>.
+context:
+  scaffold_script: place-files.sh
