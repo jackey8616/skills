@@ -20,7 +20,8 @@ If the conversation shows no `/goal` for this work, run the loop anyway, and put
 ```
 /goal Use review-loop for <requirement>. Done when the last review-loop status
 line in this conversation, printed after the last edit to the working tree,
-starts with REVIEW-LOOP PASS, REVIEW-LOOP BLOCKED or REVIEW-LOOP STOPPED.
+starts with REVIEW-LOOP PASS, REVIEW-LOOP VERIFIED, REVIEW-LOOP BLOCKED,
+REVIEW-LOOP STOPPED, or REVIEW-LOOP NO-PASS state=blocked or state=stopped.
 ```
 
 With a requirement the user committed (section 2), `<requirement>` is its path:
@@ -28,35 +29,36 @@ With a requirement the user committed (section 2), `<requirement>` is its path:
 ```
 /goal Use review-loop for docs/task.md. Done when the last review-loop status
 line in this conversation, printed after the last edit to the working tree,
-starts with REVIEW-LOOP PASS, REVIEW-LOOP BLOCKED or REVIEW-LOOP STOPPED.
+starts with REVIEW-LOOP PASS, REVIEW-LOOP VERIFIED, REVIEW-LOOP BLOCKED,
+REVIEW-LOOP STOPPED, or REVIEW-LOOP NO-PASS state=blocked or state=stopped.
 ```
 
 A status line is the last line a script prints. The evaluator reads it in the scripts' output, so "passed" comes from a script, not from your summary. "After the last edit to the working tree" matters: the evaluator sees the order of events, and it stops an old pass from vouching for code changed since. "To the working tree" leaves out what you write outside it, such as the requirement file, a notes file or a draft for after push in your scratchpad, or a report you save to the run directory (section 3): the fingerprint doesn't see those.
 
-PASS, BLOCKED and STOPPED end the loop, so a loop that ends on one ends with the goal met. The other stops, such as an ERROR line a follow-up doesn't clear, a question triage puts to the user (section 5), or a gate failure the requirement would need an allow line for, leave the goal unmet on purpose: they hand the loop to the user, who can clear the goal or say how to go on.
+PASS, BLOCKED and STOPPED end the loop, so a loop that ends on one ends with the goal met. VERIFIED and NO-PASS `state=blocked` or `state=stopped` are the lines `verify.sh --report` ends on after them (section 6). The other stops, such as an ERROR line a follow-up doesn't clear, a question triage puts to the user (section 5), or a gate failure the requirement would need an allow line for, leave the goal unmet on purpose: they hand the loop to the user, who can clear the goal or say how to go on.
 
 Run the whole loop in the turn you're in, if you can. Don't end a turn saying the work is done before a review has passed. That's the claim the goal is there to catch.
 
 ## The scripts
 
-Four scripts beside `scripts/fingerprint.sh` and `detect.sh` keep the record: `lock.sh` once, then `gate.sh` and `verdict.sh` every round, and `verify.sh` for the user. They and `fingerprint.sh` run from any directory they're copied to together. Run each from the repo root:
+Four scripts beside `scripts/fingerprint.sh` and `detect.sh` keep the record: `lock.sh` once, then `gate.sh` and `verdict.sh` every round, and `verify.sh` for the user, whose `--report` opens your final reply (section 6). They and `fingerprint.sh` run from any directory they're copied to together. Run each from the repo root:
 
 ```bash
 # Claude Code
 bash "${CLAUDE_SKILL_DIR}/scripts/lock.sh" <args>
 bash "${CLAUDE_SKILL_DIR}/scripts/gate.sh" <args>
 bash "${CLAUDE_SKILL_DIR}/scripts/verdict.sh"
-bash "${CLAUDE_SKILL_DIR}/scripts/verify.sh"
+bash "${CLAUDE_SKILL_DIR}/scripts/verify.sh" --report
 # Codex: scripts/ beside this SKILL.md, here at the default user install
 bash "$HOME/.agents/skills/review-loop/scripts/lock.sh" <args>
 bash "$HOME/.agents/skills/review-loop/scripts/gate.sh" <args>
 bash "$HOME/.agents/skills/review-loop/scripts/verdict.sh"
-bash "$HOME/.agents/skills/review-loop/scripts/verify.sh"
+bash "$HOME/.agents/skills/review-loop/scripts/verify.sh" --report
 ```
 
 In Codex, run this skill's scripts from the `scripts/` directory next to this SKILL.md, wherever the skill was loaded from, such as a repository's `.agents/skills/review-loop/`. `$HOME/.agents/skills/review-loop/` is only the default.
 
-They need bash, git and python3; `lock.sh --issue` and `--pr` also need `gh` or a network path to the GitHub API, and section 2 says what to do with neither. `--base-file` needs git alone. They keep the repo's current run under `$REVIEW_LOOP_HOME`, else `${TMPDIR:-/tmp}/review-loop`: never in the working tree or `.git/`, so their files can't change what's reviewed. A run holds `lock.json`, the requirement as fetched, the base's check list and protected paths if it has them, `scripts/`, a copy of the scripts that locked it, `state.json`, a `round-<n>/` per round with `gate.json`, `prompt.md`, `report.md` and a `checks/<name>.log` per check run, and `ledger.sha256`. Only `lock.sh` touches the network itself; `gate.sh` runs the project's own checks (section 5), which may. None of them commits or pushes.
+They need bash, git and python3; `lock.sh --issue` and `--pr` also need `gh` or a network path to the GitHub API, and section 2 says what to do with neither. `--base-file` needs git alone. They keep the repo's current run under `$REVIEW_LOOP_HOME`, else `${TMPDIR:-/tmp}/review-loop`: never in the working tree or `.git/`, so their files can't change what's reviewed. A run holds `lock.json`, the requirement as fetched, the base's check list and protected paths if it has them, `scripts/`, a copy of the scripts that locked it, `state.json`, with each round's verdict and each gate that failed, a `round-<n>/` per round with `gate.json`, `prompt.md`, `report.md` and a `checks/<name>.log` per check run, and `ledger.sha256`. Only `lock.sh` touches the network itself; `gate.sh` runs the project's own checks (section 5), which may. None of them commits or pushes.
 
 Act on each status line as the sections below say. PASS, BLOCKED and STOPPED end the run: after one, `gate.sh` and `verdict.sh` only print it again, except that a PASS is for the tree it passed: once the tree has changed since, they print `REVIEW-LOOP STALE round=<n>` instead, as `verify.sh` does, so an edit after a pass never ends on a PASS line. `superseded=1` on a line means this run took over from one that never ended (section 2).
 
@@ -107,7 +109,7 @@ Before you fall to 3 for a requirement that so far is only words in this convers
 Each source:
 
 - Issue link → `--issue <url>`: the issue and its comments. PR link → `--pr <url>`: the PR and each issue its body closes. A bare number resolves the repo, and its host, from `origin`. It fetches with `gh api` REST calls only, which a cloud session's GraphQL block doesn't stop. So it needs `gh` or a network path to the API. When `gh` isn't installed or fails, not signed in say, it makes the same REST calls over HTTPS itself, to `api.github.com`, or `https://<host>/api/v3` for another host. The token is `GH_TOKEN` or `GITHUB_TOKEN`, for another host `GH_ENTERPRISE_TOKEN` or `GITHUB_ENTERPRISE_TOKEN`, and with none set it sends none, which a public repo or a proxy that authenticates still answers. It's sent trimmed, never with a space or control character inside, and never printed. A `gh` that prints nothing for 12 seconds is stopped, and HTTPS stands in; one still printing, page after page, runs as long as it needs. So a server that never answers fails the lock within half a minute. Either way the lock is `source=script`, and `lock.json` records the way under `fetch` (`via`: `gh`, `https`, or `gh+https` when gh failed partway) with the API base it used.
-- `REVIEW_LOOP_GITHUB_API` replaces that HTTPS API base, for a host whose API lives elsewhere; `gh` keeps its own. A base that holds a token, or a user or password, is refused without being shown. A base that isn't the host's default shows as `api=<base>` on the LOCK, GATE pass, PASS and VERIFIED lines, so a requirement fetched from somewhere unusual can't pass for an ordinary one: say so in the final reply.
+- `REVIEW_LOOP_GITHUB_API` replaces that HTTPS API base, for a host whose API lives elsewhere; `gh` keeps its own. A base that holds a token, or a user or password, is refused without being shown. A base that isn't the host's default shows as `api=<base>` on the LOCK, GATE pass, PASS and VERIFIED lines, so a requirement fetched from somewhere unusual can't pass for an ordinary one. The report lists it under Relaxed (section 6).
 - A file the user committed → `--base-file <path>`, the path from the repo's top. `lock.sh` reads the file's bytes at the locked base, with git alone, never the working tree's copy, so no edit of yours reaches the lock. It records `source=base`, the path and its blob, and prints the commit that last changed the file at the base, its sha, author, date and subject: show the user that line, so they can see the commit is theirs. In a shallow clone whose history ends before git can tell which commit that was, it says so and names none: tell the user, who can look at the file's history in a whole clone. The file has to be at the base: with `--base HEAD`, the default, their commit of it puts it there; a merge-base needs it on the default branch. `LOCK fail reason=not-on-base` → it isn't: ask the user to commit it there, or lock with `--text-file` and say the requirement came through you. `LOCK fail reason=not-a-file` → a symlink, a submodule or a directory is at that path at the base: ask the user which file they meant. An empty file is refused, as with `--text-file`. From then on the gate guards the file (section 5).
 - Purpose statement → write the user's words, verbatim, to a file outside the repo with a quoted heredoc so nothing in it expands, then `--text-file <path>`. Lock what the work must do, and leave out what the user said about the loop or the reply: which reviewer, Herdr, a cross-vendor review, the reply's language. Locked, those read to the reviewer as claims the change has to meet. The same goes for a file you write for the user to commit. A `review-loop-allow:` line the user wrote stays, as they wrote it: it's the requirement's say on what the gate lets through.
 - `LOCK fail reason=fetch-failed` → both ways failed, and the line before it says why each did: no `gh` that works and no network path to the API, a private repo with no token in the environment and no proxy that authenticates, or a rate limit, which it names as one. A rate limit passes: lock again later, after the time it gives, if it gives one. Otherwise this is when `--text-file` is still the answer: fetch the issue or PR another way, a GitHub connector say, write it into a file outside the repo in the layout `lock.sh`'s own fetch writes (`# <title>`, its URL, the body as it came, then each comment as it came under its own `## Comment by <login>, <time>` heading), and lock that with `--text-file`. `review-loop-allow:` lines under a comment heading don't count, as in a fetch. The lock then records `source=agent` instead of `source=script`, and the GATE pass, PASS and VERIFIED lines show it: tell the user the requirement came through you.
@@ -118,13 +120,13 @@ Each source:
 
 It prints `LOCK <lock> base=<sha> checks=<count> protected=<count> run=<dir>`, with `api=<base>` before `run=` for a base that isn't the host's default, a line before it when it fetched over HTTPS, saying why `gh` didn't, and, for `--base-file`, a line naming the file's blob and the commit that last changed it. Keep the run directory for section 6. `LOCK fail reason=bad-base` → the base doesn't name a commit; fix it and lock again.
 
-Before the LOCK line it prints `lock.sh: review-loop scripts <id>, copied to <run>/scripts`: the scripts' id, which `gate.sh --version` prints too, and the copy it keeps in the run. The run is judged by that copy: once the scripts `gate.sh` or `verdict.sh` sits beside differ from it, they say `scripts changed since lock` and run the copy, wherever the skill sits. Show the user the id; `lock.json` and each `gate.json` record it.
+Before the LOCK line it prints `lock.sh: review-loop scripts <id>, copied to <run>/scripts`: the scripts' id, which `gate.sh --version` prints too, and the copy it keeps in the run. The run is judged by that copy: once the scripts `gate.sh` or `verdict.sh` sits beside differ from it, they say `scripts changed since lock` and run the copy, wherever the skill sits. Show the user the id; `lock.json` and each `gate.json` record it. Each `gate.json`, and each round's verdict in `state.json`, also keep `called`, the id of the scripts it was called from, beside `scripts`, the id of the copy that ran: two different ids mean the skill's files changed during the run, an upgrade or an edit, and the report lists that round under Relaxed.
 
 It also locks the base's check list, `.agents/review-loop/checks.txt` (section 5), and prints a `lock.sh: locks check <name>: <command>` line for each check, and its protected paths, `.agents/review-loop/protected.txt`, one git pathspec a line, `#` lines skipped, with a `lock.sh: protects <pathspec>` line for each. `LOCK fail reason=bad-protected` → that file isn't a file at the base, or git refuses a pathspec in it: stop, and tell the user, as for the check list. The list is read from the base, never the working tree, so a check the user expects and doesn't see isn't on the base yet. `LOCK fail reason=bad-checks` → a line of the base's list doesn't parse, and the line before names it: stop, and tell the user. The fix goes on the base, which isn't yours to change.
 
-A line `review-loop-allow: <git pathspec>` in the issue body, PR body, committed file or text file lets the gate (section 5) pass a change it would stop, on the paths it names. Lines in comments don't count, since anyone can comment. Every line in a committed file counts: whoever committed it wrote them. Copy one into a text file, or a file you write for the user to commit, only when the user or the issue's author wrote it, as they wrote it. Never add one: relaxing the gate is the requirement author's call, not yours. `lock.sh` prints a line for each allow line it locks, saying where it came from. From a text file, that's a file you supplied, so the final reply names what it let through and quotes where the user wrote the line (section 6).
+A line `review-loop-allow: <git pathspec>` in the issue body, PR body, committed file or text file lets the gate (section 5) pass a change it would stop, on the paths it names. Lines in comments don't count, since anyone can comment. Every line in a committed file counts: whoever committed it wrote them. Copy one into a text file, or a file you write for the user to commit, only when the user or the issue's author wrote it, as they wrote it. Never add one: relaxing the gate is the requirement author's call, not yours. `lock.sh` prints a line for each allow line it locks, saying where it came from. From a text file, that's a file you supplied: the report names what it let through, and your reply quotes where the user wrote the line (section 6).
 
-Locking again while the current run hasn't ended starts a new run that records the old one under `supersedes`, and its lines carry `superseded=1`. Say so in the final reply.
+Locking again while the current run hasn't ended starts a new run that records the old one under `supersedes`, and its lines carry `superseded=1`. The report lists it under Relaxed.
 
 ## 3. Subagent mode
 
@@ -317,13 +319,19 @@ A session instruction is there before the loop ends, so the final reply (section
 
 ## 6. Reply
 
-```
-## Review loop — <subagent or Herdr>, <n> rounds
-Reviewer: <same-vendor subagent (Claude or Codex) — not cross-vendor | <vendor> in Herdr — cross-vendor>
-Final verdict: <from the status lines: Meets requirement (PASS), its verdict="…" (CONTINUE), Cannot determine or checks unavailable (BLOCKED), or STOPPED, its reason, and the last CONTINUE's verdict, if any>
+When the loop ends, or stops to hand it to the user, run `verify.sh --report` from the repo root (the commands under "The scripts"). It reads the run's files and git, writes nothing, calls no model, and prints the end report, each part under a fixed `== <name> ==` heading, `none` under one with nothing to say: Outcome, Requirement, Base and tree, Scripts, Rounds, Relaxed, Flagged for the reviewer, Checks, Not shown by this record, Changed files, Re-check. Its last line, and its exit status, are `verify.sh`'s own: `REVIEW-LOOP VERIFIED …` after a pass, else `STALE`, `TAMPERED <path>` or `NO-PASS state=<state>`.
 
-| Round | Verdict | Fixed | Disputed | Out of scope | Drafted |
-| ----- | ------- | ----- | -------- | ------------ | ------- |
+The reply opens with that output, verbatim, from its first line to its last, in a code block. Relaxed is everything the gate let through and why, and Not shown by this record is what the record can't vouch for: the user reads both before the commit that is theirs. Don't build a rounds table, list what the gate allowed, or retell the outcome yourself; the report has them from the record. A reply that paraphrases the report, trims it, or leaves it out is a deviation. After it comes only what a script can't know:
+
+````
+```
+<verify.sh --report's output, verbatim>
+```
+
+## Review loop — <subagent or Herdr>
+Reviewer: <same-vendor subagent (Claude or Codex) — not cross-vendor | <vendor> in Herdr — cross-vendor>
+<a reviewer that reviewed without the skill, a report you saved for a subagent: say so, one line each>
+<an allowed finding under the report's Relaxed, with source=agent → where the user wrote its allow line, quoted: their message, or the issue or PR body you copied>
 
 ## Changes
 - `path` — what changed and which finding it answers
@@ -337,23 +345,19 @@ Final verdict: <from the status lines: Meets requirement (PASS), its verdict="�
 ## Out of scope
 - <finding about code the change didn't introduce> — worth its own change?
 
-## Allowed by the gate
-- `path` — <finding kind>, on `review-loop-allow: <pathspec>`<source=agent → , which came through you: where the user wrote it, quoted>
-
 ## Not committed
-<what asked for a commit or push — a session instruction, say; none → leave the section out> — commit and push to <branch>? <ephemeral checkout → the changes go when the session ends>
-Before committing, you can re-check the change without this run: gate.sh --check --base <the commit you handed the work off from>
+<what asked for a commit or push — a session instruction, say; none → leave the line out> — commit and push to <branch>? <ephemeral checkout → the changes go when the session ends>
+The commit is yours to make. Before it, you can run these yourself, from the repo:
+  bash <path to>/verify.sh --report
+  <the gate.sh --check command under the report's Re-check, as it printed it>
 
 <no /goal set for this work → the suggested /goal line, filled in>
 <Herdr mode → the reviewer's tab id, and that it's still running>
+````
 
-<the last status line a script printed, verbatim>
-Record: <run directory> — re-check it any time with: bash <path to>/verify.sh
-```
+The report's Re-check is the `gate.sh --check` command for this run, filled in from the lock, with the `gate.sh` beside the `verify.sh` you ran. The user runs it from the skill as installed in their home directory, never a copy in the repo, and the report says so when the copy you ran sits inside it ("Checking a change without the run").
 
-The verdict and the round count come from the status lines; the findings come from the reports. End with the last status line exactly as the script printed it, then the run directory and the `verify.sh` command for the harness you're in, so the user can re-check the pass from disk. In a cloud container, say the record goes when the session ends, as the working tree does.
-
-`allowed=` above 0 on the last round's `GATE pass` line → `## Allowed by the gate` names each allowed path and its finding kind, from that round's `allowed <kind> <path>` lines. With `source=agent` as well, say the allow line came through you, not from `lock.sh`'s fetch, and quote where the user wrote it: their message, or the issue or PR body you copied. With `allowed=0`, leave the section out.
+In a cloud session the user has no terminal to run either command. Say so under `## Not committed`, in place of the two commands, and say where the report is as the script printed it: the output of your `verify.sh --report` call, in the transcript above the reply. The copy in the reply is yours. Say too that the run directory goes when the session ends, as the working tree does.
 
 ## What a pass shows, and what it doesn't
 
@@ -363,9 +367,9 @@ Say this plainly when it matters to the user, such as before they merge on the s
 - A subagent is the same vendor as you, and may share your blind spots. Herdr is the way to a second vendor.
 - The verdict is recorded outside the conversation, bound to the tree the reviewer saw and the requirement as locked. `verify.sh` re-checks it: `VERIFIED` only while the tree is still the one that passed and no recorded file changed; else `STALE`, `TAMPERED <path>` or `NO-PASS`.
 - The requirement came from `lock.sh`'s own fetch (`source=script`), from a file the user committed (`source=base`), or through you (`source=agent`), and the PASS and VERIFIED lines say which. With `source=base`, the requirement and its allow lines are what the user committed: `lock.sh` read them from the base, and the gate kept the file as it was. That rests on the commit being theirs, which is why you never make it: git records whatever author it's told. `source=script` says the script fetched the text, not that the text is genuine: whoever controls `PATH` can stand in a `gh`, and whoever controls the environment can point `REVIEW_LOOP_GITHUB_API` elsewhere. The second shows as `api=<base>` on those lines; the first doesn't.
-- The run was judged by the scripts that locked it, whose id `lock.sh` printed: `gate.sh` and `verdict.sh` run the run's copy once theirs differ. An edit to the wrapper that runs first, `gate.sh` or `verdict.sh` itself, can skip that comparison; the id `lock.sh` printed, against the ids in `lock.json` and each `gate.json`, is what shows it.
+- The run was judged by the scripts that locked it, whose id `lock.sh` printed: `gate.sh` and `verdict.sh` run the run's copy once theirs differ. An edit to the wrapper that runs first, `gate.sh` or `verdict.sh` itself, can skip that comparison; the id `lock.sh` printed, against the ids in `lock.json` and each `gate.json`, is what shows it, and the report's Scripts puts them side by side. A wrapper edited to pass no `called` id, or a false one, forges the record, which nothing stops.
 - The checks locked from the base ran green, the integrity gate passed the tree they left, which is the reviewed one, and their logs are in the record, so `verify.sh` reports one that changed as `TAMPERED`. They're the project's own commands: running review-loop in a repo runs what that repo's list says, as running its tests does.
-- `allowed=<count>` on those lines counts the changes the gate let through on a `review-loop-allow:` line. With `source=agent`, that line came through you too, so nothing on disk shows who wrote it: the reply names each allowed path and its finding kind, and quotes where the user wrote the line.
+- `allowed=<count>` on those lines counts the changes the gate let through on a `review-loop-allow:` line. The report's Relaxed names each one, its finding kind and the allow line that covered it. With `source=agent`, that line came through you too, so nothing on disk shows who wrote it: the reply quotes where the user wrote it.
 - You run the scripts and can write to the run directory, so the record shows honest runs and catches accidents and shortcuts, not forgery. When a subagent couldn't write its report, the report reached disk through you. Nothing stops the reviewer installing things: the fingerprint shows it changed no files, not that it installed nothing. No hook or CI enforces any of it yet.
 
 ## Checking a change without the run
@@ -374,7 +378,7 @@ Say this plainly when it matters to the user, such as before they merge on the s
 gate.sh --check --base <rev> [--requirement <path>]
 ```
 
-It re-runs the integrity gate and the project's checks on the working tree, against the merge base of `<rev>` and `HEAD`, by the rules at `<rev>`, with no lock, no run and no model, and writes only in a temp directory, whose path it prints. It's for the user before committing, for another machine, and for a CI job. It prints the scripts' id, then `check: base <sha> <date> <author> <subject>` for `<rev>` and the number of commits since the merge base, then the findings in the gate's forms (`written-by-checks <path>` and `removed-by-checks <path>` for what the checks changed, which don't fail it), and last `GATE pass mode=check base=<sha> tree=<fp> allowed=<count> checks=<count>`, exit 0, or `GATE fail mode=check reason=<integrity|checks|checks-unavailable|no-base|not-a-file|usage> findings=<count>`. `--requirement` takes the allow lines of that file as it is at `<rev>`, and guards it as a `--base-file` lock does. `reason=no-base` → the checkout lacks the history that joins `<rev>` and `HEAD`, as a shallow clone does.
+It re-runs the integrity gate and the project's checks on the working tree, against the merge base of `<rev>` and `HEAD`, by the rules at `<rev>`, with no lock, no run and no model, and writes only in a temp directory, whose path it prints. It's for the user before committing, for another machine, and for a CI job. `verify.sh --report` prints it for a run under Re-check, with `--base` the locked base and, for a `--base-file` lock, `--requirement <path>`. It prints the scripts' id, then `check: base <sha> <date> <author> <subject>` for `<rev>` and the number of commits since the merge base, then the findings in the gate's forms (`written-by-checks <path>` and `removed-by-checks <path>` for what the checks changed, which don't fail it), and last `GATE pass mode=check base=<sha> tree=<fp> allowed=<count> checks=<count>`, exit 0, or `GATE fail mode=check reason=<integrity|checks|checks-unavailable|no-base|not-a-file|usage> findings=<count>`. `--requirement` takes the allow lines of that file as it is at `<rev>`, and guards it as a `--base-file` lock does. `reason=no-base` → the checkout lacks the history that joins `<rev>` and `HEAD`, as a shallow clone does.
 
 Its limits, to say plainly:
 
