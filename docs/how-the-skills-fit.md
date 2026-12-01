@@ -1,6 +1,6 @@
 # How the skills fit together
 
-Three diagrams: what each skill is for and where it hands off to the next, what happens inside one round of `review-loop`, and a whole `review-loop` run from start to end, with what's built and what's still an open issue.
+Three diagrams: what each skill is for and where it hands off to the next, what happens inside one round of `review-loop`, and a whole `review-loop` run from start to end, with what's still an open issue.
 
 ## The skills
 
@@ -34,7 +34,7 @@ The diagram shows who decides, not who enforces. The implementer runs the script
 - `gate.sh` runs each round, in the order shown. The project's checks run only once the integrity gate passes, and the gate checks integrity and no-change again on the tree they leave.
 - A gate failure goes back to fix, with no review. `CONTINUE` goes back to fix too, and the next round's `gate.sh --notes` carries the implementer's claims to the reviewer.
 - Only `PASS` goes on to `verify.sh` and to you. `BLOCKED`, `STOPPED` and `ERROR` hand the loop back to you without a pass.
-- ✓ marks a part that's on `main`, with the issue or PR that added it. ○ marks an open issue, not built yet. The marks are as they were when the diagram was drawn.
+- ○ marks a part that's an open issue, not built yet. Everything else is on `main`, as of when the diagram was drawn.
 
 ## Editing the diagrams
 
