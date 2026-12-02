@@ -86,6 +86,7 @@ def run(source, repo, output, transport):
                     root, json.loads(read(folder.parent / 'links.json')), json.loads(read(folder / 'process.json')),
                     project, [json.loads(line) for line in read(folder / 'stdout').splitlines()], hook_plan)
                 model_turns = evidence.get('model_calls')
+                limit_turns = evidence.get('root_model_calls')
                 if evidence.get('models', {}).get(root) != previous.get('execution_model'):
                     evidence['complete'] = evidence['calls_complete'] = False
                     evidence['limitations'].append('Captured root model differs from the source report')
@@ -94,12 +95,14 @@ def run(source, repo, output, transport):
                 raw = [[json.loads(line) for line in read(s['path']).splitlines()] for s in previous['sessions']]
                 evidence = transform(events, raw, project)
                 model_turns = previous.get('model_turns')
+                limit_turns = model_turns
                 if previous['process']['returncode'] or previous['process']['timeout']:
                     evidence['complete'] = evidence['calls_complete'] = False
                     evidence['limitations'].append('Original execution failed or timed out')
-            if not model_turns or model_turns > old['settings'].get('max_turns', 20):
-                evidence['complete'] = False
-                evidence['limitations'].append('Captured total model-call count is missing or exceeds the original limit')
+            if not limit_turns or limit_turns > old['settings'].get('max_turns', 20):
+                evidence['complete'] = evidence['calls_complete'] = False
+                scope = 'root' if previous.get('runtime') == 'app-server' else 'total'
+                evidence['limitations'].append('Captured ' + scope + ' model-call count is missing or exceeds the original limit')
             if not previous.get('execution_model'):
                 evidence['complete'] = False
                 evidence['limitations'].append('Original execution model identity is incomplete')
@@ -121,6 +124,7 @@ def run(source, repo, output, transport):
             reason = None if evidence['complete'] else '; '.join(evidence['limitations'])
             result = summarize_run(judgments, reason)
             case['runs'].append({**previous, **result, 'evidence_path': str(path), 'model_turns': model_turns,
+                                 **({'root_model_turns': limit_turns} if previous.get('runtime') == 'app-server' else {}),
                                  'source_evidence_path': previous['evidence_path'], 'agent_trace_transformed': True})
         report['cases'][number] = case
         report['summary'] = aggregate(report['cases'])

@@ -73,3 +73,17 @@ working directory is `/private/tmp`, outside the fixture, and the command/output
 are unchanged. The trace retains that observed cwd alongside the literal command;
 it does not synthesize a `cd` prefix. The regression also rejects disagreeing
 start/completion directories.
+
+`native-agent-turn-budget.json` records an offline Claude Code 2.1.314 probe
+against a local fake Anthropic endpoint, with an isolated configuration and no
+real model. The parent has `--max-turns 2`; its actual Agent invocation starts
+an `oracle-worker` with `maxTurns: 5`. The child performs three real Read calls
+and a fourth final response, then the parent finishes on its second response.
+The native result is success with `num_turns: 2`, demonstrating that child
+responses do not consume the parent's limit. Request counts, selected native
+result fields and exit status are retained. The full local probe, including
+argv, requests and stdout, is `/tmp/issue77-native-turn-oracle/`; its driver is
+`/tmp/issue77-native-turn-oracle.py`. Runtime tests use these measured counts;
+regrade tests add explicitly synthetic child response boundaries, then move
+them to the root, to check both sides of the original limit. No fixture variant
+is represented as a live evaluation.

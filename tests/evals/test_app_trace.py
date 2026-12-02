@@ -182,6 +182,8 @@ class AppTraceTests(unittest.TestCase):
 
     def test_child_has_only_task_and_explicit_skills_with_private_home_cleaned_up(self):
         case = discover(REPO, 'skills/cold-read/tests/evals/finds-planted-gaps')[0]
+        oracle = json.loads((Path(__file__).with_name('captures') / 'native-agent-turn-budget.json').read_text())
+        case['settings']['max_turns'] = oracle['parent_max_turns']
         starts, prompts, homes, loaded = [], [], [], []
         class Server:
             def __init__(self, argv, cwd, output, env, timeout, handler):
@@ -209,10 +211,14 @@ class AppTraceTests(unittest.TestCase):
         self_outer = self
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / 'output'; output.mkdir()
-            evidence = {'complete': True, 'limitations': [], 'model_calls': 2}
+            evidence = {'complete': True, 'limitations': [], 'model_calls': sum(oracle['counts'].values()),
+                        'root_model_calls': oracle['counts']['parent']}
             with patch('eval_runner.codex_app.AppServer', Server), patch('eval_runner.codex_app.transform', return_value=evidence), \
                  patch('eval_runner.codex_app.grade', side_effect=lambda g, *a: {**g, 'status': 'evaluated', 'passed': True}):
                 result = codex_app.execute(case, REPO, output, 1, 'gpt-6.2-sol', 'haiku')
+            self.assertEqual(result['runs'][0]['status'], 'passed')
+            self.assertGreater(result['runs'][0]['model_turns'], case['settings']['max_turns'])
+            self.assertEqual(result['runs'][0]['root_model_turns'], case['settings']['max_turns'])
             self.assertNotIn('execution', str(result['runs'][0].get('reason', '')))
             self.assertEqual(len(starts), 2)
             self.assertEqual(prompts[1], ('thread-2', 'Read only the supplied document.'))
@@ -222,12 +228,41 @@ class AppTraceTests(unittest.TestCase):
             self.assertIn('Skill', [t['name'] for t in starts[1]['dynamicTools']])
             self.assertIn((case['plugins'][0] / 'SKILL.md').read_text(), loaded[0]['contentItems'][0]['text'])
             self.assertTrue(all(not home.exists() for home in homes))
+            # The original root limit is still enforced, even with a completed
+            # child. Only the scope of that limit changes to the native scope.
+            starts.clear(); prompts.clear(); homes.clear(); loaded.clear()
+            case['settings']['max_turns'] = oracle['parent_max_turns'] - 1
+            limited = Path(temp) / 'limited'; limited.mkdir()
+            with patch('eval_runner.codex_app.AppServer', Server), patch('eval_runner.codex_app.transform', return_value=copy.deepcopy(evidence)), \
+                 patch('eval_runner.codex_app.grade', side_effect=lambda g, *a: {**g, 'status': 'evaluated', 'passed': True}):
+                result = codex_app.execute(case, REPO, limited, 1, 'gpt-6.2-sol', 'haiku')
+            self.assertEqual(result['runs'][0]['status'], 'unable')
+            self.assertIn('root model-call count exceeds', result['runs'][0]['reason'])
+
+    def test_native_turn_oracle_counts_root_and_child_independently(self):
+        oracle = json.loads((Path(__file__).with_name('captures') / 'native-agent-turn-budget.json').read_text())
+        self.assertEqual(oracle['returncode'], 0)
+        self.assertEqual(oracle['result']['subtype'], 'success')
+        self.assertFalse(oracle['result']['is_error'])
+        self.assertEqual(oracle['result']['num_turns'], oracle['parent_max_turns'])
+        self.assertEqual(sum(r['role'] == 'parent' for r in oracle['requests']), oracle['parent_max_turns'])
+        self.assertEqual(sum(r['role'] == 'child' for r in oracle['requests']), 4)
+        self.assertGreater(oracle['counts']['child'], oracle['parent_max_turns'])
 
     def test_app_regrade_reads_capture_and_recomputes_turn_count_without_execution(self):
         original = discover(REPO, 'skills/cold-read/tests/evals/finds-planted-gaps')[0]
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve(); capture = root / 'capture'; capture.mkdir()
             f = json.loads(json.dumps(self.capture).replace(self.capture['cwd'], str(capture / 'project')))
+            # Synthetic additional child responses exercise the independent
+            # counter proven by the native oracle, without adding task actions.
+            child = f['links'][0]['child']
+            index = next(i for i, r in enumerate(f['wire']) if r['message'].get('method') == 'turn/completed'
+                         and r['message']['params']['threadId'] == child)
+            extras = [{'direction': 'receive', 'message': {'method': 'rawResponse/completed',
+                'params': {'threadId': child, 'responseId': 'budget-child-' + str(i)}}}
+                for i in range(original['settings']['max_turns'] + 1)]
+            f['wire'][index:index] = extras
             folder = capture / 'transport'; folder.mkdir()
             (folder / 'wire.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in f['wire']))
             (folder / 'stdout').write_text(''.join(json.dumps(r['message']) + '\n' for r in f['wire'] if r['direction'] == 'receive'))
@@ -254,7 +289,18 @@ class AppTraceTests(unittest.TestCase):
             self.assertTrue(result['capture_files_unchanged'])
             self.assertEqual(result['summary']['coverage']['numerator'], 1)
             self.assertEqual(result['cases'][0]['runs'][0]['model_turns'], self.translate(f)['model_calls'])
+            self.assertGreater(result['cases'][0]['runs'][0]['model_turns'], original['settings']['max_turns'])
+            self.assertLessEqual(result['cases'][0]['runs'][0]['root_model_turns'], original['settings']['max_turns'])
             self.assertEqual(before, {str(p): p.read_bytes() for p in capture.rglob('*') if p.is_file()})
+            for extra in extras:
+                extra['message']['params']['threadId'] = f['root']
+            (folder / 'wire.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in f['wire']))
+            (folder / 'stdout').write_text(''.join(json.dumps(r['message']) + '\n' for r in f['wire'] if r['direction'] == 'receive'))
+            with patch('eval_runner.regrade.CLIJudge', return_value=vote), patch('eval_runner.codex_app.execute') as execute:
+                self.assertEqual(regrade.run(source, REPO, root / 'over-limit', 'claude-cli'), 2)
+                execute.assert_not_called()
+            over = json.loads((root / 'over-limit/report.json').read_text())['cases'][0]['runs'][0]
+            self.assertIn('root model-call count', over['reason'])
 
     def test_stand_in_plugin_loads_its_own_skill_without_substitution(self):
         case = discover(REPO, 'skills/review-loop/tests/evals/reruns-after-fixing-a-pass')[0]

@@ -158,6 +158,8 @@ def transform(wire, root_id, links, process, cwd, stdout, hook_plan=None):
                     raise ValueError('Selected hook configuration is not isolated to the root')
         if any(len([k for k in turns if k[0] == tid]) != 1 for tid in threads):
             raise ValueError('Expected one task turn per fresh thread')
+        if any(not any(t == tid for t, _ in seen_responses) for tid in threads):
+            raise ValueError('A completed thread has no recorded model response count')
         if any(not c['closed'] or not c.get('group') for c in code.values()):
             raise ValueError('Model code call lacks complete observed operations or response group')
         if any('end' not in op for op in operations.values()) or set(tool_requests) != set(tool_replies):
@@ -273,7 +275,10 @@ def transform(wire, root_id, links, process, cwd, stdout, hook_plan=None):
             evidence['provenance'].append({'trace_index': len(evidence['trace']), 'wire_index': index, 'thread_id': tid})
             evidence['trace'].append({**row, 'parent_tool_use_id': owners[tid][1] if tid in owners else None})
         evidence.update(complete=True, trace_regex=True, ownership=True, grouping=True, calls_complete=True,
-                        model_calls=len(seen_responses), models={tid: t['response']['model'] for tid, t in threads.items()})
+                        model_calls=len(seen_responses),
+                        root_model_calls=sum(tid == root_id for tid, _ in seen_responses),
+                        model_calls_by_thread={tid: sum(t == tid for t, _ in seen_responses) for tid in threads},
+                        models={tid: t['response']['model'] for tid, t in threads.items()})
     except (ValueError, KeyError, TypeError, StopIteration) as exc:
         evidence['limitations'].append(str(exc) or type(exc).__name__)
     return evidence

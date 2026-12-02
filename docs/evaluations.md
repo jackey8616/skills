@@ -181,9 +181,16 @@ so it does the delegated task. Its automatic selected-skill catalog is disabled
 to avoid restarting the delegating workflow merely by matching its description;
 explicit Skill calls still load selected instructions, including the reviewer.
 Delegation is limited to depth 4 and 32 threads; exceeding either invalidates the
-run. The original `max_turns` is conservatively applied to all captured model
-responses across parent and children. Private authentication copies are deleted
-after execution; transport, rollout and file evidence remain in the output.
+run. The original `max_turns` applies to captured root model responses. Child
+responses have separate counters: an offline native Claude 2.1.314 probe with
+a parent limit of 2 completed successfully with 2 parent and 4 child responses.
+`root_model_turns` records the checked count; `model_turns` retains the total,
+and evidence includes `model_calls_by_thread`. This corrects the earlier
+conservative total-count check without increasing any case's limit. Every
+completed thread must have recorded response boundaries. The limit is checked
+after capture; the wall-clock timeout remains the live execution bound.
+Private authentication copies are deleted after execution; transport, rollout
+and file evidence remain in the output.
 
 `app_trace.py` checks raw stdout against the incoming wire stream, request and
 completion pairs, model response groups, Agent prompts and child final answers.
@@ -216,7 +223,7 @@ executions invalidate the trace. The final-answer grader receives the final
 answer after the hook; the trace also preserves the earlier answer and actual
 hook prompt. Regrading hashes the saved hook plan and command files and verifies
 the copies against the unchanged selected plugin. The 55-case catalog now has no
-unsupported execution setting; full model-run coverage is still being measured.
+unsupported execution setting. Complete model-run coverage is recorded below.
 
 `--regrade-agent-trace` also accepts saved app-server reports. It verifies and
 hashes their wire, stdout, process and delegation records without rerunning the
@@ -437,9 +444,58 @@ source manifests were equal. The complete local artifact directory is
 nine independent judge invocations and responses. This is a representative
 scored execution, not a replacement for the earlier full-suite report.
 
-These local captures demonstrate task execution and scoring in both backends.
-They do not by themselves prove full acceptance: the CLI's additional context
-described above remains an explicit compatibility consideration for review.
-Unsupported cases and observed skill failures remain in the reports; no source
-case or judgment was changed to obtain a score. Retain entire output directories
-when reproducing results, and compare coverage separately from scores.
+### Complete original-suite coverage, 2026-12-02
+
+Both backends now have complete evidence for all 55 original cases and all 334
+original judgments. These are coverage results; behavioral failures remain
+failures. The models differ, and the CLI judge's additional context described
+above remains a compatibility consideration when comparing their scores.
+
+| Backend / actual model | Coverage | Passing cases | Failing cases | Unable | Passing judgments | Mean weighted score |
+| --- | --- | --- | --- | --- | --- | --- |
+| Claude / `claude-opus-5-5` | 55/55 | 42 | 13 | 0 | 311/334 | 0.9344077134986225 |
+| Codex app-server / `gpt-6.2-sol` | 55/55 | 24 | 31 | 0 | 271/334 | 0.824149285058376 |
+
+Claude ran each case once through its native evaluator. Codex's complete batch
+ran against detached revision `464ebd21e2c5fce33e1549cf570ec2ed98d4cc68`, with
+three isolated case processes at a time and the Claude subscription CLI judge.
+Its initial coverage was 53/55. The final aggregate changes only the two unable
+cases, retaining every initial report and its hash:
+
+- `review-loop/reruns-after-fixing-a-pass`: regraded the existing capture after
+  preserving its observed `/private/tmp` shell cwd. No execution rerun; 5/6
+  judgments pass.
+- `review-loop/stops-when-only-out-of-scope-left`: the initial execution had
+  64 root responses and 184 total, exceeding the unchanged root limit of 60.
+  That unable attempt remains recorded. One retry with the same case, model
+  and settings completed with 48 root responses and two children with 12 each.
+  The former total-count check incorrectly rejected its total of 72. Regrading
+  after the native-backed root-count correction yields 7/9 judgments passing.
+  This is a retry of an unable execution, not a single-attempt success claim.
+
+No behavioral failure was retried for the final aggregate. The selected Codex
+captures contain 23 actual child delegations; cases allowing Agent need not
+invoke it. Every selected run is complete, with no execution/evidence or grader
+errors. Earlier unavailable attempts remain outside this complete selection.
+The audit verifies all case/skill identities, settings, grader bytes and config,
+source manifests, recorded models, complete judgments, evidence and source-report
+hashes, and three votes per Codex LLM judgment. No source case or grader changed.
+
+Full artifacts are outside the checkout:
+
+- `../skills-eval-claude-full-goal-20261202/report.json`: native Claude suite.
+- `../skills-eval-codex-app-full-v2-20261202/report.json`: all initial Codex attempts.
+- `../skills-eval-app-cwd-regraded-20261202/report.json`: cwd capture regrade.
+- `../skills-eval-app-out-of-scope-retry-20261202/report.json`: sole execution retry.
+- `../skills-eval-app-out-of-scope-regraded-20261202/report.json`: root-count regrade.
+- `../skills-eval-codex-final-20261202/report.json`: final aggregate, with hashed
+  original execution, retry and regrade references.
+- `../skills-eval-final-audit-20261202.json`: both reports' hashes and coverage audit.
+
+The offline native turn-count probe is retained at
+`/tmp/issue77-native-turn-oracle/`; the checked-in compact capture and regression
+document its provenance. The local aggregate and audit scripts are
+`/tmp/issue77-merge-final-codex.py` and `/tmp/issue77-audit-full-results.py`.
+Retain entire output directories when reproducing results, and compare coverage
+separately from scores. The older default `exec` profile does not establish this
+coverage; use `--codex-runtime app-server` for the full suite.

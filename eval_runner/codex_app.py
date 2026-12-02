@@ -182,9 +182,9 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
             wire = [json.loads(line) for line in (root / 'transport/wire.jsonl').read_text().splitlines()]
             stdout = [json.loads(line) for line in (root / 'transport/stdout').read_text().splitlines()]
             evidence = transform(wire, root_id, links, process, project, stdout, hook_plan)
-            if evidence.get('model_calls', 0) > case['settings'].get('max_turns', 20):
+            if evidence.get('root_model_calls', 0) > case['settings'].get('max_turns', 20):
                 evidence['complete'] = evidence['calls_complete'] = False
-                evidence['limitations'].append('Captured model-call count exceeds the original max_turns')
+                evidence['limitations'].append('Captured root model-call count exceeds the original max_turns')
             after = snapshot(project)
             (root / 'files-after.json').write_text(json.dumps(after, indent=2) + '\n')
             evidence['created_files'] = created(before, after)
@@ -193,7 +193,8 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                          if judge_transport == 'claude-cli' else grade(g, evidence, project) for g in case['graders']]
             results.append(summarize_run(judgments, None if evidence['complete'] else '; '.join(evidence['limitations'])) |
                 {'execution_model': actual_model, 'evidence_path': str(root / 'evidence.json'),
-                 'transport': str(root / 'transport'), 'runtime': 'app-server', 'model_turns': evidence.get('model_calls')})
+                 'transport': str(root / 'transport'), 'runtime': 'app-server', 'model_turns': evidence.get('model_calls'),
+                 'root_model_turns': evidence.get('root_model_calls')})
         except (ValueError, OSError, ProtocolError) as exc:
             results.append(summarize_run([unavailable(g, 'execution', str(exc)) for g in case['graders']]) |
                            {'execution_model': actual_model, 'runtime': 'app-server', 'transport': str(root / 'transport')})
