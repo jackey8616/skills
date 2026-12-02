@@ -114,4 +114,8 @@ new_repo "$WORK/no run"; run verify.sh
 [ "$RC" -ne 0 ] && case "$LAST" in "REVIEW-LOOP ERROR reason=no-run-dir"*) true ;; *) false ;; esac \
   && ok "no run for this repo → ERROR reason=no-run-dir" || bad "no run" "rc=$RC $OUT"
 
+echo "a state.json the scripts can't read"
+bad_state_cases verify.sh locked open passed
+same_state_cases verify.sh locked open passed
+
 finish

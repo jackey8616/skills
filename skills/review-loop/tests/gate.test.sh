@@ -728,4 +728,8 @@ for v in "Meets requirement" "Cannot determine — no runner" "tree-changed"; do
     && ok "after ${term%% round=*} and an edit: gate.sh prints ${want%% round=*}, non-zero, and opens no round" || bad "after $v" "rc=$RC $term / $OUT"
 done
 
+echo "a state.json the scripts can't read"
+bad_state_cases gate.sh locked open
+same_state_cases gate.sh locked open
+
 finish

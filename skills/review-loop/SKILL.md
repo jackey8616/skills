@@ -66,6 +66,10 @@ They use the `git` on PATH, or, when that can't run, as a macOS sandbox can refu
 
 `REVIEW-LOOP ERROR reason=no-run-dir` from any of them → no run is locked for this repo yet (run `lock.sh`), or the root isn't writable or sits inside the repo. For the root, stop, and ask the user to set `REVIEW_LOOP_HOME` to a writable directory outside the repo.
 
+`REVIEW-LOOP TAMPERED <path>/state.json` from `gate.sh`, `verdict.sh` or `report.sh` → the run's `state.json` is gone, isn't JSON, or holds fields the scripts can't read, and the line before it says which. The record is no longer one to trust, and what to do about it is the user's call: stop, and tell the user the file it names. Don't edit `state.json`, and don't run `lock.sh` again on your own.
+
+`gate.sh` and `verdict.sh` fingerprint the tree with the repo's own index, and so can rewrite `.git/index` on a stat-dirty tree: a file rewritten with the same bytes, an edit later undone, or a commit made a moment before. That's git's own refresh, which changes no file's state: porcelain `git diff`, `fingerprint.sh`'s included, refreshes the index and writes it back even with `GIT_OPTIONAL_LOCKS=0`, which stops only `git status` writing it. `verify.sh` works on a copy of the index and leaves the repo's alone.
+
 ## 1. Pick the reviewer
 
 The default is a **subagent** of your own vendor, in the cloud and on a computer alike: a Claude subagent from Claude Code, a Codex subagent from Codex. It needs no install and no sign-in of its own. Section 3.

@@ -142,6 +142,17 @@ rep
 [ "$RC" -ne 0 ] && [ "$LAST" = "REVIEW-LOOP TAMPERED $RUN/state.json" ] && [ "$(headings)" = "$HEADINGS" ] \
   && has_line Outcome "state.json is unreadable, so where the run stands isn't known." \
   && ok "an unreadable state.json: it still reports, says so, and ends TAMPERED state.json" || bad "broken state" "rc=$RC $OUT"
+passed "no round repo"
+TREE="$(fp)"
+set_state 'del st["round"]'
+rep
+[ "$RC" -ne 0 ] && [ "$LAST" = "REVIEW-LOOP TAMPERED $RUN/state.json" ] && [ "$(headings)" = "$HEADINGS" ] \
+  && ! printf '%s\n' "$OUT" | grep -q Traceback \
+  && [ "$(joined Rounds)" = "round 1: gate pass (allowed 0); verdict Meets requirement, PASS; tree ${TREE:0:12}" ] \
+  && joined Outcome | grep -qF "state.json isn't in the shape the scripts read (bad or missing: round)" \
+  && has_line Outcome "Passed at round not recorded." \
+  && ok "a state.json missing round: every heading, its rounds still, not recorded for the round, and TAMPERED state.json last" \
+  || bad "no round" "rc=$RC $OUT"
 
 echo "relaxed"
 # relaxed_is <what> <lines> — Relaxed holds exactly these lines.

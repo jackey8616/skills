@@ -313,7 +313,11 @@ def write_json(path, value):
 
 def git_env():
     env = dict(os.environ)
-    # git status and diff otherwise refresh .git/index when they can.
+    # Stops git status refreshing .git/index and writing it back. It doesn't
+    # stop porcelain git diff, fingerprint.sh's included, which refreshes a
+    # stat-dirty index and writes it back anyway: so gate.sh and verdict.sh
+    # can rewrite the repo's index, changing no file's state. verify.sh
+    # fingerprints with a copy of the index (private_index) instead.
     env["GIT_OPTIONAL_LOCKS"] = "0"
     env["GIT_TERMINAL_PROMPT"] = "0"
     return env
@@ -422,13 +426,59 @@ def try_json(path):
         return None
 
 
+def is_int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def state_problems(st):
+    """The fields of a parsed state.json that aren't what the scripts read
+    them as, by name; None for one that isn't a JSON object at all. A field
+    the scripts read with st.get and a default, one a run locked before it
+    existed lacks, may be absent; present, it has the type they read."""
+    if not isinstance(st, dict):
+        return None
+    bad = []
+    if not is_int(st.get("round")):
+        bad.append("round")
+    if not isinstance(st.get("open"), bool):
+        bad.append("open")
+    rounds = st.get("rounds")
+    if not isinstance(rounds, dict) or not all(
+            isinstance(v, dict) and isinstance(v.get("outcome"), str) and isinstance(v.get("tree"), str)
+            for v in rounds.values()):
+        bad.append("rounds")
+    for name in ("terminal", "last"):
+        if st.get(name) is not None and not isinstance(st[name], str):
+            bad.append(name)
+    # gate.sh reprints gate_line for an open round gated on the same tree.
+    if ("gate_line" in st or st.get("open") is True) and not isinstance(st.get("gate_line"), str):
+        bad.append("gate_line")
+    if "gate_failures" in st and not is_int(st["gate_failures"]):
+        bad.append("gate_failures")
+    if "gate_fails" in st and not isinstance(st["gate_fails"], list):
+        bad.append("gate_fails")
+    return bad
+
+
 class Run:
     def __init__(self, top, path):
         self.top, self.path = top, path
         lock = try_json(self.file("lock.json"))
         self.lock = lock if isinstance(lock, dict) else {}
         state = try_json(self.file("state.json"))
-        self.state = state if isinstance(state, dict) and isinstance(state.get("rounds"), dict) else None
+        # state_raw is state.json as parsed, for the report, which reads its
+        # fields one by one; state is it only in the shape the scripts read,
+        # and None otherwise, so no script reads a field that can raise.
+        self.state_raw = state if isinstance(state, dict) else None
+        self.state_bad = state_problems(state)
+        self.state = state if self.state_bad == [] else None
+
+    def state_trouble(self):
+        """Why state.json can't be used, for the line before TAMPERED."""
+        if self.state_bad is None:
+            return "review-loop: %s is unreadable" % self.file("state.json")
+        return "review-loop: %s isn't in the shape the scripts read; bad or missing: %s" % (
+            self.file("state.json"), ", ".join(self.state_bad))
 
     def file(self, *parts):
         return os.path.join(self.path, *parts)
@@ -620,8 +670,9 @@ def checked_run(top):
     if lock_problem(run):
         raise Exit(1, run.line("REVIEW-LOOP ERROR reason=lock-changed"))
     if run.state is None:
-        raise Exit(1, "review-loop: %s is unreadable" % run.file("state.json"),
-                   run.line("REVIEW-LOOP ERROR reason=no-run-dir root=%s" % os.path.dirname(os.path.dirname(run.path))))
+        # A damaged record, not a missing run: whatever is wrong with it,
+        # gone, not JSON, or fields the scripts can't read, is the user's.
+        raise Exit(1, run.state_trouble(), run.line("REVIEW-LOOP TAMPERED %s" % run.file("state.json")))
     return run
 
 
@@ -2620,7 +2671,7 @@ class Record:
         self.run, self.top, self.verified = run, top, verified
         self.lock = run.lock
         self.req = as_dict(self.lock.get("requirement"))
-        self.state = run.state if run.state is not None else {}
+        self.state = run.state_raw if run.state_raw is not None else {}
         rounds = as_dict(self.state.get("rounds"))
         self.verdicts = dict((int(k), v) for k, v in rounds.items()
                              if isinstance(k, str) and k.isdigit() and isinstance(v, dict))
@@ -2734,8 +2785,11 @@ def outcome_section(r):
     word = said[1] if said[0] == "REVIEW-LOOP" and len(said) > 1 else r.verified
     out = ["Last status line:", "  " + last_status(r), "verify.sh now: %s, as the last line says" % word]
     st, n = r.state, r.round
-    if r.run.state is None:
+    if r.run.state_raw is None:
         return out + ["state.json is unreadable, so where the run stands isn't known."]
+    if r.run.state is None:
+        out += prose("state.json isn't in the shape the scripts read (bad or missing: %s), so what follows is "
+                     "only what its well-formed fields show." % ", ".join(r.run.state_bad))
     if r.term.startswith("REVIEW-LOOP PASS "):
         return out + ["Passed at round %s." % told(n)]
     if not r.term:
