@@ -144,6 +144,30 @@ for those cases. Three recorded early-exit cases have fully translatable traces
 without a child: `cold-read/missing-path-unavailable`,
 `cold-read/no-document-asks`, and `review-loop/empty-arguments-asks`.
 
+The next execution path is being built on `eval_runner/app_server.py`. This
+transport records raw stdout, the bidirectional JSON-RPC stream, process errors,
+and shutdown state. Its reader runs independently of dynamic tool handlers, so
+an Agent handler can start a fresh Codex thread and wait while that child calls
+tools. Requests and turn completions are matched by their actual IDs; protocol,
+handler, timeout, and execution errors never become successful empty results.
+Unexpected approval requests fail the transport instead of being approved.
+Handlers must cooperate with the shared deadline and clean up their resources;
+shutdown records any handler still running, which must invalidate evaluation.
+
+Local Codex 0.166.0 probes on 2026-12-02 confirmed that dynamic tools receive
+plaintext arguments and report their actual call IDs. A real run of the original
+`cold-read/finds-planted-gaps` task used an adapter-provided Skill tool and Agent
+tool, started one fresh Codex thread with the recorded prompt, and returned that
+child's answer. This is execution evidence only: the transport is not yet wired
+into the evaluation CLI or a complete trace translator, so it adds no claimed
+scored coverage. The original native-agent capture above stays unchanged.
+
+On macOS the unchanged replay scaffolds need GNU `sed`, and the distill-loop
+offline checks need GNU `paste`. With Homebrew `gnu-sed` and `coreutils`
+installed, prepend their `libexec/gnubin` directories to PATH for both fixture
+checks and evaluation runs. This supplies the commands the existing fixtures
+expect without changing the cases or graders.
+
 Each output contains `report.json`, a before/after SHA-256 manifest of **all**
 scoped source files, and numbered case artifact directories. Each judgment
 retains its original path, content identity, prose and frontmatter. Results
