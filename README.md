@@ -95,6 +95,9 @@ The dashboard is `site/`, plain HTML and JS with [sql.js](https://sql.js.org) fr
 `python3 evals.py --backend claude|codex --output <new-directory-outside-repo>`
 selects the same existing cases for either backend. Reports retain source
 identities, original judgments, raw execution evidence, scores and separate
-coverage. Unsupported or unobserved judgments remain unable to evaluate.
+coverage. For Codex delegation and the selected Stop hook, use
+`--codex-runtime app-server`; `--judge-transport claude-cli` uses an existing
+Claude subscription for the original LLM judgments. Unsupported or unobserved
+judgments remain unable to evaluate.
 See [running and verifying the adapters](docs/evaluations.md) for dependencies,
 known limitations, offline tests, and the billed verification commands.

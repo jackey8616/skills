@@ -66,3 +66,10 @@ command and source path, not a claim that the probe saved a production plan.
 Negative tests corrupt individual lifecycle and prompt records, remove evidence,
 or substitute another command. The full unfiltered probe lives beside the
 checkout in `skills-eval-app-hook-probe-v3-20261202`.
+
+`codex-app-shell-cwd.json` contains an actual native shell start/completion pair
+from the full app-server run's `review-loop/reruns-after-fixing-a-pass` case. Its
+working directory is `/private/tmp`, outside the fixture, and the command/output
+are unchanged. The trace retains that observed cwd alongside the literal command;
+it does not synthesize a `cd` prefix. The regression also rejects disagreeing
+start/completion directories.

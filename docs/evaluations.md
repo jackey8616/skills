@@ -34,7 +34,7 @@ what a comparison measures.
 Inventory all cases without executing models:
 
 ```bash
-python3 evals.py --backend codex --catalog --output /tmp/skill-eval-catalog
+python3 evals.py --backend codex --codex-runtime app-server --catalog --output /tmp/skill-eval-catalog
 ```
 
 At revision `9338f9064dc94211bb480505bb3bdde4b49e6a35`, this lists 55 cases,
@@ -60,7 +60,8 @@ Start with the same small case in both environments:
 python3 evals.py skills/deepen/tests/evals/empty-arguments-asks \
   --backend claude --runs 1 --output /tmp/skill-eval-claude-example
 python3 evals.py skills/deepen/tests/evals/empty-arguments-asks \
-  --backend codex --judge-transport claude-cli --runs 1 --output /tmp/skill-eval-codex-example
+  --backend codex --codex-runtime app-server --judge-transport claude-cli \
+  --runs 1 --output /tmp/skill-eval-codex-example
 ```
 
 Select an eval directory, an individual case, a skill directory, or all skills.
@@ -70,20 +71,29 @@ For example, a complete selection is:
 
 ```bash
 python3 evals.py skills --backend claude --runs 1 --output /tmp/skill-eval-claude-all
-python3 evals.py skills --backend codex --judge-transport claude-cli --runs 1 --output /tmp/skill-eval-codex-all
+python3 evals.py skills --backend codex --codex-runtime app-server \
+  --judge-transport claude-cli --runs 1 --output /tmp/skill-eval-codex-all
 ```
 
-To collect actual executions of cases that grant `Agent`, explicitly opt into
-the experimental Codex mode:
+The app-server profile records Skill calls, fresh-thread Agent delegation and
+the selected Stop hook. It is the path for evaluating the full source suite.
+Use the explicit `--codex-runtime app-server` flag; the default remains the older
+`exec` profile for existing callers.
+
+### Legacy native-Agent capture
+
+To collect unscored native-agent captures through the older exec path, use the
+separate experimental mode:
 
 ```bash
-python3 evals.py skills/cold-read --backend codex --codex-agent-experiment \
+python3 evals.py skills/cold-read --backend codex --codex-runtime exec --codex-agent-experiment \
   --judge-transport claude-cli --output /tmp/skill-eval-codex-agent
 ```
 
 This enables Codex's native `multi_agent` feature for those cases and preserves
 every available root/child rollout. It does not implement Claude hook plugins;
-those cases are still refused. The default continues to refuse Agent cases.
+the exec profile still refuses those cases. Without the experiment flag, exec
+also refuses Agent cases.
 The report records the opt-in, each session's original ID/source, observed models,
 model-call count and artifact path. The execution model is taken from the session
 matching stdout's root thread ID, never from whichever child was read last.
@@ -177,7 +187,8 @@ after execution; transport, rollout and file evidence remain in the output.
 
 `app_trace.py` checks raw stdout against the incoming wire stream, request and
 completion pairs, model response groups, Agent prompts and child final answers.
-It projects observed shell operations to Bash, dynamic calls to Skill/Agent, and
+It projects observed shell operations to Bash, retaining a non-project working
+directory as `input.cwd` beside the unchanged command, dynamic calls to Skill/Agent, and
 native additions to Write with their exact content, and updates/deletions to
 Edit with their actual paths and diffs. Raw code and
 wait calls remain under Codex names, including rejected attempts with no native
@@ -325,8 +336,9 @@ A suite with no fully evaluated cases has `score: null`. The suite score is
 the mean of complete cases' mean weighted repetition scores. Unavailable cases
 count as neither passed nor behaviourally failed.
 
-Claude retains native trace order, ownership and grouping. Codex uses both its
-exec JSONL and private rollout to validate a narrower execution profile:
+Claude retains native trace order, ownership and grouping. The legacy Codex
+`--codex-runtime exec` profile uses exec JSONL and a private rollout to validate
+a narrower execution profile:
 
 - rejects cases granting `Agent` by default (the explicit experiment above can
   collect unscored executions), and always rejects cases requiring a Claude plugin/hook;
@@ -362,13 +374,14 @@ exec JSONL and private rollout to validate a narrower execution profile:
 The three `deepen` cases were the initial wholly supported Codex candidates.
 Test-first review cases can now score their trace/file judgments when the actual
 execution fits the validated profile; support depends on the recorded run, not
-just the case name. Agent/hook cases still require a separate adapter extension.
-Other selected cases can retain useful partial evidence, with each unavailable
+just the case name. The app-server profile described above extends support to
+selected Skill/Agent tools and Stop hooks. Other captures can retain useful
+partial evidence, with each unavailable
 judgment and reason visible. A missing dependency, timeout, absent artifact or
 unsupported hook is not evidence of a behavioural failure. The source suite's
 judgments are never weakened to make a case supported.
 
-## Live verification status
+## Earlier live verification captures
 
 During development, Codex 0.166.0 executed the unchanged
 `deepen/empty-arguments-asks` task and loaded the selected project skill; its

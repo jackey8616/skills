@@ -6,6 +6,7 @@ native item start/completion pairs must agree before negative assertions score.
 import hashlib
 import json
 import shlex
+from pathlib import Path
 from .plugin_hooks import HookTrace
 
 
@@ -219,10 +220,13 @@ def transform(wire, root_id, links, process, cwd, stdout, hook_plan=None):
             if start['type'] == 'commandExecution':
                 argv = shlex.split(start['command'])
                 if (len(argv) != 3 or argv[1] not in ('-c', '-lc') or end['command'] != start['command']
-                        or start['cwd'] != str(cwd) or end['cwd'] != str(cwd)
+                        or not isinstance(start['cwd'], str) or not Path(start['cwd']).is_absolute()
+                        or end['cwd'] != start['cwd']
                         or end['status'] not in ('completed', 'failed') or type(end.get('exitCode')) is not int):
                     raise ValueError('Shell command or completion is not equivalent')
                 name, arguments, output = 'Bash', {'command': argv[2]}, end['aggregatedOutput']
+                if start['cwd'] != str(cwd):
+                    arguments['cwd'] = start['cwd']
             elif start['type'] == 'fileChange':
                 if start['changes'] != end['changes'] or end['status'] not in ('completed', 'failed', 'declined'):
                     raise ValueError('File changes or completion disagree')

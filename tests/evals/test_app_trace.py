@@ -5,6 +5,7 @@ from pathlib import Path
 import unittest
 import tempfile
 import threading
+import shlex
 from unittest.mock import patch
 
 from eval_runner import judge, regrade, codex_app
@@ -98,6 +99,25 @@ class AppTraceTests(unittest.TestCase):
         evidence = transform(f['wire'], f['root'], f['links'], f['process'], Path(f['cwd']), stdout)
         self.assertFalse(evidence['complete'])
         self.assertIn('Raw stdout', evidence['limitations'][0])
+
+    def test_observed_shell_directory_is_preserved_without_rewriting_command(self):
+        pair = json.loads((Path(__file__).with_name('captures') / 'codex-app-shell-cwd.json').read_text())
+        f = copy.deepcopy(self.capture)
+        native_id = next(r['message']['params']['item']['id'] for r in f['wire']
+            if r['message'].get('method') == 'item/started' and r['message']['params']['item']['type'] == 'commandExecution')
+        for r in f['wire']:
+            m = r['message']
+            if m.get('method') in ('item/started', 'item/completed') and m['params']['item']['id'] == native_id:
+                item = pair['start' if m['method'] == 'item/started' else 'end']
+                m['params']['item'] = {**copy.deepcopy(item), 'id': native_id}
+        evidence = self.translate(f)
+        self.assertTrue(evidence['complete'], evidence['limitations'])
+        call = next(c for c in evidence['calls'] if c['call_id'] == native_id)
+        self.assertEqual(call['input'], {'command': shlex.split(pair['start']['command'])[2], 'cwd': pair['start']['cwd']})
+        completed = next(r['message']['params']['item'] for r in f['wire']
+            if r['message'].get('method') == 'item/completed' and r['message']['params']['item']['id'] == native_id)
+        completed['cwd'] = '/different'
+        self.assertFalse(self.translate(f)['complete'])
 
     def test_native_patch_preserves_each_file_and_failed_status(self):
         f = copy.deepcopy(self.capture)
