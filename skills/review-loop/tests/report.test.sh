@@ -2,7 +2,10 @@
 # Tests for skills/review-loop/scripts/verify.sh --report: the end report,
 # printed from the run's files with no model in the path. Every heading, in
 # order, `none` under an empty section, verify.sh's own last line and exit
-# status; each thing the gate let through, under Relaxed and only there;
+# status; each thing the gate let through, under Relaxed and only there,
+# naming only the include allow lines that cover it as the ones it passed
+# on, never an exclude line, or, when every allow line is an exclude,
+# saying the path is outside them;
 # source=agent under "Not shown by this record"; a run that stopped, blocked
 # or never finished, and why; STALE and TAMPERED; every round in order,
 # failed gates included; the changed files as git shows them; no file
@@ -162,6 +165,33 @@ gate; report "Meets requirement"; run verdict.sh; rep
 [ "$(sections_with "allowed deleted-test")" = "$(printf 'Relaxed\nRounds')" ] \
   && ok "and no other section calls it allowed" || bad "allowed elsewhere" "$(sections_with "allowed deleted-test")"
 case "$LAST" in "REVIEW-LOOP VERIFIED round=1 "*" allowed=1 source=agent") ok "VERIFIED, allowed=1" ;; *) bad "allowed verified" "$LAST" ;; esac
+
+# An exclude allow line narrows what the include lines cover; it covers
+# nothing itself, so Relaxed names only the include line.
+new_repo "$WORK/exclude repo"
+printf 'def test_keep():\n    pass\n' > "$REPO/tests/test_keep.py"; printf 'def test_other():\n    pass\n' > "$REPO/tests/test_other.py"
+commit_all "more tests"
+printf 'Retire the other test.\nreview-loop-allow: tests/**\nreview-loop-allow: :!tests/test_keep.py\n' > "$WORK/exclude.txt"
+lock --text-file "$WORK/exclude.txt"
+rm "$REPO/tests/test_other.py"; echo "# change" >> "$REPO/calc.py"
+gate; report "Meets requirement"; run verdict.sh; rep
+[ "$(section Relaxed | grep -c 'on review-loop-allow:')" -eq 1 ] \
+  && [ "$(joined Relaxed)" = "allowed deleted-test tests/test_other.py, round 1 on review-loop-allow: tests/**, from a file the implementer supplied: $WORK/exclude.txt" ] \
+  && ! joined Relaxed | grep -qF ':!tests/test_keep.py' \
+  && ok "an include and an exclude allow line: Relaxed names the include line alone" || bad "relaxed: exclude" "$(section Relaxed)"
+
+# Every allow line an exclude: git reads them as every path but theirs, and
+# Relaxed says that, not that none matches.
+for ex in ':!calc.py' ':^calc.py' ':(exclude)calc.py' ':(exclude,glob)calc.py'; do
+  new_repo "$WORK/only exclude repo $ex"
+  printf 'Retire the divide test.\nreview-loop-allow: %s\n' "$ex" > "$WORK/only-exclude.txt"
+  lock --text-file "$WORK/only-exclude.txt"
+  rm "$REPO/tests/test_calc.py"; echo "# change" >> "$REPO/calc.py"
+  gate; report "Meets requirement"; run verdict.sh; rep
+  [ "$(joined Relaxed)" = "allowed deleted-test tests/test_calc.py, round 1 because every review-loop-allow line is an exclude, which git reads as every path but those they name, and tests/test_calc.py is outside them: excluding review-loop-allow: $ex, from a file the implementer supplied: $WORK/only-exclude.txt" ] \
+    && ! section Relaxed | grep -q 'on review-loop-allow:\|none matches' \
+    && ok "only an exclude allow line, $ex: Relaxed says the path is outside it" || bad "relaxed: only $ex" "$(section Relaxed)"
+done
 
 passed "limit repo" --text-file "$WORK/req.txt" --max-rounds 5; rep
 relaxed_is "a round limit other than the default" "round limit 5, not the default 10"
@@ -507,13 +537,24 @@ mkdir -p "$REPO/docs"
 printf '%s\n\nreview-loop-allow: %s/test_old_behaviour.py\n' \
   "divide(a, 0) must raise ValueError, and every caller that relied on ZeroDivisionError must be found and changed too" "$deep" \
   > "$REPO/docs/task.md"
-put_checks 'test: python3 -c "import calc" && test -d tests && echo "the checks ran from the top of the repository, as they should"\n'
+# The check list is written here, not through put_checks, which would
+# commit it, and everything else, before the long author's commit could.
+mkdir -p "$REPO/.agents/review-loop"
+printf '%s\n' 'test: python3 -c "import calc" && test -d tests && echo "the checks ran from the top of the repository, as they should"' \
+  > "$REPO/.agents/review-loop/checks.txt"
 (cd "$REPO" && git add -A && GIT_AUTHOR_NAME="Alexandra Bartholomew-Constantinople" GIT_AUTHOR_EMAIL=alexandra.bartholomew@example.com \
   git commit -qm "Write down the requirement for the zero divisor, with the allow line the old test needs")
+LONG_AUTHOR="Alexandra Bartholomew-Constantinople"
+LONG_SUBJECT="Write down the requirement for the zero divisor, with the allow line the old test needs"
+[ "$(git -C "$REPO" log -1 --format='%an %s')" = "$LONG_AUTHOR $LONG_SUBJECT" ] \
+  && ok "the long author and subject made the base's last commit" || bad "long commit" "$(git -C "$REPO" log -1 --format='%an %s')"
 lock --base-file docs/task.md
 git -C "$REPO" rm -q "${deep:?}/test_old_behaviour.py"; echo "# change" >> "$REPO/calc.py"
 round "Does not meet requirement — a reason long enough to need wrapping in the report, which it gets"
 echo "# again" >> "$REPO/calc.py"; gate; report "Meets requirement"; run verdict.sh; rep
+says Requirement "by $LONG_AUTHOR <alexandra.bartholomew@example.com> on" && says Requirement ": $LONG_SUBJECT" \
+  && says "Base and tree" "$LONG_AUTHOR $LONG_SUBJECT" \
+  && ok "Last changed in: and Base: name the long author and subject" || bad "long author" "$(section Requirement) / $(section "Base and tree")"
 [ -z "$(wide)" ] && ok "every line of that report fits in 100 columns, but for a status line or a command" || bad "wide" "$(wide)"
 says Relaxed "allowed deleted-test $deep/test_old_behaviour.py, rounds 1, 2" && says Rounds "allowed deleted-test $deep/test_old_behaviour.py;" \
   && ok "and a path with spaces that it wraps around is never split" || bad "paths" "$(section Relaxed) / $(section Rounds)"
