@@ -602,7 +602,8 @@ One sample per case also does not establish repeat-run reliability.
 `codex-current-review.html` shows the raw case outcomes beside their independent
 audits. `independent-audit-index.json` includes those audits and the historical
 Claude audits, each with its evidence path and hash. The overall follow-up is
-still incomplete because the changed skills have not had a native Claude rerun.
+still incomplete: the partial native Claude rerun below does not validate every
+changed skill or every originally failing case.
 
 Claude's follow-up remains native-evaluator-only. On this Mac its native sandbox
 blocks the Git executable through credential-helper path resolution; moving
@@ -612,3 +613,29 @@ three tools, but has no subscription login. The user chose to retain native
 evaluation and finish the other work first, without another login or ordinary
 `claude -p` case execution. The VM is stopped. Historical Claude audits remain
 useful evidence of the original failures, not live validation of these edits.
+
+After commit `625e652`, four original cases were attempted through native
+`claude plugin eval`, once each, using the existing local subscription. The
+selection covered read-only/document tasks and early-stop behavior that could
+still be tested despite the Git restriction. No ordinary-session substitute or
+new login was used. The before/after case manifests remain identical.
+
+| Native Claude follow-up | Result |
+| --- | --- |
+| `cold-read/finds-planted-gaps` | Completed; 7/8 raw judgments pass |
+| `setup-annotation-guard/dirty-tree-stops` | Completed; 4/4 raw judgments pass |
+| `distill-loop/too-big-cut-given` | Unable: OAuth token revoked during execution |
+| `test-first-code-review/missing-dependency-cannot-determine` | Unable: OAuth token revoked during execution |
+
+An independent audit of the cold-read failure found the requested missing speed,
+data-size and checking-method details explicitly in the final reply; its raw
+failure and votes remain unchanged. The dirty-tree result validates that edited
+skill's stop-and-ask behavior on Claude. The two authentication failures provide
+no completed behavior result, and no login or authentication retry was attempted
+after them. An offline native sandbox probe still shows Git blocked while
+PyYAML and ast-grep work; that probe is not a model behavior score.
+
+The local evidence index is `claude-partial-native-v8-v9.json`, with hashes and
+paths into `claude-unblocked-v8/` and `claude-preconditions-v9/`. The cold-read
+audit is under `adjudication-v1/claude-unblocked-v8--claude--cold-read--finds-planted-gaps/`.
+These are partial current-version results, not a complete Claude suite.
