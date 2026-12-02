@@ -78,9 +78,13 @@ def run(source, repo, output, transport):
                 from .app_trace import transform as app_transform
                 folder = Path(previous['transport'])
                 root = json.loads(read(folder.parent / 'root.json'))['thread']['id']
+                hook_path = folder.parent / 'hooks-plan.json'
+                hook_plan = json.loads(read(hook_path)) if hook_path.exists() else None
+                from .plugin_hooks import selected_hooks, verify_copies
+                verify_copies(hook_plan, selected_hooks(originals[old['id']]), read)
                 evidence = app_transform([json.loads(line) for line in read(folder / 'wire.jsonl').splitlines()],
                     root, json.loads(read(folder.parent / 'links.json')), json.loads(read(folder / 'process.json')),
-                    project, [json.loads(line) for line in read(folder / 'stdout').splitlines()])
+                    project, [json.loads(line) for line in read(folder / 'stdout').splitlines()], hook_plan)
                 model_turns = evidence.get('model_calls')
                 if evidence.get('models', {}).get(root) != previous.get('execution_model'):
                     evidence['complete'] = evidence['calls_complete'] = False

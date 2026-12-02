@@ -55,3 +55,14 @@ the resulting file bytes from a separate Codex 0.166.0 apply_patch probe. The ad
 operation's `diff` field is the complete new content, without unified-diff
 prefixes. Tests use that representation with the unchanged requirement graders
 to prove that both required and prohibited written text remain observable.
+
+`codex-app-stop-hook.json` retains the original native Stop-hook probe's request,
+response-boundary, hook lifecycle, raw hook prompt and native hook-prompt item
+records. The selected original stop.py ran against a dirty throwaway repository,
+blocked the first final answer, and allowed the answer to its prompt. The process
+summary is captured. Reasoning content and unrelated setup metadata are omitted;
+the small `hook_plan` test input is assembled from the captured inventory's
+command and source path, not a claim that the probe saved a production plan.
+Negative tests corrupt individual lifecycle and prompt records, remove evidence,
+or substitute another command. The full unfiltered probe lives beside the
+checkout in `skills-eval-app-hook-probe-v3-20261202`.

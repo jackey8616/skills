@@ -13,6 +13,7 @@ from .evidence import grade
 from .files import snapshot, created
 from .judge import CLIJudge, PROFILE, profile
 from .process import run
+from .plugin_hooks import selected_hooks, install as install_hooks, verify_copies
 
 
 ROLE = ('This evaluation provides Agent and Skill tools. Use Agent for delegation: '
@@ -33,16 +34,17 @@ def selected_skills(case):
             paths = [plugin]
         else:
             metadata = json.loads((plugin / '.claude-plugin/plugin.json').read_text())
-            if set(metadata) - {'name', 'version', 'description'} or (plugin / 'hooks').exists():
-                raise ValueError('Plugin hooks or explicit component paths are not yet supported by app-server adapter')
+            if set(metadata) - {'name', 'version', 'description'}:
+                raise ValueError('Explicit plugin component paths are not supported by app-server adapter')
             paths = sorted(p.parent for p in (plugin / 'skills').glob('*/SKILL.md'))
-            if not paths:
+            if not paths and not (plugin / 'hooks/hooks.json').is_file():
                 raise ValueError('Selected plugin contains no skills')
         for path in paths:
             name = front(path / 'SKILL.md')[0].get('name', path.name)
             if name in result or not isinstance(name, str) or '/' in name or name in ('.', '..'):
                 raise ValueError('Ambiguous or invalid selected skill name')
             result[name] = path
+    selected_hooks(case)
     return result
 
 
@@ -92,6 +94,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
             links, depths, state_lock = [], {}, threading.Lock()
             allocated_threads = 1
             with tempfile.TemporaryDirectory(prefix='skills-app-auth-') as private:
+                hook_plan = install_hooks(selected_hooks(case), root, Path(private))
                 auth_home = Path(os.environ.get('CODEX_HOME', str(Path.home() / '.codex')))
                 if (auth_home / 'auth.json').is_file():
                     shutil.copyfile(auth_home / 'auth.json', Path(private) / 'auth.json')
@@ -104,7 +107,8 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                 specs = tools_for(selected, 'Agent' in case['settings'].get('allowed_tools', []))
                 params = {'cwd': str(project), 'approvalPolicy': 'never', 'sandbox': 'workspace-write',
                     'dynamicTools': specs, 'config': {'skills.config': disabled, 'features.multi_agent': False,
-                        'features.hooks': False, 'web_search': 'disabled'}, 'developerInstructions': ROLE}
+                        'features.hooks': bool(hook_plan), 'bypass_hook_trust': bool(hook_plan),
+                        'web_search': 'disabled'}, 'developerInstructions': ROLE}
                 if model:
                     params['model'] = model
 
@@ -128,7 +132,8 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                         # delegating skill. Explicit Skill calls remain available
                         # (for example, the reviewer's named review skill).
                         child_params = {**params, 'developerInstructions': ROLE + WORKER,
-                            'config': {**params['config'], 'skills.config': disabled + [
+                            'config': {**params['config'], 'features.hooks': False,
+                                'bypass_hook_trust': False, 'skills.config': disabled + [
                                 {'path': str(installed / name / 'SKILL.md'), 'enabled': False}
                                 for name in selected]}}
                         child = server.start_thread(child_params)['thread']['id']
@@ -151,7 +156,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                     return {'success': True, 'contentItems': [{'type': 'inputText', 'text': text}]}
 
                 argv = ['codex', 'app-server', '--stdio', '-c', 'features.executed_tool_call_metadata=true',
-                        '-c', 'features.multi_agent=false', '-c', 'features.hooks=false']
+                        '-c', 'features.multi_agent=false']
                 try:
                     with AppServer(argv, project, root / 'transport', env,
                                    case['settings'].get('timeout_seconds', 600), handler) as server:
@@ -161,6 +166,8 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                         actual_model = started['model']
                         (root / 'root.json').write_text(json.dumps(started, indent=2) + '\n')
                         (root / 'links.json').write_text('[]\n')
+                        if hook_plan:
+                            server.request('hooks/list', {'threadId': root_id})
                         prompt = case['prompt']
                         invocation = '/' + case['skill'].name
                         if prompt == invocation or prompt.startswith(invocation + ' '):
@@ -171,9 +178,10 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                     for i, path in enumerate(sorted(Path(private).glob('sessions/**/*.jsonl'))):
                         shutil.copyfile(path, root / f'rollout-{i}.jsonl')
             process = json.loads((root / 'transport/process.json').read_text())
+            verify_copies(hook_plan, selected_hooks(case))
             wire = [json.loads(line) for line in (root / 'transport/wire.jsonl').read_text().splitlines()]
             stdout = [json.loads(line) for line in (root / 'transport/stdout').read_text().splitlines()]
-            evidence = transform(wire, root_id, links, process, project, stdout)
+            evidence = transform(wire, root_id, links, process, project, stdout, hook_plan)
             if evidence.get('model_calls', 0) > case['settings'].get('max_turns', 20):
                 evidence['complete'] = evidence['calls_complete'] = False
                 evidence['limitations'].append('Captured model-call count exceeds the original max_turns')

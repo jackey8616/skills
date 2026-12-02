@@ -183,8 +183,29 @@ Edit with their actual paths and diffs. Raw code and
 wait calls remain under Codex names, including rejected attempts with no native
 operation. Shell calls are never invented from JavaScript. Each projected row
 retains its wire position and actual parent delegation identity. Unsupported
-native operations, unknown plugins, hooks and incomplete evidence remain unable;
+native operations, unknown plugins and incomplete evidence remain unable;
 this path does not yet claim support for every case.
+
+The selected test-only Stop-hook plugin is supported without changing its files.
+The adapter copies its command assets outside the fixture, verifies their bytes
+against the selected plugin, and installs the original command in the private
+Codex home's `hooks.json`. A command-scoped `CLAUDE_PLUGIN_ROOT` points at that
+copy. The root thread enables hooks and the app-server's `bypass_hook_trust`
+automation setting only for this selected, inspected hook; no personal trust
+settings change. Child threads disable hooks. The supported profile is one
+synchronous command Stop hook without a matcher, with an optional timeout;
+other hook profiles are explicitly unavailable.
+
+The captured hook inventory must match the selected command. Each final answer
+must be followed by a matched hook start/completion. An intermediate final needs
+an actual blocked result, its exact model-visible continuation, and matching
+native hook-prompt start/completion items before the next answer. The last hook
+must finish before turn completion. Failed, missing, unexpected or child hook
+executions invalidate the trace. The final-answer grader receives the final
+answer after the hook; the trace also preserves the earlier answer and actual
+hook prompt. Regrading hashes the saved hook plan and command files and verifies
+the copies against the unchanged selected plugin. The 55-case catalog now has no
+unsupported execution setting; full model-run coverage is still being measured.
 
 `--regrade-agent-trace` also accepts saved app-server reports. It verifies and
 hashes their wire, stdout, process and delegation records without rerunning the

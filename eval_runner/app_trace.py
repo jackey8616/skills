@@ -6,21 +6,23 @@ native item start/completion pairs must agree before negative assertions score.
 import hashlib
 import json
 import shlex
+from .plugin_hooks import HookTrace
 
 
-def transform(wire, root_id, links, process, cwd, stdout):
+def transform(wire, root_id, links, process, cwd, stdout, hook_plan=None):
     evidence = {'trace': [], 'calls': [], 'last_message': None, 'complete': False,
                 'trace_regex': False, 'ownership': False, 'grouping': False,
                 'calls_complete': False, 'limitations': [], 'provenance': [],
                 'supported_tools': ['Bash', 'Skill', 'Agent'],
                 'trace_profile': 'codex-app-server-v1'}
     try:
+        hooks = HookTrace(hook_plan, root_id)
         if [r['message'] for r in wire if r.get('direction') == 'receive'] != stdout:
             raise ValueError('Raw stdout and recorded incoming wire messages disagree')
         if process.get('failure') or process.get('handlers_still_running') or not process.get('shutdown_requested'):
             raise ValueError('App-server execution failed or did not finish its handlers')
         pending_rpc, tool_requests, tool_replies = {}, {}, {}
-        threads, turns, completions, finals = {}, {}, {}, {}
+        threads, turns, completions, finals, final_positions, turn_ends = {}, {}, {}, {}, {}, {}
         code, active, response_pending, operations, messages = {}, {}, {}, {}, []
         seen_responses, received_ids = set(), set()
         for index, record in enumerate(wire):
@@ -56,6 +58,8 @@ def transform(wire, root_id, links, process, cwd, stdout):
                     if key in turns:
                         raise ValueError('Duplicate turn')
                     turns[key] = supplied
+                elif rpc == 'hooks/list':
+                    hooks.listed(supplied, result)
                 elif rpc != 'initialize':
                     raise ValueError('Unsupported client method: ' + rpc)
                 continue
@@ -95,6 +99,12 @@ def transform(wire, root_id, links, process, cwd, stdout):
                         messages.append((index, tid, item['id'], text))
                         if item.get('phase') == 'final_answer':
                             finals.setdefault((tid, params['turnId']), []).append(text)
+                            final_positions.setdefault((tid, params['turnId']), []).append(index)
+                    elif item.get('role') == 'user':
+                        for block in item.get('content', []):
+                            if '<hook_prompt' in block.get('text', ''):
+                                hooks.prompt(block['text'], tid, params['turnId'], index, item['id'])
+                                messages.append((index, tid, item['id'], block['text'], 'user'))
                 elif kind not in ('additional_tools', 'reasoning'):
                     raise ValueError('Untranslated response item: ' + kind)
             elif method == 'rawResponse/completed':
@@ -107,6 +117,9 @@ def transform(wire, root_id, links, process, cwd, stdout):
             elif method in ('item/started', 'item/completed'):
                 item = params['item']; kind = item['type']
                 if kind in ('userMessage', 'agentMessage', 'reasoning'):
+                    continue
+                if kind == 'hookPrompt':
+                    hooks.prompt_item(method, params, index)
                     continue
                 if kind not in ('commandExecution', 'dynamicToolCall', 'fileChange'):
                     raise ValueError('Untranslated execution item: ' + kind)
@@ -127,12 +140,21 @@ def transform(wire, root_id, links, process, cwd, stdout):
                 if key in completions or params['turn']['status'] != 'completed' or params['turn'].get('error'):
                     raise ValueError('Duplicate or failed turn completion')
                 completions[key] = params['turn']
+                turn_ends[key] = index
             elif method == 'error':
                 raise ValueError('Execution error notification')
+            elif method in ('hook/started', 'hook/completed'):
+                hooks.event(method, params, index)
         if pending_rpc or set(turns) != set(completions) or not turns:
             raise ValueError('Unfinished request or turn')
         if root_id not in threads or {k[0] for k in turns} != set(threads):
             raise ValueError('Missing root or unexecuted thread')
+        if hook_plan:
+            for tid, thread in threads.items():
+                config = thread['request']['config']
+                if (config.get('features.hooks') is not (tid == root_id)
+                        or config.get('bypass_hook_trust') is not (tid == root_id)):
+                    raise ValueError('Selected hook configuration is not isolated to the root')
         if any(len([k for k in turns if k[0] == tid]) != 1 for tid in threads):
             raise ValueError('Expected one task turn per fresh thread')
         if any(not c['closed'] or not c.get('group') for c in code.values()):
@@ -173,8 +195,10 @@ def transform(wire, root_id, links, process, cwd, stdout):
                     raise ValueError('Cycle in child ownership')
                 seen.add(ancestor); ancestor = owners[ancestor][0]
         rows = []
-        for index, tid, message_id, text in messages:
-            rows.append((index, tid, {'type': 'assistant', 'message': {'id': message_id,
+        for message in messages:
+            index, tid, message_id, text = message[:4]
+            role = message[4] if len(message) == 5 else 'assistant'
+            rows.append((index, tid, {'type': role, 'message': {'id': message_id,
                 'content': [{'type': 'text', 'text': text}]}}))
         for (tid, call_id), call in code.items():
             # A rejected/empty code invocation and the async wait transport are
@@ -236,9 +260,10 @@ def transform(wire, root_id, links, process, cwd, stdout):
                     'inputText': json.dumps(arguments, separators=(',', ':')), 'call_id': represented_id,
                     'session_id': tid, 'original_tool': start['type'], 'native_call_id': call_id})
         root_key = next(k for k in turns if k[0] == root_id)
-        if len(finals.get(root_key, [])) != 1:
+        if not hooks.validate(final_positions.get(root_key, []), root_key[1], turn_ends[root_key]):
             raise ValueError('No unique root final answer')
-        evidence['last_message'] = finals[root_key][0]
+        evidence['last_message'] = finals[root_key][-1]
+        evidence['hooks'] = hooks.completed
         evidence['trace'] = [{'type': 'system', 'cwd': str(cwd)}]
         for index, tid, row in sorted(rows, key=lambda r: r[0]):
             evidence['provenance'].append({'trace_index': len(evidence['trace']), 'wire_index': index, 'thread_id': tid})
