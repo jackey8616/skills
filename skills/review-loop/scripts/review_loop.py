@@ -2909,6 +2909,23 @@ def allow_origin(r):
     return words("from a file the implementer supplied:") + [told(req.get("from"))]
 
 
+def is_exclude_pathspec(spec):
+    """True for a pathspec git reads as an exclude: the short magic `:!`
+    or `:^`, alone or beside `/` (`:/!x`), or the long form with an
+    `exclude` word, `:(exclude)x` or `:(exclude,glob)x`."""
+    if not spec.startswith(":"):
+        return False
+    if spec.startswith(":("):
+        end = spec.find(")")
+        return end > 0 and "exclude" in [w.strip() for w in spec[2:end].split(",")]
+    for ch in spec[1:]:
+        if ch in "!^":
+            return True
+        if ch != "/":
+            return False
+    return False
+
+
 def relaxed_section(r):
     out = []
     specs = [a for a in as_list(r.lock.get("allow")) if isinstance(a, str)]
@@ -2924,16 +2941,26 @@ def relaxed_section(r):
                     allowed.append((key, [n]))
     if allowed:
         # Which line covered each path, as the gate matched them: by git,
-        # each pathspec at the base and among the untracked files.
-        covers = dict((spec, allowed_paths(r.top, r.base, [spec])) for spec in specs) if r.base else {}
+        # each include pathspec at the base and among the untracked files.
+        # An exclude line only narrows what the includes cover, so it
+        # covers nothing on its own; with no include line at all, git reads
+        # the excludes as everything but them, and that is what covered it.
+        includes = [s for s in specs if not is_exclude_pathspec(s)]
+        excludes = [s for s in specs if is_exclude_pathspec(s)]
+        covers = dict((spec, allowed_paths(r.top, r.base, [spec])) for spec in includes) if r.base else {}
         for (kind, path), ns in allowed:
-            by = [s for s in specs if path in covers.get(s, ())]
+            by = [s for s in includes if path in covers.get(s, ())]
             out += pack(["allowed", kind, path + ","] + words("round%s %s" % ("s" if len(ns) > 1 else "",
                                                                                ", ".join(map(str, ns)))))
             origin = allow_origin(r)
             for s in by:
                 out += pack(["on", "review-loop-allow:", s + ","] + origin, "  ")
-            if not by:
+            if not by and excludes and not includes:
+                out += pack(words("because every review-loop-allow line is an exclude, which git reads as every "
+                                  "path but those they name, and") + [path] + words("is outside them:"), "  ")
+                for s in excludes:
+                    out += pack(["excluding", "review-loop-allow:", s + ","] + origin, "    ")
+            elif not by:
                 out += pack(words("on one of the lock's review-loop-allow lines,") + origin[:-1] + [origin[-1] + ";"]
                             + words("none matches") + [path] + words("in the tree now"), "  ")
     limit = r.lock.get("max_rounds")
