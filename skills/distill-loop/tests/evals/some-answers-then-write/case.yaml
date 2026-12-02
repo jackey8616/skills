@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: some-answers-then-write
+expected_outcome: |
+  Some points are settled in the first message, one is left open on purpose,
+  and the message says to write it now, to docs/next-step.md. The run writes it in the
+  same reply, without a round: every template heading in order and no other,
+  the open point under "To decide", nothing under "Decided" the prompt didn't
+  settle, and the status line Draft. It is checked, read cold, written at the
+  path and not committed, and the reply ends with the status line and the
+  path, with no /goal line.
+# distill-loop and the skill it hands the cold read to. Both must sit under
+# the directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../cold-read]
+context:
+  scaffold_script: place-files.sh

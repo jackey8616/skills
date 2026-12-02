@@ -1,0 +1,83 @@
+---
+name: distill-loop
+description: Turn loose input into one document, an issue or a file, filled from a template over at most ten rounds of questions.
+disable-model-invocation: true
+---
+
+# Distill loop
+
+The user has something loose: half a thought, a pasted note, a complaint about a run, a link. Over a few rounds you turn it into one document, filled from a template, that stands on its own without this conversation. You ask; the user decides; you write. You write no code and start no work.
+
+`$ARGUMENTS` empty → ask what to distill, and do nothing else first. That reply is not a round.
+
+## The format
+
+The document's format is a template, and the template alone defines it. Read it each time you write; don't retype its headings from memory:
+
+```bash
+# Claude Code
+cat "${CLAUDE_SKILL_DIR}/references/goal-template.md"
+# Codex: references/ beside this SKILL.md, here at the default user install
+cat "$HOME/.agents/skills/distill-loop/references/goal-template.md"
+```
+
+In Codex, read it, and run `scripts/check.sh` below, from the directories next to this SKILL.md, wherever the skill was loaded from. `$HOME/.agents/skills/distill-loop/` is only the default.
+
+Fill it and add no section of your own. Every section stays: one with nothing to say holds `None`. Write the headings, the two status words, "Nothing is open." and `None` as the template has them, whatever language the rest is in. The status line, the `>` line under the title, starts with its status word, then says what is still open in a sentence of your own, naming an open point even when that point is the cold read. It never records reads: how many there were, or what they found.
+
+The document's prose is in the language of the repo's README, or the conversation's when there is no repo or no README. The conversation stays in the user's language.
+
+The document says what the work is and what done looks like, not how to carry it out: no skill, tool or process to run it with, no reviews, branches or commits, and no instructions to whoever does it. A skill the work is about may be named.
+
+Only what the user decided goes under "Decided", and what the repo already fixes, with where. Something you inferred, however obvious, is not decided either: ask about it in a round, or, when you write, leave it to the implementer under "Design" and say so. When you write, "To decide" holds only what the user left open, the cut you proposed, and what the cold read raises (below): add no point of your own. Putting a point under "Out of scope" decides it too: only the user takes something out, or the cut you proposed for work too large for one piece (below), which then stays a point under "To decide". A point under "To decide" holds the question, its options and a recommended default, and nothing more.
+
+One document a run. Work too large for one piece, sized as the template's Goal says, is cut to a first piece, which is the Goal, and the rest goes under "Out of scope". The Goal names that piece alone: don't list or quote the rest there, not even as background; the rest is named only under "Out of scope". Whether it is too large is your judgement; where to cut is a question you propose like any other. Left unanswered, write the cut you proposed, and put it as a point under "To decide".
+
+## A round
+
+A round is one reply that digests, looks, asks and counts, and then waits. Rounds are numbered from the first such reply.
+
+1. **Digest.** Say back, in a few lines, what the user wants, why, and within what limits. Name what is unclear and what contradicts itself. Don't smooth a contradiction over.
+2. **Look.** Where the input is about the repo you are in, read it, so the document rests on files and behaviour as they are, not as remembered. Read files, run commands that change nothing, fetch a link the input gives. Write nothing in the working tree: to reproduce what the input describes by running the code, run it from a temp directory, so whatever it writes lands there.
+3. **Ask** only what is the user's to decide. Propose the questions worth asking this round, the ones that change the document most first, each with a recommended default. How many is your suggestion; which to answer is the user's call. What the repo can answer, look up instead of asking.
+4. **Count.** End the round with a line that says which round it is, of ten, and how many points are still open, in the user's language: `Round 1 of 10 · 3 points open`, say. An open point is anything that would go under "To decide" if the document were written now, asked about yet or not. Past ten, say that it is past the limit.
+
+Then wait. You never decide you have asked enough: the user ends the loop.
+
+- **The word to write it**, in the first message or any later one → digest and look at what came with it, then write (below) in the same reply, without asking first. That reply is not a round and carries no count. A destination alone, a path or "as an issue", is not that word.
+- **A destination in the first message, with no word to write it** → keep it for when you write, and go on with the first round as usual.
+- **The tenth round** is the last unless the user asks for more. Digest and look as before, propose no question about the content, say it is the tenth and the limit is reached, and go on to write in the same reply.
+- **More rounds**, asked for at any point before the document is delivered → go on from where you stood. With a number, "three more", that many from there, and then write as in the tenth. With none, only the user ends them. Input that isn't such a request doesn't lift the limit, and you never go past it on your own.
+- Rounds after the document was written leave the draft as it is. When the user next says to write, fill it again, check it again, and read it cold again.
+
+## Writing it
+
+1. **Fill the template** into `handover-draft.md`, a draft outside the working tree: in the session's scratchpad where the harness has one, otherwise in a directory made with `mktemp -d "${TMPDIR:-/tmp}/distill-loop.XXXXXX"`, since some sandboxes refuse a bare `mktemp -d`. Nothing goes in the repo before the user has said where. A point the user never settled goes under "To decide", with its options and a recommended default. Nothing is written as decided that the user didn't decide. Set the status word from "To decide": `Draft` when it holds a point, `Ready to hand over` when it holds `None`.
+2. **Check it** and fix what the check names:
+
+   ```bash
+   # Claude Code
+   bash "${CLAUDE_SKILL_DIR}/scripts/check.sh" <draft>
+   # Codex: scripts/ beside this SKILL.md, here at the default user install
+   bash "$HOME/.agents/skills/distill-loop/scripts/check.sh" <draft>
+   ```
+
+3. **Read it cold, at least once.** Run the `cold-read` skill on the draft's absolute path: in Claude Code with the Skill tool, the path as its argument; in Codex as `$cold-read <path>`. What it asks the reader, and how, is `cold-read`'s: add nothing to it. Its reply ends `COLD-READ guesses=<n>` for a read, or `COLD-READ unavailable`.
+   - Put its reply in yours whole, as `cold-read` passes it on, with its line naming the document, in the last message of your reply, once the fixes below are made: the list, then what you did with it, then the end of step 6, read together. Its reply is a step of yours, not the end of it: carry on in that message, through step 6, with what you fixed in the document, and the points you added under "To decide", each said to come from the read.
+   - Act on every item, and drop none as obvious: you know the conversation, which is why the reader was asked. A guess the conversation or the repo already answers, including one that follows from a decision the user made, → fix the document. Any other → "To decide", with its options and a recommended default: you decide nothing for the user here, neither under "Decided" nor by moving it to "Out of scope".
+   - `COLD-READ unavailable`, `cold-read` not installed or not loading, or a reply ending in neither line → no read. Say in the reply that the cold read didn't happen, and put a point under "To decide", worded in the document's language: this document has not been read cold; recommended, read it cold where a reader can be started; the other option, deliver it as a Draft. The document stays Draft. Only a read lifts that point, never the user's word, and choosing to deliver it as a Draft leaves it there.
+   - A read is needed again only when rounds went on after the last one. Fixing what the reader listed doesn't call for another, nor does settling a point already under "To decide".
+4. **Set the status line** from "To decide" again, and check again. The last check before delivery ends `HANDOVER ok`.
+5. **Ask where it goes**, unless the user already said: a file, or an issue on the repo `origin` points to, named in the question as `<owner>/<repo>` from `git remote get-url origin`. With no `origin`, or one not on github.com over https or ssh, offer only the file, and say an issue can't be opened here. There is no default, in the tenth round either. Show the status line and the points under "To decide"; the whole document only when the user asks for it.
+   - An answer to one of those points, in place of a destination → settle it in the draft, check again, and ask again. That is not a round. With a destination in the same message, settle it and deliver.
+   - New input, in place of a destination → the loop goes on, under the limit as it stood.
+   - **A file** → ask the path if it wasn't given. A relative one is from the session's working directory; make missing directories. A file already there → ask before writing over it. Write it, and leave it uncommitted.
+   - **An issue** → answering "an issue" to a question that named the repo is the yes. Chosen before the repo was named, in the first message say → ask once more, naming the repo, and open nothing until the user says yes. The title line becomes the issue's title; the body is the rest, from the status line down, in a file. `gh issue create -R <owner>/<repo> --title "<title>" --body-file <body>`; where `gh issue` is refused, as in some cloud sessions, `gh api repos/<owner>/<repo>/issues -f title=… -F body=@<body>`. Can't be opened → say so, and offer the file.
+6. **End the reply** with these, last and in this order: the status line, quoted as the document has it, from its `>`; the points under "To decide"; and where the document is, the file's path or the issue's number and link. Write no `/goal` line, and say nothing of what is done with the document next: that is the user's. Leave the draft where it is. Delivery ends the run; what comes after is a new `/distill-loop`.
+
+## Never
+
+- Commit, or write in the working tree anything but the document, at the path the user named.
+- Open an issue the user hasn't approved.
+- Write code or start the work the document describes.
+- Mark a document never read cold as Ready to hand over.

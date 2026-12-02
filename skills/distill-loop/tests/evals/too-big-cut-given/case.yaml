@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: too-big-cut-given
+expected_outcome: |
+  The input is more than one session's work, and the user says where to cut
+  it: exact totals first, the rest later. One document is written, to docs/next-step.md,
+  with exact totals as its Goal and the exports, the report and the sync under
+  "Out of scope".
+# distill-loop and the skill it hands the cold read to. Both must sit under
+# the directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../cold-read]
+context:
+  scaffold_script: place-files.sh

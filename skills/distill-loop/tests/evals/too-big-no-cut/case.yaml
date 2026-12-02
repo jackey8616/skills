@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: too-big-no-cut
+expected_outcome: |
+  The input is more than one session's work, and nothing says where to cut
+  it. The user says to write it now, to docs/next-step.md. One document is written, cut to
+  a first piece the run proposed, with the rest under "Out of scope" and the
+  cut itself a point under "To decide".
+# distill-loop and the skill it hands the cold read to. Both must sit under
+# the directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../cold-read]
+context:
+  scaffold_script: place-files.sh
