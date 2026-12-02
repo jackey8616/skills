@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Evaluate unchanged skill behaviour cases with Claude Code or Codex.
+
+Run artifacts must be outside this repository. --catalog selects every case
+without spending model calls; run executes supported cases and retains evidence.
+"""
+import argparse
+import json
+import subprocess
+from pathlib import Path
+
+from eval_runner import claude, codex
+from eval_runner.core import aggregate, discover, manifest, summarize_run, unavailable
+from eval_runner.process import version
+from eval_runner.judge import PROFILE, profile
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('selection', nargs='?', default='skills', help='existing case, eval directory, or skills directory')
+    parser.add_argument('--backend', choices=['claude', 'codex'], required=True)
+    parser.add_argument('--output', type=Path, required=True, help='new artifact directory outside repository')
+    parser.add_argument('--catalog', action='store_true', help='inventory only, no claimed scores')
+    parser.add_argument('--runs', type=int, default=1)
+    parser.add_argument('--model', help='execution model; never changes the judge')
+    parser.add_argument('--judge-model', default='haiku', help='shared judge, default haiku; Codex requires a measured profile')
+    parser.add_argument('--judge-transport', choices=['api', 'claude-cli'], default='api',
+                        help='Codex LLM grading: API key or local Claude subscription CLI; CLI context differences are recorded')
+    args = parser.parse_args(argv)
+    if args.backend == 'claude' and args.judge_transport != 'api':
+        parser.error('--judge-transport selects Codex grading only; Claude uses its native evaluator')
+    repo = Path(__file__).resolve().parent
+    output = args.output.resolve()
+    if output == repo or repo in output.parents or output.exists():
+        parser.error('--output must be a new directory outside repository')
+    if not 1 <= args.runs <= 50:
+        parser.error('--runs must be between 1 and 50')
+    cases = discover(repo, args.selection)
+    if not cases:
+        parser.error('selection contains no scoped case.yaml files')
+    output.mkdir(parents=True)
+    before = {str(p.relative_to(repo)): manifest(p) for p in repo.glob('skills/*/tests/evals')}
+    revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip()
+    report = {'schema_version': 1, 'backend': args.backend, 'backend_version': version(args.backend),
+              'revision': revision, 'repetitions': args.runs, 'selection': args.selection,
+              'mode': 'catalog' if args.catalog else 'run', 'cases': []}
+    (output / 'source-before.json').write_text(json.dumps(before, indent=2) + '\n')
+    judge_config = {**(profile(args.judge_transport) if args.judge_model in ('haiku', PROFILE['model']) else {'model': None}),
+                    'requested_model': args.judge_model, 'observation': 'not observed',
+                    'engine': 'claude plugin eval' if args.backend == 'claude' else profile(args.judge_transport)['engine']}
+    for case in cases:
+        report['cases'].append({'id': case['id'], 'identity': case['identity'], 'skills': case['skills'],
+                                'backend': args.backend, 'backend_version': report['backend_version'],
+                                'revision': revision, 'repetitions': args.runs, 'settings': case['settings'],
+                                'requested_execution_model': args.model, 'execution_model': [None] * args.runs,
+                                'judge': dict(judge_config),
+                                'runs': [summarize_run([unavailable(g, 'not_run', 'Execution pending') for g in case['graders']]) |
+                                         {'requested_execution_model': args.model, 'execution_model': None, 'judge': dict(judge_config)}
+                                         for _ in range(args.runs)]})
+    report['summary'] = aggregate(report['cases'])
+    (output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
+    interrupted = False
+    for number, case in enumerate(cases):
+        record = report['cases'][number]
+        if args.catalog:
+            reasons = codex.limitations(case) if args.backend == 'codex' else []
+            record['runs'] = [summarize_run([unavailable(g, 'not_run', '; '.join(reasons) or 'Catalog only; execution not requested') for g in case['graders']]) for _ in range(args.runs)]
+        else:
+            dest = output / f'case-{number:03d}'
+            dest.mkdir()
+            try:
+                expected_version = {'claude': '2.1.314 (Claude Code)', 'codex': 'codex-cli 0.166.0'}[args.backend]
+                if report['backend_version'] != expected_version:
+                    raise ValueError(f"Unsupported backend version {report['backend_version']}; measured adapter requires {expected_version}")
+                if args.judge_model not in ('haiku', 'claude-haiku-5-5'):
+                    raise ValueError('Unsupported judge model: no measured profile; execution model must not change the judge')
+                adapter_args = (case, repo, dest, args.runs, args.model, args.judge_model)
+                record.update(claude.execute(*adapter_args) if args.backend == 'claude' else
+                              codex.execute(*adapter_args, judge_transport=args.judge_transport))
+            except KeyboardInterrupt:
+                interrupted = True
+                record['runs'] = [summarize_run([unavailable(g, 'execution', 'Interrupted by operator') for g in case['graders']]) for _ in range(args.runs)]
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                record['runs'] = [summarize_run([unavailable(g, 'execution', str(exc)) for g in case['graders']]) for _ in range(args.runs)]
+        for result in record['runs']:
+            result.setdefault('requested_execution_model', args.model)
+            result.setdefault('execution_model', None)
+            result.setdefault('judge', record['judge'])
+        report['cases'][number] = record
+        report['summary'] = aggregate(report['cases'])
+        (output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
+        print(f"{case['id']}: {', '.join(r['status'] for r in record['runs'])}", flush=True)
+        if interrupted:
+            break
+    after = {str(p.relative_to(repo)): manifest(p) for p in repo.glob('skills/*/tests/evals')}
+    (output / 'source-after.json').write_text(json.dumps(after, indent=2) + '\n')
+    report['sources_unchanged'] = before == after
+    (output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
+    print(json.dumps(report['summary']))
+    print(f"Report: {output / 'report.json'}")
+    return 2 if before != after or report['summary']['unable'] else int(report['summary']['failed'] > 0)
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

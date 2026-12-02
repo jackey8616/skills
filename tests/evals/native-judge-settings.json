@@ -1,0 +1,43 @@
+{
+  "kind": "offline-native-request-oracle; no real model execution",
+  "cli_version": "2.1.314",
+  "argv": [
+    "claude",
+    "plugin",
+    "eval",
+    "skills/deepen",
+    "--eval-dir",
+    "tests/evals",
+    "--case",
+    "empty-arguments-asks",
+    "--runs",
+    "1",
+    "--ablation",
+    "none",
+    "--judge-model",
+    "haiku"
+  ],
+  "ignored_fields": [
+    "metadata (request identity)",
+    "system billing attribution header"
+  ],
+  "request_settings": {
+    "model": "claude-haiku-5-5",
+    "system": [
+      {
+        "type": "text",
+        "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+      },
+      {
+        "type": "text",
+        "text": "You are a strict, terse evaluation judge for coding-agent traces."
+      }
+    ],
+    "tools": [],
+    "max_tokens": 128000,
+    "output_config": {
+      "effort": "medium"
+    },
+    "stream": true
+  }
+}

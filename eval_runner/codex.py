@@ -1,0 +1,121 @@
+"""Codex noninteractive adapter; unsupported harness features stay visible."""
+import json
+import os
+import shutil
+import tempfile
+from pathlib import Path
+
+from .core import summarize_run, unavailable
+from .evidence import codex_events, grade
+from .judge import PROFILE, CLIJudge, profile
+from .process import run
+
+
+def limitations(case):
+    reasons = []
+    if any(not (p / 'SKILL.md').is_file() for p in case['plugins']):
+        reasons.append('Case requires a Claude plugin/hook; no equivalent Codex hook execution is implemented')
+    if 'Agent' in case['settings'].get('allowed_tools', []):
+        reasons.append('Case grants Agent: Codex exec cannot prove equivalent subagent ownership and simultaneous-call grouping')
+    unknown = set(case['settings']) - {'tags', 'max_turns', 'timeout_seconds', 'allowed_tools'}
+    if unknown:
+        reasons.append('Unsupported execution settings: ' + ', '.join(sorted(unknown)))
+    context = case['meta'].get('context', {})
+    if set(context) - {'scaffold_script'}:
+        reasons.append('Unsupported context settings: ' + ', '.join(sorted(set(context) - {'scaffold_script'})))
+    return reasons
+
+
+def execute(case, repo, output, repetitions, model, judge, judge_transport='api'):
+    judge_profile = {**profile(judge_transport), 'requested_model': judge}
+    reasons = limitations(case)
+    if judge not in ('haiku', PROFILE['model']):
+        reasons.append('No measured native judge profile for this model override')
+    if reasons:
+        return {'runs': [summarize_run([unavailable(g, 'execution', '; '.join(reasons))
+                                       for g in case['graders']]) for _ in range(repetitions)],
+                'execution_model': [None] * repetitions, 'judge': judge_profile, 'limitations': reasons}
+    results = []
+    models = [None] * repetitions
+    for repetition in range(1, repetitions + 1):
+        root = output / f'run-{repetition}'
+        project = root / 'project'
+        project.mkdir(parents=True)
+        # Only the scaffold receives the source case path. The evaluated agent
+        # receives no case name, expected_outcome, grader, or tests as instructions.
+        # workspace-write limits writes; it does not hide ancestor artifacts.
+        script = case['meta'].get('context', {}).get('scaffold_script')
+        if script:
+            scaffold = run(['bash', str(case['path'] / script)], project, root / 'scaffold', 120)
+            if scaffold['returncode']:
+                results.append(summarize_run([unavailable(g, 'execution', 'Scaffold failed; see scaffold logs') for g in case['graders']]))
+                continue
+        skills = project / '.agents' / 'skills'
+        skills.mkdir(parents=True, exist_ok=True)
+        for plugin in case['plugins']:
+            shutil.copytree(plugin, skills / plugin.name, ignore=shutil.ignore_patterns('tests'))
+        invocation = f"/{case['skill'].name}"
+        prompt = case['prompt']
+        if prompt == invocation or prompt.startswith(invocation + ' '):
+            prompt = '$' + prompt[1:]
+        # Auth is isolated from artifacts and removed on exit. Installed skills
+        # are disabled explicitly; the run loads only the pinned project copies.
+        with tempfile.TemporaryDirectory(prefix='skill-eval-auth-') as private:
+            auth_home = Path(os.environ.get('CODEX_HOME', str(Path.home() / '.codex')))
+            auth = auth_home / 'auth.json'
+            if auth.is_file():
+                shutil.copyfile(auth, Path(private) / 'auth.json')
+                (Path(private) / 'auth.json').chmod(0o600)
+            disabled = []
+            for parent in (Path.home() / '.agents/skills', auth_home / 'skills'):
+                for skill in parent.glob('*/SKILL.md'):
+                    disabled.append({'path': str(skill), 'enabled': False})
+            argv = ['codex', 'exec', '--ignore-user-config', '--ignore-rules', '--json',
+                    '--skip-git-repo-check', '--sandbox', 'workspace-write',
+                    '-c', 'approval_policy="never"', '-c', 'features.multi_agent=false',
+                    '-c', 'web_search="disabled"',
+                    '-c', 'skills.config=[' + ','.join('{path=' + json.dumps(d['path']) + ',enabled=false}' for d in disabled) + ']',
+                    '--output-last-message', str(root / 'final.txt')]
+            if model:
+                argv += ['--model', model]
+            argv.append('-')
+            env = {k: v for k, v in os.environ.items() if not k.startswith('CODEX_')}
+            env['CODEX_HOME'] = private
+            proc = run(argv, project, root / 'process', case['settings'].get('timeout_seconds', 600), env, prompt)
+            (root / 'prompt.txt').write_text(prompt)
+            sessions = list(Path(private).glob('sessions/**/*.jsonl'))
+            actual_model = None
+            model_turns = 0
+            for i, session in enumerate(sessions):
+                # Rollouts contain execution records, not auth.json.
+                shutil.copyfile(session, root / f'rollout-{i}.jsonl')
+                for line in session.read_text().splitlines():
+                    event = json.loads(line)
+                    if event.get('type') == 'token_usage_record':
+                        model_turns += 1
+                    if event.get('type') == 'turn_context':
+                        actual_model = event.get('payload', {}).get('model', actual_model)
+            models[repetition - 1] = actual_model
+        try:
+            events = [json.loads(line) for line in Path(proc['stdout']).read_text().splitlines() if line.strip()]
+            evidence = codex_events(events)
+            if not model_turns or model_turns > case['settings'].get('max_turns', 20):
+                evidence['complete'] = False
+                evidence['limitations'].append('Model-turn evidence missing or exceeds the original case max_turns')
+            if proc['returncode'] or proc['timeout']:
+                evidence['complete'] = False
+                evidence['limitations'].append('Execution failed or timed out; see raw process logs')
+            (root / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
+            if judge_transport == 'claude-cli':
+                judgments = [grade(g, evidence, project, CLIJudge(root / 'judges' / g['name']))
+                             for g in case['graders']]
+            else:
+                judgments = [grade(g, evidence, project) for g in case['graders']]
+            reason = None if evidence['complete'] and actual_model else 'Execution evidence or actual model identity is incomplete'
+            results.append(summarize_run(judgments, reason) | {'process': proc, 'execution_model': actual_model, 'model_turns': model_turns,
+                                                              'evidence_path': str(root / 'evidence.json')})
+        except (ValueError, OSError) as exc:
+            results.append(summarize_run([unavailable(g, 'missing_evidence', str(exc)) for g in case['graders']]))
+    return {'runs': results, 'execution_model': models, 'judge': judge_profile,
+            'limitations': ['Codex exec trace regex, files-diff targets, hooks, subagents, and unknown item kinds are unsupported',
+                            'Original max_turns is checked against observed model calls; excess turns are unable to evaluate']}

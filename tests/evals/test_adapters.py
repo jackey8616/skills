@@ -1,0 +1,180 @@
+"""Adapter orchestration tests use explicit test doubles, never claim live scores."""
+import json
+import copy
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import evals
+from eval_runner import codex, evidence, judge
+from eval_runner.core import discover
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+class AdapterTests(unittest.TestCase):
+    def test_cli_profile_matches_measured_settings_and_discloses_extra_context(self):
+        fixture = json.loads(Path(__file__).with_name('cli-judge-settings.json').read_text())
+        transport = judge.CLIJudge(Path('/unused-offline-output'))
+        self.assertEqual(transport.argv, fixture['argv'])
+        self.assertEqual(transport.overrides, fixture['environment_overrides'])
+        native = judge.request_body('fixed protocol evidence')
+        request = copy.deepcopy(fixture['request'])
+        additional = request.pop('messages')
+        original = native.pop('messages')
+        self.assertEqual(request, native)
+        self.assertEqual(additional[0], original[0])
+        self.assertEqual(len(additional), 2)
+        self.assertEqual(additional[1]['role'], 'system')
+        self.assertIn('# Environment', additional[1]['content'])
+        self.assertIn('not byte-identical', transport.profile['additional_context'])
+
+    def test_cli_judge_keeps_original_prompt_and_three_independent_votes(self):
+        calls = []
+        with tempfile.TemporaryDirectory() as temp:
+            transport = judge.CLIJudge(Path(temp) / 'judge')
+            def process(argv, cwd, output, timeout, env=None, stdin=None):
+                calls.append((argv, cwd, stdin))
+                self.assertEqual(env['CLAUDE_CODE_DISABLE_THINKING'], '1')
+                self.assertEqual(argv[argv.index('--model') + 1], judge.PROFILE['model'])
+                self.assertEqual(argv[argv.index('--system-prompt') + 1], judge.SYSTEM[-1])
+                self.assertEqual(argv[argv.index('--effort') + 1], 'medium')
+                self.assertEqual(argv[argv.index('--tools') + 1], '')
+                self.assertNotIn('--bare', argv)
+                output.mkdir(parents=True)
+                result = self.cli_result('PASS' if len(calls) != 2 else 'FAIL')
+                (output / 'stdout').write_text(json.dumps(result))
+                return {'stdout': str(output / 'stdout'), 'returncode': 0, 'timeout': False}
+            with patch('eval_runner.judge.version', return_value='2.1.314 (Claude Code)'), patch('eval_runner.judge.run', process):
+                result = judge.grade('original criterion', 'last_message', 'observed answer', transport)
+            self.assertEqual(result['votes'], [True, False, True])
+            self.assertTrue(result['passed'])
+            self.assertEqual(len({str(c[1]) for c in calls}), 3)
+            self.assertEqual({c[2] for c in calls}, {judge.prompt('original criterion', 'last_message', 'observed answer')})
+            self.assertEqual(result['request']['kind'], 'claude-cli')
+            self.assertIn('additional_context', result['judge'])
+            self.assertTrue(all('cli_result' in r for r in result['responses']))
+            self.assertTrue((Path(temp) / 'judge/vote-3/request.json').is_file())
+
+    @staticmethod
+    def cli_result(text='PASS'):
+        return {'is_error': False, 'subtype': 'success', 'stop_reason': 'end_turn',
+                'num_turns': 1, 'permission_denials': [], 'result': text,
+                'modelUsage': {judge.PROFILE['model']: {
+                    'canonicalModel': judge.PROFILE['model'], 'provider': 'firstParty',
+                    'maxOutputTokens': 128000, 'thinkingTokens': 0}}}
+
+    def test_cli_judge_rejects_incomplete_wrong_model_and_failed_process(self):
+        invalid = [[], {}, self.cli_result() | {'is_error': True},
+                   self.cli_result() | {'stop_reason': 'max_tokens'},
+                   self.cli_result() | {'num_turns': 2},
+                   self.cli_result() | {'modelUsage': {'wrong-model': {}}}]
+        thinking = copy.deepcopy(self.cli_result())
+        thinking['modelUsage'][judge.PROFILE['model']]['thinkingTokens'] = 1
+        invalid.append(thinking)
+        for body in invalid + ['process-failure']:
+            with self.subTest(body=body), tempfile.TemporaryDirectory() as temp:
+                def process(argv, cwd, output, timeout, env=None, stdin=None):
+                    output.mkdir(parents=True)
+                    (output / 'stdout').write_text(json.dumps(body))
+                    return {'stdout': str(output / 'stdout'), 'returncode': 1 if body == 'process-failure' else 0, 'timeout': False}
+                with patch('eval_runner.judge.version', return_value='2.1.314 (Claude Code)'), patch('eval_runner.judge.run', process):
+                    result = judge.grade('criterion', 'last_message', 'answer', judge.CLIJudge(Path(temp)))
+                self.assertIsNone(result['passed'])
+                self.assertIn('unavailable', result)
+        with tempfile.TemporaryDirectory() as temp, patch('eval_runner.judge.version', return_value='unknown'), patch('eval_runner.judge.run') as process:
+            result = judge.grade('criterion', 'last_message', 'answer', judge.CLIJudge(Path(temp)))
+            self.assertIsNone(result['passed'])
+            process.assert_not_called()
+
+    def test_codex_orchestration_isolated_skills_and_recorded_model(self):
+        case = discover(REPO, 'skills/deepen/tests/evals/empty-arguments-asks')[0]
+        private_paths = []
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / 'case'
+            output.mkdir()
+            def process(argv, cwd, output, timeout, env=None, stdin=None):
+                self.assertEqual(stdin, '$deepen')
+                self.assertIn('--ignore-user-config', argv)
+                self.assertIn('--ignore-rules', argv)
+                self.assertNotIn('expected_outcome', stdin)
+                self.assertTrue((cwd / '.agents/skills/deepen/SKILL.md').is_file())
+                self.assertFalse((cwd / '.agents/skills/deepen/tests').exists())
+                private = Path(env['CODEX_HOME'])
+                private_paths.append(private)
+                session = private / 'sessions/x.jsonl'
+                session.parent.mkdir()
+                session.write_text(json.dumps({'type': 'turn_context', 'payload': {'model': 'test-double'}}) + '\n' + json.dumps({'type': 'token_usage_record'}) + '\n')
+                output.mkdir()
+                raw = Path(__file__).with_name('captures') / 'codex-empty-arguments.jsonl'
+                (output / 'stdout').write_bytes(raw.read_bytes())
+                (output / 'stderr').write_text('')
+                return {'stdout': str(output / 'stdout'), 'stderr': str(output / 'stderr'), 'returncode': 0, 'timeout': False}
+            def grade(g, ev, project):
+                return evidence.grade(g, ev, project, lambda text: {'text': 'PASS', 'model': judge.PROFILE['model']})
+            with patch.dict(os.environ, {'CODEX_HOME': str(Path(temp) / 'empty-auth')}), patch('eval_runner.codex.run', process), patch('eval_runner.codex.grade', grade):
+                result = codex.execute(case, REPO, output, 1, None, 'haiku')
+            self.assertEqual(result['runs'][0]['status'], 'passed')
+            self.assertEqual(result['runs'][0]['execution_model'], 'test-double')
+            self.assertEqual(result['runs'][0]['model_turns'], 1)
+            self.assertTrue(all(not p.exists() for p in private_paths))
+            self.assertTrue((output / 'run-1/evidence.json').is_file())
+            self.assertEqual([g['text'] for g in result['runs'][0]['judgments']], [g['text'] for g in case['graders']])
+
+    def test_interruption_retains_all_selected_cases(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex.execute', side_effect=KeyboardInterrupt):
+                rc = evals.main(['skills/deepen', '--backend', 'codex', '--model', 'requested-execution-model', '--judge-model', 'claude-haiku-5-5', '--output', temp + '/run'])
+            report = json.loads(Path(temp, 'run/report.json').read_text())
+            self.assertEqual(rc, 2)
+            self.assertEqual(len(report['cases']), 3)
+            self.assertEqual(report['summary']['coverage']['denominator'], 3)
+            self.assertEqual(report['summary']['unable'], 3)
+            self.assertTrue(report['sources_unchanged'])
+            for case in report['cases']:
+                self.assertEqual(case['requested_execution_model'], 'requested-execution-model')
+                self.assertEqual(case['execution_model'], [None])
+                self.assertEqual(case['judge']['requested_model'], 'claude-haiku-5-5')
+                self.assertEqual(case['judge']['system'], judge.SYSTEM)
+                self.assertIsNone(case['runs'][0]['execution_model'])
+                self.assertEqual(case['runs'][0]['requested_execution_model'], 'requested-execution-model')
+                self.assertEqual(case['runs'][0]['judge'], case['judge'])
+
+    def test_adapter_error_and_unsupported_version_keep_configuration(self):
+        for backend, backend_version, error in (
+            ('codex', 'codex-cli 0.166.0', OSError('could not start adapter')),
+            ('claude', '2.1.314 (Claude Code)', OSError('could not start adapter')),
+            ('codex', 'codex-cli unknown', None),
+        ):
+            with self.subTest(backend=backend, version=backend_version), tempfile.TemporaryDirectory() as temp:
+                with patch('evals.version', return_value=backend_version), patch(f'eval_runner.{backend}.execute', side_effect=error) as execute:
+                    rc = evals.main(['skills/deepen/tests/evals/empty-arguments-asks', '--backend', backend,
+                                     '--model', 'requested-model', '--runs', '2', '--output', temp + '/run'])
+                report = json.loads(Path(temp, 'run/report.json').read_text())
+                case = report['cases'][0]
+                self.assertEqual(rc, 2)
+                self.assertEqual(case['requested_execution_model'], 'requested-model')
+                self.assertEqual(case['execution_model'], [None, None])
+                self.assertEqual(case['judge']['requested_model'], 'haiku')
+                self.assertEqual(case['judge']['model'], judge.PROFILE['model'])
+                for result in case['runs']:
+                    self.assertIsNone(result['execution_model'])
+                    self.assertEqual(result['requested_execution_model'], 'requested-model')
+                    self.assertEqual(result['judge']['system'], judge.SYSTEM)
+                if error is None:
+                    execute.assert_not_called()
+
+    def test_judge_failure_keeps_partial_responses_and_evidence(self):
+        calls = []
+        def transport(text):
+            calls.append(text)
+            if len(calls) == 2:
+                raise ValueError('judge unavailable')
+            return {'text': 'PASS', 'model': judge.PROFILE['model']}
+        result = judge.grade('original criterion', 'last_message', 'observed answer', transport)
+        self.assertIsNone(result['passed'])
+        self.assertEqual(result['unavailable'], 'judge unavailable')
+        self.assertEqual(len(result['responses']), 1)
+        self.assertIn('observed answer', result['request']['messages'][0]['content'][0]['text'])

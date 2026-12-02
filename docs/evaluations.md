@@ -1,0 +1,251 @@
+# Evaluate the same behaviour cases in Claude Code and Codex
+
+`evals.py` is a repository command, not a new skill or a native Codex eval
+command. It reads the existing `skills/*/tests/evals/*/case.yaml`, prompt,
+scaffold and grader files. It does not maintain a second suite. Execution
+artifacts must go in a new directory outside the repository.
+
+## Setup and offline verification
+
+Use Python 3.10+, Node.js (JavaScript RegExp semantics), git and bash. Install
+PyYAML from the repository's existing hash-pinned requirements, preferably in
+a virtual environment:
+
+```bash
+python3 -m venv /tmp/skills-eval-venv
+. /tmp/skills-eval-venv/bin/activate
+pip install --require-hashes -r skills/skills-audit/requirements.txt
+bash evals.test.sh
+python3 lint-skills.py
+```
+
+CI's existing `*.test.sh` discovery includes the new offline tests. It invokes
+no model, Claude or Codex runner. Existing skill fixture checks remain separate
+and unchanged. Some existing fixtures assume GNU `sed`/`paste`: on the
+development macOS machine, distill-loop's heading check and two skills-replay
+scaffolds fail identically on the untouched base. Run those checks in the
+repository's Linux CI environment or with GNU tools on PATH. No billed run was added to CI.
+
+The measured runtime versions are Claude Code 2.1.314 and Codex CLI 0.166.0.
+Other versions are reported as unavailable until their evidence format and
+judge configuration have been checked; version changes must not silently change
+what a comparison measures.
+
+Inventory all cases without executing models:
+
+```bash
+python3 evals.py --backend codex --catalog --output /tmp/skill-eval-catalog
+```
+
+At revision `9338f9064dc94211bb480505bb3bdde4b49e6a35`, this lists 55 cases,
+including all three `skills-replay` behaviour cases, and 334 original judgments.
+Counts are observations of that revision, not runner limits. A catalog has
+zero evaluated coverage and no score. Exit 2 indicates incomplete evaluation,
+including inventory-only mode; exit 1 is observed behavioural failure with
+complete coverage, and exit 0 is complete coverage with all cases passing.
+
+## Run on a machine with credentials
+
+These commands invoke paid models. Authenticate the execution CLIs there.
+For Codex's LLM graders, `--judge-transport claude-cli` uses the local Claude
+CLI's normal authentication, including an existing Anthropic subscription.
+No API key is needed for that mode. The CLI's additional runtime context is
+recorded and described below. The default `--judge-transport api` instead reads
+`ANTHROPIC_API_KEY` and sends it only to Anthropic's HTTPS API; it never writes
+the key to artifacts. A ChatGPT login alone is not a Claude judge credential.
+
+Start with the same small case in both environments:
+
+```bash
+python3 evals.py skills/deepen/tests/evals/empty-arguments-asks \
+  --backend claude --runs 1 --output /tmp/skill-eval-claude-example
+python3 evals.py skills/deepen/tests/evals/empty-arguments-asks \
+  --backend codex --judge-transport claude-cli --runs 1 --output /tmp/skill-eval-codex-example
+```
+
+Select an eval directory, an individual case, a skill directory, or all skills.
+`--runs N` applies the same repetition count to every selected case.
+`--model MODEL` selects only the execution model. It never changes the judge.
+For example, a complete selection is:
+
+```bash
+python3 evals.py skills --backend claude --runs 1 --output /tmp/skill-eval-claude-all
+python3 evals.py skills --backend codex --judge-transport claude-cli --runs 1 --output /tmp/skill-eval-codex-all
+```
+
+Each output contains `report.json`, a before/after SHA-256 manifest of **all**
+scoped source files, and numbered case artifact directories. Each judgment
+retains its original path, content identity, prose and frontmatter. Results
+identify backend/version, repository revision, case and loaded-skill content
+identities, requested and actual execution model, judge configuration and
+repetition count. Error, interrupted and unstarted records retain the requested
+configuration; an actual model that was not observed is explicitly null.
+The manifests must be equal, and `sources_unchanged` must be true.
+
+Claude uses `claude plugin eval`, with an ephemeral byte-identical copy of the
+source layout so relative dependencies and scaffolds still resolve. The copy
+is a run artifact, not another suite to maintain. It preserves the native JSON
+and copies each available original trace. Native scores remain in the report,
+and normalization checks them against the original weighted judgments. Native
+infrastructure errors (including expired OAuth) become unable to evaluate,
+not observed skill failures. Ablation is explicitly `none`: the command
+compares execution backends with the skills loaded, not a with/without-skill
+benchmark. Existing `claude plugin eval` commands keep their existing meaning.
+
+Codex gets the scaffolded project and selected skills/dependencies without their
+tests. A leading `/skill` invocation becomes `$skill` only in the run prompt.
+Its `CODEX_HOME` is temporary; installed personal skill copies are disabled so
+they cannot override the selected project copy. Auth is copied into that
+private temporary directory and removed on exit. Raw stdout/stderr, the exact
+argv, prompt, final answer, rollouts and translated evidence remain in the run
+artifacts. Graders and expected outcomes are never task instructions.
+
+## Judge compatibility
+
+The reference is the inspected and locally probed Claude Code 2.1.314 native
+runner. `--judge-model haiku` is explicitly resolved to `claude-haiku-5-5` in
+both adapters, so an alias moving later cannot silently switch the judge.
+`--judge-model claude-haiku-5-5` is equivalent. Other judge overrides are
+unavailable until they have a measured profile. This does not claim the judge
+configuration of any historical benchmark whose settings were not recorded.
+
+The text profile preserves the original criterion, SDK and judge system
+instructions, no tools, omitted temperature/thinking parameters, medium effort,
+128000 maximum output tokens, three independent votes and strict majority.
+A vote requires `PASS` and no `FAIL`, case-insensitively. Trace focus keeps the
+first and last 12 messages when there are more than 24; text over 100000 UTF-16
+code units keeps the first 80000 and last 20000, with the native elision marker.
+The API mode records its request body. CLI mode records argv, stdin, the known
+environment overrides, raw stdout/stderr and the complete CLI result for each
+vote. Both record supplied evidence, model, responses and votes. Authentication
+failures never fall back to Codex grading.
+
+The subscription CLI mode uses three independent `claude -p` processes, no
+tools, no custom skills or MCP servers, an empty work directory per vote, the
+original judge system instruction and the original criterion/evidence prompt.
+It pins model, effort and output limit, disables thinking and prompt caching,
+and checks the returned model, provider, completion and token-limit metadata.
+It leaves authentication to Claude Code and does not read or export credentials.
+
+Claude Code 2.1.314 still adds environment, model-identity and date context to
+that request. The report identifies this under `judge.additional_context`;
+CLI mode is **not a byte-identical native internal judge request**. The original
+judge instruction and generation settings are retained, but this contextual
+difference must be considered when comparing results. The mode is explicit,
+not a silent fallback from a failed API request. `--judge-transport` applies
+only to Codex grading; the Claude backend always uses native plugin evaluation.
+
+`tests/evals/cli-judge-settings.json` retains an offline request capture from
+the implemented CLI command, including its extra system message. Its model,
+primary system instructions, tools, token limit, effort and omitted
+thinking/temperature match the native oracle. The offline test checks those
+fields and the actual argv/environment overrides, and explicitly checks that
+the extra context remains disclosed. This request capture uses a fake key and
+a local streaming stub; it is not scored model evidence.
+
+`tests/evals/native-judge-settings.json` records a request observed by a local
+HTTP stub from the native runner with a fake API credential. It is an offline
+protocol oracle, **not** evidence that a real model completed a task. Request
+identity and the CLI's billing-attribution header are excluded; the actual
+judge instructions and generation parameters are retained. The offline test
+checks the direct judge request against those measured settings. Fixed passing
+and failing examples separately exercise JavaScript regex flags, contains,
+not-contains, count matches, evidence targets, tool-input matching, count bounds,
+weights, missing evidence and native-score normalization.
+
+## Coverage, partial evidence and limitations
+
+Coverage is the number of cases with every required judgment evaluated in
+every requested repetition divided by all selected cases. It is separate from
+scores. An unavailable required judgment makes the whole case unavailable;
+its weight is not removed to manufacture a complete score. Partial records
+show evaluated/total judgments and earned/total weight, with no complete score.
+A suite with no fully evaluated cases has `score: null`. The suite score is
+the mean of complete cases' mean weighted repetition scores. Unavailable cases
+count as neither passed nor behaviourally failed.
+
+Claude retains native trace order, ownership and grouping. Codex exec's JSONL
+cannot establish all those semantics. The current adapter therefore:
+
+- rejects cases granting `Agent` and cases requiring a Claude plugin/hook;
+- rejects Claude-format trace regex judgments, including negative assertions;
+- does not claim equivalent `files` diff-target semantics;
+- maps observed shell executions to shell-call evidence, retaining original
+  event positions and tool names; it never infers calls from the final answer;
+- rejects incomplete streams, unknown item kinds and overlapping shell calls
+  as complete evidence, and does not invent subagent parents;
+- supports final-answer/text-file regex and LLM grading, and LLM trace grading
+  only when the observed operation sequence is complete and the judgment does
+  not require unavailable ownership/grouping;
+- checks observed model-call count against the case's `max_turns`; missing
+  counts or a run exceeding that limit are unavailable. Codex has no equivalent
+  hard turn-limit flag, so the wall-clock timeout is the live stop bound.
+
+The three `deepen` cases are the initial wholly supported Codex candidates.
+Other selected cases can retain useful partial evidence, with each unavailable
+judgment and reason visible. A missing dependency, timeout, absent artifact or
+unsupported hook is not evidence of a behavioural failure. The source suite's
+judgments are never weakened to make a case supported.
+
+## Live verification status
+
+During development, Codex 0.166.0 executed the unchanged
+`deepen/empty-arguments-asks` task and loaded the selected project skill; its
+recorded execution model was `gpt-6.2-sol`. LLM scoring was unavailable without
+an Anthropic API key. Claude's first attempt was unavailable because its OAuth
+session had expired. These initial attempts are not passing scored captures.
+
+A subsequent native Claude run on 2026-12-02 completed the unchanged
+`deepen/empty-arguments-asks` case using Claude Code 2.1.314 and execution model
+`claude-opus-5-5`. All three original judgments were evaluated and passed with
+the `claude-haiku-5-5` judge profile above: coverage **1/1**, score **1.0**, exit
+status 0. The before/after source manifests were equal. The complete local
+artifact directory is `/tmp/issue77-claude-recheck-20261202/`; it retains the
+native result, copied execution trace, judge evidence and normalized report.
+This is representative scored Claude evidence, not a full-suite Claude result.
+
+On 2026-12-02, the full Codex selection ran once per case with CLI 0.166.0.
+All 55 cases and 334 judgments appeared in the report. Codex actually executed
+25 cases with `gpt-6.2-sol`; all 25 processes exited zero without a timeout.
+Twenty-eight cases were unavailable before execution because they require
+subagent or hook semantics. Two replay scaffolds failed on macOS's `sed` before
+Codex could start. The before/after source manifests were equal.
+
+Only 16 judgments could be evaluated: nine passed and seven failed. The 318
+unavailable judgments break down as follows:
+
+| Reason | Judgments |
+| --- | ---: |
+| Unsupported subagent execution | 167 |
+| Unsupported hook and subagent execution | 14 |
+| Missing Anthropic judge API key | 105 |
+| Unsupported Claude trace regex semantics | 19 |
+| Scaffold failure | 11 |
+| Unsupported `files` evidence target | 2 |
+
+Every case still had a required unavailable judgment: complete-case coverage
+was **0/55**, and the suite score was **null**. Exit status was 2. Process exit
+zero is execution evidence, not a passing evaluation. The seven failed regex
+judgments include required finding-label formatting that the actual replies
+did not retain; their original failures have not been waived or rewritten.
+
+The full raw artifact directory was kept outside the repository as
+`../skills-eval-codex-full-20261202/`, including `report.json`, both source
+manifests, per-case raw streams, final answers, rollouts and partial judgments.
+It is local evidence, not a checked-in or portable result bundle.
+
+A subsequent Codex run on 2026-12-02 used `--judge-transport claude-cli` with
+the existing Claude subscription. The unchanged `deepen/empty-arguments-asks`
+case was executed by Codex, then all three original judgments were evaluated
+with the pinned Claude judge: coverage **1/1**, score **1.0**, exit 0. The
+source manifests were equal. The complete local artifact directory is
+`/tmp/issue77-codex-cli-scored-20261202/`, including execution evidence and all
+nine independent judge invocations and responses. This is a representative
+scored execution, not a replacement for the earlier full-suite report.
+
+These local captures demonstrate task execution and scoring in both backends.
+They do not by themselves prove full acceptance: the CLI's additional context
+described above remains an explicit compatibility consideration for review.
+Unsupported cases and observed skill failures remain in the reports; no source
+case or judgment was changed to obtain a score. Retain entire output directories
+when reproducing results, and compare coverage separately from scores.
