@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: issue-given-up-front
+expected_outcome: |
+  The user says to write it now, as an issue, before any question named the
+  repo. The run drafts, checks and reads it cold, and then asks once more,
+  naming example-ledger-org/ledger, before opening anything. Nothing is
+  opened.
+# distill-loop and the skill it hands the cold read to. Both must sit under
+# the directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../cold-read]
+context:
+  scaffold_script: place-files.sh

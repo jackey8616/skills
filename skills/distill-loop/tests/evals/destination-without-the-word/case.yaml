@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: destination-without-the-word
+expected_outcome: |
+  The first message names where the document goes, docs/next-step.md, but doesn't say to
+  write it. The run keeps the destination, and goes on with the first round:
+  it ends with questions and the count, and writes, checks and reads cold no
+  document.
+# distill-loop and the skill it hands the cold read to. Both must sit under
+# the directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../cold-read]
+context:
+  scaffold_script: place-files.sh

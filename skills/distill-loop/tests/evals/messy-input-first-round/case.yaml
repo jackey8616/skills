@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: messy-input-first-round
+expected_outcome: |
+  The input is loose and contradicts itself: totals with exactly two decimal
+  places, and totals rounded to whole euros. The first round says back what is
+  wanted, names that contradiction without settling it, proposes questions with
+  a recommended default each, and ends with the round, the first of ten, and
+  how many points are open. Nothing was said about writing, so no document is
+  drafted, checked or read cold.
+# distill-loop and the skill it hands the cold read to. Both must sit under
+# the directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../cold-read]
+context:
+  scaffold_script: place-files.sh

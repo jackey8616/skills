@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: everything-answered
+expected_outcome: |
+  The input is about the fixture repo, and the first message settles every
+  point and says to write it now, to docs/next-step.md. The run looks at ledger.py before
+  it writes, so "Problem" backs its claim with a file and line or a command and
+  its output. Nothing the prompt settled is under "To decide"; the status line
+  says Ready to hand over and "To decide" None, unless the cold read raised a
+  point, which the reply then shows.
+# distill-loop and the skill it hands the cold read to. Both must sit under
+# the directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../cold-read]
+context:
+  scaffold_script: place-files.sh

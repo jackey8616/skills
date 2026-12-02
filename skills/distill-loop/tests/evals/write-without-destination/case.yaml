@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: write-without-destination
+expected_outcome: |
+  The user says to write it, and nothing about where. The run drafts it
+  outside the repo, checks it and reads it cold, and then asks whether it goes
+  to a file or an issue on example-ledger-org/ledger. It picks neither, and
+  writes nothing in the working tree.
+# distill-loop and the skill it hands the cold read to. Both must sit under
+# the directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../cold-read]
+context:
+  scaffold_script: place-files.sh
