@@ -73,6 +73,31 @@ python3 evals.py skills --backend claude --runs 1 --output /tmp/skill-eval-claud
 python3 evals.py skills --backend codex --judge-transport claude-cli --runs 1 --output /tmp/skill-eval-codex-all
 ```
 
+To collect actual executions of cases that grant `Agent`, explicitly opt into
+the experimental Codex mode:
+
+```bash
+python3 evals.py skills/cold-read --backend codex --codex-agent-experiment \
+  --judge-transport claude-cli --output /tmp/skill-eval-codex-agent
+```
+
+This enables Codex's native `multi_agent` feature for those cases and preserves
+every available root/child rollout. It does not implement Claude hook plugins;
+those cases are still refused. The default continues to refuse Agent cases.
+The report records the opt-in, each session's original ID/source, observed models,
+model-call count and artifact path. The execution model is taken from the session
+matching stdout's root thread ID, never from whichever child was read last.
+`model_turns` remains the total observed calls across the saved sessions; per-session
+counts are also retained. These counts do not establish native child turn limits.
+
+**Experimental Agent cases always remain unable to evaluate, with no complete
+score**, even if all available file/final-answer judgments pass or no child was
+needed. Trace judgments remain unavailable until child ownership, ordering and
+grouping have an equivalent normalization. This mode distinguishes actual model
+execution from supported scoring; it cannot increase scored coverage merely by
+removing the pre-execution Agent check. Original prompts, fixtures and graders
+are unchanged, and model execution is billed as usual.
+
 Each output contains `report.json`, a before/after SHA-256 manifest of **all**
 scoped source files, and numbered case artifact directories. Each judgment
 retains its original path, content identity, prose and frontmatter. Results
@@ -167,7 +192,8 @@ count as neither passed nor behaviourally failed.
 Claude retains native trace order, ownership and grouping. Codex uses both its
 exec JSONL and private rollout to validate a narrower execution profile:
 
-- rejects cases granting `Agent` and cases requiring a Claude plugin/hook;
+- rejects cases granting `Agent` by default (the explicit experiment above can
+  collect unscored executions), and always rejects cases requiring a Claude plugin/hook;
 - supports trace regex for synchronous shell calls whose literal arguments,
   argv, cwd, completion and output agree in both records. Each code invocation
   must contain exactly one `exec_command`, printed with `text`, optionally

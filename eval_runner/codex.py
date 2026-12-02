@@ -13,11 +13,11 @@ from .files import snapshot, created
 from .rollout import enrich
 
 
-def limitations(case):
+def limitations(case, agent_experiment=False):
     reasons = []
     if any(not (p / 'SKILL.md').is_file() for p in case['plugins']):
         reasons.append('Case requires a Claude plugin/hook; no equivalent Codex hook execution is implemented')
-    if 'Agent' in case['settings'].get('allowed_tools', []):
+    if 'Agent' in case['settings'].get('allowed_tools', []) and not agent_experiment:
         reasons.append('Case grants Agent: Codex exec cannot prove equivalent subagent ownership and simultaneous-call grouping')
     unknown = set(case['settings']) - {'tags', 'max_turns', 'timeout_seconds', 'allowed_tools'}
     if unknown:
@@ -28,9 +28,10 @@ def limitations(case):
     return reasons
 
 
-def execute(case, repo, output, repetitions, model, judge, judge_transport='api'):
+def execute(case, repo, output, repetitions, model, judge, judge_transport='api', agent_experiment=False):
     judge_profile = {**profile(judge_transport), 'requested_model': judge}
-    reasons = limitations(case)
+    reasons = limitations(case, agent_experiment)
+    agent_enabled = agent_experiment and 'Agent' in case['settings'].get('allowed_tools', [])
     if judge not in ('haiku', PROFILE['model']):
         reasons.append('No measured native judge profile for this model override')
     if reasons:
@@ -76,7 +77,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                     disabled.append({'path': str(skill), 'enabled': False})
             argv = ['codex', 'exec', '--ignore-user-config', '--ignore-rules', '--json',
                     '--skip-git-repo-check', '--sandbox', 'workspace-write',
-                    '-c', 'approval_policy="never"', '-c', 'features.multi_agent=false',
+                    '-c', 'approval_policy="never"', '-c', 'features.multi_agent=' + str(agent_enabled).lower(),
                     '-c', 'web_search="disabled"',
                     '-c', 'skills.config=[' + ','.join('{path=' + json.dumps(d['path']) + ',enabled=false}' for d in disabled) + ']',
                     '--output-last-message', str(root / 'final.txt')]
@@ -91,7 +92,8 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
             actual_model = None
             model_turns = 0
             rollouts = []
-            for i, session in enumerate(sessions):
+            session_records = []
+            for i, session in enumerate(sorted(sessions)):
                 # Rollouts contain execution records, not auth.json.
                 shutil.copyfile(session, root / f'rollout-{i}.jsonl')
                 rollout = []
@@ -103,15 +105,30 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                     if event.get('type') == 'turn_context':
                         actual_model = event.get('payload', {}).get('model', actual_model)
                 rollouts.append(rollout)
+                metadata = next((e.get('payload', {}) for e in rollout if e.get('type') == 'session_meta'), {})
+                session_records.append({'path': str(root / f'rollout-{i}.jsonl'),
+                                        'session_id': metadata.get('id'), 'source': metadata.get('source'),
+                                        'models': sorted({e['payload']['model'] for e in rollout
+                                                          if e.get('type') == 'turn_context' and e.get('payload', {}).get('model')}),
+                                        'model_calls': sum(e.get('type') == 'token_usage_record' for e in rollout)})
             models[repetition - 1] = actual_model
         try:
             events = [json.loads(line) for line in Path(proc['stdout']).read_text().splitlines() if line.strip()]
+            if agent_enabled:
+                thread_id = next((e.get('thread_id') for e in events if e.get('type') == 'thread.started'), None)
+                root_sessions = [s for s in session_records if thread_id and s['session_id'] == thread_id]
+                actual_model = root_sessions[0]['models'][0] if len(root_sessions) == 1 and len(root_sessions[0]['models']) == 1 else None
+                models[repetition - 1] = actual_model
             evidence = codex_events(events)
             if len(rollouts) == 1:
                 evidence = enrich(evidence, rollouts[0], project)
             else:
                 evidence['complete'] = False
                 evidence['limitations'].append('Expected exactly one root rollout; ownership cannot be verified')
+            if agent_enabled:
+                evidence['complete'] = False
+                evidence['trace_regex'] = False
+                evidence['limitations'].append('Experimental Agent execution: subagent ownership/grouping are not normalized; no complete score')
             try:
                 after_files = snapshot(project)
                 (root / 'files-after.json').write_text(json.dumps(after_files, indent=2) + '\n')
@@ -132,6 +149,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                 judgments = [grade(g, evidence, project) for g in case['graders']]
             reason = None if evidence['complete'] and actual_model else 'Execution evidence or actual model identity is incomplete'
             results.append(summarize_run(judgments, reason) | {'process': proc, 'execution_model': actual_model, 'model_turns': model_turns,
+                                                              'agent_experiment': agent_enabled, 'sessions': session_records,
                                                               'evidence_path': str(root / 'evidence.json')})
         except (ValueError, OSError) as exc:
             results.append(summarize_run([unavailable(g, 'missing_evidence', str(exc)) for g in case['graders']]))

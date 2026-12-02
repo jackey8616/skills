@@ -15,6 +15,53 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 class AdapterTests(unittest.TestCase):
+    def test_agent_experiment_records_root_and_child_but_never_a_complete_score(self):
+        case = discover(REPO, 'skills/review-loop/tests/evals/empty-arguments-asks')[0]
+        original_run = codex.run
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / 'case'
+            output.mkdir()
+            def process(argv, cwd, output, timeout, env=None, stdin=None):
+                if argv[0] == 'bash':
+                    return original_run(argv, cwd, output, timeout, env, stdin)
+                self.assertIn('features.multi_agent=true', argv)
+                home = Path(env['CODEX_HOME']) / 'sessions'
+                home.mkdir()
+                for name, model, source in [('root', 'root-model', 'exec'), ('child', 'child-model', {'subagent': {'parent_thread_id': 'root'}})]:
+                    records = [{'type': 'session_meta', 'payload': {'id': name, 'source': source}},
+                               {'type': 'turn_context', 'payload': {'model': model}},
+                               {'type': 'token_usage_record'},
+                               {'type': 'event_msg', 'payload': {'type': 'task_complete'}}]
+                    (home / (name + '.jsonl')).write_text(''.join(json.dumps(e) + '\n' for e in records))
+                output.mkdir()
+                events = [{'type': 'thread.started', 'thread_id': 'root'},
+                          {'type': 'item.completed', 'item': {'type': 'agent_message', 'text': 'done'}},
+                          {'type': 'turn.completed'}]
+                (output / 'stdout').write_text(''.join(json.dumps(e) + '\n' for e in events))
+                return {'stdout': str(output / 'stdout'), 'returncode': 0, 'timeout': False}
+            def successful_grades(g, ev, project):
+                self.assertFalse(ev['complete'])
+                return {**g, 'status': 'evaluated', 'passed': True}
+            with patch('eval_runner.codex.run', process), patch('eval_runner.codex.grade', successful_grades):
+                result = codex.execute(case, REPO, output, 1, None, 'haiku', agent_experiment=True)
+            run = result['runs'][0]
+            self.assertEqual(run['status'], 'unable')
+            self.assertIsNone(run['score'])
+            self.assertEqual(run['execution_model'], 'root-model')
+            self.assertTrue(run['agent_experiment'])
+            self.assertEqual({s['session_id'] for s in run['sessions']}, {'root', 'child'})
+            self.assertEqual({m for s in run['sessions'] for m in s['models']}, {'root-model', 'child-model'})
+            self.assertTrue(all(Path(s['path']).is_file() for s in run['sessions']))
+
+    def test_agent_experiment_is_opt_in_and_does_not_enable_hooks(self):
+        cases = discover(REPO, 'skills')
+        agent_only = [c for c in cases if 'Agent' in c['settings'].get('allowed_tools', []) and all((p / 'SKILL.md').is_file() for p in c['plugins'])]
+        self.assertEqual(len(agent_only), 26)
+        self.assertTrue(all(codex.limitations(c) for c in agent_only))
+        self.assertTrue(all(not codex.limitations(c, agent_experiment=True) for c in agent_only))
+        hooks = [c for c in cases if any(not (p / 'SKILL.md').is_file() for p in c['plugins'])]
+        self.assertTrue(all(any('hook' in r for r in codex.limitations(c, agent_experiment=True)) for c in hooks))
+
     def test_cli_profile_matches_measured_settings_and_discloses_extra_context(self):
         fixture = json.loads(Path(__file__).with_name('cli-judge-settings.json').read_text())
         transport = judge.CLIJudge(Path('/unused-offline-output'))

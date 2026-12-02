@@ -26,9 +26,13 @@ def main(argv=None):
     parser.add_argument('--judge-model', default='haiku', help='shared judge, default haiku; Codex requires a measured profile')
     parser.add_argument('--judge-transport', choices=['api', 'claude-cli'], default='api',
                         help='Codex LLM grading: API key or local Claude subscription CLI; CLI context differences are recorded')
+    parser.add_argument('--codex-agent-experiment', action='store_true',
+                        help='Execute Agent cases with native Codex subagents; preserve raw sessions, but never claim a complete Agent-case score')
     args = parser.parse_args(argv)
     if args.backend == 'claude' and args.judge_transport != 'api':
         parser.error('--judge-transport selects Codex grading only; Claude uses its native evaluator')
+    if args.backend != 'codex' and args.codex_agent_experiment:
+        parser.error('--codex-agent-experiment requires --backend codex')
     repo = Path(__file__).resolve().parent
     output = args.output.resolve()
     if output == repo or repo in output.parents or output.exists():
@@ -43,6 +47,7 @@ def main(argv=None):
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip()
     report = {'schema_version': 1, 'backend': args.backend, 'backend_version': version(args.backend),
               'revision': revision, 'repetitions': args.runs, 'selection': args.selection,
+              'codex_agent_experiment': args.codex_agent_experiment,
               'mode': 'catalog' if args.catalog else 'run', 'cases': []}
     (output / 'source-before.json').write_text(json.dumps(before, indent=2) + '\n')
     judge_config = {**(profile(args.judge_transport) if args.judge_model in ('haiku', PROFILE['model']) else {'model': None}),
@@ -53,6 +58,7 @@ def main(argv=None):
                                 'backend': args.backend, 'backend_version': report['backend_version'],
                                 'revision': revision, 'repetitions': args.runs, 'settings': case['settings'],
                                 'requested_execution_model': args.model, 'execution_model': [None] * args.runs,
+                                'codex_agent_experiment': args.codex_agent_experiment,
                                 'judge': dict(judge_config),
                                 'runs': [summarize_run([unavailable(g, 'not_run', 'Execution pending') for g in case['graders']]) |
                                          {'requested_execution_model': args.model, 'execution_model': None, 'judge': dict(judge_config)}
@@ -63,7 +69,9 @@ def main(argv=None):
     for number, case in enumerate(cases):
         record = report['cases'][number]
         if args.catalog:
-            reasons = codex.limitations(case) if args.backend == 'codex' else []
+            reasons = codex.limitations(case, args.codex_agent_experiment) if args.backend == 'codex' else []
+            if args.codex_agent_experiment and 'Agent' in case['settings'].get('allowed_tools', []):
+                reasons.append('Experimental Agent execution has no complete score; child ownership/grouping remain unsupported')
             record['runs'] = [summarize_run([unavailable(g, 'not_run', '; '.join(reasons) or 'Catalog only; execution not requested') for g in case['graders']]) for _ in range(args.runs)]
         else:
             dest = output / f'case-{number:03d}'
@@ -76,7 +84,8 @@ def main(argv=None):
                     raise ValueError('Unsupported judge model: no measured profile; execution model must not change the judge')
                 adapter_args = (case, repo, dest, args.runs, args.model, args.judge_model)
                 record.update(claude.execute(*adapter_args) if args.backend == 'claude' else
-                              codex.execute(*adapter_args, judge_transport=args.judge_transport))
+                              codex.execute(*adapter_args, judge_transport=args.judge_transport,
+                                            agent_experiment=args.codex_agent_experiment))
             except KeyboardInterrupt:
                 interrupted = True
                 record['runs'] = [summarize_run([unavailable(g, 'execution', 'Interrupted by operator') for g in case['graders']]) for _ in range(args.runs)]
