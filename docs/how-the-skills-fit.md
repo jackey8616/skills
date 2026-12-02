@@ -1,6 +1,6 @@
 # How the skills fit together
 
-Three diagrams: what each skill is for and where it hands off to the next, what happens inside one round of `review-loop`, and a whole `review-loop` run from start to end, with what's still an open issue.
+Four diagrams: what each skill is for and where it hands off to the next, what happens inside one round of `review-loop`, a whole `review-loop` run from start to end, with what's still an open issue, and a `distill-loop` run, from loose input to a document.
 
 ## The skills
 
@@ -38,8 +38,18 @@ The diagram shows who decides, not who enforces. The implementer runs the script
 - Only `PASS` goes on to `verify.sh` and to you. `BLOCKED`, `STOPPED` and `ERROR` hand the loop back to you without a pass.
 - ○ marks a part that's an open issue, not built yet. Everything else is on `main`, as of when the diagram was drawn.
 
+## A distill-loop run
+
+![A distill-loop run](distill-loop-run.svg)
+
+- You start it with loose input. Each round digests it, reads the repo where the input is about it, asks what's yours to decide, each question with a recommended default, and ends on a count: which round of ten, and how many points are open. Then it waits.
+- Your answers, or more input, start another round. The skill never decides it has asked enough: you say to write it, or round 10 writes it, unless you asked for more.
+- Writing fills the template into a draft outside the repo. `check.sh` checks it against the template, and `cold-read` hands it to a fresh reader. Each guess is fixed in the document or goes under "To decide". With no read, a point under "To decide" says so, and the document stays a Draft.
+- The status comes from "To decide": `Draft` while a point is open, `Ready to hand over` when none is. The last check ends `HANDOVER ok`.
+- You choose where it goes, a file or an issue on the repo's `origin`, and no issue is opened before you say yes. An answer to an open point is settled in the draft, and you're asked again. New input starts the rounds again.
+
 ## Editing the diagrams
 
-`skills-flow.excalidraw` holds the three diagrams as one scene. Open it at [excalidraw.com](https://excalidraw.com), edit, and export each diagram as an SVG over the file it replaces.
+`skills-flow.excalidraw` holds the four diagrams as one scene. Open it at [excalidraw.com](https://excalidraw.com), edit, and export each diagram as an SVG over the file it replaces.
 
 The SVGs here were drawn by a script from the same layout as that scene, not exported from Excalidraw. Their text is drawn as outlines, so they look the same wherever they're shown.
