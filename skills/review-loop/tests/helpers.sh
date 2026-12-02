@@ -1,6 +1,6 @@
 # Sourced by lock.test.sh, gate.test.sh, verdict.test.sh, verify.test.sh,
 # checks.test.sh, base-file.test.sh, protected.test.sh, check.test.sh,
-# scripts.test.sh and report.test.sh:
+# scripts.test.sh, report.test.sh and report-sh.test.sh:
 # a throwaway work dir, a fake gh, and helpers to build a repo and run the
 # scripts in it. Offline. The work dir's path has a space and a non-ASCII
 # name, so every test runs the scripts on such paths.
@@ -113,12 +113,15 @@ lock() {
 }
 
 # report <verdict line> [tree] — the open round's report, with the tree as
-# fingerprint.sh prints it now unless one is given. Sets REPORT.
+# fingerprint.sh prints it now unless one is given, written as the reviewer
+# writes it: piped into report.sh. Sets REPORT, and WROTE to report.sh's
+# last line.
 report() {
   local n
   n="$(printf '%s\n' "$GATED" | sed -n 's/^GATE pass round=\([0-9]*\) .*/\1/p')"
   REPORT="$RUN/round-$n/report.md"
-  printf '## Verdict\n%s\nTree: %s\n\n## Test runs\nnone\n' "$1" "${2:-$(fp)}" > "$REPORT"
+  WROTE="$(printf '## Verdict\n%s\nTree: %s\n\n## Test runs\nnone\n' "$1" "${2:-$(fp)}" \
+    | (cd "$REPO" && bash "$SCRIPTS/report.sh" 2>&1) | tail -n 1)"
 }
 
 # gate [args…] — gate.sh; sets GATED to its last line.

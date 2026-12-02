@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Reads the open round's report.md, every round after the reviewer, checks its
-# Tree: line and the tree against the round's gate, and records the outcome,
-# with the round's files and each check's log in the ledger.
+# Reads the open round's report.md, every round after the reviewer, refuses
+# one report.sh didn't write or one changed since (its sha256 is in
+# state.json), checks its Tree: line and the tree against the round's gate,
+# and records the outcome, with the round's files and each check's log in the
+# ledger.
 # Prints one REVIEW-LOOP line last; exits 0 for PASS only.
 #
 #   bash scripts/verdict.sh    (from the repo)
 #
-# Before anything here runs, the Python below, the same in gate.sh and
-# verdict.sh, works out the scripts' id: a sha256 over the files beside this
+# Before anything here runs, the Python below, the same in gate.sh,
+# verdict.sh and report.sh, works out the scripts' id: a sha256 over the files beside this
 # one, as review_loop.py's scripts_id does. A run is judged by the scripts
 # that locked it, so when theirs differ from the id lock.json holds, it runs
 # the copy lock.sh kept in the run instead, and says so. Either way it passes
@@ -20,7 +22,7 @@
 read -r -d '' PICK <<'PY'
 import hashlib, json, os, subprocess, sys, tempfile
 here, cmd, args = os.path.realpath(sys.argv[1]), sys.argv[2], sys.argv[3:]
-NAMES = ("fingerprint.sh", "gate.sh", "lock.sh", "review_loop.py", "verdict.sh", "verify.sh")
+NAMES = ("fingerprint.sh", "gate.sh", "lock.sh", "report.sh", "review_loop.py", "verdict.sh", "verify.sh")
 
 
 def ident(read):
@@ -132,7 +134,9 @@ if top:
     except (OSError, ValueError, KeyError, TypeError):
         locked = None
     copy = os.path.join(rdir, name, "scripts") if locked else None
-    if isinstance(locked, str) and locked != mine and "/" not in name and os.path.isfile(os.path.join(copy, "review_loop.py")):
+    # A copy from before report.sh has none: report.sh then runs as it is.
+    if (isinstance(locked, str) and locked != mine and "/" not in name
+            and all(os.path.isfile(os.path.join(copy, f)) for f in ("review_loop.py", cmd + ".sh"))):
         say("%s.sh: scripts changed since lock (%s, locked %s); running the locked copy" % (cmd, mine, locked))
         here = copy
 run(here)

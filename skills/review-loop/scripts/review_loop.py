@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""The record lock.sh, gate.sh, verdict.sh and verify.sh keep for review-loop.
+"""The record lock.sh, gate.sh, report.sh, verdict.sh and verify.sh keep for review-loop.
 
     python3 review_loop.py lock (--issue <url|n> | --pr <url|n> | --base-file <path> | --text-file <path>) [--base <rev>] [--max-rounds <n>]
     python3 review_loop.py gate [--reviewer claude|codex] [--notes <file>]
     python3 review_loop.py gate --check --base <rev> [--requirement <path>]
     python3 review_loop.py gate --version
+    python3 review_loop.py report < <report file>
     python3 review_loop.py verdict
     python3 review_loop.py verify [--report]
 
@@ -61,7 +62,10 @@ FINGERPRINT = os.path.join(HERE, "fingerprint.sh")
 # hashes into the scripts' id, and what lock.sh copies into a run. gate.sh
 # and verdict.sh hash the same files the same way before they run anything
 # here; keep the three in step.
-SCRIPT_FILES = ("fingerprint.sh", "gate.sh", "lock.sh", "review_loop.py", "verdict.sh", "verify.sh")
+SCRIPT_FILES = ("fingerprint.sh", "gate.sh", "lock.sh", "report.sh", "review_loop.py", "verdict.sh", "verify.sh")
+# The files a run's copy held before report.sh existed: a lock.json whose
+# scripts record names no files copied these, and its id hashes these.
+SCRIPT_FILES_BEFORE_REPORT = ("fingerprint.sh", "gate.sh", "lock.sh", "review_loop.py", "verdict.sh", "verify.sh")
 # The id of the scripts gate.sh or verdict.sh was called from, which the
 # wrapper passes on before it runs this file, its own or the run's copy:
 # gate.json and a round's record keep it as `called`, beside `scripts`, the
@@ -210,7 +214,12 @@ VERDICTS = (("Meets requirement, fixes required", "CONTINUE"),
             ("Does not meet requirement", "CONTINUE"),
             ("Cannot determine", "BLOCKED"),
             ("Meets requirement", "PASS"))
-VERDICT_END = re.compile(r"\s*(?:\.?\s*$|[—–:]|-+\s)")
+# What may follow a verdict: nothing, a full stop, or its reason after a
+# dash, a colon, or a full stop and a space, unless the words after that full
+# stop are another verdict's, so "Meets requirement. Fixes required: one" is
+# never read as Meets requirement.
+OTHER_VERDICT = r"(?:meets\s+requirement|fix(?:es)?\s+required|does\s+not\s+meet|doesn't\s+meet|cannot\s+determine|can't\s+determine)\b"
+VERDICT_END = re.compile(r"\s*(?:\.?\s*$|[—–:]|-+\s|\.\s+(?!%s)\S)" % OTHER_VERDICT, re.I)
 TERMINAL = ("PASS", "BLOCKED", "STOPPED")
 GATE_FAILURES_TO_STOP = 3
 DEFAULT_MAX_ROUNDS = 10
@@ -256,24 +265,25 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-def scripts_id(read):
+def scripts_id(read, names=SCRIPT_FILES):
     """The scripts' id: the first 12 hex digits of a sha256 over each of
-    SCRIPT_FILES, in name order, as read(name) gives its bytes, each after
-    its name and length. gate.sh and verdict.sh work it out the same way."""
+    names, SCRIPT_FILES unless a run's copy is older, in name order, as
+    read(name) gives its bytes, each after its name and length. gate.sh,
+    verdict.sh and report.sh work it out the same way."""
     h = hashlib.sha256()
-    for name in SCRIPT_FILES:
+    for name in names:
         data = read(name)
         h.update(name.encode() + b"\0%d\0" % len(data) + data)
     return h.hexdigest()[:12]
 
 
-def dir_scripts_id(path):
+def dir_scripts_id(path, names=SCRIPT_FILES):
     """The id of the scripts in a directory, or None if one can't be read."""
     def read(name):
         with open(os.path.join(path, name), "rb") as f:
             return f.read()
     try:
-        return scripts_id(read)
+        return scripts_id(read, names)
     except OSError:
         return None
 
@@ -516,12 +526,29 @@ def guarded_path(lk):
     return p if isinstance(p, str) and repo_path(p) == p else None
 
 
+def copied_scripts(lk):
+    """The names of the files in a run's copy of the scripts, as lock.json
+    records them: () for a run locked before the copy existed, the six
+    before report.sh for one locked before it, and None for a list that is
+    neither of the two, which only an edit to lock.json makes."""
+    sc = lk.get("scripts")
+    if not sc:
+        return ()
+    files = sc.get("files") if isinstance(sc, dict) else None
+    if files is None:
+        return SCRIPT_FILES_BEFORE_REPORT
+    for names in (SCRIPT_FILES, SCRIPT_FILES_BEFORE_REPORT):
+        if files == list(names):
+            return names
+    return None
+
+
 def lock_files(lk):
     """The run's files lock.sh wrote and the ledger's first rows cover. A run
     locked before protected paths or the scripts' copy has neither."""
     return (["lock.json", "requirement.md"] + (["checks.txt"] if lk.get("checks") else [])
             + (["protected.txt"] if lk.get("protected") else [])
-            + (["scripts/" + n for n in SCRIPT_FILES] if lk.get("scripts") else []))
+            + ["scripts/" + n for n in (SCRIPT_FILES if copied_scripts(lk) is None else copied_scripts(lk))])
 
 
 def well_formed_checks(checks):
@@ -570,9 +597,11 @@ def lock_problem(run):
     # verdict.sh run when theirs have changed: its id is the one lock.json
     # names.
     if lk.get("scripts"):
-        sc = lk["scripts"]
+        sc, names = lk["scripts"], copied_scripts(lk)
+        if names is None:
+            return run.file("lock.json")
         if not (isinstance(sc, dict) and isinstance(sc.get("id"), str)
-                and dir_scripts_id(run.file("scripts")) == sc["id"]):
+                and dir_scripts_id(run.file("scripts"), names) == sc["id"]):
             return run.file("scripts")
     # The stored list is the one that's run: lock.json's, which the lock
     # covers, parsed from it.
@@ -1323,7 +1352,8 @@ def cmd_lock(argv):
             "lock": lock, "repo": top, "run": path, "created": now(), "source": by,
             "requirement": req,
             "fetch": fetch, "base": base, "allow": allow, "max_rounds": max_rounds, "supersedes": supersedes,
-            "checks": checks, "protected": protected, "scripts": {"id": sid, "dir": "scripts"}})
+            "checks": checks, "protected": protected,
+            "scripts": {"id": sid, "dir": "scripts", "files": list(SCRIPT_FILES)}})
         write_json(os.path.join(path, "state.json"), {
             "round": 0, "open": False, "gate_failures": 0, "rounds": {}, "terminal": None, "last": None,
             "gate_fails": []})
@@ -1961,7 +1991,15 @@ def build_prompt(run, n, reviewer, notes, base, findings=(), gone_tests=(), resu
                      % notes.rstrip("\n"))
     parts += [
         INSTRUCTIONS,
-        "Your reply is a file: write your complete report to `%s`, which is outside the repo, and give the same report as your final message. If a tool refuses that write, don't work around it: say so, and the final message is enough. Outside a temp directory, write nothing anywhere else." % run.round_file(n, "report.md"),
+        "Your report goes to `%s`, outside the repo, and report.sh is the only way to write it: never write that file, "
+        "or a copy of the report, any other way, and don't give the report in your final message. When your review "
+        "is done, run this from the repo's root, in one shell command, with your complete report in place of the "
+        "middle line:\n\n    %s <<'REVIEW_LOOP_REPORT'\n    <your complete report>\n    REVIEW_LOOP_REPORT\n\n"
+        "report.sh checks the report's shape and writes it, and its last line is one status line. If it refuses "
+        "the report, fix what it names and run it again: until the implementer records this round, a report you "
+        "send again replaces the one before. Your final message is that status line alone, exactly as report.sh "
+        "printed it, whether it wrote the report or refused it. Outside a temp directory, write nothing anywhere "
+        "else." % (run.round_file(n, "report.md"), report_command(run)),
         "Start your report with these two lines, the verdict being exactly one of the four, then on the line after the verdict `Tree: <the sha256 fingerprint.sh printed>`, then your test runs, requirement claims and findings:\n\n"
         "## Verdict\nMeets requirement | Meets requirement, fixes required | Does not meet requirement | Cannot determine — one-line reason",
     ]
@@ -1979,6 +2017,16 @@ def terminal_line(run, top):
         if fingerprint(top) != passed:
             return run.line("REVIEW-LOOP STALE round=%d" % st["round"])
     return line
+
+
+def report_command(run):
+    """The command the reviewer writes its report with: the run's copy of
+    report.sh, or, in a run locked before the copy held one, this one. Like
+    fingerprint_command, it names the git the scripts use."""
+    copy = run.file("scripts", "report.sh")
+    cmd = "bash " + shlex.quote(copy if os.path.isfile(copy) else os.path.join(HERE, "report.sh"))
+    gp = git_path()
+    return cmd if gp in (None, "git") else "REVIEW_LOOP_GIT=%s %s" % (shlex.quote(gp), cmd)
 
 
 def fingerprint_command():
@@ -2278,32 +2326,46 @@ def cmd_check(argv):
 
 # --- verdict ------------------------------------------------------------
 
-def parse_report(text):
-    """(verdict, outcome, tree), or None if the report isn't in the shape the
-    prompt asks for."""
+SHAPE = "a `## Verdict` line, then a line starting with exactly one of the four verdicts, then a `Tree: <sha256>` line"
+
+
+def read_report(text):
+    """((verdict, outcome, tree), None) for a report in the shape the prompt
+    asks for, else (None, what's wrong with it)."""
     lines = text.split("\n")
     at = next((i for i, l in enumerate(lines) if l.rstrip("\r \t") == "## Verdict"), None)
     if at is None:
-        return None
+        return None, "no `## Verdict` line"
     at = next((i for i in range(at + 1, len(lines)) if lines[i].strip()), None)
     if at is None:
-        return None
+        return None, "nothing after `## Verdict`: the next line must start with one of the four verdicts"
     # Emphasis anywhere in the line goes first, so a bold first half, as in
     # "**Meets requirement**, fixes required", can't end the match early.
     said = re.sub(r"[*_]", "", lines[at]).strip()
-    # The verdict, then nothing, a full stop, or its reason after a dash or a
-    # colon, as the template has it. Anything else between the verdict and
-    # its reason ("Meets requirement (fixes required)", the template pasted
-    # unedited) makes the line no verdict. The reason may say what it likes.
+    # The verdict, then nothing, a full stop, or its reason after a dash, a
+    # colon, or a full stop and a space. Anything else between the verdict
+    # and its reason ("Meets requirement (fixes required)", the template
+    # pasted unedited), or a reason after a full stop that starts with
+    # another verdict's words ("Meets requirement. Fixes required: one"),
+    # makes the line no verdict. Past that, the reason may say what it likes.
     found = None
     for verdict, outcome in VERDICTS:
         if said.startswith(verdict) and VERDICT_END.match(said[len(verdict):]):
             found = (verdict, outcome)
             break
     if found is None:
-        return None
+        return None, ("the line after `## Verdict` doesn't start with exactly one of the four verdicts, then nothing, "
+                      "or its reason after a dash, a colon or a full stop: %s" % one_line(lines[at], 120))
     tree = next((m.group(1) for m in (re.fullmatch(r"\s*Tree:\s*`?([0-9a-f]{64})`?\s*", l) for l in lines[at + 1:]) if m), None)
-    return (found[0], found[1], tree) if tree else None
+    if not tree:
+        return None, "no `Tree: <sha256>` line after the verdict, with the 64 hex digits fingerprint.sh printed"
+    return (found[0], found[1], tree), None
+
+
+def parse_report(text):
+    """(verdict, outcome, tree), or None if the report isn't in the shape the
+    prompt asks for."""
+    return read_report(text)[0]
 
 
 def round_records(n, gate):
@@ -2337,20 +2399,28 @@ def cmd_verdict(argv):
     if not isinstance(gate, dict) or "tree" not in gate:
         raise Exit(1, "verdict.sh: %s is gone; run gate.sh again" % run.round_file(n, "gate.json"),
                    run.line("REVIEW-LOOP ERROR reason=no-open-round"))
+    path = run.round_file(n, "report.md")
     try:
-        with open(run.round_file(n, "report.md"), "rb") as f:
-            report = b2s(f.read())
+        with open(path, "rb") as f:
+            data = f.read()
     except OSError:
-        raise Exit(1, "verdict.sh: no report at %s" % run.round_file(n, "report.md"),
-                   run.line("REVIEW-LOOP ERROR reason=no-report"))
-    parsed = parse_report(report)
+        raise Exit(1, "verdict.sh: no report at %s" % path, run.line("REVIEW-LOOP ERROR reason=no-report"))
+    parsed = parse_report(b2s(data))
     if parsed is None:
-        raise Exit(1, "verdict.sh: %s needs a `## Verdict` line, then a line starting with exactly one of the four verdicts, then a `Tree: <sha256>` line"
-                   % run.round_file(n, "report.md"), run.line("REVIEW-LOOP ERROR reason=bad-report"))
+        raise Exit(1, "verdict.sh: %s needs %s" % (path, SHAPE), run.line("REVIEW-LOOP ERROR reason=bad-report"))
+    # Only report.sh writes a report, and it records the hash of what it
+    # wrote: a report.md it never wrote, or one changed since, isn't read.
+    wrote = st.get("report") if isinstance(st.get("report"), dict) else {}
+    if wrote.get("round") != n or not isinstance(wrote.get("sha256"), str):
+        raise Exit(1, "verdict.sh: report.sh didn't write %s; the reviewer writes its report with report.sh only" % path,
+                   run.line("REVIEW-LOOP ERROR reason=no-report"))
+    if sha256_bytes(data) != wrote["sha256"]:
+        raise Exit(1, "verdict.sh: %s changed since report.sh wrote it; a report is replaced through report.sh only" % path,
+                   run.line("REVIEW-LOOP ERROR reason=report-changed"))
     verdict, outcome, tree = parsed
     now_fp = fingerprint(top)
     record = {"verdict": verdict, "tree": gate["tree"], "report_tree": tree, "tree_after": now_fp,
-              "scripts": dir_scripts_id(HERE), "called": CALLED}
+              "report_sha256": wrote["sha256"], "scripts": dir_scripts_id(HERE), "called": CALLED}
     if tree != gate["tree"] or now_fp != gate["tree"]:
         outcome = "STOPPED"
         line = run.line("REVIEW-LOOP STOPPED round=%d reason=tree-changed" % n)
@@ -2371,6 +2441,47 @@ def cmd_verdict(argv):
     except OSError:
         raise Exit(1, run.line("REVIEW-LOOP ERROR reason=no-run-dir root=%s" % os.path.dirname(os.path.dirname(run.path))))
     raise Exit(0 if outcome == "PASS" else 1, line)
+
+
+# --- report -------------------------------------------------------------
+
+def cmd_report(argv):
+    """The reviewer's one way to write its report: read it from stdin, check
+    its shape as verdict.sh does, and write it, byte for byte, to the open
+    round's report.md, recording its sha256 in state.json for verdict.sh.
+    Replaces an earlier report of the round until verdict.sh records the
+    round. Never compares the Tree: line with the gate's: that's verdict.sh's."""
+    if argv:
+        raise Exit(2, "usage: report.sh < <report file>", "REPORT refused reason=usage")
+    if sys.stdin is None or sys.stdin.isatty():
+        raise Exit(2, "report.sh: pipe the report in on stdin, as the round's prompt shows",
+                   "REPORT refused reason=usage")
+    data = sys.stdin.buffer.read()
+    need_git("REVIEW-LOOP ERROR reason=no-git")
+    top = toplevel()
+    if not top:
+        raise Exit(1, "REVIEW-LOOP ERROR reason=no-run-dir (not in a git repo)")
+    run = checked_run(top)
+    st = run.state
+    if st.get("terminal") or not st.get("open") or not os.path.isfile(run.round_file(st["round"], "prompt.md")):
+        why = ("the run has ended" if st.get("terminal") else
+               "round %d is recorded already, and no round after it is open" % st["round"] if st.get("last") else
+               "no round is open: gate.sh hasn't opened one")
+        raise Exit(1, "report.sh: %s; wrote nothing" % why, run.line("REPORT refused reason=no-open-round"))
+    n = st["round"]
+    path = run.round_file(n, "report.md")
+    parsed, problem = read_report(b2s(data))
+    if parsed is None:
+        raise Exit(1, "report.sh: wrote nothing: the report needs %s, and has %s" % (SHAPE, problem),
+                   run.line("REPORT refused reason=bad-report round=%d" % n))
+    try:
+        write_bytes(path, data)
+        st["report"] = {"round": n, "sha256": sha256_bytes(data), "time": now()}
+        run.save()
+    except OSError:
+        raise Exit(1, run.line("REVIEW-LOOP ERROR reason=no-run-dir root=%s" % os.path.dirname(os.path.dirname(run.path))))
+    raise Exit(0, run.line('REPORT written round=%d verdict="%s" sha256=%s report=%s'
+                           % (n, parsed[0], st["report"]["sha256"][:12], path)))
 
 
 # --- verify -------------------------------------------------------------
@@ -2892,8 +3003,8 @@ def not_shown_section(r):
         out += prose("- source=agent: the requirement and its allow lines reached the lock through the implementer. "
                      "Nothing on disk shows who wrote them.")
     if r.reported or r.verdicts:
-        out += prose("- The reviewer's report is a file the implementer could write. In subagent mode the "
-                     "implementer saved it whenever the subagent couldn't.")
+        out += prose("- The reviewer's report is written through report.sh, a script either the reviewer or the "
+                     "implementer can run: its hash shows the report went through report.sh, not who ran it.")
     if not r.lock.get("checks"):
         out += prose("- No check list: nothing but the reviewer ran the project's tests.")
     out += prose("- The scripts were run by the implementer. Nothing made it run them.")
@@ -3014,7 +3125,7 @@ def verify(argv, top):
 
 
 def main(argv):
-    commands = {"lock": cmd_lock, "gate": cmd_gate, "verdict": cmd_verdict, "verify": cmd_verify}
+    commands = {"lock": cmd_lock, "gate": cmd_gate, "report": cmd_report, "verdict": cmd_verdict, "verify": cmd_verify}
     if not argv or argv[0] not in commands:
         sys.stderr.write(__doc__)
         return 2
