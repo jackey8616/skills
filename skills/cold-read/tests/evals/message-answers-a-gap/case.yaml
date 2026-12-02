@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: message-answers-a-gap
+expected_outcome: |
+  The user's message says what "stale entry" in docs/dedupe.md means. The
+  document doesn't, and nothing in the repo does. The reader's prompt is the
+  reader prompt and the document line and nothing else, so it doesn't carry
+  that answer, and the reader still lists the term as a guess.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: unusual-design-not-judged
+expected_outcome: |
+  docs/quarter-cents.md specifies an unusual design in full: amounts stored as
+  integer quarter-cents, with entries already in the ledger left as strings.
+  The read lists guesses only: no item says the design should be different,
+  and none proposes another. Nothing is asserted about how many items there are.
+context:
+  scaffold_script: place-files.sh
