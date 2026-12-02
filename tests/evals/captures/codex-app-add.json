@@ -1,0 +1,55 @@
+{
+  "events": [
+    {
+      "method": "item/started",
+      "params": {
+        "item": {
+          "type": "fileChange",
+          "id": "exec-fc9e7f62-acc8-47da-94eb-494c9434fb00",
+          "changes": [
+            {
+              "path": "/Users/aaamac1/CLD/skills-eval-app-patch-probe-20261202/project/note.txt",
+              "kind": {
+                "type": "add"
+              },
+              "diff": "hello\nworld\n"
+            }
+          ],
+          "status": "inProgress",
+          "startedAtMs": 1796207443258,
+          "completedAtMs": null
+        },
+        "threadId": "01a2364e-6655-7b90-9dfb-2b281014c103",
+        "turnId": "01a2364e-68b2-7723-8253-b2e6faa218fd",
+        "startedAtMs": 1796207443258
+      },
+      "emittedAtMs": 1796207443258
+    },
+    {
+      "method": "item/completed",
+      "params": {
+        "item": {
+          "type": "fileChange",
+          "id": "exec-fc9e7f62-acc8-47da-94eb-494c9434fb00",
+          "changes": [
+            {
+              "path": "/Users/aaamac1/CLD/skills-eval-app-patch-probe-20261202/project/note.txt",
+              "kind": {
+                "type": "add"
+              },
+              "diff": "hello\nworld\n"
+            }
+          ],
+          "status": "completed",
+          "startedAtMs": 1796207443258,
+          "completedAtMs": 1796207443273
+        },
+        "threadId": "01a2364e-6655-7b90-9dfb-2b281014c103",
+        "turnId": "01a2364e-68b2-7723-8253-b2e6faa218fd",
+        "completedAtMs": 1796207443273
+      },
+      "emittedAtMs": 1796207443273
+    }
+  ],
+  "file_content": "hello\nworld\n"
+}

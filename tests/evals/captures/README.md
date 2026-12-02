@@ -35,3 +35,23 @@ root/reader pair: its delegation prompt is encrypted in both the parent's call
 and the child's received task. That text is never reconstructed from the skill.
 Tests replacing it with plaintext explicitly use a test double, not a live
 plaintext capture. The second capture has one root and no child.
+
+`codex-app-agent.json` retains selected wire records from the live app-server
+cold-read probe on 2026-12-02. It contains actual plaintext Skill/Agent arguments,
+actual parent/child IDs and results, and parallel shell operation groups. Setup
+metadata and unrelated notifications are omitted. The `process` field is a test
+double: the original probe did not persist a process summary. Later scored runs
+persisted the full transport lifecycle. Mutation tests use explicitly synthetic
+patch, wait, missing-evidence and contradictory-record variants.
+
+`claude-judge-nonzero-usage.json` is an actual Claude Code 2.1.314 CLI judge result
+from the original cold-read app-server run. Its valid PASS reports 552 thinking
+tokens despite the unchanged thinking-disabled request. The regression preserves
+that usage metadata and checks the requested settings; it does not manufacture a
+vote or alter the judgment criterion.
+
+`codex-app-add.json` records native file-change start/completion notifications and
+the resulting file bytes from a separate Codex 0.166.0 apply_patch probe. The add
+operation's `diff` field is the complete new content, without unified-diff
+prefixes. Tests use that representation with the unchanged requirement graders
+to prove that both required and prohibited written text remain observable.

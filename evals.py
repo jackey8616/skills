@@ -28,6 +28,8 @@ def main(argv=None):
                         help='Codex LLM grading: API key or local Claude subscription CLI; CLI context differences are recorded')
     parser.add_argument('--codex-agent-experiment', action='store_true',
                         help='Execute Agent cases with native Codex subagents; preserve raw sessions, but never claim a complete Agent-case score')
+    parser.add_argument('--codex-runtime', choices=['exec', 'app-server'], default='exec',
+                        help='Codex execution transport; app-server supplies recorded Skill and fresh-thread Agent tools')
     parser.add_argument('--regrade-agent-trace', type=Path,
                         help='Transform and regrade a saved Agent experiment report in a new output directory; no execution model is run')
     args = parser.parse_args(argv)
@@ -35,6 +37,8 @@ def main(argv=None):
         parser.error('--judge-transport selects Codex grading only; Claude uses its native evaluator')
     if args.backend != 'codex' and args.codex_agent_experiment:
         parser.error('--codex-agent-experiment requires --backend codex')
+    if args.codex_runtime != 'exec' and (args.backend != 'codex' or args.codex_agent_experiment or args.regrade_agent_trace):
+        parser.error('--codex-runtime app-server requires Codex execution without legacy Agent experiment/regrade flags')
     repo = Path(__file__).resolve().parent
     output = args.output.resolve()
     if output == repo or repo in output.parents or output.exists():
@@ -56,6 +60,7 @@ def main(argv=None):
     report = {'schema_version': 1, 'backend': args.backend, 'backend_version': version(args.backend),
               'revision': revision, 'repetitions': args.runs, 'selection': args.selection,
               'codex_agent_experiment': args.codex_agent_experiment,
+              'codex_runtime': args.codex_runtime if args.backend == 'codex' else None,
               'mode': 'catalog' if args.catalog else 'run', 'cases': []}
     (output / 'source-before.json').write_text(json.dumps(before, indent=2) + '\n')
     judge_config = {**(profile(args.judge_transport) if args.judge_model in ('haiku', PROFILE['model']) else {'model': None}),
@@ -77,7 +82,15 @@ def main(argv=None):
     for number, case in enumerate(cases):
         record = report['cases'][number]
         if args.catalog:
-            reasons = codex.limitations(case, args.codex_agent_experiment) if args.backend == 'codex' else []
+            if args.backend == 'codex' and args.codex_runtime == 'app-server':
+                from eval_runner.codex_app import selected_skills
+                try:
+                    selected_skills(case)
+                    reasons = []
+                except (OSError, ValueError) as exc:
+                    reasons = [str(exc)]
+            else:
+                reasons = codex.limitations(case, args.codex_agent_experiment) if args.backend == 'codex' else []
             if args.codex_agent_experiment and 'Agent' in case['settings'].get('allowed_tools', []):
                 reasons.append('Experimental Agent execution has no complete score; child ownership/grouping remain unsupported')
             record['runs'] = [summarize_run([unavailable(g, 'not_run', '; '.join(reasons) or 'Catalog only; execution not requested') for g in case['graders']]) for _ in range(args.runs)]
@@ -91,9 +104,13 @@ def main(argv=None):
                 if args.judge_model not in ('haiku', 'claude-haiku-5-5'):
                     raise ValueError('Unsupported judge model: no measured profile; execution model must not change the judge')
                 adapter_args = (case, repo, dest, args.runs, args.model, args.judge_model)
-                record.update(claude.execute(*adapter_args) if args.backend == 'claude' else
-                              codex.execute(*adapter_args, judge_transport=args.judge_transport,
-                                            agent_experiment=args.codex_agent_experiment))
+                if args.backend == 'codex' and args.codex_runtime == 'app-server':
+                    from eval_runner import codex_app
+                    record.update(codex_app.execute(*adapter_args, judge_transport=args.judge_transport))
+                else:
+                    record.update(claude.execute(*adapter_args) if args.backend == 'claude' else
+                                  codex.execute(*adapter_args, judge_transport=args.judge_transport,
+                                                agent_experiment=args.codex_agent_experiment))
             except KeyboardInterrupt:
                 interrupted = True
                 record['runs'] = [summarize_run([unavailable(g, 'execution', 'Interrupted by operator') for g in case['graders']]) for _ in range(args.runs)]

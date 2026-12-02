@@ -1,0 +1,250 @@
+"""Validate and project recorded app-server operations, never JavaScript text.
+
+Dynamic tool requests/replies, thread/turn RPCs, model response boundaries and
+native item start/completion pairs must agree before negative assertions score.
+"""
+import hashlib
+import json
+import shlex
+
+
+def transform(wire, root_id, links, process, cwd, stdout):
+    evidence = {'trace': [], 'calls': [], 'last_message': None, 'complete': False,
+                'trace_regex': False, 'ownership': False, 'grouping': False,
+                'calls_complete': False, 'limitations': [], 'provenance': [],
+                'supported_tools': ['Bash', 'Skill', 'Agent'],
+                'trace_profile': 'codex-app-server-v1'}
+    try:
+        if [r['message'] for r in wire if r.get('direction') == 'receive'] != stdout:
+            raise ValueError('Raw stdout and recorded incoming wire messages disagree')
+        if process.get('failure') or process.get('handlers_still_running') or not process.get('shutdown_requested'):
+            raise ValueError('App-server execution failed or did not finish its handlers')
+        pending_rpc, tool_requests, tool_replies = {}, {}, {}
+        threads, turns, completions, finals = {}, {}, {}, {}
+        code, active, response_pending, operations, messages = {}, {}, {}, {}, []
+        seen_responses, received_ids = set(), set()
+        for index, record in enumerate(wire):
+            direction, message = record['direction'], record['message']
+            if direction not in ('send', 'receive'):
+                raise ValueError('Unknown wire direction')
+            method, params = message.get('method'), message.get('params', {})
+            if direction == 'send':
+                if method and 'id' in message:
+                    if message['id'] in pending_rpc:
+                        raise ValueError('Repeated client request')
+                    pending_rpc[message['id']] = (method, params)
+                elif 'id' in message:
+                    request = tool_requests.get(message['id'])
+                    if not request or message['id'] in tool_replies or 'result' not in message:
+                        raise ValueError('Unmatched dynamic tool response')
+                    tool_replies[message['id']] = message['result']
+                continue
+            if 'error' in message:
+                raise ValueError('App-server recorded a protocol error')
+            if 'id' in message and not method:
+                if message['id'] not in pending_rpc:
+                    raise ValueError('Unmatched client response')
+                rpc, supplied = pending_rpc.pop(message['id'])
+                result = message['result']
+                if rpc == 'thread/start':
+                    tid = result['thread']['id']
+                    if tid in threads or supplied.get('cwd') != str(cwd) or not result.get('model'):
+                        raise ValueError('Ambiguous thread identity, model, or project')
+                    threads[tid] = {'request': supplied, 'response': result, 'event': index}
+                elif rpc == 'turn/start':
+                    key = (supplied['threadId'], result['turn']['id'])
+                    if key in turns:
+                        raise ValueError('Duplicate turn')
+                    turns[key] = supplied
+                elif rpc != 'initialize':
+                    raise ValueError('Unsupported client method: ' + rpc)
+                continue
+            if 'id' in message:
+                if method != 'item/tool/call' or message['id'] in received_ids:
+                    raise ValueError('Unknown or duplicate server request')
+                received_ids.add(message['id'])
+                tool_requests[message['id']] = params
+                continue
+            tid = params.get('threadId')
+            if method == 'rawResponseItem/completed':
+                item = params['item']; kind = item['type']
+                if kind in ('custom_tool_call', 'function_call'):
+                    key = (tid, item['call_id'])
+                    if key in code:
+                        raise ValueError('Duplicate model tool call')
+                    if not ((kind == 'custom_tool_call' and item['name'] == 'exec')
+                            or (kind == 'function_call' and item['name'] == 'wait')):
+                        raise ValueError('Untranslated native tool: ' + item.get('name', kind))
+                    code[key] = {'event': index, 'operations': [], 'closed': False, 'input': item}
+                    if item['name'] == 'exec':
+                        active.setdefault(tid, set()).add(key)
+                    response_pending.setdefault(tid, []).append(key)
+                elif kind in ('custom_tool_call_output', 'function_call_output'):
+                    key = (tid, item['call_id'])
+                    if key not in code or code[key]['closed']:
+                        raise ValueError('Unmatched model tool result')
+                    code[key]['closed'] = True
+                    code[key].update(output=item['output'], end_event=index)
+                    if code[key]['input']['name'] == 'exec':
+                        active[tid].remove(key)
+                elif kind == 'message':
+                    if item.get('role') == 'assistant':
+                        if any(c.get('type') != 'output_text' for c in item.get('content', [])):
+                            raise ValueError('Nontext assistant output is not normalized')
+                        text = ''.join(c['text'] for c in item['content'])
+                        messages.append((index, tid, item['id'], text))
+                        if item.get('phase') == 'final_answer':
+                            finals.setdefault((tid, params['turnId']), []).append(text)
+                elif kind not in ('additional_tools', 'reasoning'):
+                    raise ValueError('Untranslated response item: ' + kind)
+            elif method == 'rawResponse/completed':
+                group = params['responseId']
+                if (tid, group) in seen_responses:
+                    raise ValueError('Duplicate model response boundary')
+                seen_responses.add((tid, group))
+                for key in response_pending.pop(tid, []):
+                    code[key]['group'] = group
+            elif method in ('item/started', 'item/completed'):
+                item = params['item']; kind = item['type']
+                if kind in ('userMessage', 'agentMessage', 'reasoning'):
+                    continue
+                if kind not in ('commandExecution', 'dynamicToolCall', 'fileChange'):
+                    raise ValueError('Untranslated execution item: ' + kind)
+                key = (tid, item['id'])
+                if method == 'item/started':
+                    parents = active.get(tid, set())
+                    if key in operations or len(parents) != 1:
+                        raise ValueError('Execution has ambiguous model-call ownership')
+                    parent = next(iter(parents))
+                    operations[key] = {'start': item, 'event': index, 'parent': parent}
+                    code[parent]['operations'].append(key)
+                else:
+                    if key not in operations or 'end' in operations[key]:
+                        raise ValueError('Unmatched or duplicate operation completion')
+                    operations[key].update(end=item, end_event=index)
+            elif method == 'turn/completed':
+                key = (tid, params['turn']['id'])
+                if key in completions or params['turn']['status'] != 'completed' or params['turn'].get('error'):
+                    raise ValueError('Duplicate or failed turn completion')
+                completions[key] = params['turn']
+            elif method == 'error':
+                raise ValueError('Execution error notification')
+        if pending_rpc or set(turns) != set(completions) or not turns:
+            raise ValueError('Unfinished request or turn')
+        if root_id not in threads or {k[0] for k in turns} != set(threads):
+            raise ValueError('Missing root or unexecuted thread')
+        if any(len([k for k in turns if k[0] == tid]) != 1 for tid in threads):
+            raise ValueError('Expected one task turn per fresh thread')
+        if any(not c['closed'] or not c.get('group') for c in code.values()):
+            raise ValueError('Model code call lacks complete observed operations or response group')
+        if any('end' not in op for op in operations.values()) or set(tool_requests) != set(tool_replies):
+            raise ValueError('Unfinished operation or dynamic tool')
+        by_call = {}
+        for request_id, request in tool_requests.items():
+            key = (request['threadId'], request['callId'])
+            if key in by_call:
+                raise ValueError('Duplicate dynamic call identity')
+            by_call[key] = (request, tool_replies[request_id])
+        if set(by_call) != {k for k, op in operations.items() if op['start']['type'] == 'dynamicToolCall'}:
+            raise ValueError('Dynamic requests and execution items disagree')
+        owners = {}
+        for link in links:
+            parent, child, call_id = link['parent'], link['child'], link['call_id']
+            if child == root_id or child in owners or parent not in threads or child not in threads:
+                raise ValueError('Orphan, repeated, or cyclic child')
+            request, reply = by_call[(parent, call_id)]
+            child_key = next(k for k in turns if k[0] == child)
+            supplied = turns[child_key]['input']
+            if (request['tool'] != 'Agent' or not reply['success'] or request['arguments'].get('prompt') != link['prompt']
+                    or len(supplied) != 1 or supplied[0].get('type') != 'text' or supplied[0].get('text') != link['prompt']
+                    or len(finals.get(child_key, [])) != 1
+                    or reply['contentItems'] != [{'type': 'inputText', 'text': finals[child_key][0]}]):
+                raise ValueError('Delegation input, child task, or returned final answer disagrees')
+            owners[child] = (parent, call_id)
+        if set(owners) != set(threads) - {root_id}:
+            raise ValueError('A fresh thread has no observed Agent owner')
+        successful_agents = {k for k, (req, reply) in by_call.items() if req['tool'] == 'Agent' and reply['success']}
+        if successful_agents != set(owners.values()):
+            raise ValueError('Successful Agent call has no matching completed child')
+        for tid in threads:
+            seen, ancestor = set(), tid
+            while ancestor != root_id:
+                if ancestor in seen:
+                    raise ValueError('Cycle in child ownership')
+                seen.add(ancestor); ancestor = owners[ancestor][0]
+        rows = []
+        for index, tid, message_id, text in messages:
+            rows.append((index, tid, {'type': 'assistant', 'message': {'id': message_id,
+                'content': [{'type': 'text', 'text': text}]}}))
+        for (tid, call_id), call in code.items():
+            # A rejected/empty code invocation and the async wait transport are
+            # observable too. Keep their actual input/result under native names;
+            # do not invent shell calls from commands embedded in JavaScript.
+            native = call['input']
+            arguments = {'code': native['input']} if native['name'] == 'exec' else json.loads(native['arguments'])
+            group = hashlib.sha256((tid + '\0' + call['group']).encode()).hexdigest()
+            rows.append((call['event'], tid, {'type': 'assistant', 'message': {'id': 'msg_' + group,
+                'content': [{'type': 'tool_use', 'id': call_id, 'name': 'Codex:' + native['name'], 'input': arguments}]}}))
+            rows.append((call['end_event'], tid, {'type': 'user', 'message': {'content': [
+                {'type': 'tool_result', 'tool_use_id': call_id, 'content': call['output']}]}}))
+        for (tid, call_id), op in operations.items():
+            start, end = op['start'], op['end']
+            if start['type'] != end['type']:
+                raise ValueError('Operation type changed')
+            representations = None
+            if start['type'] == 'commandExecution':
+                argv = shlex.split(start['command'])
+                if (len(argv) != 3 or argv[1] not in ('-c', '-lc') or end['command'] != start['command']
+                        or start['cwd'] != str(cwd) or end['cwd'] != str(cwd)
+                        or end['status'] not in ('completed', 'failed') or type(end.get('exitCode')) is not int):
+                    raise ValueError('Shell command or completion is not equivalent')
+                name, arguments, output = 'Bash', {'command': argv[2]}, end['aggregatedOutput']
+            elif start['type'] == 'fileChange':
+                if start['changes'] != end['changes'] or end['status'] not in ('completed', 'failed', 'declined'):
+                    raise ValueError('File changes or completion disagree')
+                representations = []
+                for ordinal, change in enumerate(start['changes']):
+                    if change['kind']['type'] not in ('add', 'update', 'delete') or change['kind'].get('move_path'):
+                        raise ValueError('Unsupported file mutation kind')
+                    name = 'Write' if change['kind']['type'] == 'add' else 'Edit'
+                    if name == 'Write':
+                        # The native add event's diff is the complete new file
+                        # content (not a unified diff or '+'-prefixed lines).
+                        arguments = {'file_path': change['path'], 'content': change['diff']}
+                    else:
+                        arguments = {'file_path': change['path'], 'diff': change['diff'], 'operation': change['kind']['type']}
+                    representations.append((call_id + ':' + str(ordinal), name, arguments, {'status': end['status']}))
+                if not representations:
+                    raise ValueError('File mutation has no observed changes')
+            else:
+                request, reply = by_call[(tid, call_id)]
+                if any(start.get(k) != end.get(k) or start.get(k) != request.get(k) for k in ('tool', 'arguments', 'namespace')):
+                    raise ValueError('Dynamic tool arguments disagree')
+                if end['contentItems'] != reply['contentItems'] or end['success'] != reply['success'] or end['status'] not in ('completed', 'failed'):
+                    raise ValueError('Dynamic tool result disagrees')
+                name, arguments = request['tool'], request['arguments']
+                if name not in ('Skill', 'Agent') or any(c.get('type') != 'inputText' for c in reply['contentItems']):
+                    raise ValueError('Unsupported dynamic tool or nontext result')
+                output = [{'type': 'text', 'text': c['text']} for c in reply['contentItems']]
+            group = hashlib.sha256((tid + '\0' + code[op['parent']]['group']).encode()).hexdigest()
+            for represented_id, name, arguments, output in representations or [(call_id, name, arguments, output)]:
+                rows.append((op['event'], tid, {'type': 'assistant', 'message': {'id': 'msg_' + group,
+                    'content': [{'type': 'tool_use', 'id': represented_id, 'name': name, 'input': arguments}]}}))
+                rows.append((op['end_event'], tid, {'type': 'user', 'message': {'content': [
+                    {'type': 'tool_result', 'tool_use_id': represented_id, 'content': output}]}}))
+                evidence['calls'].append({'name': name, 'input': arguments,
+                    'inputText': json.dumps(arguments, separators=(',', ':')), 'call_id': represented_id,
+                    'session_id': tid, 'original_tool': start['type'], 'native_call_id': call_id})
+        root_key = next(k for k in turns if k[0] == root_id)
+        if len(finals.get(root_key, [])) != 1:
+            raise ValueError('No unique root final answer')
+        evidence['last_message'] = finals[root_key][0]
+        evidence['trace'] = [{'type': 'system', 'cwd': str(cwd)}]
+        for index, tid, row in sorted(rows, key=lambda r: r[0]):
+            evidence['provenance'].append({'trace_index': len(evidence['trace']), 'wire_index': index, 'thread_id': tid})
+            evidence['trace'].append({**row, 'parent_tool_use_id': owners[tid][1] if tid in owners else None})
+        evidence.update(complete=True, trace_regex=True, ownership=True, grouping=True, calls_complete=True,
+                        model_calls=len(seen_responses), models={tid: t['response']['model'] for tid, t in threads.items()})
+    except (ValueError, KeyError, TypeError, StopIteration) as exc:
+        evidence['limitations'].append(str(exc) or type(exc).__name__)
+    return evidence

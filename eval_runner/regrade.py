@@ -32,10 +32,14 @@ def run(source, repo, output, transport):
                 or old['settings'] != original['settings'] or old['judge'] != expected_profile):
             raise ValueError('Source version, case/skill identity, settings or judge profile differs: ' + old['id'])
         for previous in old['runs']:
-            if not previous.get('agent_experiment') or not previous.get('process') or not previous.get('sessions'):
-                raise ValueError('Source run is not a captured Agent experiment: ' + old['id'])
-            if 'features.multi_agent=true' not in previous['process'].get('argv', []):
-                raise ValueError('Source execution did not record native Agent capability: ' + old['id'])
+            if previous.get('runtime') == 'app-server':
+                if not previous.get('transport') or not previous.get('evidence_path'):
+                    raise ValueError('App-server source has no captured transport/evidence: ' + old['id'])
+            else:
+                if not previous.get('agent_experiment') or not previous.get('process') or not previous.get('sessions'):
+                    raise ValueError('Source run is not a captured Agent experiment: ' + old['id'])
+                if 'features.multi_agent=true' not in previous['process'].get('argv', []):
+                    raise ValueError('Source execution did not record native Agent capability: ' + old['id'])
             if len(previous['judgments']) != len(original['graders']) or any(
                     any(g[k] != required[k] for k in ('name', 'path', 'sha256', 'config', 'text'))
                     for g, required in zip(previous['judgments'], original['graders'])):
@@ -69,14 +73,27 @@ def run(source, repo, output, transport):
         for repetition, previous in enumerate(old['runs'], 1):
             dest = output / f'case-{number:03d}' / f'run-{repetition}'
             dest.mkdir(parents=True)
-            events = [json.loads(line) for line in read(previous['process']['stdout']).splitlines() if line.strip()]
-            raw = [[json.loads(line) for line in read(s['path']).splitlines()] for s in previous['sessions']]
             project = Path(previous['evidence_path']).parent / 'project'
-            evidence = transform(events, raw, project)
-            if previous['process']['returncode'] or previous['process']['timeout']:
-                evidence['complete'] = evidence['calls_complete'] = False
-                evidence['limitations'].append('Original execution failed or timed out')
-            if not previous.get('model_turns') or previous['model_turns'] > old['settings'].get('max_turns', 20):
+            if previous.get('runtime') == 'app-server':
+                from .app_trace import transform as app_transform
+                folder = Path(previous['transport'])
+                root = json.loads(read(folder.parent / 'root.json'))['thread']['id']
+                evidence = app_transform([json.loads(line) for line in read(folder / 'wire.jsonl').splitlines()],
+                    root, json.loads(read(folder.parent / 'links.json')), json.loads(read(folder / 'process.json')),
+                    project, [json.loads(line) for line in read(folder / 'stdout').splitlines()])
+                model_turns = evidence.get('model_calls')
+                if evidence.get('models', {}).get(root) != previous.get('execution_model'):
+                    evidence['complete'] = evidence['calls_complete'] = False
+                    evidence['limitations'].append('Captured root model differs from the source report')
+            else:
+                events = [json.loads(line) for line in read(previous['process']['stdout']).splitlines() if line.strip()]
+                raw = [[json.loads(line) for line in read(s['path']).splitlines()] for s in previous['sessions']]
+                evidence = transform(events, raw, project)
+                model_turns = previous.get('model_turns')
+                if previous['process']['returncode'] or previous['process']['timeout']:
+                    evidence['complete'] = evidence['calls_complete'] = False
+                    evidence['limitations'].append('Original execution failed or timed out')
+            if not model_turns or model_turns > old['settings'].get('max_turns', 20):
                 evidence['complete'] = False
                 evidence['limitations'].append('Captured total model-call count is missing or exceeds the original limit')
             if not previous.get('execution_model'):
@@ -87,7 +104,9 @@ def run(source, repo, output, transport):
             judgments = []
             for g in previous['judgments']:
                 cfg = g['config']
-                if cfg['type'] == 'tool_used' or cfg.get('target', cfg.get('focus')) == 'trace':
+                target = cfg.get('target', cfg.get('focus'))
+                retry_final = previous.get('runtime') == 'app-server' and g['status'] == 'unable' and target == 'last_message'
+                if cfg['type'] == 'tool_used' or target == 'trace' or retry_final:
                     judge_transport = CLIJudge(dest / 'judges' / g['name']) if transport == 'claude-cli' else call
                     required = {k: g[k] for k in ('name', 'path', 'sha256', 'config', 'text')}
                     judgments.append(grade(required, evidence, project, judge_transport))
@@ -97,7 +116,7 @@ def run(source, repo, output, transport):
                     judgments.append(copy.deepcopy(g) | {'retained_from': str(source)})
             reason = None if evidence['complete'] else '; '.join(evidence['limitations'])
             result = summarize_run(judgments, reason)
-            case['runs'].append({**previous, **result, 'evidence_path': str(path),
+            case['runs'].append({**previous, **result, 'evidence_path': str(path), 'model_turns': model_turns,
                                  'source_evidence_path': previous['evidence_path'], 'agent_trace_transformed': True})
         report['cases'][number] = case
         report['summary'] = aggregate(report['cases'])

@@ -85,9 +85,14 @@ class CLIJudge:
                 models[PROFILE['model']].get('canonicalModel') != PROFILE['model'] or
                 models[PROFILE['model']].get('provider') != 'firstParty' or
                 models[PROFILE['model']].get('maxOutputTokens') != PROFILE['max_tokens'] or
-                models[PROFILE['model']].get('thinkingTokens') != 0 or
+                type(models[PROFILE['model']].get('thinkingTokens')) is not int or
+                models[PROFILE['model']]['thinkingTokens'] < 0 or
                 not isinstance(result.get('result'), str)):
             raise ValueError(f'Claude CLI judge response incomplete or model changed; see {dest / "process"}')
+        # Usage is not the request's thinking setting. The pinned CLI has
+        # returned positive thinkingTokens with the unchanged disabled/omitted
+        # request profile. Preserve that measured usage instead of discarding
+        # a completed vote solely because the counter is nonzero.
         return {'text': result['result'], 'model': PROFILE['model'],
                 'process': proc, 'cli_result': result}
 

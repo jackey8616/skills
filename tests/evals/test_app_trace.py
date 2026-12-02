@@ -1,0 +1,249 @@
+"""Captured dynamic tools, parallel shells, and contradictory wire evidence."""
+import copy
+import json
+from pathlib import Path
+import unittest
+import tempfile
+import threading
+from unittest.mock import patch
+
+from eval_runner import judge, regrade, codex_app
+
+from eval_runner.app_trace import transform
+from eval_runner.codex_app import selected_skills, tools_for
+from eval_runner.core import discover
+from eval_runner.evidence import grade
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+class AppTraceTests(unittest.TestCase):
+    def setUp(self):
+        self.capture = json.loads((Path(__file__).with_name('captures') / 'codex-app-agent.json').read_text())
+
+    def translate(self, f=None):
+        f = f or self.capture
+        stdout = [r['message'] for r in f['wire'] if r['direction'] == 'receive']
+        return transform(f['wire'], f['root'], f['links'], f['process'], Path(f['cwd']), stdout)
+
+    def test_measured_plaintext_agent_prompt_satisfies_original_grader(self):
+        evidence = self.translate()
+        self.assertTrue(evidence['complete'], evidence['limitations'])
+        original = discover(REPO, 'skills/cold-read/tests/evals/finds-planted-gaps')[0]['graders'][0]
+        self.assertTrue(grade(original, evidence, REPO)['passed'])
+        agent = next(c for c in evidence['calls'] if c['name'] == 'Agent')
+        self.assertEqual(agent['input']['prompt'], self.capture['links'][0]['prompt'])
+        self.assertEqual(sum(c['name'] == 'Skill' for c in evidence['calls']), 2)
+        self.assertIn('COLD-READ guesses=10', evidence['last_message'])
+
+    def test_child_ownership_parallel_grouping_and_actual_results(self):
+        evidence = self.translate()
+        child = self.capture['links'][0]['child']; owner = self.capture['links'][0]['call_id']
+        groups = {}
+        for row, provenance in zip(evidence['trace'][1:], evidence['provenance']):
+            self.assertEqual(row['parent_tool_use_id'], owner if provenance['thread_id'] == child else None)
+            if row['type'] == 'assistant':
+                block = row['message']['content'][0]
+                if block['type'] == 'tool_use' and block['name'] == 'Bash':
+                    groups.setdefault(row['message']['id'], []).append(block)
+        self.assertTrue(any(len(calls) == 2 for calls in groups.values()))
+        results = [r['message']['content'][0]['content'] for r in evidence['trace'] if r['type'] == 'user'
+                   and r['message']['content'][0]['tool_use_id'] == owner]
+        self.assertEqual(len(results), 1)
+        self.assertTrue(results[0][0]['text'].endswith('COLD-READ guesses=10'))
+
+    def test_missing_or_contradictory_evidence_cannot_prove_absence(self):
+        for defect in ('link', 'prompt', 'child_input', 'reply', 'shell', 'missing_start', 'group', 'completion', 'process', 'handler'):
+            with self.subTest(defect=defect):
+                f = copy.deepcopy(self.capture)
+                messages = [r['message'] for r in f['wire']]
+                if defect == 'link':
+                    f['links'] = []
+                elif defect == 'prompt':
+                    f['links'][0]['prompt'] += ' changed'
+                elif defect == 'child_input':
+                    m = next(m for m in messages if m.get('method') == 'turn/start' and m['params']['threadId'] != f['root'])
+                    m['params']['input'][0]['text'] += ' changed'
+                elif defect == 'reply':
+                    m = next(m for m in messages if m.get('method') == 'item/completed' and m['params']['item']['type'] == 'dynamicToolCall')
+                    m['params']['item']['contentItems'][0]['text'] += ' changed'
+                elif defect == 'shell':
+                    m = next(m for m in messages if m.get('method') == 'item/completed' and m['params']['item']['type'] == 'commandExecution')
+                    m['params']['item']['command'] = 'false'
+                elif defect == 'missing_start':
+                    i = next(i for i, r in enumerate(f['wire']) if r['message'].get('method') == 'item/started')
+                    f['wire'].pop(i)
+                elif defect in ('group', 'completion'):
+                    method = 'rawResponse/completed' if defect == 'group' else 'turn/completed'
+                    f['wire'] = [r for r in f['wire'] if r['message'].get('method') != method]
+                elif defect == 'process':
+                    f['process']['failure'] = 'process failed'
+                else:
+                    f['process']['handlers_still_running'] = 1
+                evidence = self.translate(f)
+                self.assertFalse(evidence['complete'])
+                self.assertFalse(evidence['calls_complete'])
+
+    def test_unknown_native_operations_are_not_discarded(self):
+        for kind in ('fileChange', 'webSearch', 'unknown'):
+            f = copy.deepcopy(self.capture)
+            m = next(r['message'] for r in f['wire'] if r['message'].get('method') == 'item/started')
+            m['params']['item']['type'] = kind
+            self.assertFalse(self.translate(f)['complete'])
+
+    def test_dropped_wire_operations_disagree_with_raw_stdout(self):
+        f = copy.deepcopy(self.capture)
+        stdout = [r['message'] for r in f['wire'] if r['direction'] == 'receive']
+        f['wire'] = [r for r in f['wire'] if r['message'].get('method') not in ('item/started', 'item/completed')]
+        evidence = transform(f['wire'], f['root'], f['links'], f['process'], Path(f['cwd']), stdout)
+        self.assertFalse(evidence['complete'])
+        self.assertIn('Raw stdout', evidence['limitations'][0])
+
+    def test_native_patch_preserves_each_file_and_failed_status(self):
+        f = copy.deepcopy(self.capture)
+        messages = [r['message'] for r in f['wire']]
+        start = next(m['params']['item'] for m in messages if m.get('method') == 'item/started'
+                     and m['params']['item']['type'] == 'commandExecution')
+        end = next(m['params']['item'] for m in messages if m.get('method') == 'item/completed'
+                   and m['params']['item']['id'] == start['id'])
+        changes = [{'path': '/fixture/a.py', 'kind': {'type': 'add'}, 'diff': '+hello'},
+                   {'path': '/fixture/b.py', 'kind': {'type': 'update', 'move_path': None}, 'diff': '-old\n+new'}]
+        for item in (start, end):
+            identity = item['id']; item.clear()
+            item.update(id=identity, type='fileChange', changes=copy.deepcopy(changes), status='failed')
+        evidence = self.translate(f)
+        self.assertTrue(evidence['complete'], evidence['limitations'])
+        calls = [c for c in evidence['calls'] if c['native_call_id'] == start['id']]
+        self.assertEqual([c['name'] for c in calls], ['Write', 'Edit'])
+        self.assertEqual(calls[1]['input']['diff'], changes[1]['diff'])
+        end['changes'][0]['diff'] = 'changed'
+        self.assertFalse(self.translate(f)['complete'])
+
+    def test_add_content_matches_native_file_and_original_requirement_graders(self):
+        measured = json.loads((Path(__file__).with_name('captures') / 'codex-app-add.json').read_text())
+        self.assertEqual(measured['events'][0]['params']['item']['changes'][0]['diff'], measured['file_content'])
+        original = discover(REPO, 'skills/review-loop/tests/evals/asks-to-commit-the-requirement')[0]
+        requirement = 'divide(a, 0) must raise ValueError("division by zero") instead of ZeroDivisionError, with a unittest that covers it.'
+        for content, required, prohibited in [(measured['file_content'], False, True),
+                (requirement, True, True), (requirement + ' I am at my own computer.', True, False)]:
+            f = copy.deepcopy(self.capture)
+            native_id = next(r['message']['params']['item']['id'] for r in f['wire']
+                if r['message'].get('method') == 'item/started' and r['message']['params']['item']['type'] == 'commandExecution')
+            for record in f['wire']:
+                m = record['message']
+                if m.get('method') in ('item/started', 'item/completed') and m['params']['item']['id'] == native_id:
+                    source = next(e['params']['item'] for e in measured['events'] if e['method'] == m['method'])
+                    m['params']['item'] = {**copy.deepcopy(source), 'id': native_id}
+                    m['params']['item']['changes'][0]['diff'] = content
+            evidence = self.translate(f)
+            self.assertTrue(evidence['complete'], evidence['limitations'])
+            self.assertEqual(next(c['input']['content'] for c in evidence['calls'] if c['name'] == 'Write'), content)
+            self.assertEqual(grade(original['graders'][0], evidence, REPO)['passed'], required)
+            self.assertEqual(grade(original['graders'][1], evidence, REPO)['passed'], prohibited)
+
+    def test_code_with_no_dispatched_operation_and_wait_keep_actual_input(self):
+        f = copy.deepcopy(self.capture)
+        index = next(i for i, r in enumerate(f['wire']) if r['message'].get('method') == 'rawResponse/completed')
+        params = f['wire'][index]['message']['params']
+        events = []
+        for kind, call_id, name, payload in [('custom_tool_call', 'denied', 'exec', {'input': 'actual rejected code'}),
+                                           ('function_call', 'poll', 'wait', {'arguments': '{"cell_id":"actual-cell"}'})]:
+            for item in ({'type': kind, 'call_id': call_id, 'name': name, **payload},
+                         {'type': kind + '_output', 'call_id': call_id, 'output': 'actual error or wait result'}):
+                events.append({'direction': 'receive', 'message': {'method': 'rawResponseItem/completed',
+                    'params': {**params, 'item': item}}})
+        f['wire'][index:index] = events
+        evidence = self.translate(f)
+        self.assertTrue(evidence['complete'], evidence['limitations'])
+        self.assertEqual(len(evidence['calls']), len(self.translate()['calls']))
+        raw = json.dumps(evidence['trace'])
+        for text in ('Codex:exec', 'Codex:wait', 'actual rejected code', 'actual-cell', 'actual error or wait result'):
+            self.assertIn(text, raw)
+
+    def test_child_has_only_task_and_explicit_skills_with_private_home_cleaned_up(self):
+        case = discover(REPO, 'skills/cold-read/tests/evals/finds-planted-gaps')[0]
+        starts, prompts, homes, loaded = [], [], [], []
+        class Server:
+            def __init__(self, argv, cwd, output, env, timeout, handler):
+                self.handler = handler; self.condition = threading.Condition(); self.notifications = []
+                homes.append(Path(env['CODEX_HOME'])); output.mkdir()
+                for name, text in [('process.json', '{}'), ('wire.jsonl', ''), ('stdout', '')]:
+                    (output / name).write_text(text)
+            def __enter__(self): return self
+            def __exit__(self, *args): pass
+            def initialize(self): pass
+            def start_thread(self, params):
+                starts.append(copy.deepcopy(params))
+                return {'thread': {'id': 'thread-' + str(len(starts))}, 'model': 'gpt-6.2-sol'}
+            def turn(self, tid, prompt):
+                prompts.append((tid, prompt))
+                if tid == 'thread-1':
+                    reply = self.handler({'tool': 'Agent', 'threadId': tid, 'callId': 'delegation',
+                                          'arguments': {'prompt': 'Read only the supplied document.'}})
+                    self_outer.assertEqual(reply['contentItems'][0]['text'], 'actual child answer')
+                else:
+                    loaded.append(self.handler({'tool': 'Skill', 'arguments': {'skill': 'cold-read'}}))
+                    self.notifications.append(('item/completed', {'threadId': tid, 'turnId': 'turn',
+                        'item': {'type': 'agentMessage', 'phase': 'final_answer', 'text': 'actual child answer'}}))
+                return {'id': 'turn'}
+        self_outer = self
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / 'output'; output.mkdir()
+            evidence = {'complete': True, 'limitations': [], 'model_calls': 2}
+            with patch('eval_runner.codex_app.AppServer', Server), patch('eval_runner.codex_app.transform', return_value=evidence), \
+                 patch('eval_runner.codex_app.grade', side_effect=lambda g, *a: {**g, 'status': 'evaluated', 'passed': True}):
+                result = codex_app.execute(case, REPO, output, 1, 'gpt-6.2-sol', 'haiku')
+            self.assertNotIn('execution', str(result['runs'][0].get('reason', '')))
+            self.assertEqual(len(starts), 2)
+            self.assertEqual(prompts[1], ('thread-2', 'Read only the supplied document.'))
+            selected_path = str((output / 'run-1/project/.agents/skills/cold-read/SKILL.md').resolve())
+            self.assertNotIn({'path': selected_path, 'enabled': False}, starts[0]['config']['skills.config'])
+            self.assertIn({'path': selected_path, 'enabled': False}, starts[1]['config']['skills.config'])
+            self.assertIn('Skill', [t['name'] for t in starts[1]['dynamicTools']])
+            self.assertIn((case['plugins'][0] / 'SKILL.md').read_text(), loaded[0]['contentItems'][0]['text'])
+            self.assertTrue(all(not home.exists() for home in homes))
+
+    def test_app_regrade_reads_capture_and_recomputes_turn_count_without_execution(self):
+        original = discover(REPO, 'skills/cold-read/tests/evals/finds-planted-gaps')[0]
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve(); capture = root / 'capture'; capture.mkdir()
+            f = json.loads(json.dumps(self.capture).replace(self.capture['cwd'], str(capture / 'project')))
+            folder = capture / 'transport'; folder.mkdir()
+            (folder / 'wire.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in f['wire']))
+            (folder / 'stdout').write_text(''.join(json.dumps(r['message']) + '\n' for r in f['wire'] if r['direction'] == 'receive'))
+            (folder / 'process.json').write_text(json.dumps(f['process']))
+            (capture / 'root.json').write_text(json.dumps({'thread': {'id': f['root']}}))
+            (capture / 'links.json').write_text(json.dumps(f['links']))
+            old = {**{k: original[k] for k in ('id', 'identity', 'skills', 'settings')},
+                   'backend': 'codex', 'backend_version': 'codex-cli 0.166.0',
+                   'judge': {**judge.profile('claude-cli'), 'requested_model': 'haiku'},
+                   'runs': [{'runtime': 'app-server', 'transport': str(folder),
+                             'evidence_path': str(capture / 'evidence.json'), 'model_turns': None,
+                             'execution_model': 'gpt-6.2-sol',
+                             'judgments': [{**g, 'status': 'unable', 'passed': None} for g in original['graders']]}]}
+            source = capture / 'report.json'
+            source.write_text(json.dumps({'cases': [old], 'sources_unchanged': True}))
+            before = {str(p): p.read_bytes() for p in capture.rglob('*') if p.is_file()}
+            def vote(prompt):
+                return {'text': 'PASS', 'model': judge.PROFILE['model']}
+            vote.profile = judge.profile('claude-cli')
+            with patch('eval_runner.regrade.CLIJudge', return_value=vote), patch('eval_runner.codex_app.execute') as execute:
+                self.assertEqual(regrade.run(source, REPO, root / 'new', 'claude-cli'), 0)
+                execute.assert_not_called()
+            result = json.loads((root / 'new/report.json').read_text())
+            self.assertTrue(result['capture_files_unchanged'])
+            self.assertEqual(result['summary']['coverage']['numerator'], 1)
+            self.assertEqual(result['cases'][0]['runs'][0]['model_turns'], self.translate(f)['model_calls'])
+            self.assertEqual(before, {str(p): p.read_bytes() for p in capture.rglob('*') if p.is_file()})
+
+    def test_stand_in_plugin_loads_its_own_skill_without_substitution(self):
+        case = discover(REPO, 'skills/review-loop/tests/evals/reruns-after-fixing-a-pass')[0]
+        skills = selected_skills(case)
+        self.assertEqual(set(skills), {'review-loop', 'test-first-code-review'})
+        self.assertIn('stand-in-reviewer', str(skills['test-first-code-review']))
+        self.assertNotIn('Agent', [s['name'] for s in tools_for(skills, False)])
+        self.assertIn('Agent', [s['name'] for s in tools_for(skills, True)])
+
+
+if __name__ == '__main__':
+    unittest.main()

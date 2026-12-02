@@ -119,7 +119,7 @@ class AdapterTests(unittest.TestCase):
                    self.cli_result() | {'num_turns': 2},
                    self.cli_result() | {'modelUsage': {'wrong-model': {}}}]
         thinking = copy.deepcopy(self.cli_result())
-        thinking['modelUsage'][judge.PROFILE['model']]['thinkingTokens'] = 1
+        thinking['modelUsage'][judge.PROFILE['model']]['thinkingTokens'] = -1
         invalid.append(thinking)
         for body in invalid + ['process-failure']:
             with self.subTest(body=body), tempfile.TemporaryDirectory() as temp:
@@ -135,6 +135,21 @@ class AdapterTests(unittest.TestCase):
             result = judge.grade('criterion', 'last_message', 'answer', judge.CLIJudge(Path(temp)))
             self.assertIsNone(result['passed'])
             process.assert_not_called()
+
+    def test_cli_judge_preserves_nonzero_usage_without_changing_request_settings(self):
+        body = json.loads((Path(__file__).with_name('captures') / 'claude-judge-nonzero-usage.json').read_text())
+        with tempfile.TemporaryDirectory() as temp:
+            def process(argv, cwd, output, timeout, env=None, stdin=None):
+                self.assertEqual(argv[argv.index('--thinking') + 1], 'disabled')
+                self.assertEqual(env['CLAUDE_CODE_DISABLE_THINKING'], '1')
+                output.mkdir(parents=True)
+                (output / 'stdout').write_text(json.dumps(body))
+                return {'stdout': str(output / 'stdout'), 'returncode': 0, 'timeout': False}
+            with patch('eval_runner.judge.version', return_value='2.1.314 (Claude Code)'), patch('eval_runner.judge.run', process):
+                result = judge.grade('criterion', 'last_message', 'answer', judge.CLIJudge(Path(temp)))
+            self.assertTrue(result['passed'])
+            self.assertEqual(result['votes'], [True, True, True])
+            self.assertEqual(result['responses'][0]['cli_result']['modelUsage'][judge.PROFILE['model']]['thinkingTokens'], 552)
 
     def test_codex_orchestration_isolated_skills_and_recorded_model(self):
         case = discover(REPO, 'skills/deepen/tests/evals/empty-arguments-asks')[0]

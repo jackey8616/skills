@@ -144,7 +144,7 @@ for those cases. Three recorded early-exit cases have fully translatable traces
 without a child: `cold-read/missing-path-unavailable`,
 `cold-read/no-document-asks`, and `review-loop/empty-arguments-asks`.
 
-The next execution path is being built on `eval_runner/app_server.py`. This
+The opt-in `--codex-runtime app-server` path uses `eval_runner/app_server.py`. This
 transport records raw stdout, the bidirectional JSON-RPC stream, process errors,
 and shutdown state. Its reader runs independently of dynamic tool handlers, so
 an Agent handler can start a fresh Codex thread and wait while that child calls
@@ -154,13 +154,54 @@ Unexpected approval requests fail the transport instead of being approved.
 Handlers must cooperate with the shared deadline and clean up their resources;
 shutdown records any handler still running, which must invalidate evaluation.
 
-Local Codex 0.166.0 probes on 2026-12-02 confirmed that dynamic tools receive
-plaintext arguments and report their actual call IDs. A real run of the original
-`cold-read/finds-planted-gaps` task used an adapter-provided Skill tool and Agent
-tool, started one fresh Codex thread with the recorded prompt, and returned that
-child's answer. This is execution evidence only: the transport is not yet wired
-into the evaluation CLI or a complete trace translator, so it adds no claimed
-scored coverage. The original native-agent capture above stays unchanged.
+Use the new path explicitly; `exec` remains the default:
+
+```bash
+python3 evals.py skills/cold-read/tests/evals/finds-planted-gaps \
+  --backend codex --codex-runtime app-server --model gpt-6.2-sol \
+  --judge-transport claude-cli --output /tmp/skill-eval-app-server
+```
+
+The adapter provides real dynamic `Skill` and synchronous `Agent` tools. Skill
+loads only a selected project's instructions; Agent starts a fresh Codex thread
+with the supplied prompt and returns that child's actual final answer. The
+selected stand-in reviewer plugin is resolved to its own skill. Parent and child
+use the same model and workspace; the child receives a worker-role instruction
+so it does the delegated task. Its automatic selected-skill catalog is disabled
+to avoid restarting the delegating workflow merely by matching its description;
+explicit Skill calls still load selected instructions, including the reviewer.
+Delegation is limited to depth 4 and 32 threads; exceeding either invalidates the
+run. The original `max_turns` is conservatively applied to all captured model
+responses across parent and children. Private authentication copies are deleted
+after execution; transport, rollout and file evidence remain in the output.
+
+`app_trace.py` checks raw stdout against the incoming wire stream, request and
+completion pairs, model response groups, Agent prompts and child final answers.
+It projects observed shell operations to Bash, dynamic calls to Skill/Agent, and
+native additions to Write with their exact content, and updates/deletions to
+Edit with their actual paths and diffs. Raw code and
+wait calls remain under Codex names, including rejected attempts with no native
+operation. Shell calls are never invented from JavaScript. Each projected row
+retains its wire position and actual parent delegation identity. Unsupported
+native operations, unknown plugins, hooks and incomplete evidence remain unable;
+this path does not yet claim support for every case.
+
+`--regrade-agent-trace` also accepts saved app-server reports. It verifies and
+hashes their wire, stdout, process and delegation records without rerunning the
+agent. It recomputes model-call counts and retries trace/tool judgments and
+previously unavailable final-answer judgments; file judgments stay as recorded.
+The source capture and the original cases remain unchanged.
+
+Three original cases were fully scored on 2026-12-02 after capture regrading:
+`cold-read/finds-planted-gaps` passed all eight judgments;
+`review-loop/cannot-determine-stops` and
+`test-first-code-review/feature-with-tests-meets` each failed one of seven
+behavior judgments. All three had complete coverage and no grader or execution
+errors. Their captures live beside this checkout in
+`skills-eval-app-{scored-cold-read,review-loop,tfcr}-20261202`, and their regrades
+in `skills-eval-app-{cold-read,review,tfcr}-regraded-20261202`. These results are
+representative evidence, not a full-suite result. The native Agent experiment
+above stays unchanged.
 
 On macOS the unchanged replay scaffolds need GNU `sed`, and the distill-loop
 offline checks need GNU `paste`. With Homebrew `gnu-sed` and `coreutils`
@@ -220,7 +261,11 @@ tools, no custom skills or MCP servers, an empty work directory per vote, the
 original judge system instruction and the original criterion/evidence prompt.
 It pins model, effort and output limit, disables thinking and prompt caching,
 and checks the returned model, provider, completion and token-limit metadata.
-It leaves authentication to Claude Code and does not read or export credentials.
+A nonnegative `thinkingTokens` usage counter is retained, not treated as a
+request-setting failure: a real PASS returned 552 with thinking still disabled.
+An offline request capture confirmed the command still omits the thinking field.
+Negative or malformed counters remain errors. It leaves authentication to Claude
+Code and does not read or export credentials.
 
 Claude Code 2.1.314 still adds environment, model-identity and date context to
 that request. The report identifies this under `judge.additional_context`;
