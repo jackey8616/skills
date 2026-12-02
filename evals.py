@@ -28,6 +28,8 @@ def main(argv=None):
                         help='Codex LLM grading: API key or local Claude subscription CLI; CLI context differences are recorded')
     parser.add_argument('--codex-agent-experiment', action='store_true',
                         help='Execute Agent cases with native Codex subagents; preserve raw sessions, but never claim a complete Agent-case score')
+    parser.add_argument('--regrade-agent-trace', type=Path,
+                        help='Transform and regrade a saved Agent experiment report in a new output directory; no execution model is run')
     args = parser.parse_args(argv)
     if args.backend == 'claude' and args.judge_transport != 'api':
         parser.error('--judge-transport selects Codex grading only; Claude uses its native evaluator')
@@ -39,6 +41,12 @@ def main(argv=None):
         parser.error('--output must be a new directory outside repository')
     if not 1 <= args.runs <= 50:
         parser.error('--runs must be between 1 and 50')
+    if args.regrade_agent_trace:
+        if (args.backend != 'codex' or args.catalog or args.codex_agent_experiment
+                or args.selection != 'skills' or args.model or args.runs != 1 or args.judge_model != 'haiku'):
+            parser.error('--regrade-agent-trace uses the captured Codex selection/settings; execution overrides are not allowed')
+        from eval_runner.regrade import run
+        return run(args.regrade_agent_trace, repo, output, args.judge_transport)
     cases = discover(repo, args.selection)
     if not cases:
         parser.error('selection contains no scoped case.yaml files')

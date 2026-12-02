@@ -98,6 +98,52 @@ execution from supported scoring; it cannot increase scored coverage merely by
 removing the pre-execution Agent check. Original prompts, fixtures and graders
 are unchanged, and model execution is billed as usual.
 
+### Transform a saved Agent capture
+
+```bash
+python3 evals.py --backend codex \
+  --regrade-agent-trace /path/to/agent-experiment/report.json \
+  --judge-transport claude-cli --output /tmp/skill-eval-agent-transformed
+```
+
+The source can be a single experiment report or an aggregate containing its case
+records. Output must be new and outside both the repository and original capture
+directory. This command runs no execution model. It re-evaluates original trace
+and tool-count judgments, using the original judge profile for newly available
+LLM trace judgments. Previously recorded file/final-answer judgments, including
+their evidence and failures, are retained explicitly; project files are not
+reread to manufacture new file evidence. All selected cases remain in the report
+even when regrading is interrupted. Original case/skill identities, grader text,
+settings and judge profile must match; original capture hashes and before/after
+source manifests are saved separately from the immutable input report.
+
+The projection validates session IDs, spawn-call IDs, start/completion activity,
+parent metadata, task delivery and final-answer delivery together. Every child
+must belong to the root's acyclic graph. Canonical child records carry the actual
+parent spawn-call ID as `parent_tool_use_id`. Message groups come from recorded
+model response IDs scoped by session. Chronology uses recorded timestamps;
+unresolved cross-session ties block order-sensitive trace grading. An `Agent`
+result represents the child answer actually delivered to its parent, not the
+immediate native spawn receipt. The receipt, native calls and raw stream positions
+remain available through the graph and provenance. This is a logical delegation
+projection, not a claim that Codex made a synchronous Claude `Agent` call.
+
+Capabilities are separate: a valid ownership graph does not imply a complete
+trace. The measured Codex 0.166.0 capture encrypts delegated prompts. Identical
+ciphertext can tie a spawn to its received task, but cannot establish the prompt's
+words or their absence. The projection leaves that input unavailable and refuses
+trace judgments requiring complete text. An unfiltered tool count can still use
+complete observed calls; input-filtered Agent counts cannot use encrypted text.
+Opaque code, missing results and unaccounted shell executions block tool counts
+as well. No `Skill` call is synthesized from reading `SKILL.md`: graders requiring
+that Claude tool syntax remain unavailable.
+
+The 26-case capture from 2026-12-02 has 25 encrypted delegations across 20 cases.
+All their parent/child links can be checked, but this does not unlock full scores
+for those cases. Three recorded early-exit cases have fully translatable traces
+without a child: `cold-read/missing-path-unavailable`,
+`cold-read/no-document-asks`, and `review-loop/empty-arguments-asks`.
+
 Each output contains `report.json`, a before/after SHA-256 manifest of **all**
 scoped source files, and numbered case artifact directories. Each judgment
 retains its original path, content identity, prose and frontmatter. Results

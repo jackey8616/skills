@@ -25,3 +25,13 @@ the stdout events and selected original rollout records; token records retain
 only response IDs. No grader or skill case was used. Offline mutation tests
 explicitly change this capture to exercise missing evidence, order and grouping;
 those variants are test doubles, not live execution claims.
+
+`codex-agent-tree.json` and `codex-agent-no-child.json` retain selected records
+from the unchanged `cold-read/finds-planted-gaps` and `cold-read/no-document-asks`
+Agent experiments on 2026-12-02. Session metadata is reduced to identity fields,
+token usage to response IDs, and setup/developer messages are omitted. The raw
+event timestamps and native IDs remain. The first capture contains an actual
+root/reader pair: its delegation prompt is encrypted in both the parent's call
+and the child's received task. That text is never reconstructed from the skill.
+Tests replacing it with plaintext explicitly use a test double, not a live
+plaintext capture. The second capture has one root and no child.

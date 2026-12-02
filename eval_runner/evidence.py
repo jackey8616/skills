@@ -91,11 +91,15 @@ def grade(g, evidence, project, llm_transport=judge.call):
     category = 'missing_evidence'
     try:
         if cfg['type'] == 'tool_used':
-            if not evidence['complete'] or cfg['tool'] != 'Bash':
+            if not evidence.get('calls_complete', evidence['complete']) or cfg['tool'] not in evidence.get('supported_tools', ['Bash']):
                 raise ValueError('Complete equivalent tool-call evidence is unavailable')
+            if cfg.get('input_match') is not None and any(c['name'] == cfg['tool'] and not c.get('input_available', True) for c in evidence['calls']):
+                raise ValueError('Tool input is unavailable; an input filter cannot use encrypted arguments')
             supplied = {'calls': evidence['calls']}
         else:
             target = cfg.get('target', cfg.get('focus', 'last_message'))
+            if target == 'trace' and cfg['type'] == 'regex' and any(t in cfg.get('pattern', '') for t in evidence.get('unsupported_trace_tools', [])):
+                raise ValueError('Required native tool syntax has no equivalent observed invocation: Skill')
             supplied = {'text': text_target(target, evidence, project, cfg['type'] == 'llm')}
         if cfg['type'] == 'llm':
             category = 'grading'
