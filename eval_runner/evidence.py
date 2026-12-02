@@ -55,7 +55,7 @@ def codex_events(events):
             'trace_regex': False, 'ownership': False, 'grouping': False}
 
 
-def text_target(target, evidence, project, llm=False):
+def text_target(target, evidence, project, llm=False, full_trace=False):
     if isinstance(target, dict):
         path = (project / target['path']).resolve()
         if project.resolve() not in path.parents or not path.is_file():
@@ -76,7 +76,7 @@ def text_target(target, evidence, project, llm=False):
         if not llm and not evidence['trace_regex']:
             raise ValueError(evidence.get('trace_unavailable', 'Claude trace regex syntax has no proven Codex event equivalence (order, ownership, grouping)'))
         records = [json.dumps(e, ensure_ascii=False, separators=(',', ':')) for e in evidence['trace']]
-        if llm and len(records) > 24:
+        if llm and not full_trace and len(records) > 24:
             records = records[:12] + [f'[…{len(records) - 24} messages elided…]'] + records[-12:]
         return '\n'.join(records)
     if target == 'files':
@@ -86,7 +86,7 @@ def text_target(target, evidence, project, llm=False):
     raise ValueError(f'Unsupported evidence target: {target}')
 
 
-def grade(g, evidence, project, llm_transport=judge.call):
+def grade(g, evidence, project, llm_transport=judge.call, scoring='native', task_prompt=None):
     cfg = g['config']
     category = 'missing_evidence'
     try:
@@ -100,7 +100,7 @@ def grade(g, evidence, project, llm_transport=judge.call):
             target = cfg.get('target', cfg.get('focus', 'last_message'))
             if target == 'trace' and cfg['type'] == 'regex' and any(t in cfg.get('pattern', '') for t in evidence.get('unsupported_trace_tools', [])):
                 raise ValueError('Required native tool syntax has no equivalent observed invocation: Skill')
-            supplied = {'text': text_target(target, evidence, project, cfg['type'] == 'llm')}
+            supplied = {'text': text_target(target, evidence, project, cfg['type'] == 'llm', scoring == 'evidence-v1')}
         if cfg['type'] == 'llm':
             category = 'grading'
             # Ownership/grouping prose cannot be decided from exec's flattened events.
@@ -108,7 +108,7 @@ def grade(g, evidence, project, llm_transport=judge.call):
                 # Subagent workflows are rejected before execution, not guessed here.
                 if any(term in g['text'].lower() for term in ('subagent', 'parent_tool_use_id', 'parallel', 'simultaneous', "reviewer's command")):
                     raise ValueError('Judgment requires ownership or grouping absent from Codex exec evidence')
-            result = judge.grade(g['text'], target, supplied['text'], llm_transport)
+            result = judge.grade(g['text'], target, supplied['text'], llm_transport, scoring, task_prompt)
         elif cfg['type'] in ('regex', 'tool_used'):
             p = subprocess.run(['node', str(Path(__file__).with_name('grading.js'))],
                                input=json.dumps({'grader': cfg, 'evidence': supplied}),

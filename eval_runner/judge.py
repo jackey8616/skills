@@ -28,11 +28,20 @@ CLI_CONTEXT = ('Claude Code adds environment, model identity and date context. '
                'but its complete request is not byte-identical to the native internal judge.')
 
 
-def profile(transport='api'):
-    return {**PROFILE, 'transport': transport,
+def profile(transport='api', scoring='native'):
+    result = {**PROFILE, 'transport': transport,
             'engine': 'claude -p' if transport == 'claude-cli' else 'Anthropic Messages API',
             **({'cli_version': '2.1.314 (Claude Code)', 'additional_context': CLI_CONTEXT}
                if transport == 'claude-cli' else {})}
+    if scoring == 'evidence-v1':
+        from .structured_judge import SETTINGS
+        result.update(SETTINGS)
+        if transport == 'claude-cli':
+            result['additional_context'] = ('Claude Code adds environment, model identity and date context; '
+                                            'evidence-v1 uses its own criterion/evidence protocol, not native scoring.')
+    elif scoring != 'native':
+        raise ValueError('Unknown judge profile')
+    return result
 
 
 class CLIJudge:
@@ -42,11 +51,11 @@ class CLIJudge:
     Its ambient context is disclosed separately from the retained judge profile.
     """
 
-    def __init__(self, output):
+    def __init__(self, output, scoring='native'):
         self.output = output
-        self.profile = profile('claude-cli')
+        self.profile = profile('claude-cli', scoring)
         self.votes = 0
-        self.argv = ['claude', '-p', '--model', PROFILE['model'], '--effort', 'medium',
+        self.argv = ['claude', '-p', '--model', self.profile['model'], '--effort', 'medium',
                      '--thinking', 'disabled', '--tools', '', '--setting-sources', '',
                      '--disable-slash-commands', '--strict-mcp-config', '--mcp-config',
                      '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', '1',
@@ -60,7 +69,7 @@ class CLIJudge:
     def request(self, text):
         return {'kind': 'claude-cli', 'argv': self.argv, 'stdin': text,
                 'environment_overrides': self.overrides, 'artifact_directory': str(self.output),
-                'additional_context': CLI_CONTEXT}
+                'additional_context': self.profile['additional_context']}
 
     def __call__(self, text):
         if version('claude') != self.profile['cli_version']:
@@ -81,20 +90,32 @@ class CLIJudge:
         if (result.get('is_error') is not False or result.get('subtype') != 'success' or
                 result.get('stop_reason') != 'end_turn' or result.get('num_turns') != 1 or
                 result.get('permission_denials') or not isinstance(models, dict) or
-                set(models) != {PROFILE['model']} or not isinstance(models[PROFILE['model']], dict) or
-                models[PROFILE['model']].get('canonicalModel') != PROFILE['model'] or
-                models[PROFILE['model']].get('provider') != 'firstParty' or
-                models[PROFILE['model']].get('maxOutputTokens') != PROFILE['max_tokens'] or
-                type(models[PROFILE['model']].get('thinkingTokens')) is not int or
-                models[PROFILE['model']]['thinkingTokens'] < 0 or
+                set(models) != {self.profile['model']} or not isinstance(models[self.profile['model']], dict) or
+                models[self.profile['model']].get('canonicalModel') != self.profile['model'] or
+                models[self.profile['model']].get('provider') != 'firstParty' or
+                models[self.profile['model']].get('maxOutputTokens') != self.profile['max_tokens'] or
+                type(models[self.profile['model']].get('thinkingTokens')) is not int or
+                models[self.profile['model']]['thinkingTokens'] < 0 or
                 not isinstance(result.get('result'), str)):
             raise ValueError(f'Claude CLI judge response incomplete or model changed; see {dest / "process"}')
         # Usage is not the request's thinking setting. The pinned CLI has
         # returned positive thinkingTokens with the unchanged disabled/omitted
         # request profile. Preserve that measured usage instead of discarding
         # a completed vote solely because the counter is nonzero.
-        return {'text': result['result'], 'model': PROFILE['model'],
+        return {'text': result['result'], 'model': self.profile['model'],
                 'process': proc, 'cli_result': result}
+
+
+class APIJudge:
+    def __init__(self, scoring):
+        self.scoring = scoring
+        self.profile = profile('api', scoring)
+
+    def request(self, text):
+        return request_body(text, self.scoring)
+
+    def __call__(self, text):
+        return call(text, self.scoring)
 
 
 def truncate(text):
@@ -117,20 +138,22 @@ def prompt(criteria, focus, evidence):
             '\n\n\nRespond with exactly one word: PASS or FAIL.')
 
 
-def request_body(text):
-    return {'model': PROFILE['model'], 'system': [{'type': 'text', 'text': t} for t in SYSTEM],
+def request_body(text, scoring='native'):
+    settings = profile(scoring=scoring)
+    return {'model': settings['model'], 'system': [{'type': 'text', 'text': t} for t in SYSTEM],
             'messages': [{'role': 'user', 'content': [{'type': 'text', 'text': text}]}],
             'tools': [], 'max_tokens': PROFILE['max_tokens'],
             'output_config': PROFILE['output_config'], 'stream': True}
 
 
-def call(text):
+def call(text, scoring='native'):
+    settings = profile(scoring=scoring)
     key = os.environ.get('ANTHROPIC_API_KEY')
     if not key:
         raise ValueError('Codex LLM grading needs ANTHROPIC_API_KEY for the pinned Claude judge; no backend-model fallback')
     # API credentials go only to Anthropic, never to a case-controlled URL.
     request = urllib.request.Request('https://api.anthropic.com/v1/messages',
-                                    data=json.dumps(request_body(text)).encode(),
+                                    data=json.dumps(request_body(text, scoring)).encode(),
                                     headers={'x-api-key': key, 'anthropic-version': '2023-06-01',
                                              'content-type': 'application/json'})
     chunks, model, ended, stop_reason = [], None, False, None
@@ -152,12 +175,19 @@ def call(text):
                     ended = True
     except urllib.error.HTTPError as exc:
         raise ValueError(f'Judge API HTTP {exc.code}') from None
-    if not ended or model != PROFILE['model'] or stop_reason != 'end_turn':
+    if not ended or model != settings['model'] or stop_reason != 'end_turn':
         raise ValueError('Judge response incomplete or model differs from pinned profile')
     return {'text': ''.join(chunks), 'model': model}
 
 
-def grade(criteria, focus, evidence, transport=call):
+def grade(criteria, focus, evidence, transport=call, scoring='native', task_prompt=None):
+    if scoring == 'evidence-v1':
+        from .structured_judge import grade as structured_grade
+        if transport is call:
+            transport = APIJudge(scoring)
+        return structured_grade(criteria, focus, evidence, transport, task_prompt)
+    if scoring != 'native':
+        raise ValueError('Unknown judge profile')
     text = prompt(criteria, focus, evidence)
     settings = getattr(transport, 'profile', PROFILE)
     request = getattr(transport, 'request', request_body)(text)

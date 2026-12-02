@@ -28,12 +28,12 @@ def limitations(case, agent_experiment=False):
     return reasons
 
 
-def execute(case, repo, output, repetitions, model, judge, judge_transport='api', agent_experiment=False):
-    judge_profile = {**profile(judge_transport), 'requested_model': judge}
+def execute(case, repo, output, repetitions, model, judge, judge_transport='api', agent_experiment=False, scoring='native'):
+    judge_profile = {**profile(judge_transport, scoring), 'requested_model': judge}
     reasons = limitations(case, agent_experiment)
     agent_enabled = agent_experiment and 'Agent' in case['settings'].get('allowed_tools', [])
-    if judge not in ('haiku', PROFILE['model']):
-        reasons.append('No measured native judge profile for this model override')
+    if judge not in (('haiku', PROFILE['model']) if scoring == 'native' else ('opus', judge_profile['model'])):
+        reasons.append('Judge model override does not match the selected scoring profile')
     if reasons:
         return {'runs': [summarize_run([unavailable(g, 'execution', '; '.join(reasons))
                                        for g in case['graders']]) for _ in range(repetitions)],
@@ -145,11 +145,12 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                 evidence['complete'] = False
                 evidence['limitations'].append('Execution failed or timed out; see raw process logs')
             (root / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
+            options = {'scoring': scoring, 'task_prompt': case['prompt']} if scoring != 'native' else {}
             if judge_transport == 'claude-cli':
-                judgments = [grade(g, evidence, project, CLIJudge(root / 'judges' / g['name']))
+                judgments = [grade(g, evidence, project, CLIJudge(root / 'judges' / g['name'], scoring), **options)
                              for g in case['graders']]
             else:
-                judgments = [grade(g, evidence, project) for g in case['graders']]
+                judgments = [grade(g, evidence, project, **options) for g in case['graders']]
             reason = None if evidence['complete'] and actual_model else 'Execution evidence or actual model identity is incomplete'
             results.append(summarize_run(judgments, reason) | {'process': proc, 'execution_model': actual_model, 'model_turns': model_turns,
                                                               'agent_experiment': agent_enabled, 'sessions': session_records,

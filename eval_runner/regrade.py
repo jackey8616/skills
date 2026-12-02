@@ -6,10 +6,11 @@ from pathlib import Path
 from .agent_trace import transform
 from .core import aggregate, digest, discover, manifest, summarize_run, unavailable
 from .evidence import grade
-from .judge import CLIJudge, call, profile
+from .judge import CLIJudge, call, profile, grade as grade_text
 
 
-def run(source, repo, output, transport):
+def run(source, repo, output, transport, scoring='native'):
+    profile(transport, scoring)
     source = source.resolve()
     source_root = source.parent
     if output == source_root or source_root in output.parents:
@@ -26,7 +27,10 @@ def run(source, repo, output, transport):
     # Validate all selected cases before any judge call or output mutation.
     for old in captured['cases']:
         original = originals[old['id']]
-        expected_profile = {**profile(transport), 'requested_model': old['judge'].get('requested_model')}
+        source_scoring = old['judge'].get('protocol', 'native')
+        if source_scoring != 'native' and scoring == 'native':
+            raise ValueError('Cannot retain evidence-v1 judgments as native scores')
+        expected_profile = {**profile(transport, source_scoring), 'requested_model': old['judge'].get('requested_model')}
         if (old.get('backend') != 'codex' or old.get('backend_version') != 'codex-cli 0.166.0'
                 or old['identity'] != original['identity'] or old['skills'] != original['skills']
                 or old['settings'] != original['settings'] or old['judge'] != expected_profile):
@@ -60,7 +64,7 @@ def run(source, repo, output, transport):
         return data.decode('utf-8')
 
     report = {'schema_version': 1, 'mode': 'agent-trace-regrade', 'source_report': str(source),
-              'source_report_sha256': digest(source_bytes), 'cases': [
+              'source_report_sha256': digest(source_bytes), 'requested_judge_profile': profile(transport, scoring), 'cases': [
                   {**old, 'runs': [summarize_run([unavailable(g, 'not_run', 'Trace regrading pending') for g in previous['judgments']])
                                    for previous in old['runs']]} for old in captured['cases']],
               'adapter_sources': {p.name: digest(p.read_bytes()) for p in sorted(Path(__file__).parent.glob('*.py'))}}
@@ -69,6 +73,7 @@ def run(source, repo, output, transport):
     for number, old in enumerate(captured['cases']):
         case = copy.deepcopy(old)
         case['source_report'] = str(source)
+        case['judge'] = {**profile(transport, scoring), 'requested_model': (old['judge'].get('requested_model') if scoring == 'native' else profile(transport, scoring)['model'])}
         case['runs'] = []
         for repetition, previous in enumerate(old['runs'], 1):
             dest = output / f'case-{number:03d}' / f'run-{repetition}'
@@ -111,12 +116,23 @@ def run(source, repo, output, transport):
             judgments = []
             for g in previous['judgments']:
                 cfg = g['config']
-                target = cfg.get('target', cfg.get('focus'))
+                target = cfg.get('target', cfg.get('focus', 'last_message'))
                 retry_final = previous.get('runtime') == 'app-server' and g['status'] == 'unable' and target == 'last_message'
-                if cfg['type'] == 'tool_used' or target == 'trace' or retry_final:
-                    judge_transport = CLIJudge(dest / 'judges' / g['name']) if transport == 'claude-cli' else call
+                if scoring == 'evidence-v1' and cfg['type'] == 'llm' and target != 'trace':
+                    # Use the captured file/answer text, never a mutable retained project.
+                    text = g.get('evidence', {}).get('text')
                     required = {k: g[k] for k in ('name', 'path', 'sha256', 'config', 'text')}
-                    judgments.append(grade(required, evidence, project, judge_transport))
+                    if not isinstance(text, str):
+                        judgments.append(unavailable(required, 'missing_evidence', 'Original text evidence was not captured'))
+                    else:
+                        judge_transport = CLIJudge(dest / 'judges' / g['name'], scoring) if transport == 'claude-cli' else call
+                        result = grade_text(g['text'], target, text, judge_transport, scoring, originals[old['id']]['prompt'])
+                        base = unavailable(required, 'grading', result['unavailable']) if result.get('unavailable') else {**required, 'status': 'evaluated'}
+                        judgments.append({**base, **result, 'evidence': {'text': text}})
+                elif cfg['type'] == 'tool_used' or target == 'trace' or retry_final:
+                    judge_transport = CLIJudge(dest / 'judges' / g['name'], scoring) if transport == 'claude-cli' else call
+                    required = {k: g[k] for k in ('name', 'path', 'sha256', 'config', 'text')}
+                    judgments.append(grade(required, evidence, project, judge_transport, scoring, originals[old['id']]['prompt']))
                 else:
                     # File/final-answer judgments retain their original recorded
                     # evidence and outcomes. Never reread mutable project files.
@@ -124,6 +140,7 @@ def run(source, repo, output, transport):
             reason = None if evidence['complete'] else '; '.join(evidence['limitations'])
             result = summarize_run(judgments, reason)
             case['runs'].append({**previous, **result, 'evidence_path': str(path), 'model_turns': model_turns,
+                                 'judge': case['judge'],
                                  **({'root_model_turns': limit_turns} if previous.get('runtime') == 'app-server' else {}),
                                  'source_evidence_path': previous['evidence_path'], 'agent_trace_transformed': True})
         report['cases'][number] = case

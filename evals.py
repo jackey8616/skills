@@ -23,9 +23,11 @@ def main(argv=None):
     parser.add_argument('--catalog', action='store_true', help='inventory only, no claimed scores')
     parser.add_argument('--runs', type=int, default=1)
     parser.add_argument('--model', help='execution model; never changes the judge')
-    parser.add_argument('--judge-model', default='haiku', help='shared judge, default haiku; Codex requires a measured profile')
+    parser.add_argument('--judge-model', help='pinned judge: haiku for native (default), opus for evidence-v1')
     parser.add_argument('--judge-transport', choices=['api', 'claude-cli'], default='api',
                         help='Codex LLM grading: API key or local Claude subscription CLI; CLI context differences are recorded')
+    parser.add_argument('--judge-profile', choices=['native', 'evidence-v1'], default='native',
+                        help='native compatibility scoring, or complete evidence with cited JSON judgments (Codex only)')
     parser.add_argument('--codex-agent-experiment', action='store_true',
                         help='Execute Agent cases with native Codex subagents; preserve raw sessions, but never claim a complete Agent-case score')
     parser.add_argument('--codex-runtime', choices=['exec', 'app-server'], default='exec',
@@ -33,8 +35,12 @@ def main(argv=None):
     parser.add_argument('--regrade-agent-trace', type=Path,
                         help='Transform and regrade a saved Agent experiment report in a new output directory; no execution model is run')
     args = parser.parse_args(argv)
+    args.judge_model = args.judge_model or ('haiku' if args.judge_profile == 'native' else 'opus')
+    judge_aliases = ('haiku', PROFILE['model']) if args.judge_profile == 'native' else ('opus', profile(scoring=args.judge_profile)['model'])
     if args.backend == 'claude' and args.judge_transport != 'api':
         parser.error('--judge-transport selects Codex grading only; Claude uses its native evaluator')
+    if args.backend == 'claude' and args.judge_profile != 'native':
+        parser.error('--judge-profile evidence-v1 is not native Claude scoring; select Codex')
     if args.backend != 'codex' and args.codex_agent_experiment:
         parser.error('--codex-agent-experiment requires --backend codex')
     if args.codex_runtime != 'exec' and (args.backend != 'codex' or args.codex_agent_experiment or args.regrade_agent_trace):
@@ -47,10 +53,10 @@ def main(argv=None):
         parser.error('--runs must be between 1 and 50')
     if args.regrade_agent_trace:
         if (args.backend != 'codex' or args.catalog or args.codex_agent_experiment
-                or args.selection != 'skills' or args.model or args.runs != 1 or args.judge_model != 'haiku'):
+                or args.selection != 'skills' or args.model or args.runs != 1 or args.judge_model not in judge_aliases):
             parser.error('--regrade-agent-trace uses the captured Codex selection/settings; execution overrides are not allowed')
         from eval_runner.regrade import run
-        return run(args.regrade_agent_trace, repo, output, args.judge_transport)
+        return run(args.regrade_agent_trace, repo, output, args.judge_transport, args.judge_profile)
     cases = discover(repo, args.selection)
     if not cases:
         parser.error('selection contains no scoped case.yaml files')
@@ -63,7 +69,7 @@ def main(argv=None):
               'codex_runtime': args.codex_runtime if args.backend == 'codex' else None,
               'mode': 'catalog' if args.catalog else 'run', 'cases': []}
     (output / 'source-before.json').write_text(json.dumps(before, indent=2) + '\n')
-    judge_config = {**(profile(args.judge_transport) if args.judge_model in ('haiku', PROFILE['model']) else {'model': None}),
+    judge_config = {**(profile(args.judge_transport, args.judge_profile) if args.judge_model in judge_aliases else {'model': None}),
                     'requested_model': args.judge_model, 'observation': 'not observed',
                     'engine': 'claude plugin eval' if args.backend == 'claude' else profile(args.judge_transport)['engine']}
     for case in cases:
@@ -101,16 +107,17 @@ def main(argv=None):
                 expected_version = {'claude': '2.1.314 (Claude Code)', 'codex': 'codex-cli 0.166.0'}[args.backend]
                 if report['backend_version'] != expected_version:
                     raise ValueError(f"Unsupported backend version {report['backend_version']}; measured adapter requires {expected_version}")
-                if args.judge_model not in ('haiku', 'claude-haiku-5-5'):
+                if args.judge_model not in judge_aliases:
                     raise ValueError('Unsupported judge model: no measured profile; execution model must not change the judge')
                 adapter_args = (case, repo, dest, args.runs, args.model, args.judge_model)
+                options = {'scoring': args.judge_profile} if args.judge_profile != 'native' else {}
                 if args.backend == 'codex' and args.codex_runtime == 'app-server':
                     from eval_runner import codex_app
-                    record.update(codex_app.execute(*adapter_args, judge_transport=args.judge_transport))
+                    record.update(codex_app.execute(*adapter_args, judge_transport=args.judge_transport, **options))
                 else:
                     record.update(claude.execute(*adapter_args) if args.backend == 'claude' else
                                   codex.execute(*adapter_args, judge_transport=args.judge_transport,
-                                                agent_experiment=args.codex_agent_experiment))
+                                                agent_experiment=args.codex_agent_experiment, **options))
             except KeyboardInterrupt:
                 interrupted = True
                 record['runs'] = [summarize_run([unavailable(g, 'execution', 'Interrupted by operator') for g in case['graders']]) for _ in range(args.runs)]

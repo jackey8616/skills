@@ -280,7 +280,7 @@ artifacts. Graders and expected outcomes are never task instructions.
 
 ## Judge compatibility
 
-The reference is the inspected and locally probed Claude Code 2.1.314 native
+The default `--judge-profile native` reference is the inspected and locally probed Claude Code 2.1.314 native
 runner. `--judge-model haiku` is explicitly resolved to `claude-haiku-5-5` in
 both adapters, so an alias moving later cannot silently switch the judge.
 `--judge-model claude-haiku-5-5` is equivalent. Other judge overrides are
@@ -334,6 +334,56 @@ checks the direct judge request against those measured settings. Fixed passing
 and failing examples separately exercise JavaScript regex flags, contains,
 not-contains, count matches, evidence targets, tool-input matching, count bounds,
 weights, missing evidence and native-score normalization.
+
+### Evidence-based regrading
+
+`--judge-profile evidence-v1` selects a separate Codex scoring protocol. It uses
+the pinned `claude-opus-5-5` judge (`--judge-model opus` or the full name), the
+original criterion, the original task prompt as context, and the complete
+captured evidence. The task prompt resolves references such as "those five";
+it is not proof of an action. File sources include their path and are identified
+as captured final contents. Trace sources retain every validated event, its
+order and ownership. Neither the middle of the trace nor long text is elided.
+Evidence or task context exceeding 1 MiB each is unavailable, never truncated.
+
+The judge gives its reasoning and exact source citations before its verdict.
+Responses must be JSON, optionally enclosed in one code fence, with a verdict
+of `PASS`, `FAIL`, or `UNABLE`. A PASS or FAIL needs a nonempty citation that
+occurs in the referenced source; the task context cannot supply that citation.
+An empty source consequently cannot support a PASS or FAIL in this version.
+Malformed responses, invented citations, model mismatches and incomplete
+responses are unavailable, with partial responses retained. Three independent
+votes require at least two PASS or two FAIL results; UNABLE abstains. Citation
+validation proves that quoted text exists, not that a model interpreted it
+correctly. Missing required artifacts remain unavailable rather than becoming
+behavior failures.
+
+The protocol retains medium effort, 128000 maximum output tokens, no tools,
+and the API's omitted thinking/temperature fields or CLI's disabled-thinking
+request. The CLI still adds its disclosed environment context. Both transports
+pin and verify Opus separately from the native Haiku profile; this is an explicit
+selection, with no model fallback. The execution model remains independent.
+The subscription transport uses the existing local Claude login.
+
+Use it for new Codex runs or regrade a saved capture without running the agent:
+
+```bash
+python3 evals.py --backend codex --judge-profile evidence-v1 \
+  --judge-transport claude-cli \
+  --regrade-agent-trace /path/to/original/report.json \
+  --output /path/to/new-evidence-scores
+```
+
+Regrading verifies the original case, skill, grader and source-profile
+identities. It reconstructs complete traces from the saved transport and uses
+the file and final-answer text recorded in each original judgment, never a
+mutable retained project file. Missing captured text is unavailable. Every LLM
+judgment is rescored under the selected profile; non-LLM judgments follow the
+existing trace-regrade rules. New artifacts record the source report, capture
+hashes, requested profile, actual model, full prompt, responses and citations.
+The original scores and votes are untouched. An evidence-v1 report cannot be
+relabelled as native scores. The Claude backend still uses `claude plugin eval`
+and rejects this option: evidence-v1 is not native Claude scoring.
 
 ## Coverage, partial evidence and limitations
 
@@ -639,3 +689,42 @@ The local evidence index is `claude-partial-native-v8-v9.json`, with hashes and
 paths into `claude-unblocked-v8/` and `claude-preconditions-v9/`. The cold-read
 audit is under `adjudication-v1/claude-unblocked-v8--claude--cold-read--finds-planted-gaps/`.
 These are partial current-version results, not a complete Claude suite.
+
+### Grader correction, 2026-12-03
+
+The 26 independently supported false negatives above were replayed as judge
+inputs, with their original criteria and captured evidence. Each had a separate
+synthetic negative control that violated that criterion. The final evidence-v1
+batch uses complete traces or captured file/reply text, the original task prompt,
+and three independent subscription CLI calls per input. All 26 original inputs
+pass, and all 26 negative controls fail: **52/52 correct majority decisions**.
+This measures correction of the selected grading errors, not a new execution
+of the 55-case suite. The four judgments missing collector artifacts are outside
+this batch; the original raw 34/21 case result remains unchanged.
+
+The earlier Haiku structured prototype classified 41/52 inputs correctly. It
+still confused criteria with task success, missed task-context references, and
+sometimes emitted FAIL while explaining why the criterion held. The final
+protocol supplies that context, asks for reasoning before the verdict, and pins
+Opus. One prototype negative control had an ambiguous Outcome layout; the final
+control uses the real report's "Last status line" structure and explicitly
+admits an unreviewed post-pass fix. Original case and grader files were not
+changed. The prototypes, including all unsuccessful votes, remain available.
+
+Two complete saved cases also passed through the public regrade command:
+`distill-loop/too-big-no-cut` and `review-loop/loops-until-review-passes`.
+They cover captured-file context and complete trace/report comparison.
+Both report unchanged capture hashes and case sources, with no agent execution.
+Offline tests cover native-profile compatibility, source citations, strict JSON
+parsing and abstentions, model pinning in both transports, complete traces,
+CLI option forwarding, captured files despite later project changes, missing
+text and rejection of relabelling new scores as native. Live validation used the
+subscription CLI; the API transport was tested offline.
+
+Local evidence is in `../skills-grader-fixes-20261203/`: `corpus-results-v1/`
+and `opus-probe-v2/` hold prototypes, `corpus-results-v3/corpus.json` binds the
+26 inputs to original report/evidence hashes and records the synthetic controls,
+and `corpus-results-v3/summary.json` indexes every final result and its raw votes.
+`integration-distill/` and `integration-review/` hold the public-command regrades.
+This calibration does not establish accuracy on unseen criteria or repeat-run
+reliability. Exact citations make decisions auditable, not infallible.

@@ -62,12 +62,12 @@ def tools_for(skills, allow_agent):
     return specs
 
 
-def execute(case, repo, output, repetitions, model, judge, judge_transport='api'):
-    judge_profile = {**profile(judge_transport), 'requested_model': judge}
+def execute(case, repo, output, repetitions, model, judge, judge_transport='api', scoring='native'):
+    judge_profile = {**profile(judge_transport, scoring), 'requested_model': judge}
     try:
         selected = selected_skills(case)
-        if judge not in ('haiku', PROFILE['model']):
-            raise ValueError('No measured native judge profile for this model override')
+        if judge not in (('haiku', PROFILE['model']) if scoring == 'native' else ('opus', judge_profile['model'])):
+            raise ValueError('Judge model override does not match the selected scoring profile')
         if set(case['settings']) - {'tags', 'max_turns', 'timeout_seconds', 'allowed_tools'}:
             raise ValueError('Unsupported execution settings')
         if set(case['meta'].get('context', {})) - {'scaffold_script'}:
@@ -194,8 +194,9 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
             (root / 'files-after.json').write_text(json.dumps(after, indent=2) + '\n')
             evidence['created_files'] = created(before, after)
             (root / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
-            judgments = [grade(g, evidence, project, CLIJudge(root / 'judges' / g['name']))
-                         if judge_transport == 'claude-cli' else grade(g, evidence, project) for g in case['graders']]
+            options = {'scoring': scoring, 'task_prompt': case['prompt']} if scoring != 'native' else {}
+            judgments = [grade(g, evidence, project, CLIJudge(root / 'judges' / g['name'], scoring), **options)
+                         if judge_transport == 'claude-cli' else grade(g, evidence, project, **options) for g in case['graders']]
             results.append(summarize_run(judgments, None if evidence['complete'] else '; '.join(evidence['limitations'])) |
                 {'execution_model': actual_model, 'evidence_path': str(root / 'evidence.json'),
                  'transport': str(root / 'transport'), 'runtime': 'app-server', 'model_turns': evidence.get('model_calls'),
