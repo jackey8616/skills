@@ -237,4 +237,8 @@ run gate.sh
 [ "$LAST" = "REVIEW-LOOP ERROR reason=lock-changed" ] \
   && ok "an allow-list added to lock.json, ledger updated to match: the lock no longer adds up → lock-changed" || bad "forged" "$OUT"
 
+echo "a state.json the scripts can't read"
+bad_state_cases verdict.sh locked open
+same_state_cases verdict.sh locked open
+
 finish

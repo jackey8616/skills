@@ -134,3 +134,100 @@ round() {
   EDITS=$((EDITS + 1)); echo "# edit $EDITS" >> "$REPO/calc.py"
   gate; report "$1"; run verdict.sh
 }
+
+# A state.json in a shape the scripts can't read, for gate.test.sh,
+# verdict.test.sh, report-sh.test.sh and verify.test.sh.
+
+# set_state <python statements on st> — rewrite the run's state.json.
+set_state() {
+  python3 - "$RUN/state.json" "$1" <<'PY'
+import json, sys
+p = sys.argv[1]
+with open(p) as f:
+    st = json.load(f)
+exec(sys.argv[2])
+with open(p, "w") as f:
+    json.dump(st, f)
+PY
+}
+
+# at_stage <stage> <dir> — a new repo and run under $WORK/<dir>, only
+# locked (locked), with round 1 open (open), or with round 1 passed (passed).
+at_stage() {
+  new_repo "$WORK/$2"; lock
+  [ "$1" = locked ] && return
+  echo "# change" >> "$REPO/calc.py"; gate
+  [ "$1" = open ] && return
+  report "Meets requirement"; run verdict.sh
+}
+
+# run_script <script> — run it as run does; report.sh gets a well-shaped
+# report on stdin.
+run_script() {
+  if [ "$1" = report.sh ]; then
+    OUT="$(printf '## Verdict\nMeets requirement\nTree: %s\n\n## Test runs\nnone\n' "$(fp)" \
+      | (cd "$REPO" && bash "$SCRIPTS/report.sh" 2>&1))"; RC=$?
+    LAST="$(printf '%s\n' "$OUT" | tail -n 1)"
+  else
+    run "$1"
+  fi
+}
+
+# tampered <name> — the last run ended on REVIEW-LOOP TAMPERED <state.json>,
+# non-zero, with no traceback and no no-run-dir.
+tampered() {
+  if [ "$RC" -ne 0 ] && [ "$LAST" = "REVIEW-LOOP TAMPERED $RUN/state.json" ] \
+     && ! printf '%s\n' "$OUT" | grep -q -e Traceback -e 'reason=no-run-dir'; then
+    ok "$1"
+  else
+    bad "$1" "rc=$RC $OUT"
+  fi
+}
+
+# bad_state_cases <script> <stage…> — at each stage, a state.json missing
+# round and one whose terminal is 5, then one that isn't JSON and one
+# deleted, each end the script on REVIEW-LOOP TAMPERED <state.json>.
+bad_state_cases() {
+  local script="$1" stage how i=0; shift
+  for stage in "$@"; do
+    for how in 'del st["round"]' 'st["terminal"] = 5' 'BROKEN' 'DELETED'; do
+      i=$((i + 1)); at_stage "$stage" "bad state $script $i"
+      case "$how" in
+        BROKEN) printf '{broken' > "$RUN/state.json" ;;
+        DELETED) rm "$RUN/state.json" ;;
+        *) set_state "$how" ;;
+      esac
+      run_script "$script"
+      tampered "$script, a run $stage, state.json $how → REVIEW-LOOP TAMPERED <state.json>, non-zero, no traceback"
+    done
+  done
+}
+
+# same_state_cases <script> <stage…> — at each stage, the script's output on
+# the state.json the scripts wrote is its output once gate_fails, which a run
+# locked before it existed lacks, is removed: the run's files are put back
+# between the two, so nothing else differs. Locked or open, that state.json
+# is a fresh run's shape, terminal and last null; passed, terminal and last
+# hold the PASS line, so the case is a passed run without gate_fails.
+same_state_cases() {
+  local script="$1" stage i=0 want; shift
+  for stage in "$@"; do
+    i=$((i + 1)); at_stage "$stage" "same state $script $i"
+    python3 -c 'import json, sys
+st = json.load(open(sys.argv[1]))
+if sys.argv[2] == "passed":
+    ok = isinstance(st.get("terminal"), str) and st["terminal"].startswith("REVIEW-LOOP PASS ") and st.get("last") == st["terminal"]
+else:
+    ok = "terminal" in st and "last" in st and st["terminal"] is None and st["last"] is None
+sys.exit(0 if ok else 1)' "$RUN/state.json" "$stage" \
+      || bad "$script, a run $stage: terminal and last aren't what a $stage run holds" "$(cat "$RUN/state.json")"
+    rm -rf "$WORK/saved run"; cp -a "$RUN" "$WORK/saved run"
+    run_script "$script"; want="$OUT"
+    case "$LAST" in "REVIEW-LOOP TAMPERED"*) bad "$script, a run $stage, well formed: TAMPERED" "$OUT" ;; esac
+    rm -rf "$RUN"; cp -a "$WORK/saved run" "$RUN"
+    set_state 'del st["gate_fails"]'
+    run_script "$script"
+    [ "$OUT" = "$want" ] && ok "$script, a run $stage: no gate_fails gives the same output as a fresh state.json" \
+      || bad "$script, a run $stage, no gate_fails" "$(diff <(echo "$want") <(echo "$OUT"))"
+  done
+}

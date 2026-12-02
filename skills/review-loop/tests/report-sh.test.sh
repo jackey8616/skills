@@ -140,4 +140,8 @@ odd="$(printf '%s' "$LINES" | grep -vE '^(REPORT (written|refused) |REVIEW-LOOP 
 [ -z "$odd" ] && [ "$(printf '%s' "$LINES" | wc -l | tr -d ' ')" -gt 20 ] \
   && ok "every run above, written or refused, ended on one status line" || bad "status lines" "$odd"
 
+echo "a state.json the scripts can't read"
+bad_state_cases report.sh locked open
+same_state_cases report.sh locked open
+
 finish
