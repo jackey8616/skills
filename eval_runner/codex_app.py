@@ -151,7 +151,8 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                             answers = [p['item']['text'] for method, p in server.notifications
                                 if method == 'item/completed' and p.get('threadId') == child
                                 and p.get('turnId') == turn['id'] and p['item']['type'] == 'agentMessage'
-                                and p['item'].get('phase') == 'final_answer']
+                                and p['item'].get('phase') == 'final_answer'
+                                and p['item'].get('delivery') != 'async']
                         if len(answers) != 1:
                             raise ProtocolError('No unique child final answer')
                         text = answers[0]

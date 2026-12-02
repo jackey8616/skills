@@ -24,7 +24,8 @@ def transform(wire, root_id, links, process, cwd, stdout, hook_plan=None):
             raise ValueError('App-server execution failed or did not finish its handlers')
         pending_rpc, tool_requests, tool_replies = {}, {}, {}
         threads, turns, completions, finals, final_positions, turn_ends = {}, {}, {}, {}, {}, {}
-        code, active, response_pending, operations, messages = {}, {}, {}, {}, []
+        code, active, response_pending, operations, messages, questions = {}, {}, {}, {}, [], {}
+        sleeps = {}
         seen_responses, received_ids = set(), set()
         for index, record in enumerate(wire):
             direction, message = record['direction'], record['message']
@@ -78,7 +79,8 @@ def transform(wire, root_id, links, process, cwd, stdout, hook_plan=None):
                     if key in code:
                         raise ValueError('Duplicate model tool call')
                     if not ((kind == 'custom_tool_call' and item['name'] == 'exec')
-                            or (kind == 'function_call' and item['name'] == 'wait')):
+                            or (kind == 'function_call' and item['name'] in ('wait', 'request_user_input_async'))
+                            or (kind == 'function_call' and item['name'] == 'sleep' and item.get('namespace') == 'clock')):
                         raise ValueError('Untranslated native tool: ' + item.get('name', kind))
                     code[key] = {'event': index, 'operations': [], 'closed': False, 'input': item}
                     if item['name'] == 'exec':
@@ -117,6 +119,22 @@ def transform(wire, root_id, links, process, cwd, stdout, hook_plan=None):
                     code[key]['group'] = group
             elif method in ('item/started', 'item/completed'):
                 item = params['item']; kind = item['type']
+                if kind == 'sleep' or kind == 'agentMessage' and item.get('delivery') == 'async':
+                    key = (tid, item['id'])
+                    call = code.get(key)
+                    expected = 'sleep' if kind == 'sleep' else 'request_user_input_async'
+                    delivered = sleeps if kind == 'sleep' else questions
+                    if not call or call['input']['name'] != expected:
+                        raise ValueError('Native question or sleep item has no observed tool call')
+                    if method == 'item/started':
+                        if key in delivered:
+                            raise ValueError('Duplicate native question or sleep start')
+                        delivered[key] = {'start': item, 'event': index}
+                    else:
+                        if key not in delivered or 'end' in delivered[key]:
+                            raise ValueError('Unmatched native question or sleep completion')
+                        delivered[key]['end'] = item
+                    continue
                 if kind in ('userMessage', 'agentMessage', 'reasoning'):
                     continue
                 if kind == 'hookPrompt':
@@ -162,6 +180,33 @@ def transform(wire, root_id, links, process, cwd, stdout, hook_plan=None):
             raise ValueError('A completed thread has no recorded model response count')
         if any(not c['closed'] or not c.get('group') for c in code.values()):
             raise ValueError('Model code call lacks complete observed operations or response group')
+        question_calls = {k for k, c in code.items() if c['input']['name'] == 'request_user_input_async'}
+        if set(questions) != question_calls:
+            raise ValueError('Asynchronous question calls and delivered messages disagree')
+        for key, delivery in questions.items():
+            call = code[key]; start = delivery['start']; end = delivery.get('end', {})
+            arguments = json.loads(call['input']['arguments'])
+            if (not isinstance(arguments, dict)
+                    or any(start.get(k) != end.get(k) for k in ('text', 'questions', 'phase', 'delivery'))
+                    or start.get('phase') != 'final_answer' or not isinstance(start.get('text'), str)
+                    or not start['text'] or not isinstance(arguments.get('questions'), list)
+                    or not arguments['questions'] or start.get('questions') != arguments['questions']
+                    or json.loads(call['output']) != {'accepted': True}):
+                raise ValueError('Asynchronous question arguments, delivery or result disagree')
+            # Preserve the actual user-visible message as well as the native
+            # tool call. Acceptance is delivery, never an invented user answer.
+            messages.append((delivery['event'], key[0], key[1], start['text']))
+        if set(sleeps) != {k for k, c in code.items() if c['input']['name'] == 'sleep'}:
+            raise ValueError('Native sleep calls and lifecycle items disagree')
+        for key, delivery in sleeps.items():
+            start, end = delivery['start'], delivery.get('end', {})
+            if (type(start.get('durationMs')) is not int or start['durationMs'] <= 0
+                    or end.get('durationMs') != start['durationMs']
+                    or json.loads(code[key]['input']['arguments']) != {'duration_ms': start['durationMs']}
+                    or type(start.get('startedAtMs')) is not int
+                    or end.get('startedAtMs') != start['startedAtMs']
+                    or type(end.get('completedAtMs')) is not int or end['completedAtMs'] < start['startedAtMs']):
+                raise ValueError('Native sleep arguments or lifecycle disagree')
         if any('end' not in op for op in operations.values()) or set(tool_requests) != set(tool_replies):
             raise ValueError('Unfinished operation or dynamic tool')
         by_call = {}
@@ -211,7 +256,9 @@ def transform(wire, root_id, links, process, cwd, stdout, hook_plan=None):
             arguments = {'code': native['input']} if native['name'] == 'exec' else json.loads(native['arguments'])
             group = hashlib.sha256((tid + '\0' + call['group']).encode()).hexdigest()
             rows.append((call['event'], tid, {'type': 'assistant', 'message': {'id': 'msg_' + group,
-                'content': [{'type': 'tool_use', 'id': call_id, 'name': 'Codex:' + native['name'], 'input': arguments}]}}))
+                'content': [{'type': 'tool_use', 'id': call_id,
+                    'name': 'Codex:' + (native['namespace'] + '.' if native.get('namespace') else '') + native['name'],
+                    'input': arguments}]}}))
             rows.append((call['end_event'], tid, {'type': 'user', 'message': {'content': [
                 {'type': 'tool_result', 'tool_use_id': call_id, 'content': call['output']}]}}))
         for (tid, call_id), op in operations.items():

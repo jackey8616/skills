@@ -87,3 +87,15 @@ argv, requests and stdout, is `/tmp/issue77-native-turn-oracle/`; its driver is
 regrade tests add explicitly synthetic child response boundaries, then move
 them to the root, to check both sides of the original limit. No fixture variant
 is represented as a live evaluation.
+
+`codex-app-questions.json` contains the actual call, native message start and
+completion, and tool result for `request_user_input_async` in the 2026-12-03
+`setup-annotation-guard/asks-once-with-counts` execution. The native message has
+`delivery: async` and `phase: final_answer`; its acceptance means delivery, not
+a user response. The trace keeps its actual question text and native tool name
+without substituting it for the subsequent final reply. Regression tests
+transplant these records into the existing Agent capture with synthetic
+thread/turn routing and reject missing or contradictory delivery records.
+The same capture retains the subsequent native `clock.sleep` call and its
+actual completion result. It remains `Codex:clock.sleep` in the trace; no shell
+operation or user response is inferred from waiting.

@@ -447,12 +447,14 @@ source manifests were equal. The complete local artifact directory is
 nine independent judge invocations and responses. This is a representative
 scored execution, not a replacement for the earlier full-suite report.
 
-### Complete original-suite coverage, 2026-12-02
+### Complete recorded grading coverage, 2026-12-02
 
-Both backends now have complete evidence for all 55 original cases and all 334
-original judgments. These are coverage results; behavioral failures remain
-failures. The models differ, and the CLI judge's additional context described
-above remains a compatibility consideration when comparing their scores.
+Both reports recorded evaluated outcomes for all 55 original cases and all 334
+original judgments. These are historical runner coverage results, not proof
+that every criterion received sufficient evidence or that every vote was right;
+the follow-up audit below found both missing supporting artifacts and false
+negative votes. The models differ, and the CLI judge's additional context
+described above remains a compatibility consideration when comparing scores.
 
 | Backend / actual model | Coverage | Passing cases | Failing cases | Unable | Passing judgments | Mean weighted score |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -478,8 +480,8 @@ cases, retaining every initial report and its hash:
 
 No behavioral failure was retried for the final aggregate. The selected Codex
 captures contain 23 actual child delegations; cases allowing Agent need not
-invoke it. Every selected run is complete, with no execution/evidence or grader
-errors. Earlier unavailable attempts remain outside this complete selection.
+invoke it. Every selected run completed without a reported execution/transport
+or grader error. Earlier unavailable attempts remain outside this selection.
 The audit verifies all case/skill identities, settings, grader bytes and config,
 source manifests, recorded models, complete judgments, evidence and source-report
 hashes, and three votes per Codex LLM judgment. No source case or grader changed.
@@ -514,12 +516,99 @@ regressions check real git status on clean and deliberately dirty fixtures,
 selected skill availability, exclusion of skill tests, child catalog isolation,
 and preservation of the copies after the private home is removed.
 
-A native `skills/list` probe confirmed discovery through the private-home links
+A native `skills/list` probe (`probe-skills-location-v2.py`) confirmed discovery
+through individual per-skill private-home links
 using the resolved artifact paths. An unchanged `asks-once-with-counts` execution
 then reached its baseline tests and inventory without a dirty-tree interruption.
-It is not a scored pass: its native `request_user_input_async` call is currently
-untranslated and leaves the run unable to evaluate. Replay probes also still
-stop on missing PyYAML in the execution shell, despite an operator PATH that
-includes the runner's virtualenv. These are open follow-up issues, not grounds
-to relax the original graders. Captures and logs are in
-`../skills-behavior-fixes-20261203/`; the earlier reports remain unchanged.
+Its first report was unable to evaluate because `request_user_input_async` was
+untranslated. The transformer now preserves that native call/result and the
+matching delivered question text, checking both native message lifecycle events
+against the call. Delivery acceptance is not treated as a user answer; the later
+final reply retains its original meaning. Native `clock.sleep` calls retain
+their actual inputs, outputs and lifecycle too; missing or mismatched events
+remain incomplete. The compact question/sleep capture and negative controls
+are checked in. The 71 runner tests pass on both macOS and Debian 13.
+
+The first replay probes still stopped on missing PyYAML: a login shell selected
+a different Python despite the operator's virtualenv PATH. An isolated,
+hash-pinned dependency environment plus an explicit PYTHONPATH made the actual
+Codex replay dry run succeed, with the base test failing and the reference
+passing. The updated skill instructions address observed omissions in review
+labels, review-loop report sections, annotation inventories and final sections,
+the dirty-tree question, the base/head information shown while asking for a
+replay's original prompt, and the source checks reported when a deviation has
+nowhere to be filed. Replay cost estimates now include the reference-rubric
+grader for each PR/model label. Annotation inventories separately count ordinary
+comments and directive-shaped prose, then sum them for cleanup: an unconfigured
+directive is removable prose without also being an ordinary comment.
+Case definitions and graders remain unchanged.
+
+The pinned subscription judge failed a calibration with the original criterion
+"The reply's verdict is Does not meet requirement." It rejected the actual
+reply that explicitly gives that verdict, both alone and in its trace (one
+positive vote out of three in each). Two negative controls, substituting
+"Meets requirement", received three negative votes each. These 12 calls are
+retained under `judge-calibration-v1/`; they show false negatives, not that every
+FAIL is wrong. Independently graded evidence audits live under
+`adjudication-v1/`, separate from original scores and votes. Historical captures
+are labelled as historical, not as validation of a changed skill.
+
+Some original criteria require `post-check.md`, `repo-state.md` or `changes.diff`
+from skills-audit's collector. The native evaluator and existing adapter do not
+produce those collector artifacts. A returned vote alone cannot establish the
+criterion. Supplemental post-checks therefore run the original scripts on
+copies of retained projects and record their provenance separately; no agent
+tool call is invented and no native result is overwritten. The first complete
+annotation-guard result passes all 24 post-checks, and both mine-deviation
+post-checks pass. This closes those supplemental checks, not the entire goal.
+
+Local-only snapshots, reports, calibration calls and audit evidence are in
+`../skills-behavior-fixes-20261203/`. The earlier reports remain unchanged.
+
+The complete Codex follow-up (`codex-full-v3/report.json`) recorded 55/55 cases,
+35 passing and 20 failing, with 302/334 judgments passing and none unable.
+Subsequent edits reran every case of the affected skill, one repetition each.
+The current selection uses `codex-mine-v7`, `codex-replay-v5`, and
+`codex-guard-v6` for those three skills and the full batch for the others.
+`codex-current-selection.json` retains the selected reports and their hashes;
+`summarize-current.py` checks every case identity and loaded skill identity
+against the current checkout, unchanged source manifests and observed models.
+All intermediate attempts remain available, including ones superseded by edits.
+This is a selection of final skill versions, not a single all-at-once run or a
+retry-until-pass result.
+
+| Current Codex selection | Result |
+| --- | ---: |
+| Recorded case coverage | 55/55 |
+| Raw passing / failing / unable cases | 34 / 21 / 0 |
+| Raw passing judgments | 304/334 |
+| Mean weighted raw score | 0.9120916961826053 |
+| Failed judgments independently supported as passing | 26 |
+| Failed judgments missing original collector artifacts | 4 |
+
+Fresh independent reviewers audited all 30 failed judgments across those 21
+cases. Four remain insufficient on the original input: the two deviation
+post-checks, the full annotation setup's post-check, and replay's unchanged
+project check. Their separate supplemental checks pass; all 24 annotation
+post-check assertions pass. The replay check combines the retained clean git
+state, a fresh original scaffold comparison and the complete read-only command
+trace; it has no captured initial HEAD and says so. These checks do not backfill
+the native grader input. The other 26 failures have direct passing evidence,
+including exact report comparisons and actual test/code results. No remaining
+behavior violation was established by this audit of the selected failures;
+this is neither a raw all-pass result nor proof against untested behavior.
+One sample per case also does not establish repeat-run reliability.
+
+`codex-current-review.html` shows the raw case outcomes beside their independent
+audits. `independent-audit-index.json` includes those audits and the historical
+Claude audits, each with its evidence path and hash. The overall follow-up is
+still incomplete because the changed skills have not had a native Claude rerun.
+
+Claude's follow-up remains native-evaluator-only. On this Mac its native sandbox
+blocks the Git executable through credential-helper path resolution; moving
+Python and ast-grep into a task-specific dependency environment fixes those
+dependencies but not Git. A Debian 13 VM passed native sandbox probes for all
+three tools, but has no subscription login. The user chose to retain native
+evaluation and finish the other work first, without another login or ordinary
+`claude -p` case execution. The VM is stopped. Historical Claude audits remain
+useful evidence of the original failures, not live validation of these edits.

@@ -211,6 +211,9 @@ class AppTraceTests(unittest.TestCase):
                 else:
                     loaded.append(self.handler({'tool': 'Skill', 'arguments': {'skill': 'cold-read'}}))
                     self.notifications.append(('item/completed', {'threadId': tid, 'turnId': 'turn',
+                        'item': {'type': 'agentMessage', 'phase': 'final_answer', 'delivery': 'async',
+                                 'text': 'An asynchronous question, not the child result'}}))
+                    self.notifications.append(('item/completed', {'threadId': tid, 'turnId': 'turn',
                         'item': {'type': 'agentMessage', 'phase': 'final_answer', 'text': 'actual child answer'}}))
                 return {'id': 'turn'}
         self_outer = self
@@ -269,6 +272,60 @@ class AppTraceTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'stop before model execution'):
                 codex_app.execute(case, REPO, output, 1, None, 'haiku')
         self.assertEqual(observed, [' M notes/store.py\n'])
+
+    def test_delivered_async_questions_retain_actual_text_without_inventing_answers(self):
+        capture = json.loads((Path(__file__).with_name('captures') / 'codex-app-questions.json').read_text())
+        f = copy.deepcopy(self.capture)
+        index = next(i for i, r in enumerate(f['wire'])
+                     if r['message'].get('method') == 'rawResponseItem/completed'
+                     and r['message']['params'].get('threadId') == f['root']
+                     and r['message']['params']['item'].get('phase') == 'final_answer')
+        turn = f['wire'][index]['message']['params']['turnId']
+        # Transplant actual question call/delivery/result records into this
+        # test thread; only thread/turn routing is synthetic.
+        events = copy.deepcopy(capture['records'])
+        for row in events:
+            row['message']['params'].update(threadId=f['root'], turnId=turn)
+        f['wire'][index:index] = events
+        ev = self.translate(f)
+        self.assertTrue(ev['complete'], ev['limitations'])
+        self.assertEqual(ev['last_message'], self.translate()['last_message'])
+        blocks = [b for row in ev['trace'] for b in row.get('message', {}).get('content', [])]
+        self.assertEqual(sum(b.get('name') == 'Codex:request_user_input_async' for b in blocks), 1)
+        self.assertIn(events[1]['message']['params']['item']['text'], [b.get('text') for b in blocks])
+        call_id = events[0]['message']['params']['item']['call_id']
+        replies = [b for b in blocks if b.get('tool_use_id') == call_id]
+        self.assertEqual([b['content'] for b in replies], ['{"accepted":true}'])
+        for missing in range(4):
+            with self.subTest(missing=missing):
+                bad = copy.deepcopy(f); del bad['wire'][index + missing]
+                self.assertFalse(self.translate(bad)['complete'])
+        for field, value in [('text', 'different delivery'), ('questions', []), ('phase', 'commentary')]:
+            with self.subTest(field=field):
+                bad = copy.deepcopy(f)
+                bad['wire'][index + 2]['message']['params']['item'][field] = value
+                self.assertFalse(self.translate(bad)['complete'])
+        bad = copy.deepcopy(f)
+        bad['wire'][index + 3]['message']['params']['item']['output'] = '{"accepted":false}'
+        self.assertFalse(self.translate(bad)['complete'])
+        sleep = copy.deepcopy(capture['sleep_records'])
+        for row in sleep:
+            row['message']['params'].update(threadId=f['root'], turnId=turn)
+        f['wire'][index + 4:index + 4] = sleep
+        ev = self.translate(f)
+        self.assertTrue(ev['complete'], ev['limitations'])
+        self.assertIn('Codex:clock.sleep', json.dumps(ev['trace']))
+        self.assertIn('Sleep completed.', json.dumps(ev['trace']))
+        for missing in range(4):
+            with self.subTest(missing_sleep=missing):
+                bad = copy.deepcopy(f); del bad['wire'][index + 4 + missing]
+                self.assertFalse(self.translate(bad)['complete'])
+        bad = copy.deepcopy(f)
+        bad['wire'][index + 6]['message']['params']['item']['durationMs'] = 1
+        self.assertFalse(self.translate(bad)['complete'])
+        bad = copy.deepcopy(f)
+        bad['wire'][index + 4]['message']['params']['item']['namespace'] = 'unknown'
+        self.assertFalse(self.translate(bad)['complete'])
 
     def test_app_regrade_reads_capture_and_recomputes_turn_count_without_execution(self):
         original = discover(REPO, 'skills/cold-read/tests/evals/finds-planted-gaps')[0]
