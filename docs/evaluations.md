@@ -164,12 +164,28 @@ A suite with no fully evaluated cases has `score: null`. The suite score is
 the mean of complete cases' mean weighted repetition scores. Unavailable cases
 count as neither passed nor behaviourally failed.
 
-Claude retains native trace order, ownership and grouping. Codex exec's JSONL
-cannot establish all those semantics. The current adapter therefore:
+Claude retains native trace order, ownership and grouping. Codex uses both its
+exec JSONL and private rollout to validate a narrower execution profile:
 
 - rejects cases granting `Agent` and cases requiring a Claude plugin/hook;
-- rejects Claude-format trace regex judgments, including negative assertions;
-- does not claim equivalent `files` diff-target semantics;
+- supports trace regex for synchronous shell calls whose literal arguments,
+  argv, cwd, completion and output agree in both records. Each code invocation
+  must contain exactly one `exec_command`, printed with `text`, optionally
+  projecting its `.output` or assigning the result to one local variable first.
+  JSON, single-quoted and non-interpolated template strings are decoded without
+  executing JavaScript. Other expressions, interpolated templates, asynchronous
+  commands and missing or rejected calls remain unavailable. This stricter check
+  also prevents partial exec streams from supporting negative LLM/tool assertions;
+- records model response IDs from rollout token-usage records and maps them to
+  deterministic `msg_` representation IDs. Calls from the same observed response
+  retain the same group. Provenance stays outside the regex text to avoid counting
+  duplicate commands. This does not claim Claude actually emitted those messages;
+- supports `files`: the sorted newline-separated paths newly present after the
+  run, **not a diff or file contents**. Modified pre-existing files and empty
+  directories are absent; ignored files and symlink paths are included. Inventories
+  are taken after scaffolding/skill installation and after execution, saved as
+  `files-before.json` and `files-after.json`, and compared using native UTF-16 sort
+  order. Unreadable, replaced, linked or excessive directory walks are unavailable;
 - maps observed shell executions to shell-call evidence, retaining original
   event positions and tool names; it never infers calls from the final answer;
 - rejects incomplete streams, unknown item kinds and overlapping shell calls
@@ -181,7 +197,10 @@ cannot establish all those semantics. The current adapter therefore:
   counts or a run exceeding that limit are unavailable. Codex has no equivalent
   hard turn-limit flag, so the wall-clock timeout is the live stop bound.
 
-The three `deepen` cases are the initial wholly supported Codex candidates.
+The three `deepen` cases were the initial wholly supported Codex candidates.
+Test-first review cases can now score their trace/file judgments when the actual
+execution fits the validated profile; support depends on the recorded run, not
+just the case name. Agent/hook cases still require a separate adapter extension.
 Other selected cases can retain useful partial evidence, with each unavailable
 judgment and reason visible. A missing dependency, timeout, absent artifact or
 unsupported hook is not evidence of a behavioural failure. The source suite's

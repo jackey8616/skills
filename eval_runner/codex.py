@@ -9,6 +9,8 @@ from .core import summarize_run, unavailable
 from .evidence import codex_events, grade
 from .judge import PROFILE, CLIJudge, profile
 from .process import run
+from .files import snapshot, created
+from .rollout import enrich
 
 
 def limitations(case):
@@ -39,7 +41,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
     models = [None] * repetitions
     for repetition in range(1, repetitions + 1):
         root = output / f'run-{repetition}'
-        project = root / 'project'
+        project = (root / 'project').resolve()
         project.mkdir(parents=True)
         # Only the scaffold receives the source case path. The evaluated agent
         # receives no case name, expected_outcome, grader, or tests as instructions.
@@ -54,6 +56,8 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
         skills.mkdir(parents=True, exist_ok=True)
         for plugin in case['plugins']:
             shutil.copytree(plugin, skills / plugin.name, ignore=shutil.ignore_patterns('tests'))
+        before_files = snapshot(project)
+        (root / 'files-before.json').write_text(json.dumps(before_files, indent=2) + '\n')
         invocation = f"/{case['skill'].name}"
         prompt = case['prompt']
         if prompt == invocation or prompt.startswith(invocation + ' '):
@@ -86,19 +90,34 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
             sessions = list(Path(private).glob('sessions/**/*.jsonl'))
             actual_model = None
             model_turns = 0
+            rollouts = []
             for i, session in enumerate(sessions):
                 # Rollouts contain execution records, not auth.json.
                 shutil.copyfile(session, root / f'rollout-{i}.jsonl')
+                rollout = []
                 for line in session.read_text().splitlines():
                     event = json.loads(line)
+                    rollout.append(event)
                     if event.get('type') == 'token_usage_record':
                         model_turns += 1
                     if event.get('type') == 'turn_context':
                         actual_model = event.get('payload', {}).get('model', actual_model)
+                rollouts.append(rollout)
             models[repetition - 1] = actual_model
         try:
             events = [json.loads(line) for line in Path(proc['stdout']).read_text().splitlines() if line.strip()]
             evidence = codex_events(events)
+            if len(rollouts) == 1:
+                evidence = enrich(evidence, rollouts[0], project)
+            else:
+                evidence['complete'] = False
+                evidence['limitations'].append('Expected exactly one root rollout; ownership cannot be verified')
+            try:
+                after_files = snapshot(project)
+                (root / 'files-after.json').write_text(json.dumps(after_files, indent=2) + '\n')
+                evidence['created_files'] = created(before_files, after_files)
+            except (OSError, ValueError) as exc:
+                evidence['files_unavailable'] = str(exc)
             if not model_turns or model_turns > case['settings'].get('max_turns', 20):
                 evidence['complete'] = False
                 evidence['limitations'].append('Model-turn evidence missing or exceeds the original case max_turns')
@@ -117,5 +136,5 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
         except (ValueError, OSError) as exc:
             results.append(summarize_run([unavailable(g, 'missing_evidence', str(exc)) for g in case['graders']]))
     return {'runs': results, 'execution_model': models, 'judge': judge_profile,
-            'limitations': ['Codex exec trace regex, files-diff targets, hooks, subagents, and unknown item kinds are unsupported',
+            'limitations': ['Trace regex requires a verified synchronous shell-only rollout; opaque code, hooks, subagents, and unknown item kinds are unsupported',
                             'Original max_turns is checked against observed model calls; excess turns are unable to evaluate']}

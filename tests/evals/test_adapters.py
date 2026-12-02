@@ -106,7 +106,8 @@ class AdapterTests(unittest.TestCase):
                 private_paths.append(private)
                 session = private / 'sessions/x.jsonl'
                 session.parent.mkdir()
-                session.write_text(json.dumps({'type': 'turn_context', 'payload': {'model': 'test-double'}}) + '\n' + json.dumps({'type': 'token_usage_record'}) + '\n')
+                session.write_text(json.dumps({'type': 'turn_context', 'payload': {'model': 'test-double'}}) + '\n' + json.dumps({'type': 'token_usage_record'}) + '\n' + json.dumps({'type': 'event_msg', 'payload': {'type': 'task_complete'}}) + '\n')
+                (cwd / 'agent-created.txt').write_text('observed artifact')
                 output.mkdir()
                 raw = Path(__file__).with_name('captures') / 'codex-empty-arguments.jsonl'
                 (output / 'stdout').write_bytes(raw.read_bytes())
@@ -121,6 +122,10 @@ class AdapterTests(unittest.TestCase):
             self.assertEqual(result['runs'][0]['model_turns'], 1)
             self.assertTrue(all(not p.exists() for p in private_paths))
             self.assertTrue((output / 'run-1/evidence.json').is_file())
+            saved = json.loads((output / 'run-1/evidence.json').read_text())
+            self.assertEqual(saved['created_files'], 'agent-created.txt')
+            self.assertTrue((output / 'run-1/files-before.json').is_file())
+            self.assertTrue((output / 'run-1/files-after.json').is_file())
             self.assertEqual([g['text'] for g in result['runs'][0]['judgments']], [g['text'] for g in case['graders']])
 
     def test_interruption_retains_all_selected_cases(self):

@@ -74,11 +74,15 @@ def text_target(target, evidence, project, llm=False):
         if not evidence['complete']:
             raise ValueError('; '.join(evidence['limitations']))
         if not llm and not evidence['trace_regex']:
-            raise ValueError('Claude trace regex syntax has no proven Codex event equivalence (order, ownership, grouping)')
+            raise ValueError(evidence.get('trace_unavailable', 'Claude trace regex syntax has no proven Codex event equivalence (order, ownership, grouping)'))
         records = [json.dumps(e, ensure_ascii=False, separators=(',', ':')) for e in evidence['trace']]
         if llm and len(records) > 24:
             records = records[:12] + [f'[…{len(records) - 24} messages elided…]'] + records[-12:]
         return '\n'.join(records)
+    if target == 'files':
+        if evidence.get('created_files') is None:
+            raise ValueError(evidence.get('files_unavailable', 'Before/after file inventories are missing'))
+        return evidence['created_files']
     raise ValueError(f'Unsupported evidence target: {target}')
 
 

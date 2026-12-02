@@ -12,3 +12,16 @@ execution, or full acceptance. Later representative Claude and Codex executions
 were fully scored; the Codex run used the explicit Claude subscription CLI judge
 transport. Its additional runtime context and the locations of the complete
 captures are described in docs/evaluations.md.
+
+`native-created-files.json` records an offline invocation of the installed
+Claude Code 2.1.314 evaluator's native file walker and created-path difference.
+It covers an edit, deletion, ignored new file, dangling symlink, empty directory,
+and Unicode names whose UTF-16 and code-point sort orders differ. It is an oracle
+for path-list semantics, not a model evaluation.
+
+`codex-shell-rollout.json` comes from a separate live Codex 0.166.0 probe on
+2026-12-02 that ran `printf FIRST` and `printf SECOND` in separate calls. It keeps
+the stdout events and selected original rollout records; token records retain
+only response IDs. No grader or skill case was used. Offline mutation tests
+explicitly change this capture to exercise missing evidence, order and grouping;
+those variants are test doubles, not live execution claims.
