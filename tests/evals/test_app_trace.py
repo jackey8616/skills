@@ -6,6 +6,7 @@ import unittest
 import tempfile
 import threading
 import shlex
+import subprocess
 from unittest.mock import patch
 
 from eval_runner import judge, regrade, codex_app
@@ -189,6 +190,10 @@ class AppTraceTests(unittest.TestCase):
             def __init__(self, argv, cwd, output, env, timeout, handler):
                 self.handler = handler; self.condition = threading.Condition(); self.notifications = []
                 homes.append(Path(env['CODEX_HOME'])); output.mkdir()
+                self_outer.assertEqual(subprocess.check_output(['git', 'status', '--porcelain'], cwd=cwd, text=True), '')
+                self_outer.assertFalse((cwd / '.agents').exists())
+                self_outer.assertTrue((homes[-1] / 'skills/cold-read/SKILL.md').is_file())
+                self_outer.assertFalse((homes[-1] / 'skills/cold-read/tests').exists())
                 for name, text in [('process.json', '{}'), ('wire.jsonl', ''), ('stdout', '')]:
                     (output / name).write_text(text)
             def __enter__(self): return self
@@ -222,12 +227,14 @@ class AppTraceTests(unittest.TestCase):
             self.assertNotIn('execution', str(result['runs'][0].get('reason', '')))
             self.assertEqual(len(starts), 2)
             self.assertEqual(prompts[1], ('thread-2', 'Read only the supplied document.'))
-            selected_path = str((output / 'run-1/project/.agents/skills/cold-read/SKILL.md').resolve())
+            selected_path = str((output / 'run-1/skills/cold-read/SKILL.md').resolve())
             self.assertNotIn({'path': selected_path, 'enabled': False}, starts[0]['config']['skills.config'])
             self.assertIn({'path': selected_path, 'enabled': False}, starts[1]['config']['skills.config'])
             self.assertIn('Skill', [t['name'] for t in starts[1]['dynamicTools']])
             self.assertIn((case['plugins'][0] / 'SKILL.md').read_text(), loaded[0]['contentItems'][0]['text'])
             self.assertTrue(all(not home.exists() for home in homes))
+            self.assertTrue(Path(selected_path).is_file())
+            self.assertNotIn('.agents', json.dumps(json.loads((output / 'run-1/files-before.json').read_text())))
             # The original root limit is still enforced, even with a completed
             # child. Only the scope of that limit changes to the native scope.
             starts.clear(); prompts.clear(); homes.clear(); loaded.clear()
@@ -248,6 +255,20 @@ class AppTraceTests(unittest.TestCase):
         self.assertEqual(sum(r['role'] == 'parent' for r in oracle['requests']), oracle['parent_max_turns'])
         self.assertEqual(sum(r['role'] == 'child' for r in oracle['requests']), 4)
         self.assertGreater(oracle['counts']['child'], oracle['parent_max_turns'])
+
+    def test_skill_installation_preserves_a_deliberately_dirty_fixture(self):
+        case = discover(REPO, 'skills/setup-annotation-guard/tests/evals/dirty-tree-stops')[0]
+        observed = []
+        def server(argv, cwd, output, env, timeout, handler):
+            observed.append(subprocess.check_output(['git', 'status', '--porcelain'], cwd=cwd, text=True))
+            self.assertFalse((cwd / '.agents').exists())
+            self.assertTrue((Path(env['CODEX_HOME']) / 'skills/setup-annotation-guard/SKILL.md').is_file())
+            raise RuntimeError('stop before model execution')
+        with tempfile.TemporaryDirectory() as temp, patch('eval_runner.codex_app.AppServer', server):
+            output = Path(temp) / 'case'; output.mkdir()
+            with self.assertRaisesRegex(RuntimeError, 'stop before model execution'):
+                codex_app.execute(case, REPO, output, 1, None, 'haiku')
+        self.assertEqual(observed, [' M notes/store.py\n'])
 
     def test_app_regrade_reads_capture_and_recomputes_turn_count_without_execution(self):
         original = discover(REPO, 'skills/cold-read/tests/evals/finds-planted-gaps')[0]

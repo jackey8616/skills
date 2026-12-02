@@ -270,8 +270,11 @@ benchmark. Existing `claude plugin eval` commands keep their existing meaning.
 Codex gets the scaffolded project and selected skills/dependencies without their
 tests. A leading `/skill` invocation becomes `$skill` only in the run prompt.
 Its `CODEX_HOME` is temporary; installed personal skill copies are disabled so
-they cannot override the selected project copy. Auth is copied into that
-private temporary directory and removed on exit. Raw stdout/stderr, the exact
+they cannot override the selected copy. Selected skills are saved under each
+run's `skills/`, outside `project/`, and linked into the private home's `skills/`.
+This keeps installation from adding untracked files to the fixture or changing
+its clean/dirty state. The links and auth are removed with the private home;
+the selected skill bytes remain in the run artifacts. Raw stdout/stderr, the exact
 argv, prompt, final answer, rollouts and translated evidence remain in the run
 artifacts. Graders and expected outcomes are never task instructions.
 
@@ -499,3 +502,24 @@ document its provenance. The local aggregate and audit scripts are
 Retain entire output directories when reproducing results, and compare coverage
 separately from scores. The older default `exec` profile does not establish this
 coverage; use `--codex-runtime app-server` for the full suite.
+
+### Follow-up failure audit, 2026-12-03
+
+The historical scores above are grader outcomes, not an assertion that every
+FAIL is a skill defect. Inspection found a runner-induced failure: Codex's old
+`.agents/skills/` installation added untracked files to otherwise clean fixtures.
+`setup-annotation-guard` then correctly stopped at its clean-tree prerequisite.
+Both Codex profiles now keep selected skill copies outside the project. Offline
+regressions check real git status on clean and deliberately dirty fixtures,
+selected skill availability, exclusion of skill tests, child catalog isolation,
+and preservation of the copies after the private home is removed.
+
+A native `skills/list` probe confirmed discovery through the private-home links
+using the resolved artifact paths. An unchanged `asks-once-with-counts` execution
+then reached its baseline tests and inventory without a dirty-tree interruption.
+It is not a scored pass: its native `request_user_input_async` call is currently
+untranslated and leaves the run unable to evaluate. Replay probes also still
+stop on missing PyYAML in the execution shell, despite an operator PATH that
+includes the runner's virtualenv. These are open follow-up issues, not grounds
+to relax the original graders. Captures and logs are in
+`../skills-behavior-fixes-20261203/`; the earlier reports remain unchanged.

@@ -86,7 +86,8 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                 scaffold = run(['bash', str(case['path'] / script)], project, root / 'scaffold', 120)
                 if scaffold['returncode'] or scaffold['timeout']:
                     raise ValueError('Scaffold failed; see scaffold logs')
-            installed = project / '.agents/skills'; installed.mkdir(parents=True, exist_ok=True)
+            # Skill installation is harness state, not a task working-tree edit.
+            installed = (root / 'skills').resolve(); installed.mkdir(parents=True, exist_ok=True)
             for name, path in selected.items():
                 shutil.copytree(path, installed / name, ignore=shutil.ignore_patterns('tests'))
             before = snapshot(project)
@@ -94,6 +95,9 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
             links, depths, state_lock = [], {}, threading.Lock()
             allocated_threads = 1
             with tempfile.TemporaryDirectory(prefix='skills-app-auth-') as private:
+                private_skills = Path(private) / 'skills'; private_skills.mkdir()
+                for name in selected:
+                    (private_skills / name).symlink_to((installed / name).resolve(), target_is_directory=True)
                 hook_plan = install_hooks(selected_hooks(case), root, Path(private))
                 auth_home = Path(os.environ.get('CODEX_HOME', str(Path.home() / '.codex')))
                 if (auth_home / 'auth.json').is_file():

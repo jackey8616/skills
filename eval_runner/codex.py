@@ -53,7 +53,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
             if scaffold['returncode']:
                 results.append(summarize_run([unavailable(g, 'execution', 'Scaffold failed; see scaffold logs') for g in case['graders']]))
                 continue
-        skills = project / '.agents' / 'skills'
+        skills = (root / 'skills').resolve()
         skills.mkdir(parents=True, exist_ok=True)
         for plugin in case['plugins']:
             shutil.copytree(plugin, skills / plugin.name, ignore=shutil.ignore_patterns('tests'))
@@ -64,8 +64,11 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
         if prompt == invocation or prompt.startswith(invocation + ' '):
             prompt = '$' + prompt[1:]
         # Auth is isolated from artifacts and removed on exit. Installed skills
-        # are disabled explicitly; the run loads only the pinned project copies.
+        # are disabled explicitly; selected copies live outside the task tree.
         with tempfile.TemporaryDirectory(prefix='skill-eval-auth-') as private:
+            private_skills = Path(private) / 'skills'; private_skills.mkdir()
+            for plugin in case['plugins']:
+                (private_skills / plugin.name).symlink_to((skills / plugin.name).resolve(), target_is_directory=True)
             auth_home = Path(os.environ.get('CODEX_HOME', str(Path.home() / '.codex')))
             auth = auth_home / 'auth.json'
             if auth.is_file():
