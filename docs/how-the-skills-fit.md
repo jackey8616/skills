@@ -1,6 +1,6 @@
 # How the skills fit together
 
-Three diagrams: what each skill is for and where it hands off to the next, what happens inside one round of `review-loop`, and a whole `review-loop` run from start to end, with what's still an open issue.
+Four diagrams: what each skill is for and where it hands off to the next, what happens inside one round of `review-loop`, a whole `review-loop` run from start to end, with what's still an open issue, and a `distill-loop` run, from loose input to a document.
 
 ## The skills
 
@@ -8,7 +8,9 @@ Three diagrams: what each skill is for and where it hands off to the next, what 
 
 - The left column is one piece of work, top to bottom. `deepen` is optional and comes first: it rewrites the prompt. `/goal` isn't a skill. It's what keeps the agent from stopping before the loop ends. `review-loop` implements and fixes, and each round a fresh reviewer runs `test-first-code-review`. The work ends on a status line that a script prints.
 - `mine-deviation` works with any skill, not only `review-loop`. When an agent notices it didn't follow one, it drafts an issue for that skill's maintainer. An issue filed here can become the next requirement, which is the arrow back to `/goal`.
-- `setup-annotation-guard` is run once in a repo and stands apart from the loop.
+- `distill-loop` writes a requirement from loose input: half a thought, a pasted note, a link. Over a few rounds of questions, each with a recommended default, it writes one document, an issue or a file, from a template. Before it delivers the document, it hands the draft to `cold-read`, and fixes what comes back, which is the loop between the two. What's done with the document next is yours: it can be the next requirement, which is its arrow to `/goal`.
+- `cold-read` hands one document to a fresh reader with none of the conversation, and passes back the reader's list of what it would have to guess. It judges nothing and changes nothing: what to do with each guess is up to the skill that called it, or to you. `distill-loop` is the skill that calls it, but you can run it yourself on any document written for another session to act on.
+- `setup-annotation-guard` is run once in a repo and stands apart from the loop, with the two skills above it.
 - `skills-audit` and `skills-replay` work on the skills themselves. One runs a skill's evals and improves it. The other replays merged PRs to measure what the skills add.
 
 Purple is model-invoked: the agent uses the skill when the request fits. Green is user-invoked: you type its name. Grey isn't a skill.
@@ -36,8 +38,18 @@ The diagram shows who decides, not who enforces. The implementer runs the script
 - Only `PASS` goes on to `verify.sh` and to you. `BLOCKED`, `STOPPED` and `ERROR` hand the loop back to you without a pass.
 - ○ marks a part that's an open issue, not built yet. Everything else is on `main`, as of when the diagram was drawn.
 
+## A distill-loop run
+
+![A distill-loop run](distill-loop-run.svg)
+
+- You start it with loose input. Each round digests it, reads the repo where the input is about it, asks what's yours to decide, each question with a recommended default, and ends on a count: which round of ten, and how many points are open. Then it waits.
+- Your answers, or more input, start another round. The skill never decides it has asked enough: you say to write it, or round 10 writes it, unless you asked for more.
+- Writing fills the template into a draft outside the repo. `check.sh` checks it against the template, and `cold-read` hands it to a fresh reader. Each guess is fixed in the document or goes under "To decide". With no read, a point under "To decide" says so, and the document stays a Draft.
+- The status comes from "To decide": `Draft` while a point is open, `Ready to hand over` when none is. The last check ends `HANDOVER ok`.
+- You choose where it goes, a file or an issue on the repo's `origin`, and no issue is opened before you say yes. An answer to an open point is settled in the draft, and you're asked again. New input starts the rounds again.
+
 ## Editing the diagrams
 
-`skills-flow.excalidraw` holds the three diagrams as one scene. Open it at [excalidraw.com](https://excalidraw.com), edit, and export each diagram as an SVG over the file it replaces.
+`skills-flow.excalidraw` holds the four diagrams as one scene. Open it at [excalidraw.com](https://excalidraw.com), edit, and export each diagram as an SVG over the file it replaces.
 
 The SVGs here were drawn by a script from the same layout as that scene, not exported from Excalidraw. Their text is drawn as outlines, so they look the same wherever they're shown.
