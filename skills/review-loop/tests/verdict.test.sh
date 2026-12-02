@@ -95,6 +95,17 @@ for v in "Meets requirement, fixes required" "**Meets requirement, fixes require
   echo "# again $v" >> "$REPO/calc.py"; gate
 done
 
+for v in "Meets requirement. The skill, its prompt file and its tests are all in place." "**Meets requirement.** Every claim is met" \
+  "Meets requirement.  Two spaces, then the reason"; do
+  fresh "full stop ${v:0:24}"
+  report "$v"; run verdict.sh
+  case "$LAST" in "REVIEW-LOOP PASS round=1 "*) ok "\"$v\" → PASS: a full stop, a space, then the reason" ;; *) bad "full stop $v" "$WROTE / $OUT" ;; esac
+done
+fresh "full stop continue"
+report "Does not meet requirement. Claim 3 has no test."; run verdict.sh
+[ "$LAST" = 'REVIEW-LOOP CONTINUE round=1 verdict="Does not meet requirement"' ] \
+  && ok "Does not meet requirement. <sentence> → CONTINUE" || bad "full stop continue" "$OUT"
+
 fresh "blocked repo"
 report "Cannot determine — acme_numerics isn't installed"; run verdict.sh
 [ "$RC" -ne 0 ] && [ "$LAST" = "REVIEW-LOOP BLOCKED round=1 reason=cannot-determine" ] \
@@ -139,15 +150,16 @@ bad_report "Meets requirement. Fixes required: one" '## Verdict\nMeets requireme
 bad_report "Meets requirement; fixes required" '## Verdict\nMeets requirement; fixes required\nTree: @TREE@\n'
 [ "$(cat "$RUN/ledger.sha256")" = "$ledger0" ] && [ "$(cat "$RUN/state.json")" = "$state0" ] \
   && ok "no ERROR touched the ledger or state.json" || bad "recorded" "$(cat "$RUN/state.json")"
-printf '## Verdict\n\n**Meets requirement** — fine\nTree: `%s`\n\nLater, quoting the prompt:\n## Verdict\nDoes not meet requirement\n' "$TREE" > "$RUN/round-1/report.md"
+printf '## Verdict\n\n**Meets requirement** — fine\nTree: `%s`\n\nLater, quoting the prompt:\n## Verdict\nDoes not meet requirement\n' "$TREE" \
+  | (cd "$REPO" && bash "$SCRIPTS/report.sh" >/dev/null 2>&1)
 run verdict.sh
 case "$LAST" in "REVIEW-LOOP PASS round=1 "*) ok "once the report is in shape, it runs again: the first ## Verdict, the next non-empty line, bold and a backticked Tree: allowed" ;; *) bad "after errors" "$OUT" ;; esac
 python3 - "$RUN" <<'PY' && ok "the outcome appends gate.json, prompt.md and report.md's sha256 to the ledger" || bad "ledger" "$(cat "$RUN/ledger.sha256")"
 import hashlib, os, sys
 run = sys.argv[1]
 rows = [l.split("  ", 1) for l in open(os.path.join(run, "ledger.sha256")).read().splitlines()]
-want = ["lock.json", "requirement.md"] + ["scripts/" + n for n in ("fingerprint.sh", "gate.sh", "lock.sh", "review_loop.py",
-                                                                   "verdict.sh", "verify.sh")]
+want = ["lock.json", "requirement.md"] + ["scripts/" + n for n in ("fingerprint.sh", "gate.sh", "lock.sh", "report.sh",
+                                                                   "review_loop.py", "verdict.sh", "verify.sh")]
 want += ["round-1/gate.json", "round-1/prompt.md", "round-1/report.md"]
 assert [n for _, n in rows] == want, rows
 for h, n in rows:
@@ -155,6 +167,40 @@ for h, n in rows:
 PY
 [ "$(state terminal)" = "$LAST" ] && [ "$(state rounds.1.outcome)" = PASS ] && [ "$(state open)" = false ] \
   && ok "and records it in state.json" || bad "state" "$(cat "$RUN/state.json")"
+
+echo "only a report report.sh wrote"
+fresh "by hand repo"
+printf '## Verdict\nMeets requirement\nTree: %s\n' "$TREE" > "$RUN/round-1/report.md"
+ledger0="$(cat "$RUN/ledger.sha256")"; state0="$(cat "$RUN/state.json")"
+run verdict.sh
+[ "$RC" -ne 0 ] && [ "$LAST" = "REVIEW-LOOP ERROR reason=no-report" ] \
+  && printf '%s\n' "$OUT" | grep -qF "report.sh didn't write $RUN/round-1/report.md" \
+  && ok "a well-shaped report.md that report.sh never wrote → ERROR reason=no-report, naming report.sh" || bad "by hand" "rc=$RC $OUT"
+[ "$(cat "$RUN/ledger.sha256")" = "$ledger0" ] && [ "$(cat "$RUN/state.json")" = "$state0" ] \
+  && ok "and records nothing" || bad "by hand recorded" "$(cat "$RUN/state.json")"
+fresh "edited repo"
+report "Meets requirement. Fixes required: one"
+[ "$WROTE" = "REPORT refused reason=bad-report round=1" ] && [ ! -e "$RUN/round-1/report.md" ] \
+  && ok "report.sh refuses Meets requirement. Fixes required: one, as verdict.sh does" || bad "refused" "$WROTE"
+report "Does not meet requirement — no ValueError"
+case "$WROTE" in "REPORT written round=1 "*) ok "report.sh writes the report" ;; *) bad "written" "$WROTE" ;; esac
+python3 - "$RUN/round-1/report.md" <<'PY2'
+import sys
+p = sys.argv[1]
+s = open(p).read().replace("Does not meet requirement — no ValueError", "Meets requirement. Every claim met")
+open(p, "w").write(s)
+PY2
+ledger0="$(cat "$RUN/ledger.sha256")"; state0="$(cat "$RUN/state.json")"
+run verdict.sh
+[ "$RC" -ne 0 ] && [ "$LAST" = "REVIEW-LOOP ERROR reason=report-changed" ] \
+  && printf '%s\n' "$OUT" | grep -qF "$RUN/round-1/report.md changed since report.sh wrote it" \
+  && ok "its verdict line edited afterwards, by hand → ERROR reason=report-changed, not a PASS" || bad "edited" "rc=$RC $OUT"
+[ "$(cat "$RUN/ledger.sha256")" = "$ledger0" ] && [ "$(cat "$RUN/state.json")" = "$state0" ] \
+  && ok "and records nothing" || bad "edited recorded" "$(cat "$RUN/state.json")"
+report "Meets requirement. Every claim met"; run verdict.sh
+case "$LAST" in "REVIEW-LOOP PASS round=1 "*) ok "the report sent again through report.sh → read: PASS" ;; *) bad "resent" "$OUT" ;; esac
+[ "$(state rounds.1.report_sha256)" = "$(python3 -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$RUN/round-1/report.md")" ] \
+  && ok "the round's record keeps the report's sha256" || bad "report_sha256" "$(cat "$RUN/state.json")"
 
 new_repo "$WORK/no round repo"; lock; run verdict.sh
 [ "$RC" -ne 0 ] && [ "$LAST" = "REVIEW-LOOP ERROR reason=no-open-round" ] && ok "nothing gated yet → ERROR reason=no-open-round" || bad "no round" "rc=$RC $OUT"

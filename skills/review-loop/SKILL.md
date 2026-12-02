@@ -41,7 +41,7 @@ Run the whole loop in the turn you're in, if you can. Don't end a turn saying th
 
 ## The scripts
 
-Four scripts beside `scripts/fingerprint.sh` and `detect.sh` keep the record: `lock.sh` once, then `gate.sh` and `verdict.sh` every round, and `verify.sh` for the user, whose `--report` opens your final reply (section 6). They and `fingerprint.sh` run from any directory they're copied to together. Run each from the repo root:
+Five scripts beside `scripts/fingerprint.sh` and `detect.sh` keep the record: `lock.sh` once, then `gate.sh` and `verdict.sh` every round, `report.sh`, which is the reviewer's, not yours (section 3), and `verify.sh` for the user, whose `--report` opens your final reply (section 6). They and `fingerprint.sh` run from any directory they're copied to together. Run each of yours from the repo root:
 
 ```bash
 # Claude Code
@@ -58,7 +58,7 @@ bash "$HOME/.agents/skills/review-loop/scripts/verify.sh" --report
 
 In Codex, run this skill's scripts from the `scripts/` directory next to this SKILL.md, wherever the skill was loaded from, such as a repository's `.agents/skills/review-loop/`. `$HOME/.agents/skills/review-loop/` is only the default.
 
-They need bash, git and python3; `lock.sh --issue` and `--pr` also need `gh` or a network path to the GitHub API, and section 2 says what to do with neither. `--base-file` needs git alone. They keep the repo's current run under `$REVIEW_LOOP_HOME`, else `${TMPDIR:-/tmp}/review-loop`: never in the working tree or `.git/`, so their files can't change what's reviewed. A run holds `lock.json`, the requirement as fetched, the base's check list and protected paths if it has them, `scripts/`, a copy of the scripts that locked it, `state.json`, with each round's verdict and each gate that failed, a `round-<n>/` per round with `gate.json`, `prompt.md`, `report.md` and a `checks/<name>.log` per check run, and `ledger.sha256`. Only `lock.sh` touches the network itself; `gate.sh` runs the project's own checks (section 5), which may. None of them commits or pushes.
+They need bash, git and python3; `lock.sh --issue` and `--pr` also need `gh` or a network path to the GitHub API, and section 2 says what to do with neither. `--base-file` needs git alone. They keep the repo's current run under `$REVIEW_LOOP_HOME`, else `${TMPDIR:-/tmp}/review-loop`: never in the working tree or `.git/`, so their files can't change what's reviewed. A run holds `lock.json`, the requirement as fetched, the base's check list and protected paths if it has them, `scripts/`, a copy of the scripts that locked it, `state.json`, with each round's verdict and each gate that failed, a `round-<n>/` per round with `gate.json`, `prompt.md`, `report.md`, which only `report.sh` writes, and a `checks/<name>.log` per check run, and `ledger.sha256`. Only `lock.sh` touches the network itself; `gate.sh` runs the project's own checks (section 5), which may. None of them commits or pushes.
 
 Act on each status line as the sections below say. PASS, BLOCKED and STOPPED end the run: after one, `gate.sh` and `verdict.sh` only print it again, except that a PASS is for the tree it passed: once the tree has changed since, they print `REVIEW-LOOP STALE round=<n>` instead, as `verify.sh` does, so an edit after a pass never ends on a PASS line. `superseded=1` on a line means this run took over from one that never ended (section 2).
 
@@ -120,7 +120,7 @@ Each source:
 
 It prints `LOCK <lock> base=<sha> checks=<count> protected=<count> run=<dir>`, with `api=<base>` before `run=` for a base that isn't the host's default, a line before it when it fetched over HTTPS, saying why `gh` didn't, and, for `--base-file`, a line naming the file's blob and the commit that last changed it. Keep the run directory for section 6. `LOCK fail reason=bad-base` → the base doesn't name a commit; fix it and lock again.
 
-Before the LOCK line it prints `lock.sh: review-loop scripts <id>, copied to <run>/scripts`: the scripts' id, which `gate.sh --version` prints too, and the copy it keeps in the run. The run is judged by that copy: once the scripts `gate.sh` or `verdict.sh` sits beside differ from it, they say `scripts changed since lock` and run the copy, wherever the skill sits. Show the user the id; `lock.json` and each `gate.json` record it. Each `gate.json`, and each round's verdict in `state.json`, also keep `called`, the id of the scripts it was called from, beside `scripts`, the id of the copy that ran: two different ids mean the skill's files changed during the run, an upgrade or an edit, and the report lists that round under Relaxed.
+Before the LOCK line it prints `lock.sh: review-loop scripts <id>, copied to <run>/scripts`: the scripts' id, which `gate.sh --version` prints too, and the copy it keeps in the run. The run is judged by that copy: once the scripts `gate.sh`, `verdict.sh` or `report.sh` sits beside differ from it, they say `scripts changed since lock` and run the copy, wherever the skill sits. Show the user the id; `lock.json` and each `gate.json` record it. Each `gate.json`, and each round's verdict in `state.json`, also keep `called`, the id of the scripts it was called from, beside `scripts`, the id of the copy that ran: two different ids mean the skill's files changed during the run, an upgrade or an edit, and the report lists that round under Relaxed.
 
 It also locks the base's check list, `.agents/review-loop/checks.txt` (section 5), and prints a `lock.sh: locks check <name>: <command>` line for each check, and its protected paths, `.agents/review-loop/protected.txt`, one git pathspec a line, `#` lines skipped, with a `lock.sh: protects <pathspec>` line for each. `LOCK fail reason=bad-protected` → that file isn't a file at the base, or git refuses a pathspec in it: stop, and tell the user, as for the check list. The list is read from the base, never the working tree, so a check the user expects and doesn't see isn't on the base yet. `LOCK fail reason=bad-checks` → a line of the base's list doesn't parse, and the line before names it: stop, and tell the user. The fix goes on the base, which isn't yours to change.
 
@@ -148,11 +148,13 @@ A subagent's prompt isn't parsed for commands: the first line is text it may act
 
 A report that says the skill didn't load → say in the final reply that the reviewer reviewed without it.
 
-The report is the file at `report=` on the `GATE pass` line. The prompt asks the reviewer to write it there and to give the same report as its final message, and, if a tool refuses the write, not to work around the refusal. Each mode writes it differently:
+The report is the file at `report=` on the `GATE pass` line, and `report.sh` is the only way it gets there, in every mode. The prompt gives the reviewer the command, the run's copy of `report.sh` with the report piped in on a heredoc, from the repo root: it checks the report's shape as `verdict.sh` does, writes it only if the shape holds, records its hash, and prints one status line, `REPORT written …` or `REPORT refused reason=<why>`. The reviewer's final message is that line alone, not the report. Until `verdict.sh` records the round, the reviewer can send a report again and it replaces the one before; after, `report.sh` refuses.
 
-- A Codex subagent writes it from the shell. Its sandbox lets it write under `/tmp` and `$TMPDIR`, which is where the default root is, so a `REVIEW_LOOP_HOME` outside those leaves it no way to write.
-- A Claude Code subagent is often refused a report file ("Subagents should return findings as text, not write report files"). Then its final message is the report: save it to the `report=` path yourself, unchanged, from `## Verdict` to its last line, before you run `verdict.sh`, and say in the final reply that you did. Its `Tree:` line still ties it to the tree the reviewer fingerprinted.
-- In Herdr, the reviewer writes it from its own tab (section 4).
+You never write a `report.md`: no Write or Edit of one, no shell redirect into one, and no running `report.sh` yourself with a report the reviewer sent you as text. Read the report from the file. A saved report is never edited by hand, either: `verdict.sh` refuses one `report.sh` didn't write, or one changed since.
+
+- A Codex subagent runs `report.sh` from the shell. Its sandbox lets it write under `/tmp` and `$TMPDIR`, which is where the default root is, so a `REVIEW_LOOP_HOME` outside those leaves it no way to write.
+- A Claude Code subagent runs it with Bash. Claude Code refuses a subagent's Write of a report file, not a shell command.
+- In Herdr, the reviewer runs it from its own tab (section 4).
 
 A subagent has your permissions, network included, so nothing but the prompt keeps it from editing or installing. `verdict.sh` compares the tree with the one the gate saw, so it catches edits.
 
@@ -165,7 +167,7 @@ The reviewer is the other vendor's agent. Below, `<reviewer>` is its name: what 
 | Claude Code | `codex` | `-s workspace-write -c sandbox_workspace_write.network_access=true -a never` | `--reviewer codex` |
 | Codex | `claude` | `--disallowedTools Edit Write NotebookEdit` | `--reviewer claude` |
 
-The Codex reviewer runs with network on and no approval prompts. Under the default read-only sandbox every `gh` call and every test that writes a cache stops for the user's approval, round after round. The price: the sandbox no longer stops it writing into the repo, which `verdict.sh` watches for. Its sandbox lets it write the report under `/tmp` and `$TMPDIR`; with `REVIEW_LOOP_HOME` elsewhere, add `-c 'sandbox_workspace_write.writable_roots=["<root>"]'` to its arguments. Never go further, to `danger-full-access` or `--dangerously-bypass-approvals-and-sandbox`. The Claude reviewer can't edit files, so it writes the report with a shell redirect (`cat > <report path> <<'EOF'`); its Bash still asks before what its settings don't allow, and you relay those prompts.
+The Codex reviewer runs with network on and no approval prompts. Under the default read-only sandbox every `gh` call and every test that writes a cache stops for the user's approval, round after round. The price: the sandbox no longer stops it writing into the repo, which `verdict.sh` watches for. Its sandbox lets it write the report under `/tmp` and `$TMPDIR`; with `REVIEW_LOOP_HOME` elsewhere, add `-c 'sandbox_workspace_write.writable_roots=["<root>"]'` to its arguments. Never go further, to `danger-full-access` or `--dangerously-bypass-approvals-and-sandbox`. The Claude reviewer can't edit files, and doesn't need to: it writes the report by running `report.sh` with Bash, as the prompt says. Its Bash still asks before what its settings don't allow, and you relay those prompts.
 
 ### Find or start it
 
@@ -222,7 +224,7 @@ The `$(cat …)` output isn't expanded again, so a leading `$` survives. `--wait
 - Settles `blocked` → relay, until it settles `idle` or `done`.
 - `timeout` → `herdr agent wait <reviewer> --timeout 540000` again. Never resubmit: a timeout doesn't mean the prompt wasn't delivered.
 
-Once it's `idle` or `done`, the report is the file it wrote: run `verdict.sh`. Don't read the verdict off the screen. Read the screen only to relay a blocked prompt, or to see why `verdict.sh` found no report:
+Once it's `idle` or `done`, the report is the file it wrote with `report.sh`: run `verdict.sh`. Don't read the verdict off the screen. Read the screen only to relay a blocked prompt, or to see why `verdict.sh` found no report:
 
 ```bash
 herdr agent read <reviewer> --source recent-unwrapped --lines 400
@@ -272,13 +274,13 @@ What a check writes is part of the round's tree: `tree=` on `GATE pass` is the f
 
 ### Read the verdict
 
-Once the reviewer is done, run `verdict.sh`. It reads the round's `report.md`, checks its `Tree:` line and the tree as it is now against the gate's fingerprint, and records the outcome:
+Once the reviewer is done, run `verdict.sh`. It reads the round's `report.md`, refuses one `report.sh` didn't write or one changed since, checks its `Tree:` line and the tree as it is now against the gate's fingerprint, and records the outcome:
 
 - `REVIEW-LOOP PASS …` → the loop ends. Edit nothing after it (section "After a pass").
 - `REVIEW-LOOP CONTINUE round=<n> verdict="…"` → Meets requirement, fixes required, or Does not meet requirement. Triage and fix (below), then gate the next round.
 - `REVIEW-LOOP BLOCKED … reason=cannot-determine` → tests couldn't run. Stop, and tell the user what's missing and the command that would install or provide it, built from the repo's own files: `pip install -r requirements.txt`, say, with a placeholder for what you can't know, such as `--index-url <your private index>`. "Install it from your private index" names no command. Don't install it yourself, and don't stand a stub or mock in for it: a pass against a stand-in says nothing about the real dependency.
 - `REVIEW-LOOP STOPPED … reason=tree-changed` → the tree changed while the reviewer had it, or its report names another tree. Show the user what changed (`git status`, `git diff`) and don't build on it: the next fix would mix your changes with someone else's. It may not have been the reviewer — another session or tool in the same repo looks the same — so say that too.
-- `REVIEW-LOOP ERROR reason=no-report` or `bad-report` → no `report.md`, or none in the shape the prompt asks for. A subagent refused the write, and its final message is the report → save it (section 3) and run `verdict.sh` again. Otherwise ask the same reviewer once to write it there, in that shape (in Claude Code, a message to the same subagent), then run `verdict.sh` again. Still an error → show the user what came back and stop. Don't treat a missing verdict as a pass.
+- `REVIEW-LOOP ERROR reason=no-report`, `bad-report` or `report-changed` → no `report.md` that `report.sh` wrote, none in the shape the prompt asks for, or one changed since `report.sh` wrote it. Ask the same reviewer once to write its report with `report.sh`, as the prompt says (in Claude Code, a message to the same subagent), then run `verdict.sh` again. Still an error → show the user what came back and stop. There's no other way round it: never save, write or fix a report yourself, even one the reviewer's final message holds. Don't treat a missing verdict as a pass.
 
 ### Triage and fix
 
@@ -330,7 +332,7 @@ The reply opens with that output, verbatim, from its first line to its last, in 
 
 ## Review loop — <subagent or Herdr>
 Reviewer: <same-vendor subagent (Claude or Codex) — not cross-vendor | <vendor> in Herdr — cross-vendor>
-<a reviewer that reviewed without the skill, a report you saved for a subagent: say so, one line each>
+<a reviewer that reviewed without the skill: say so, one line>
 <an allowed finding under the report's Relaxed, with source=agent → where the user wrote its allow line, quoted: their message, or the issue or PR body you copied>
 
 ## Changes
@@ -367,10 +369,10 @@ Say this plainly when it matters to the user, such as before they merge on the s
 - A subagent is the same vendor as you, and may share your blind spots. Herdr is the way to a second vendor.
 - The verdict is recorded outside the conversation, bound to the tree the reviewer saw and the requirement as locked. `verify.sh` re-checks it: `VERIFIED` only while the tree is still the one that passed and no recorded file changed; else `STALE`, `TAMPERED <path>` or `NO-PASS`.
 - The requirement came from `lock.sh`'s own fetch (`source=script`), from a file the user committed (`source=base`), or through you (`source=agent`), and the PASS and VERIFIED lines say which. With `source=base`, the requirement and its allow lines are what the user committed: `lock.sh` read them from the base, and the gate kept the file as it was. That rests on the commit being theirs, which is why you never make it: git records whatever author it's told. `source=script` says the script fetched the text, not that the text is genuine: whoever controls `PATH` can stand in a `gh`, and whoever controls the environment can point `REVIEW_LOOP_GITHUB_API` elsewhere. The second shows as `api=<base>` on those lines; the first doesn't.
-- The run was judged by the scripts that locked it, whose id `lock.sh` printed: `gate.sh` and `verdict.sh` run the run's copy once theirs differ. An edit to the wrapper that runs first, `gate.sh` or `verdict.sh` itself, can skip that comparison; the id `lock.sh` printed, against the ids in `lock.json` and each `gate.json`, is what shows it, and the report's Scripts puts them side by side. A wrapper edited to pass no `called` id, or a false one, forges the record, which nothing stops.
+- The run was judged by the scripts that locked it, whose id `lock.sh` printed: `gate.sh`, `verdict.sh` and `report.sh` run the run's copy once theirs differ. An edit to the wrapper that runs first, `gate.sh`, `verdict.sh` or `report.sh` itself, can skip that comparison; the id `lock.sh` printed, against the ids in `lock.json` and each `gate.json`, is what shows it, and the report's Scripts puts them side by side. A wrapper edited to pass no `called` id, or a false one, forges the record, which nothing stops.
 - The checks locked from the base ran green, the integrity gate passed the tree they left, which is the reviewed one, and their logs are in the record, so `verify.sh` reports one that changed as `TAMPERED`. They're the project's own commands: running review-loop in a repo runs what that repo's list says, as running its tests does.
 - `allowed=<count>` on those lines counts the changes the gate let through on a `review-loop-allow:` line. The report's Relaxed names each one, its finding kind and the allow line that covered it. With `source=agent`, that line came through you too, so nothing on disk shows who wrote it: the reply quotes where the user wrote it.
-- You run the scripts and can write to the run directory, so the record shows honest runs and catches accidents and shortcuts, not forgery. When a subagent couldn't write its report, the report reached disk through you. Nothing stops the reviewer installing things: the fingerprint shows it changed no files, not that it installed nothing. No hook or CI enforces any of it yet.
+- You run the scripts and can write to the run directory, so the record shows honest runs and catches accidents and shortcuts, not forgery. The reviewer writes its report through `report.sh`, a script you could run too: the hash it records shows a report went through `report.sh`, not who ran it. Nothing stops the reviewer installing things: the fingerprint shows it changed no files, not that it installed nothing. No hook or CI enforces any of it yet.
 
 ## Checking a change without the run
 

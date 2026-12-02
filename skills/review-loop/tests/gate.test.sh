@@ -68,10 +68,19 @@ contains "$P" "working tree at $top, uncommitted changes included. This is round
 contains "$P" "    bash $(python3 -c 'import shlex, sys; print(shlex.quote(sys.argv[1]))' "$SCRIPTS/fingerprint.sh")" \
   && contains "$P" 'Tree: <the sha256 fingerprint.sh printed>' \
   && ok "asks the reviewer to run fingerprint.sh by its absolute path, shell-quoted, and to give Tree: after the verdict" || bad "fingerprint" "$(cat "$P")"
-contains "$P" "Your reply is a file: write your complete report to \`$RUN/round-1/report.md\`" && contains "$P" "Outside a temp directory, write nothing anywhere else." \
-  && ok "asks for the report in the round's report.md, and nowhere else" || bad "report path" "$(cat "$P")"
-contains "$P" "If a tool refuses that write, don't work around it: say so, and the final message is enough." \
-  && ok "and, if a tool refuses that write, not to work around it" || bad "refused write" "$(cat "$P")"
+q() { python3 -c 'import shlex, sys; print(shlex.quote(sys.argv[1]))' "$1"; }
+contains "$P" "    bash $(q "$RUN/scripts/report.sh") <<'REVIEW_LOOP_REPORT'" \
+  && contains "$P" "$(printf "    <your complete report>\n    REVIEW_LOOP_REPORT")" \
+  && ok "names the report.sh command, the run's copy by its absolute path, shell-quoted, with the report on a quoted heredoc" \
+  || bad "report.sh command" "$(cat "$P")"
+contains "$P" "Your report goes to \`$RUN/round-1/report.md\`, outside the repo, and report.sh is the only way to write it: never write that file, or a copy of the report, any other way" \
+  && contains "$P" "Outside a temp directory, write nothing anywhere else." \
+  && ok "says report.sh is the only way to write the round's report.md, and nothing else is written" || bad "only way" "$(cat "$P")"
+contains "$P" "Your final message is that status line alone, exactly as report.sh printed it, whether it wrote the report or refused it." \
+  && contains "$P" "don't give the report in your final message" \
+  && ok "asks for only report.sh's status line as the final message, not the report" || bad "final message" "$(cat "$P")"
+! grep -q "If a tool refuses that write" "$P" && ! grep -q "the final message is enough" "$P" \
+  && ok "and no longer offers the final message as a fallback for a refused write" || bad "fallback" "$(cat "$P")"
 contains "$P" "$(printf '## Verdict\nMeets requirement | Meets requirement, fixes required | Does not meet requirement | Cannot determine')" \
   && contains "$P" "Don't download, install or fetch anything to make the tests run" \
   && ok "keeps the instruction block and the verdict format" || bad "instructions" "$(cat "$P")"

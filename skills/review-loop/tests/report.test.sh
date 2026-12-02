@@ -227,10 +227,13 @@ not_shown_agent() { says "Not shown by this record" "- source=agent: the require
 passed "agent repo"; rep
 not_shown_agent && has_line Requirement "Source: agent: a text file the implementer supplied" \
   && ok "a --text-file lock: source=agent, and its limit under Not shown by this record" || bad "agent" "$OUT"
-says "Not shown by this record" "- The reviewer's report is a file the implementer could write. In subagent mode the implementer saved it whenever the subagent couldn't." \
+# The report's line: written through report.sh, which either party can
+# run. The old line, that the implementer saved it, is gone.
+says "Not shown by this record" "- The reviewer's report is written through report.sh, a script either the reviewer or the implementer can run" \
+  && ! printf '%s\n' "$OUT" | sed 's/^ *//' | paste -sd ' ' - | grep -qF "saved it whenever the subagent couldn't" \
   && says "Not shown by this record" "- No check list: nothing but the reviewer ran the project's tests." \
   && says "Not shown by this record" "- The scripts were run by the implementer. Nothing made it run them." \
-  && ok "and the limits that apply to every run like it: the report as a file, no check list, the scripts run by the implementer" \
+  && ok "and the limits that apply to every run like it: the report through report.sh, either party's to run, no check list, the scripts run by the implementer" \
   || bad "not shown" "$(section "Not shown by this record")"
 new_repo "$WORK/script repo"; (cd "$REPO" && git remote add origin https://github.com/acme/widgets.git)
 python3 - "$GH_FIXTURES" <<'PY'

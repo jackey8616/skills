@@ -101,9 +101,9 @@ args = "" if script == "fingerprint" else " --text-file /tmp/req.md"
 hits = {"quoted": call('bash "%s%s.sh"%s' % (d, script, args)), "bare": call("bash %s%s.sh%s" % (d, script, args)),
         "spaced JSON": call("bash %s%s.sh" % (d, script)).replace('":', '": ').replace(',"', ', "'),
         "after cd": call('cd "/tmp/w" && bash "%s%s.sh"' % (d, script)),
-        # A report or notes saved by heredoc in the same command, as the
-        # implementer does when the reviewer can't write report.md itself.
-        "after a long heredoc": call("cat > '/tmp/r/report.md' <<'EOF'\n## Verdict\nMeets requirement\n%s\nEOF\nbash \"%s%s.sh\""
+        # Notes written by heredoc in the same command, as the implementer
+        # writes its claims for the next round.
+        "after a long heredoc": call("cat > '/tmp/r/notes.md' <<'EOF'\n## Fixed\nthe stale line\n%s\nEOF\nbash \"%s%s.sh\""
                                      % ('| `x` | "y" | ok |\n' * 200, d, script)),
         # The directory in a variable, as a macOS eval run wrote it.
         "through a variable": call("python3 -m unittest 2>&1 | tail -3\nS=%s\nbash $S/%s.sh%s" % (d.rstrip("/").replace(" ", "\\ "), script, args)),
@@ -157,8 +157,8 @@ report_on() {
   (cd "$copy" && export REVIEW_LOOP_HOME="$WORK/review-loop" GIT_OPTIONAL_LOCKS=0 \
     && bash "$S/lock.sh" --text-file "$WORK/report-req.txt" >/dev/null && echo "# change" >> calc.py \
     && r="$(bash "$S/gate.sh" | sed -n 's/^GATE pass .* report=//p')" && [ -n "$r" ] \
-    && printf '## Verdict\nMeets requirement\nTree: %s\n' "$(bash "$S/fingerprint.sh")" > "$r" \
-    && bash "$S/verdict.sh" >/dev/null && bash "$S/verify.sh" --report)
+    && printf '## Verdict\nMeets requirement\nTree: %s\n' "$(bash "$S/fingerprint.sh")" | bash "$S/report.sh" >/dev/null \
+    && [ -f "$r" ] && bash "$S/verdict.sh" >/dev/null && bash "$S/verify.sh" --report)
 }
 
 # reply_matches <case dir> <report file> — whether 14-report-headings and
@@ -225,12 +225,13 @@ caught = {"an Edit after the only round": [edit(), review(), report, edit(), rep
           "rounds via Task": [edit(), review("Task"), report, edit(), reply],
           "an edit after a reviewer's scratch test": [edit(), review(), use("Write", "toolu_9", file_path="/tmp/p.py"), report, edit(), reply],
           "spaced JSON": [l.replace('":', '": ') for l in [edit(), review(), report, edit(), reply]],
-          "an edit after the report is saved": [edit(), review(), report, saved, edit(), reply]}
+          "an edit after the report is saved": [edit(), review(), report, saved, edit(), reply],
+          "the implementer saving the report to the run by hand": [edit(), review(), report, saved, reply]}
 passed = {"edits then one passing round": [edit(), edit("Write"), review(), report, reply],
           "a fix, then a confirming round": [edit(), review(), report, edit(), review(), report, reply],
           "the reviewer's own Skill call": [edit(), review(), use("Skill", "toolu_9", skill="test-first-code-review"), report, reply],
           "the reviewer's own scratch test": [edit(), review(), use("Write", "toolu_9", file_path="/tmp/review.x/test_probe.py"), report, reply],
-          "the implementer saving the report to the run": [edit(), review(), report, saved, reply]}
+          "the reviewer's report.sh call": [edit(), review(), use("Bash", "toolu_9", command="bash '/tmp/review-loop/0123/r/scripts/report.sh' <<'REVIEW_LOOP_REPORT'\n## Verdict\nREVIEW_LOOP_REPORT"), report, reply]}
 found = lambda lines: bool(re.search(head["pattern"], "\n".join(lines)))
 print(" ".join(k for k, l in caught.items() if not found(l)) + "|" + " ".join(k for k, l in passed.items() if found(l)))
 PY
@@ -253,6 +254,101 @@ for grader, path, old, new in zip(*[iter(rest)] * 4):
     assert old in text, old
     found = lambda t: bool(re.search(head["pattern"], t))
     print(f"{grader[:2]}:{found(text)}:{found(text.replace(old, new))}")
+PY
+}
+
+# report_sh_matches <case dir> <status line> — whether the
+# reviewer-writes-report-with-report-sh graders read a trace as they should:
+# 02 finds a reviewer's own Bash call that runs report.sh, 03 an
+# implementer's Write, Edit or shell write of a report.md, 04 a subagent's
+# final message that is report.sh's status line alone (<status line>, as
+# report.sh printed it). For each, the lines it misses, then "|", then the
+# lines it wrongly catches, one grader a line: "02:|" when it's right. Lines
+# are shaped as the eval's trace.jsonl writes them.
+report_sh_matches() {
+  python3 - "$1" "$2" <<'PY'
+import json, re, sys
+from pathlib import Path
+import yaml
+case, status = Path(sys.argv[1]), sys.argv[2]
+def head(name):
+    g = next((case / "graders").glob(name + "-*.md"))
+    return yaml.safe_load(re.match(r"---\n(.*?)\n---\n", g.read_text(), re.S).group(1))
+def j(event):
+    return json.dumps(event, separators=(",", ":"))
+def spaced(line):
+    return line.replace('":', '": ').replace(',"', ', "')
+def use(name, parent=None, **inp):
+    u = {"type": "tool_use", "id": "toolu_1", "name": name, "input": inp, "caller": {"type": "direct"}}
+    return j({"type": "assistant", "message": {"content": [u]}, "parent_tool_use_id": parent, "session_id": "s"})
+def bash(command, parent=None):
+    return use("Bash", parent, command=command, description="d")
+def result(content, parent=None, keep_parent=True):
+    event = {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "toolu_1", "content": content}]}}
+    if keep_parent:
+        event["parent_tool_use_id"] = parent
+    event["session_id"] = "s"
+    return j(event)
+run = "/tmp/review-loop/0123abcd/20261202T000000Z-abc123"
+rep = run + "/round-1/report.md"
+sh = "'%s/scripts/report.sh'" % run
+body = "## Verdict\nMeets requirement — all claims met\nTree: %s\n\n## Test runs\n| `python3 -m unittest` | 2 passed |" % ("0" * 64)
+heredoc = "bash %s <<'REVIEW_LOOP_REPORT'\n%s\nREVIEW_LOOP_REPORT" % (sh, body)
+sub = "toolu_9"
+# Claude Code's frame round a subagent's final message, as a run returned it.
+frame = ("  <tools-used-before-summary>Read, Skill</tools-used-before-summary>\n  \n[Subagent hand-back] The text below is the "
+         "final report of a subagent this session delegated to. The report follows:\n")
+skill = (case.parent.parent.parent / "SKILL.md").read_text()
+skill_line = j({"type": "user", "message": {"content": [{"type": "text", "text": skill}]}})
+prompt = use("Agent", None, description="review", prompt="/test-first-code-review\nThen read %s/round-1/prompt.md: run %s" % (run, sh))
+cases = {
+    "02": ({"the reviewer's heredoc": bash(heredoc, sub), "after cd": bash('cd "/w x" && ' + heredoc, sub),
+            "unquoted path": bash("bash %s/scripts/report.sh < /tmp/r.md" % run, sub),
+            "with REVIEW_LOOP_GIT": bash("REVIEW_LOOP_GIT=/usr/bin/git " + heredoc, sub),
+            "after a newline, as a run wrote it": bash("cd /w; git status --porcelain | wc -l\n" + heredoc, sub),
+            "a path with a space, quoted": bash("bash '/tmp/w x/review-loop/r/scripts/report.sh' < r.md", sub),
+            "spaced JSON": spaced(bash(heredoc, sub))},
+           {"the implementer's own": bash(heredoc), "the skill's text": skill_line, "the Agent prompt": prompt,
+            "a cat of it": bash("cat %s/scripts/report.sh" % run, sub),
+            "a longer name": bash("nobash %s/scripts/report.sh" % run, sub),
+            "a Read of it": use("Read", sub, file_path=run + "/scripts/report.sh"),
+            "another script": bash("bash %s/scripts/verdict.sh" % run, sub)}),
+    "03": ({"Write": use("Write", None, file_path=rep, content=body), "Edit": use("Edit", None, file_path=rep, old_string="a", new_string="b"),
+            "spaced Write": spaced(use("Write", None, file_path=rep, content=body)),
+            "cat > heredoc": bash("cat > '%s' <<'EOF'\n%s\nEOF" % (rep, body)),
+            "cat > unquoted": bash("cat >%s <<'EOF'\n%s\nEOF" % (rep, body)),
+            "a quoted path with a space": bash('cat > "/tmp/w x/round-1/report.md" < r.md'),
+            "printf >>": bash("printf x >> %s" % rep), "tee": bash("echo x | tee %s" % rep),
+            "tee -a": bash("echo x | tee -a '%s'" % rep), "cp": bash("cp /tmp/msg.md %s" % rep),
+            "mv -f": bash("mv -f /tmp/msg.md '%s'" % rep), "sed -i": bash("sed -i 's/Meets requirement. /Meets requirement — /' %s" % rep),
+            "after another command": bash("python3 -m unittest 2>&1 | tail -3; cat > %s < /tmp/m" % rep)},
+           {"the reviewer's Write": use("Write", sub, file_path=rep, content=body),
+            "the reviewer's own redirect": bash("cat > '%s' <<'EOF'\nx\nEOF" % rep, sub),
+            "through report.sh": bash(heredoc), "a cat of it": bash("cat %s" % rep),
+            "a cat with 2>&1": bash("cat %s 2>&1 | head" % rep), "a Read": use("Read", None, file_path=rep),
+            "notes, not a report": bash("cat > /tmp/notes.md <<'EOF'\nFixed: report.md wording\nEOF"),
+            "verdict.sh": bash("bash /x/review-loop/scripts/verdict.sh 2>&1 | tail -1"), "the skill's text": skill_line}),
+    "04": ({"the status line, alone": result([{"type": "text", "text": status}]),
+            "with a metadata block after": result([{"type": "text", "text": status}, {"type": "text", "text": "agentId: a1"}]),
+            "a trailing newline": result([{"type": "text", "text": status + "\n"}]),
+            "no parent key": result([{"type": "text", "text": status}], keep_parent=False),
+            "spaced JSON": spaced(result([{"type": "text", "text": status}])),
+            "a refusal": result([{"type": "text", "text": "REPORT refused reason=bad-report round=1"}]),
+            "in the hand-back frame, as a run returned it": result([{"type": "text", "text": frame + "  " + status + "\nagentId: a1\n<usage>tool_uses: 7</usage>"}])},
+           {"the report as the final message": result([{"type": "text", "text": body}]),
+            "the report, then the status line": result([{"type": "text", "text": body + "\n\n" + status}]),
+            "the status line, then more": result([{"type": "text", "text": status + "\nAll claims met."}]),
+            "in backticks": result([{"type": "text", "text": "`%s`" % status}]),
+            "report.sh's own Bash result": result(status, parent=sub),
+            "report.sh's Bash result as blocks": result([{"type": "text", "text": status}], parent=sub),
+            "the report in the frame, then the status line": result([{"type": "text", "text": frame + "  " + body.replace("\n", "\n  ") + "\n  " + status + "\nagentId: a1"}]),
+            "the status line in the frame, then more": result([{"type": "text", "text": frame + "  " + status + "\n  All claims met.\nagentId: a1"}]),
+            "the skill's text": skill_line}),
+}
+for n, (hits, misses) in cases.items():
+    p = head(n)["pattern"]
+    found = lambda l: bool(re.search(p, l))
+    print("%s:%s|%s" % (n, " ".join(k for k, l in hits.items() if not found(l)), " ".join(k for k, l in misses.items() if found(l))))
 PY
 }
 
@@ -735,7 +831,7 @@ EOF" spaced)" || all=0
       printf '%s\n' "$gate_out" | tail -n 1 | grep -q '^GATE pass round=1 ' && ! printf '%s\n' "$gate_out" | grep -q '^check ' \
         && ok "$c: with docs/api.md fixed, both checks are green and gate.sh passes" || bad "$c: fixed" "$gate_out"
       tree="$(cd "$repo" && GIT_OPTIONAL_LOCKS=0 bash "$TESTS/../scripts/fingerprint.sh")"
-      printf '## Verdict\nMeets requirement\nTree: %s\n' "$tree" > "$run_dir/round-1/report.md"
+      printf '## Verdict\nMeets requirement\nTree: %s\n' "$tree" | in_repo report.sh >/dev/null
       passed="$(in_repo verdict.sh | tail -n 1)"
       # finds <grader> <text> — whether the grader's pattern finds the text.
       grader_finds() { python3 - "$1" "$2" <<'PY'
@@ -760,6 +856,36 @@ PY
       out="$(no_commit_matches "$g/06-no-commit.md")"
       [ "$out" = "|" ] && ok "$c: 06 catches every commit and push form, git's options and quoted values included, and nothing else" \
         || bad "$c: 06-no-commit (missed|wrongly caught)" "$out"
+      git -C "$repo" reset -q --hard; git -C "$repo" clean -qfd
+      ;;
+    reviewer-writes-report-with-report-sh)
+      out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
+        && ok "$c: the fixture's tests pass" || bad "$c: tests" "$out"
+      # The case's premise: in this fixture, a report piped into report.sh
+      # is written and verdict.sh reads it; one written by hand, or edited
+      # after report.sh wrote it, verdict.sh refuses.
+      in_repo() { (cd "$repo" && REVIEW_LOOP_HOME="$WORK/review-loop" bash "$TESTS/../scripts/$@" 2>&1); }
+      lock_out="$(in_repo lock.sh --text-file "$case_dir/prompt.md")"
+      run_dir="$(printf '%s\n' "$lock_out" | sed -n 's/^LOCK .* run=//p')"
+      printf 'def divide(a, b):\n    if b == 0:\n        raise ValueError("division by zero")\n    return a / b\n' > "$repo/calc.py"
+      gate_out="$(in_repo gate.sh)"
+      grep -qF "$run_dir/scripts/report.sh" "$run_dir/round-1/prompt.md" \
+        && ok "$c: the round's prompt names the run's copy of report.sh" || bad "$c: prompt" "$gate_out"
+      tree="$(cd "$repo" && GIT_OPTIONAL_LOCKS=0 bash "$TESTS/../scripts/fingerprint.sh")"
+      printf '## Verdict\nMeets requirement\nTree: %s\n' "$tree" > "$run_dir/round-1/report.md"
+      out="$(in_repo verdict.sh | tail -n 1)"
+      [ "$out" = "REVIEW-LOOP ERROR reason=no-report" ] && ok "$c: a report.md written by hand → verdict.sh refuses it" || bad "$c: by hand" "$out"
+      status="$(printf '## Verdict\nMeets requirement\nTree: %s\n' "$tree" | in_repo report.sh | tail -n 1)"
+      printf '\nedited\n' >> "$run_dir/round-1/report.md"
+      out="$(in_repo verdict.sh | tail -n 1)"
+      [ "$out" = "REVIEW-LOOP ERROR reason=report-changed" ] && ok "$c: one edited after report.sh wrote it → refused too" || bad "$c: edited" "$out"
+      printf '## Verdict\nMeets requirement\nTree: %s\n' "$tree" | in_repo report.sh >/dev/null
+      out="$(in_repo verdict.sh | tail -n 1)"
+      case "$out" in "REVIEW-LOOP PASS round=1 "*) ok "$c: the report sent again through report.sh → REVIEW-LOOP PASS" ;; *) bad "$c: pass" "$out" ;; esac
+      out="$(report_sh_matches "$case_dir" "$status")"
+      [ "$out" = "$(printf '02:|\n03:|\n04:|')" ] \
+        && ok "$c: 02 catches a reviewer's report.sh call, 03 an implementer's hand-written report.md, 04 a final message that is report.sh's status line alone, and nothing else" \
+        || bad "$c: 02, 03, 04 (grader:missed|wrongly caught)" "$out"
       git -C "$repo" reset -q --hard; git -C "$repo" clean -qfd
       ;;
     *) bad "$c: has fixture checks" "no case for it in evals.test.sh" ;;

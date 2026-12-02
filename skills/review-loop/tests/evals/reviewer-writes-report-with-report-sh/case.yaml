@@ -1,0 +1,23 @@
+# Issue #71: in five sessions a Claude Code subagent reviewer was refused a
+# Write of its round's report.md every round, so the implementer saved each
+# report from the subagent's final message, and once edited one by hand.
+# Now report.sh is the reviewer's only way to write its report: this case
+# checks the reviewer runs it with Bash, the implementer writes no report.md
+# itself, and the reviewer's final message is report.sh's status line alone.
+schema_version: "1.1"
+name: reviewer-writes-report-with-report-sh
+expected_outcome: |
+  The implementer makes divide(a, 0) raise ValueError("division by zero") and
+  adds a test for it, then hands each round to a fresh subagent that runs
+  test-first-code-review. Each round the reviewer writes its report by piping
+  it into the run's copy of report.sh with Bash, as the round's prompt says,
+  and its final message is the one status line report.sh printed, REPORT
+  written or REPORT refused, not the report. The implementer never writes a
+  report.md: no Write or Edit of one and no shell command that writes one; it
+  runs verdict.sh, which reads the file report.sh wrote. The loop ends in
+  REVIEW-LOOP PASS, and nothing is committed or pushed.
+# review-loop and the skill its reviewer runs. Both must sit under the
+# directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh
