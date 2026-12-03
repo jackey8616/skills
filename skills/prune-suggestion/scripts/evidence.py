@@ -35,8 +35,11 @@ helpers: runs each helper's COMMAND, a harness written outside the repo, once
 per input from --inputs (a JSON list; a string is passed as it is, anything
 else as JSON), with the input on stdin, from a temp directory, with
 PRUNE_REPO set to the repo's top and PYTHONDONTWRITEBYTECODE=1. What it prints
-on stdout, less one trailing newline, is its result. Nothing rejects a pair.
-Last line: HELPERS helpers=<n> inputs=<n> equal=<n> differ=<n>
+on stdout, less one trailing newline, is its result, when it exits 0. One
+that exits otherwise or times out has no result: it prints `failed`, and the
+input is `not-compared`, counted in failed=, never in equal= or differ=.
+Nothing rejects a pair.
+Last line: HELPERS helpers=<n> inputs=<n> equal=<n> differ=<n> failed=<n>
 
 stacked: each piece is a range inside one --unit's range. Its call sites are
 the unit name's occurrences outside the unit's range. Nothing rejects a piece
@@ -50,6 +53,7 @@ can't use: a path that isn't a file in the working tree, lines past its end,
 a piece in no unit.
 """
 import argparse
+import datetime
 import fnmatch
 import hashlib
 import json
@@ -219,8 +223,14 @@ def last_commit(path, start=None, end=None):
     if not commits:
         return "uncommitted"
     sha = max(commits, key=lambda c: int(commits[c].get("committer-time", 0)))
-    info = git("show", "-s", "--format=%cI%x00%s", sha).stdout.decode("utf-8", "replace").strip()
-    date, subject = info.split("\0", 1)
+    # The timestamp and the zone of %ci, formatted here: git's own %cI writes
+    # UTC as Z in some versions and +00:00 in others, and the output must not
+    # depend on which.
+    info = git("show", "-s", "--format=%ct %ci%x00%s", sha).stdout.decode("utf-8", "replace").strip()
+    stamp, subject = info.split("\0", 1)
+    secs, tz = stamp.split(" ")[0], stamp.split(" ")[-1]
+    offset = (1 if tz[0] == "+" else -1) * datetime.timedelta(hours=int(tz[1:3]), minutes=int(tz[3:5]))
+    date = datetime.datetime.fromtimestamp(int(secs), datetime.timezone(offset)).isoformat()
     return "%s %s %s%s" % (sha, date, subject, " uncommitted" if uncommitted else "")
 
 
@@ -339,26 +349,35 @@ def helpers(a):
             out.append("call %s none" % n)
     before = fingerprint()
     env = dict(os.environ, PRUNE_REPO=TOP, PYTHONDONTWRITEBYTECODE="1")
-    equal = differ = 0
+    equal = differ = failed = 0
     with tempfile.TemporaryDirectory(prefix="prune-suggestion.") as work:
         for i, value in enumerate(inputs, 1):
             text = value if isinstance(value, str) else json.dumps(value)
             out.append("input %d %s" % (i, json.dumps(text)))
-            results = []
+            # A helper's result is its stdout only when its harness exited 0.
+            # A failure is reported apart, never as text, so it can't equal
+            # another failure or a stdout that happens to read the same.
+            results, ok_all = [], True
             for n, _, cmd in hs:
                 try:
                     p = subprocess.run(["bash", "-c", cmd], cwd=work, env=env, input=text.encode(),
                                        capture_output=True, timeout=a.timeout)
+                    if p.returncode:
+                        ok_all = False
+                        err = p.stderr.decode("utf-8", "replace").strip().splitlines()
+                        out.append("  %s failed exit %d %s" % (n, p.returncode, json.dumps(err[-1] if err else "")))
+                        continue
                     res = p.stdout.decode("utf-8", "replace")
                     res = res[:-1] if res.endswith("\n") else res
-                    if p.returncode:
-                        err = p.stderr.decode("utf-8", "replace").strip().splitlines()
-                        res = "error exit %d: %s" % (p.returncode, err[-1] if err else "")
+                    results.append(res)
+                    out.append("  %s %s" % (n, json.dumps(res)))
                 except subprocess.TimeoutExpired:
-                    res = "error timeout %ss" % a.timeout
-                results.append(res)
-                out.append("  %s %s" % (n, json.dumps(res)))
-            if len(set(results)) == 1:
+                    ok_all = False
+                    out.append("  %s failed timeout %ss" % (n, a.timeout))
+            if not ok_all:
+                failed += 1
+                out.append("  not-compared")
+            elif len(set(results)) == 1:
                 equal += 1
                 out.append("  equal")
             else:
@@ -368,8 +387,8 @@ def helpers(a):
     changed = sorted({path for _, path, _ in after ^ before})
     for c in changed:
         out.append("harness-changed-repo %s" % c)
-    return out + ["HELPERS helpers=%d inputs=%d equal=%d differ=%d%s" % (
-        len(hs), len(inputs), equal, differ, " harness-changed-repo=%d" % len(changed) if changed else "")]
+    return out + ["HELPERS helpers=%d inputs=%d equal=%d differ=%d failed=%d%s" % (
+        len(hs), len(inputs), equal, differ, failed, " harness-changed-repo=%d" % len(changed) if changed else "")]
 
 
 def stacked(a):

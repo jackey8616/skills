@@ -256,18 +256,31 @@ expect "two that agree: every input with both results, equal, and where each is 
   'input 1 "Hello World"' '  slug_a "hello-world"' '  slug_b "hello-world"' \
   'input 2 "  a  B c "' '  slug_a "a-b-c"' '  slug_b "a-b-c"' \
   'input 3 "x"' '  slug_a "x"' '  slug_b "x"' \
-  "HELPERS helpers=2 inputs=3 equal=3 differ=0"
+  "HELPERS helpers=2 inputs=3 equal=3 differ=0 failed=0"
 [ "$(printf '%s\n' "$out" | grep -cx '  equal')" = 3 ] && ok "each input marked equal" || bad "equal marks" "$out"
 ev helpers --inputs "$WORK/inputs.json" --helper slug_a src/slug.py:1-2 "$(h slug_a)" --helper slug_c src/slug.py:9-10 "$(h slug_c)"
 expect "two that don't: the inputs where they differ, both results, not equal" \
   '  slug_a "hello-world"' '  slug_c "Hello_World"' '  slug_c "a_B_c"' \
-  "HELPERS helpers=2 inputs=3 equal=1 differ=2"
+  "HELPERS helpers=2 inputs=3 equal=1 differ=2 failed=0"
 [ "$(printf '%s\n' "$out" | grep -cx '  not-equal')" = 2 ] && ok "two marked not-equal" || bad "not-equal marks" "$out"
 ev helpers --inputs "$WORK/inputs.json" --helper slug_a src/slug.py:1-2 "$(h slug_a)" --helper slug_b src/slug.py:5-6 "exit 3"
-expect "a harness that fails is a result, not a crash" '  slug_b "error exit 3: "' "HELPERS helpers=2 inputs=3 equal=0 differ=3"
+expect "a harness that fails is reported as failed, its input not compared" \
+  '  slug_b failed exit 3 ""' "HELPERS helpers=2 inputs=3 equal=0 differ=0 failed=3"
+[ "$(printf '%s\n' "$out" | grep -cx '  not-compared')" = 3 ] && ok "each such input marked not-compared" || bad "not-compared marks" "$out"
+# The repro from #79's comment: failures that would read alike as text.
+printf '["x"]\n' > "$WORK/one.json"
+ev helpers --inputs "$WORK/one.json" --helper slug_a src/slug.py:1-2 'echo oops >&2; exit 3' --helper slug_b src/slug.py:5-6 'echo oops >&2; exit 3'
+expect "two harnesses failing alike are not equal" '  slug_a failed exit 3 "oops"' '  slug_b failed exit 3 "oops"' \
+  "  not-compared" "HELPERS helpers=2 inputs=1 equal=0 differ=0 failed=1"
+ev helpers --inputs "$WORK/one.json" --helper slug_a src/slug.py:1-2 'exit 3' --helper slug_b src/slug.py:5-6 "printf 'error exit 3: '"
+expect "nor is a failure equal to a stdout that reads like one" '  slug_a failed exit 3 ""' '  slug_b "error exit 3: "' \
+  "  not-compared" "HELPERS helpers=2 inputs=1 equal=0 differ=0 failed=1"
+ev helpers --inputs "$WORK/one.json" --helper slug_a src/slug.py:1-2 'sleep 5' --helper slug_b src/slug.py:5-6 'sleep 5' --timeout 0.5
+expect "nor two that time out" "  slug_a failed timeout 0.5s" "  slug_b failed timeout 0.5s" \
+  "HELPERS helpers=2 inputs=1 equal=0 differ=0 failed=1"
 ev helpers --inputs "$WORK/inputs.json" --helper slug_a src/slug.py:1-2 "$(h slug_a)" --helper slug_b src/slug.py:5-6 'touch "$PRUNE_REPO/oops"; echo x'
 expect "a harness that writes in the repo is named" "harness-changed-repo oops" \
-  "HELPERS helpers=2 inputs=3 equal=1 differ=2 harness-changed-repo=1"
+  "HELPERS helpers=2 inputs=3 equal=1 differ=2 failed=0 harness-changed-repo=1"
 rm -f "$REPO/oops"
 echo "# changed" >> "$REPO/src/main.py"
 ev helpers --inputs "$WORK/inputs.json" --helper slug_a src/slug.py:1-2 "$(h slug_a)" --helper slug_b src/slug.py:5-6 'echo "#" >> "$PRUNE_REPO/src/main.py"; echo x'
@@ -287,6 +300,20 @@ expect "a piece of older lines names the older commit" \
   "piece src/flow.py:3-6 in route last-commit $A 2026-01-01T10:00:00+00:00 Add the fixture"
 ev stacked --unit route src/flow.py:1-4 --piece src/flow.py:3-8
 expect "a piece outside every unit is refused" "EVIDENCE error piece src/flow.py:3-8 is inside no --unit"
+
+echo "the date, whatever git's version"
+# git's own %cI writes UTC as Z in some versions and +00:00 in others, so the
+# script formats the date itself, from the commit's timestamp and offset: a
+# check that it never asks git for %cI, then a UTC commit and one at +05:30.
+grep -qE -- '--format=[^"]*%cI' "$EVIDENCE" && bad "evidence.py asks git for %cI" "$(grep -nE -- '--format=[^"]*%cI' "$EVIDENCE")" \
+  || ok "evidence.py never asks git for %cI, whose UTC form depends on git's version"
+TZR="$WORK/tz"; git init -q "$TZR"
+(cd "$TZR" && printf 'def u():\n    return 0\n' > u.py && commit "2026-05-01T10:00:00+00:00" "Add u" \
+  && printf 'def z():\n    return 0\n' > z.py && commit "2026-05-02T10:00:00+05:30" "Add z")
+out="$(cd "$TZR" && python3 "$EVIDENCE" deletion --name u --range u.py:1-2 2>&1)"
+expect "a UTC commit's date ends in +00:00" "own u.py:1-2 last-commit $(git -C "$TZR" rev-parse HEAD~1) 2026-05-01T10:00:00+00:00 Add u"
+out="$(cd "$TZR" && python3 "$EVIDENCE" deletion --name z --range z.py:1-2 2>&1)"
+expect "a commit in another zone keeps its offset" "own z.py:1-2 last-commit $(git -C "$TZR" rev-parse HEAD) 2026-05-02T10:00:00+05:30 Add z"
 
 echo "a SHA-256 repository"
 if git init -q --object-format=sha256 "$WORK/sha256" 2>/dev/null; then

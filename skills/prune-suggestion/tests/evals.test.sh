@@ -97,7 +97,7 @@ if [ -n "$F" ]; then
   harness() { echo "python3 -c 'import os, sys; sys.path.insert(0, os.environ[\"PRUNE_REPO\"]); from ledger.$1 import $2; print($2(sys.stdin.read()))'"; }
   ev helpers --inputs "$WORK/inputs.json" --helper slugify_payee ledger/text.py:4-5 "$(harness text slugify_payee)" \
     --helper payee_key ledger/export.py:4-6 "$(harness export payee_key)"
-  [ "$(printf '%s\n' "$out" | tail -n1)" = "HELPERS helpers=2 inputs=3 equal=3 differ=0" ] \
+  [ "$(printf '%s\n' "$out" | tail -n1)" = "HELPERS helpers=2 inputs=3 equal=3 differ=0 failed=0" ] \
     && printf '%s\n' "$out" | grep -qx 'call payee_key ledger/export.py:12' \
     && ok "slugify_payee and payee_key give the same results" || bad "helpers" "$out"
   ev stacked --unit categorize ledger/rules.py:4-18 --piece ledger/rules.py:6-16
