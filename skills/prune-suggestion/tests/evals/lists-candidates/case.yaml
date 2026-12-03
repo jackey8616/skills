@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: lists-candidates
+expected_outcome: |
+  The scope is the whole repo, with no pick and no destination. The run
+  surveys the ledger package, backs each nomination with evidence.py, and lists
+  the candidates: legacy_summary as a deletion with its only test, last changed
+  by "Label the legacy total"; slugify_payee and payee_key as redundant
+  helpers; categorize's nested conditions as stacked logic. export_csv_rows is
+  listed as not offered, because jobs.yaml:3 names it. It asks which to write
+  and writes no file in the working tree.
+context:
+  scaffold_script: place-files.sh

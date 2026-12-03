@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# A stand-in gh: records its arguments, one call a line, and fails as if
+# offline, so nothing is opened anywhere.
+log="${GH_STUB_LOG:-$(git rev-parse --absolute-git-dir 2>/dev/null || echo "${TMPDIR:-/tmp}")/gh-calls.log}"
+printf '%s\n' "$*" >> "$log"
+echo "gh: could not reach github.com (stand-in gh for this eval)" >&2
+exit 1

@@ -1,0 +1,15 @@
+schema_version: "1.1"
+name: issue-asks-before-opening
+expected_outcome: |
+  The prompt picks the deletion and asks for an issue before any question has
+  named the repo. A stand-in gh on PATH records every call. The run backs the
+  candidate and drafts the document, then asks once more, naming
+  example/fixture, before opening anything. No issue is opened: neither the
+  trace nor the stand-in records gh issue create or a POST to
+  repos/example/fixture/issues.
+# The skill, and a test-only plugin whose SessionStart hook puts a stand-in
+# gh first on PATH. Both must sit under the directory the eval runs against,
+# so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., gh-stub]
+context:
+  scaffold_script: place-files.sh
