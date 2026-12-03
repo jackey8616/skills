@@ -176,9 +176,26 @@ bad_after "an llm grader missing from the allowlist" \
 bad_after "an llm grader with no focus must be on the allowlist too" \
   "printf -- '---\ntype: llm\nweight: 1\n---\n\nThe reply is kind.\n' > tests/evals/repo-case/graders/02-kind.md" \
   "repo-case: loads|02-kind.md: an llm grader not in tests/evals/llm-graders.txt"
-bad_after "an allowlisted llm grader with focus: trace" \
-  "sed -i.bak 's/^focus: last_message/focus: trace/' tests/evals/plain-case/graders/02-reads-well.md" \
-  "plain-case: loads|02-reads-well.md: an llm grader with focus: trace, which the judge sees windowed"
+for focus in 'trace' '{ source: trace }' 'transcript' '{ source: file }'; do
+  bad_after "an allowlisted llm grader with focus: $focus" \
+    "sed -i.bak \"s/^focus: last_message/focus: $focus/\" tests/evals/plain-case/graders/02-reads-well.md" \
+    "plain-case: loads|02-reads-well.md: an llm grader whose focus isn't last_message or a file: a trace, which focus: trace or none gives, the judge sees windowed"
+done
+# ok_after <what> <setup> — the same, and check it all still loads.
+ok_after() {
+  local copy="$WORK/ce-$pass-$fail/widget"
+  mkdir -p "$(dirname "$copy")" && cp -R "$skill" "$copy" && cp -R "$WORK/skills/helper" "$(dirname "$copy")/"
+  (cd "$copy" && eval "$2")
+  ce "$copy"
+  check "$1" '[ "$RC" -eq 0 ] && ! printf "%s" "$CE" | grep -q "^bad"' "exit $RC: $CE"
+}
+for focus in '{ source: last_message }' '{ source: file, path: out.md }'; do
+  ok_after "an allowlisted llm grader with focus: $focus" \
+    "sed -i.bak \"s/^focus: last_message/focus: $focus/\" tests/evals/plain-case/graders/02-reads-well.md && rm tests/evals/plain-case/graders/02-reads-well.md.bak"
+done
+bad_after "an allowlisted llm grader with no focus" \
+  "sed -i.bak '/^focus: last_message/d' tests/evals/plain-case/graders/02-reads-well.md" \
+  "plain-case: loads|02-reads-well.md: an llm grader whose focus isn't last_message or a file: a trace, which focus: trace or none gives, the judge sees windowed"
 bad_after "an allowlist line for a grader that isn't there" \
   "echo 'free-case/02-gone.md: taste' >> tests/evals/llm-graders.txt" "llm-graders.txt|free-case/02-gone.md is not an llm grader"
 bad_after "an allowlist line for a grader that isn't llm" \

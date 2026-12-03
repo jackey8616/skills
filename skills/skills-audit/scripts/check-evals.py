@@ -22,9 +22,11 @@ exits 1 if any is bad. A case passes when:
     skills-audit's collect.py writes them, so a grader that reads one fails
     under `claude plugin eval` whatever the run did
   - each `type: llm` grader is listed in the skill's tests/evals/llm-graders.txt,
-    with the reason it can't be deterministic, and its focus isn't `trace`,
-    which a judge sees windowed; and each line of that file names an `llm`
-    grader that exists, and gives a reason
+    with the reason it can't be deterministic, and its focus is
+    `last_message` or a file ({source: file, path: …}), never the trace a
+    judge sees windowed, whether as `trace`, {source: trace} or no focus at
+    all; and each line of that file names an `llm` grader that exists, and
+    gives a reason
   - each regex a grader runs (a regex `pattern`, a tool_used `input_match`, a
     tool_order step's `input_match`) uses nothing JavaScript's RegExp lacks:
     \\A, \\Z, \\z, (?P<…>), (?P=…), or an inline flag group like (?s).
@@ -49,6 +51,19 @@ COLLECTED = re.compile(r"post-check\.md|repo-state\.md|changes\.diff")
 # What only Python's re has: \A, \Z, \z (an unescaped backslash before them),
 # named groups and backreferences the Python way, and inline flag groups.
 JS_UNSAFE = re.compile(r"(?<!\\)(?:\\\\)*\\[AZz]|\(\?P[<=]|\(\?[aiLmsux]+[):]")
+
+
+def narrow_focus(focus):
+    """An llm grader's focus that keeps its judge off the windowed trace:
+    last_message, or a file, as a string or a {source: …} mapping."""
+    if focus == "last_message":
+        return True
+    if isinstance(focus, dict):
+        if focus.get("source") == "last_message":
+            return True
+        if focus.get("source") == "file" and isinstance(focus.get("path"), str) and focus["path"].strip():
+            return True
+    return False
 
 
 def front(path):
@@ -150,8 +165,9 @@ def check(case, skill_dir, user_invoked, allowed=None):
         if meta.get("type") == "llm":
             if f"{case.name}/{g.name}" not in allowed:
                 problems.append(f"{g.name}: an llm grader not in tests/evals/{ALLOWLIST}")
-            if meta.get("focus") == "trace":
-                problems.append(f"{g.name}: an llm grader with focus: trace, which the judge sees windowed")
+            if not narrow_focus(meta.get("focus")):
+                problems.append(f"{g.name}: an llm grader whose focus isn't last_message or a file: "
+                                f"a trace, which focus: trace or none gives, the judge sees windowed")
         if any(JS_UNSAFE.search(p) for p in regexes(meta)):
             problems.append(f"{g.name}: a regex with syntax JavaScript lacks")
     return problems

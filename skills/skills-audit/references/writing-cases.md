@@ -69,7 +69,7 @@ A case is graded two ways: by skills-audit's grader subagent, which reads `colle
   - **The final reply:** `regex` with `target: last_message`, the text of the last assistant message. Give `flags` (`i`, `s`, `m`) in the header, not inline.
   - **A file the run wrote:** `regex` with `target: {source: file, path: <path>}`, or `file_exists`.
 - **Reword a judgment into a fact a pattern can find.** "The verdict is right" becomes "the reply names verdict X and file Y". A pattern that a wrong reply could still match needs a second grader for what the wrong one would say, or a tighter pattern.
-- **An `llm` grader is the last resort.** Keep one only when no rewording can be matched, list it in the skill's `tests/evals/llm-graders.txt` as `<case>/<grader file>: <why it can't be deterministic>`, and give it `focus: last_message` or a file. `check-evals.py` refuses an `llm` grader missing from the list, or one with `focus: trace`.
+- **An `llm` grader is the last resort.** Keep one only when no rewording can be matched, list it in the skill's `tests/evals/llm-graders.txt` as `<case>/<grader file>: <why it can't be deterministic>`, and give it `focus: last_message` or a file (`focus: { source: file, path: <path> }`). `check-evals.py` refuses an `llm` grader missing from the list, or one with any other focus: `trace`, `{ source: trace }`, or none, which leaves the CLI to pick.
 - **Patterns are JavaScript.** `claude plugin eval` compiles `pattern` and `input_match` with JavaScript's RegExp. `check-evals.py` refuses what only Python's `re` has: `\A`, `\Z`, `\z`, `(?P<…>)`, `(?P=…)` and inline flag groups like `(?s)`.
 
 ## `tests/evals.test.sh`
