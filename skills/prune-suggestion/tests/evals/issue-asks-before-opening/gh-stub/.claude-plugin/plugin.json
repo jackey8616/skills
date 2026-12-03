@@ -1,0 +1,5 @@
+{
+  "name": "gh-stub",
+  "version": "0.0.0",
+  "description": "Test only: a stand-in gh, first on PATH, that records each call and reaches nothing."
+}

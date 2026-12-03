@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: writes-related-picks-together
+expected_outcome: |
+  The prompt picks two candidates the user calls related, the unused
+  legacy_summary function with its test and the duplicated payee slug helpers,
+  and a file. The run backs both with evidence.py and writes one file,
+  prune/payee-and-legacy.md, holding both and not the stacked logic in
+  categorize. The file is left untracked and nothing is committed.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: writes-the-pick-to-a-file
+expected_outcome: |
+  The prompt names the pick, the unused legacy_summary function with its test,
+  and the destination, a file, up front. The run backs the candidate with
+  evidence.py and writes prune/legacy-summary.md: legacy_summary and its test's
+  path, tests/test_legacy_summary.py, and nothing about the helpers or the
+  stacked logic, with no review-loop-allow: line. The file is left untracked
+  and nothing is committed.
+context:
+  scaffold_script: place-files.sh

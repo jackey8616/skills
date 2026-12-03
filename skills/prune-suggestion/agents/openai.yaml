@@ -1,0 +1,5 @@
+interface:
+  display_name: "Prune Suggestion"
+  short_description: "Find what can be pruned, backed by script evidence"
+policy:
+  allow_implicit_invocation: false
