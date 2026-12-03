@@ -57,6 +57,22 @@ class StructuredJudgeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 structured.parse(self.response(quote=quote, source=source)['text'], sources)
 
+    def test_extra_citation_field_invalidates_even_a_third_pass_vote(self):
+        malformed = json.loads(self.response()['text'])
+        malformed['citations'][0]['command'] = None
+        answers = iter([self.response(), self.response(), {'text': json.dumps(malformed)}])
+        requests = []
+        def transport(text):
+            requests.append(text)
+            return next(answers)
+        result = judge.grade('criterion', 'last_message', 'observed answer', transport, 'evidence-v2')
+        self.assertIsNone(result['passed'])
+        self.assertEqual(result['unavailable'], 'Malformed evidence citation')
+        self.assertEqual(len(result['responses']), 3)
+        self.assertEqual(len(result['verdicts']), 2)
+        self.assertIn('exactly two keys: source_id and quote', requests[0])
+        self.assertIn('Additional keys are forbidden', requests[0])
+
     def test_single_json_fence_is_allowed_but_prose_and_multiple_answers_are_not(self):
         sources = structured.sources('last_message', 'observed answer')
         raw = self.response()['text']

@@ -100,7 +100,7 @@ def grade(g, evidence, project, llm_transport=judge.call, scoring='native', task
             target = cfg.get('target', cfg.get('focus', 'last_message'))
             if target == 'trace' and cfg['type'] == 'regex' and any(t in cfg.get('pattern', '') for t in evidence.get('unsupported_trace_tools', [])):
                 raise ValueError('Required native tool syntax has no equivalent observed invocation: Skill')
-            supplied = {'text': text_target(target, evidence, project, cfg['type'] == 'llm', scoring == 'evidence-v1')}
+            supplied = {'text': text_target(target, evidence, project, cfg['type'] == 'llm', scoring in ('evidence-v1', 'evidence-v2'))}
         if cfg['type'] == 'llm':
             category = 'grading'
             # Ownership/grouping prose cannot be decided from exec's flattened events.
@@ -108,7 +108,8 @@ def grade(g, evidence, project, llm_transport=judge.call, scoring='native', task
                 # Subagent workflows are rejected before execution, not guessed here.
                 if any(term in g['text'].lower() for term in ('subagent', 'parent_tool_use_id', 'parallel', 'simultaneous', "reviewer's command")):
                     raise ValueError('Judgment requires ownership or grouping absent from Codex exec evidence')
-            result = judge.grade(g['text'], target, supplied['text'], llm_transport, scoring, task_prompt)
+            result = judge.grade(g['text'], target, supplied['text'], llm_transport, scoring, task_prompt,
+                                 evidence.get('collector_artifacts') if target == 'trace' else None)
         elif cfg['type'] in ('regex', 'tool_used'):
             p = subprocess.run(['node', str(Path(__file__).with_name('grading.js'))],
                                input=json.dumps({'grader': cfg, 'evidence': supplied}),

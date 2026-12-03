@@ -385,6 +385,66 @@ The original scores and votes are untouched. An evidence-v1 report cannot be
 relabelled as native scores. The Claude backend still uses `claude plugin eval`
 and rejects this option: evidence-v1 is not native Claude scoring.
 
+### Evidence-v2 and collector artifacts
+
+`--judge-profile evidence-v2` uses the same pinned Opus judge, three votes,
+strict majority, complete traces and citation validation as evidence-v1. It
+renders each trace event directly, so a citation may quote either a decoded
+string value or an exact excerpt of that event's rendered JSON, including its
+field names. It does not repair or unescape a judge's response. Incorrect
+citations remain unavailable. Evidence-v1 remains available unchanged.
+V2 explicitly asks for exactly `source_id` and `quote` in each citation object;
+extra fields, even null ones, invalidate the response. Two valid PASS votes do
+not hide a malformed third response. The original responses remain in the report.
+The collector's Git-state fields are displayed as decoded multiline values,
+avoiding JSON-escaped newlines inside a text report. Each such source retains
+the original artifact and hash under `capture`, labels its rendering, and hashes
+the rendered text too. Quotes must match the displayed evidence; a response's
+escaping mistakes are never silently corrected. Regrading a saved V2 capture
+can apply this display format without rerunning the agent or changing its files.
+
+V2 captures the project's content hashes and Git identity after scaffolding,
+before the agent starts, and again after execution. It supplies these as
+separate collector sources (`repo-state.md` or `project-state.md`, and a tracked
+`changes.diff`). The state report includes new, deleted and modified files,
+including ignored files and symlink targets. A case's `post-check.sh`, when
+present, runs on a disposable copy; its complete output and exit status become
+`post-check.md`. A failing check stays failing. The collector verifies that its
+work left the evaluated project unchanged and refuses links that could send
+post-check writes outside the copy. These artifacts are not agent tool calls.
+
+Use V2 with the Codex app-server runtime or native Claude execution:
+
+```bash
+python3 evals.py skills --backend codex --codex-runtime app-server \
+  --judge-profile evidence-v2 --judge-transport claude-cli \
+  --output /path/to/new-codex-run
+python3 evals.py skills --backend claude \
+  --judge-profile evidence-v2 --judge-transport claude-cli \
+  --output /path/to/new-claude-run
+```
+
+The Claude agent still runs through `claude plugin eval`, with its native
+sandbox. For V2 only, its disposable scaffold is wrapped to capture the
+baseline after the original scaffold completes. `instrumentation.json` records
+the original case/scaffold hashes and wrapper. The maintained cases, prompts,
+graders and agent permissions are unchanged by the runner. The kept native
+project is copied out of the CLI's sealed directory before collection; no Git
+or project command runs in that kept directory.
+
+Claude's native Haiku grading still runs. Its raw JSON and normalized results
+are retained under `native_result`, `native_runs` and each run's
+`native_normalized`. The top-level V2 result independently rescores all LLM
+criteria; deterministic graders retain their native outcomes. It is explicitly
+an independent score of a native execution, not a replacement native score.
+Codex regrading can reuse captured V2 collector artifacts, with their hashes;
+it never reconstructs a missing historical baseline from the current project.
+
+On macOS, the existing fixture suites need GNU sed and coreutils on PATH. Use
+`LC_ALL=C` for their fixed sort order and a canonical, writable `TMPDIR` (for
+example a path beginning `/private/var/`, rather than its `/var/` alias) so the
+replay tests compare the same path spelling as Python's resolved output path.
+
 ## Coverage, partial evidence and limitations
 
 Coverage is the number of cases with every required judgment evaluated in

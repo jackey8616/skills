@@ -69,18 +69,21 @@ def normalize(case, native, requested):
     return output
 
 
-def execute(case, repo, output, repetitions, model, judge):
+def execute(case, repo, output, repetitions, model, judge, scoring='native', judge_transport='api'):
     # A disposable, byte-identical layout lets native relative plugins/scaffolds resolve.
     # It is a run artifact, never a second maintained suite.
     snapshot = output / 'source'
     shutil.copytree(repo / 'skills', snapshot / 'skills')
+    if scoring == 'evidence-v2':
+        from .native_evidence import instrument
+        instrument(case, repo, snapshot, output)
     has_dependencies = bool(case['meta'].get('plugins'))
     target = snapshot / 'skills' if has_dependencies else snapshot / 'skills' / case['skill'].name
     eval_dir = f"{case['skill'].name}/tests/evals" if has_dependencies else 'tests/evals'
     result_path = output / 'native.json'
     argv = ['claude', 'plugin', 'eval', str(target),
             '--eval-dir', eval_dir, '--case', case['path'].name,
-            '--runs', str(repetitions), '--ablation', 'none', '--judge-model', PROFILE['model'] if judge == 'haiku' else judge,
+            '--runs', str(repetitions), '--ablation', 'none', '--judge-model', PROFILE['model'] if judge == 'haiku' or scoring == 'evidence-v2' else judge,
             '--scaffold', '--trust-plugin', '--no-publish', '--keep-temp',
             '--output-dir', str(output / 'native'), '--json', str(result_path),
             '--allow-tools', 'Bash', 'Write', 'Edit', 'Agent']
@@ -108,7 +111,15 @@ def execute(case, repo, output, repetitions, model, judge):
         elif result['status'] != 'unable':
             result.update(summarize_run([unavailable(g, 'missing_evidence', 'Native trace unavailable')
                                          for g in case['graders']]))
+    native_summary = None
+    if scoring == 'evidence-v2':
+        from .native_evidence import score
+        from .judge import profile
+        native_summary = runs
+        runs = score(case, output, runs, judge_transport)
     return {'runs': runs, 'native_result': str(result_path), 'process': process,
             'execution_model': actual_models,
-            'judge': {**PROFILE, 'requested_model': judge, 'engine': 'claude plugin eval',
-                      'version': native.get('claudeVersion'), 'ablation': 'none'}}
+            **({'native_runs': native_summary} if native_summary is not None else {}),
+            'judge': (profile(judge_transport, scoring) if scoring == 'evidence-v2' else
+                      {**PROFILE, 'requested_model': judge, 'engine': 'claude plugin eval',
+                       'version': native.get('claudeVersion'), 'ablation': 'none'})}

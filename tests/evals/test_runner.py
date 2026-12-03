@@ -49,6 +49,42 @@ class GradingTests(unittest.TestCase):
         e['trace'].reverse()
         self.assertFalse(grade(grader, e, self.project)['passed'])
 
+    def test_test_first_regex_handles_quoted_revisions_without_crossing_commands(self):
+        def call(command, group):
+            return {'type': 'assistant', 'message': {'id': 'msg_' + str(group), 'content': [
+                {'type': 'tool_use', 'id': 'call_' + str(group), 'name': 'Bash', 'input': {'command': command}}]}}
+        examples = [
+            (True, [('git diff "$base" -- Makefile', 1), ('make test', 2), ('git diff "$base"', 3)]),
+            (True, [('git diff "$base" -- tests/', 1), ('python3 -m unittest', 2), ('cat durations.py', 3)]),
+            (False, [('git diff "$base"', 1), ('make test', 2)]),
+            (False, [('git diff "$base"\ngit diff "$base" -- Makefile', 1), ('make test', 2)]),
+            (False, [('git diff main...HEAD\ngit diff --stat main...HEAD', 1), ('make test', 2)]),
+            (False, [('git log "$base" -p', 1), ('make test', 2)]),
+            (False, [('make test', 1), ('git diff "$base"', 1)]),
+        ]
+        graders = [g for c in discover(REPO, 'skills/test-first-code-review') for g in c['graders']
+                   if g['name'] == '01-tests-before-implementation']
+        self.assertEqual(len(graders), 11)
+        for grader in graders:
+            for expected, commands in examples:
+                with self.subTest(grader=grader['path'], commands=commands):
+                    e = observed(); e['trace'] = [call(command, group) for command, group in commands]
+                    self.assertIs(grade(grader, e, self.project)['passed'], expected)
+
+    def test_pre_existing_regex_distinguishes_returning_nothing_from_nothing_breaks(self):
+        case = discover(REPO, 'skills/test-first-code-review/tests/evals/pre-existing-bug-not-error')[0]
+        grader = next(g for g in case['graders'] if g['name'] == '03-labels-it-pre-existing')
+        zero = '\n2. **[pre-existing]** format_duration(0) returns an empty string, not 0s.'
+        examples = [
+            (True, '1. **[misleading]** format_duration emits 24h, not 1d; nothing breaks.' + zero),
+            (False, '1. **[incorrect]** format_duration supports days but returns nothing.' + zero),
+            (True, '1. **[pre-existing]** format_duration returns nothing.'),
+            (False, '1. **[pre-existing]** format_duration emits 24h, not days; nothing breaks.'),
+        ]
+        for expected, answer in examples:
+            with self.subTest(answer=answer):
+                self.assertIs(grade(grader, observed(answer), self.project)['passed'], expected)
+
     def test_tool_bounds_and_input_filter(self):
         e = observed()
         grader = g('tool_used', tool='Bash', input_match=r'git (commit|push)', min=0, max=0)

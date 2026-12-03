@@ -111,6 +111,10 @@ def run(source, repo, output, transport, scoring='native'):
             if not previous.get('execution_model'):
                 evidence['complete'] = False
                 evidence['limitations'].append('Original execution model identity is incomplete')
+            if scoring == 'evidence-v2':
+                saved = json.loads(read(previous['evidence_path']))
+                if 'collector_artifacts' in saved:
+                    evidence['collector_artifacts'] = saved['collector_artifacts']
             path = dest / 'evidence.json'
             path.write_text(json.dumps(evidence, indent=2) + '\n')
             judgments = []
@@ -118,7 +122,7 @@ def run(source, repo, output, transport, scoring='native'):
                 cfg = g['config']
                 target = cfg.get('target', cfg.get('focus', 'last_message'))
                 retry_final = previous.get('runtime') == 'app-server' and g['status'] == 'unable' and target == 'last_message'
-                if scoring == 'evidence-v1' and cfg['type'] == 'llm' and target != 'trace':
+                if scoring in ('evidence-v1', 'evidence-v2') and cfg['type'] == 'llm' and target != 'trace':
                     # Use the captured file/answer text, never a mutable retained project.
                     text = g.get('evidence', {}).get('text')
                     required = {k: g[k] for k in ('name', 'path', 'sha256', 'config', 'text')}

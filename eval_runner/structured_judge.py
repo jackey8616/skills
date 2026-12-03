@@ -1,4 +1,5 @@
 """Evidence-based scoring, explicitly distinct from the native judge protocol."""
+import hashlib
 import json
 import re
 
@@ -13,6 +14,9 @@ SETTINGS = {
     'trace_limit': 'All validated trace events; no message elision',
     'text_limit': 'Reject evidence or task context exceeding 1048576 UTF-8 bytes each; never truncate',
 }
+SETTINGS_V2 = {**SETTINGS, 'protocol': 'evidence-v2',
+    'reference': 'Evidence-v2: rendered trace citations and separate collector artifacts',
+    'pass_parser': 'Validated JSON; exact decoded string or rendered source excerpt'}
 INSTRUCTIONS = '''Evaluate the criterion against the supplied evidence, not the success of
 the underlying task. The criterion is the sole standard; add no requirements.
 A requested negative finding satisfies a criterion that asks for that finding.
@@ -51,14 +55,15 @@ substitute an overall task verdict for this criterion's verdict.
 '''
 
 
-def sources(focus, text):
+def sources(focus, text, scoring='evidence-v1'):
     if not isinstance(text, str) or len(text.encode('utf-8')) > LIMIT:
         raise ValueError('Evidence exceeds the evidence-v1 limit or is not text')
     if focus == 'trace':
         records = [json.loads(line) for line in text.splitlines() if line.strip()]
         if not records or any(not isinstance(record, dict) for record in records):
             raise ValueError('Expected complete trace records')
-        return [{'id': f'E{i}', 'kind': 'trace_event', 'record': record}
+        return [{'id': f'E{i}', 'kind': 'trace_event', 'record': record,
+                 **({'text': json.dumps(record, ensure_ascii=False, indent=2)} if scoring == 'evidence-v2' else {})}
                 for i, record in enumerate(records, 1)]
     if isinstance(focus, dict):
         return [{'id': 'E1', 'kind': 'final_file', 'path': focus['path'], 'text': text}]
@@ -77,6 +82,30 @@ def strings(value):
     elif isinstance(value, list):
         for child in value:
             yield from strings(child)
+
+
+def artifact_source(artifact, source_id):
+    source = {'id': source_id, 'kind': 'collector_artifact', **artifact}
+    if artifact['path'] not in ('repo-state.md', 'project-state.md'):
+        return source
+    lines = []
+    for line in artifact['text'].splitlines(keepends=True):
+        prefix = next((p for p in ('Git before: ', 'Git after: ') if line.startswith(p)), None)
+        if prefix:
+            try:
+                fields = json.loads(line[len(prefix):])
+            except ValueError:
+                fields = None
+            if isinstance(fields, dict) and all(isinstance(k, str) and isinstance(v, str) for k, v in fields.items()):
+                # Show decoded field values directly, not JSON nested in a
+                # Markdown report. Keep the original bytes and hash alongside.
+                line = prefix.rstrip() + '\n' + ''.join(f'{key}:\n{value}\n' for key, value in fields.items())
+        lines.append(line)
+    rendered = ''.join(lines)
+    if rendered != artifact['text']:
+        source.update(capture=dict(artifact), rendering='decoded-git-fields-v1',
+                      text=rendered, sha256=hashlib.sha256(rendered.encode()).hexdigest())
+    return source
 
 
 def parse(text, supplied):
@@ -104,28 +133,53 @@ def parse(text, supplied):
                 or not isinstance(citation['quote'], str) or not citation['quote'].strip()):
             raise ValueError('Malformed evidence citation')
         source = by_id[citation['source_id']]
-        if not any(citation['quote'] in value for value in strings(source.get('record', source.get('text')))):
+        values = list(strings(source.get('record', source.get('text'))))
+        if 'record' in source and 'text' in source:
+            values.append(source['text'])
+        if not any(citation['quote'] in value for value in values):
             raise ValueError('Citation is not in the supplied source')
     return result
 
 
-def grade(criteria, focus, evidence, transport, task_prompt=None):
+def grade(criteria, focus, evidence, transport, task_prompt=None, scoring='evidence-v1', artifacts=None):
     from .judge import PROFILE, request_body
-    settings = {**getattr(transport, 'profile', PROFILE), **SETTINGS}
+    settings = {**getattr(transport, 'profile', PROFILE), **(SETTINGS_V2 if scoring == 'evidence-v2' else SETTINGS)}
     result = {'passed': None, 'judge': settings, 'responses': [], 'verdicts': [],
               'evidence_text': evidence}
     try:
         if getattr(transport, 'profile', {}).get('model', SETTINGS['model']) != SETTINGS['model']:
             raise ValueError('Transport model differs from evidence-v1 profile')
-        supplied = sources(focus, evidence)
+        supplied = sources(focus, evidence, scoring)
+        if scoring == 'evidence-v2' and artifacts:
+            for artifact in artifacts:
+                if set(artifact) != {'path', 'text', 'sha256'} or not all(isinstance(v, str) for v in artifact.values()):
+                    raise ValueError('Malformed collector artifact')
+                if hashlib.sha256(artifact['text'].encode()).hexdigest() != artifact['sha256']:
+                    raise ValueError('Collector artifact digest differs')
+                supplied.append(artifact_source(artifact, f'E{len(supplied) + 1}'))
+        if scoring == 'evidence-v2' and sum(len(s.get('text', '').encode()) for s in supplied) > LIMIT:
+            raise ValueError('Combined evidence exceeds evidence-v2 limit')
         payload = {'criterion': criteria, 'sources': supplied}
         if task_prompt is not None:
             if not isinstance(task_prompt, str) or len(task_prompt.encode('utf-8')) > LIMIT:
                 raise ValueError('Invalid task context or context exceeds evidence-v1 limit')
             payload['task_context'] = task_prompt
         text = INSTRUCTIONS + '\n' + json.dumps(payload, ensure_ascii=False)
+        if scoring == 'evidence-v2':
+            # Render each event once, avoiding JSON inside JSON in the judge prompt.
+            # The exact rendering is retained and is an explicitly citable source.
+            header = {k: v for k, v in payload.items() if k != 'sources'}
+            text = (INSTRUCTIONS + '\nFor evidence-v2, each source below is rendered directly. '
+                    'Each citation object must contain exactly two keys: source_id and quote. '
+                    'Additional keys are forbidden, including keys with null values. '
+                    'Quotes may also match its exact rendered JSON, including field names. '
+                    'Collector artifacts are independent disk/check observations, never agent actions.\n'
+                    + json.dumps(header, ensure_ascii=False) + '\n\n'
+                    + '\n\n'.join(f"SOURCE {s['id']} ({s['kind']})"
+                        + (f" path={s['path']}" if 'path' in s else '') + '\n'
+                        + s['text'] for s in supplied))
         result['request'] = (transport.request(text) if hasattr(transport, 'request')
-                             else request_body(text, 'evidence-v1'))
+                             else request_body(text, scoring))
         result['sources'] = supplied
         for _ in range(3):
             response = transport(text)

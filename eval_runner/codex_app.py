@@ -91,6 +91,10 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
             for name, path in selected.items():
                 shutil.copytree(path, installed / name, ignore=shutil.ignore_patterns('tests'))
             before = snapshot(project)
+            if scoring == 'evidence-v2':
+                from .collector import capture
+                baseline = capture(project)
+                (root / 'collector-before.json').write_text(json.dumps(baseline, indent=2) + '\n')
             (root / 'files-before.json').write_text(json.dumps(before, indent=2) + '\n')
             links, depths, state_lock = [], {}, threading.Lock()
             allocated_threads = 1
@@ -193,6 +197,9 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
             after = snapshot(project)
             (root / 'files-after.json').write_text(json.dumps(after, indent=2) + '\n')
             evidence['created_files'] = created(before, after)
+            if scoring == 'evidence-v2':
+                from .collector import collect
+                evidence['collector_artifacts'] = collect(project, baseline, case['path'] / 'post-check.sh', root / 'collector')
             (root / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
             options = {'scoring': scoring, 'task_prompt': case['prompt']} if scoring != 'native' else {}
             judgments = [grade(g, evidence, project, CLIJudge(root / 'judges' / g['name'], scoring), **options)

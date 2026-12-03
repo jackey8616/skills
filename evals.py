@@ -23,11 +23,11 @@ def main(argv=None):
     parser.add_argument('--catalog', action='store_true', help='inventory only, no claimed scores')
     parser.add_argument('--runs', type=int, default=1)
     parser.add_argument('--model', help='execution model; never changes the judge')
-    parser.add_argument('--judge-model', help='pinned judge: haiku for native (default), opus for evidence-v1')
+    parser.add_argument('--judge-model', help='pinned judge: haiku for native (default), opus for evidence-v1/v2')
     parser.add_argument('--judge-transport', choices=['api', 'claude-cli'], default='api',
-                        help='Codex LLM grading: API key or local Claude subscription CLI; CLI context differences are recorded')
-    parser.add_argument('--judge-profile', choices=['native', 'evidence-v1'], default='native',
-                        help='native compatibility scoring, or complete evidence with cited JSON judgments (Codex only)')
+                        help='Independent LLM grading: API key or local Claude subscription CLI; context differences are recorded')
+    parser.add_argument('--judge-profile', choices=['native', 'evidence-v1', 'evidence-v2'], default='native',
+                        help='native scoring; evidence-v1 for Codex; evidence-v2 adds collector evidence for both vendors')
     parser.add_argument('--codex-agent-experiment', action='store_true',
                         help='Execute Agent cases with native Codex subagents; preserve raw sessions, but never claim a complete Agent-case score')
     parser.add_argument('--codex-runtime', choices=['exec', 'app-server'], default='exec',
@@ -37,10 +37,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     args.judge_model = args.judge_model or ('haiku' if args.judge_profile == 'native' else 'opus')
     judge_aliases = ('haiku', PROFILE['model']) if args.judge_profile == 'native' else ('opus', profile(scoring=args.judge_profile)['model'])
-    if args.backend == 'claude' and args.judge_transport != 'api':
+    if args.backend == 'claude' and args.judge_transport != 'api' and args.judge_profile != 'evidence-v2':
         parser.error('--judge-transport selects Codex grading only; Claude uses its native evaluator')
-    if args.backend == 'claude' and args.judge_profile != 'native':
+    if args.backend == 'claude' and args.judge_profile == 'evidence-v1':
         parser.error('--judge-profile evidence-v1 is not native Claude scoring; select Codex')
+    if args.backend == 'codex' and args.judge_profile == 'evidence-v2' and args.codex_runtime != 'app-server' and not args.regrade_agent_trace:
+        parser.error('--judge-profile evidence-v2 execution requires --codex-runtime app-server for collector capture')
     if args.backend != 'codex' and args.codex_agent_experiment:
         parser.error('--codex-agent-experiment requires --backend codex')
     if args.codex_runtime != 'exec' and (args.backend != 'codex' or args.codex_agent_experiment or args.regrade_agent_trace):
@@ -115,7 +117,7 @@ def main(argv=None):
                     from eval_runner import codex_app
                     record.update(codex_app.execute(*adapter_args, judge_transport=args.judge_transport, **options))
                 else:
-                    record.update(claude.execute(*adapter_args) if args.backend == 'claude' else
+                    record.update(claude.execute(*adapter_args, **({**options, 'judge_transport': args.judge_transport} if options else {})) if args.backend == 'claude' else
                                   codex.execute(*adapter_args, judge_transport=args.judge_transport,
                                                 agent_experiment=args.codex_agent_experiment, **options))
             except KeyboardInterrupt:

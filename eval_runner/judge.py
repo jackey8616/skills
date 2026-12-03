@@ -33,12 +33,12 @@ def profile(transport='api', scoring='native'):
             'engine': 'claude -p' if transport == 'claude-cli' else 'Anthropic Messages API',
             **({'cli_version': '2.1.314 (Claude Code)', 'additional_context': CLI_CONTEXT}
                if transport == 'claude-cli' else {})}
-    if scoring == 'evidence-v1':
-        from .structured_judge import SETTINGS
-        result.update(SETTINGS)
+    if scoring in ('evidence-v1', 'evidence-v2'):
+        from .structured_judge import SETTINGS, SETTINGS_V2
+        result.update(SETTINGS_V2 if scoring == 'evidence-v2' else SETTINGS)
         if transport == 'claude-cli':
             result['additional_context'] = ('Claude Code adds environment, model identity and date context; '
-                                            'evidence-v1 uses its own criterion/evidence protocol, not native scoring.')
+                                            f'{scoring} uses its own criterion/evidence protocol, not native scoring.')
     elif scoring != 'native':
         raise ValueError('Unknown judge profile')
     return result
@@ -180,12 +180,12 @@ def call(text, scoring='native'):
     return {'text': ''.join(chunks), 'model': model}
 
 
-def grade(criteria, focus, evidence, transport=call, scoring='native', task_prompt=None):
-    if scoring == 'evidence-v1':
+def grade(criteria, focus, evidence, transport=call, scoring='native', task_prompt=None, artifacts=None):
+    if scoring in ('evidence-v1', 'evidence-v2'):
         from .structured_judge import grade as structured_grade
         if transport is call:
             transport = APIJudge(scoring)
-        return structured_grade(criteria, focus, evidence, transport, task_prompt)
+        return structured_grade(criteria, focus, evidence, transport, task_prompt, scoring, artifacts)
     if scoring != 'native':
         raise ValueError('Unknown judge profile')
     text = prompt(criteria, focus, evidence)
