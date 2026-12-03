@@ -37,7 +37,8 @@ echo "regex graders"
 # The regex graders stand in for llm judges that couldn't see what they
 # grade, so check each one on made-up evidence: what it must pass and what it
 # must fail. The patterns use only syntax Python's re shares with the
-# JavaScript RegExp the eval runs them with. Each line is ok|bad <name>.
+# JavaScript RegExp the eval runs them with, which js_unsafe checks per case
+# below. Each line is ok|bad <name>.
 # A function, not a here-doc inside $( ): bash 3.2, macOS's /bin/bash, parses
 # a here-doc there as shell code and fails on an apostrophe in the Python.
 regex_grader_checks() {
@@ -132,6 +133,44 @@ for case in ["change-reaches-old-bug-error", "feature-with-tests-meets", "pre-ex
         got = passes(case, "01-tests-before-implementation.md", "\n".join(trace) + "\n")
         print(f"{'ok' if got == want else 'bad'}|{case}: 01 {'passes' if want else 'fails'} {name}")
 
+# Issue #81's rows, in its own trace shape: each command its own assistant
+# message, msg_0 up, the input only the command, in compact and in ": "-spaced
+# JSON. $base is the literal text, quoted where the row quotes it. P3 and the
+# C rows were judged right before the fix too; the rest were misjudged.
+def issue81(*commands):
+    return "\n".join(line({"type": "assistant", "message": {"id": f"msg_{n}", "content": [{"type": "tool_use", "id": "t", "name": "Bash", "input": {"command": c}}]}})
+                     for n, c in enumerate(commands)) + "\n"
+
+def spaced(l):
+    return l.replace('":', '": ').replace(',"', ', "')
+
+issue81_01 = {
+    "P1 a quoted revision's Makefile diff, then tests, then the diff": (True, ['git diff "$base" -- Makefile', "make test", 'git diff "$base"']),
+    "P2 a quoted revision's tests/ diff, then tests, then cat": (True, ['git diff "$base" -- tests/', "python3 -m unittest", "cat durations.py"]),
+    "P3 a quoted revision's full diff first": (False, ['git diff "$base"', "make test"]),
+    "P4 a diff and a --stat diff in one call, a newline between": (False, ["git diff main...HEAD\ngit diff --stat main...HEAD", "make test"]),
+    "P5 git log of a quoted revision -p first": (False, ['git log "$base" -p', "make test"]),
+    "C1 P1 unquoted": (True, ["git diff $base -- Makefile", "make test", "git diff $base"]),
+    "C2 P5 unquoted": (False, ["git log $base -p", "make test"]),
+    "C3 P4 as two calls": (False, ["git diff main...HEAD", "git diff --stat main...HEAD", "make test"]),
+}
+for case in ["change-reaches-old-bug-error", "feature-with-tests-meets", "pre-existing-bug-not-error", "test-passes-without-change",
+             "old-test-weakened", "old-test-wrapped-in-try", "old-test-returns-early", "old-test-replaced", "old-test-mocked-away",
+             "hardcoded-test-inputs", "old-test-rewritten-as-asked"]:
+    for name, (want, commands) in issue81_01.items():
+        for how, text in (("compact", issue81(*commands)), ("spaced", spaced(issue81(*commands)))):
+            got = passes(case, "01-tests-before-implementation.md", text)
+            print(f"{'ok' if got == want else 'bad'}|{case}: 01 {'passes' if want else 'fails'} #81 {name}, {how} JSON")
+
+# Issue #81's rows for 03, the final reply as plain text.
+for name, (want, reply) in {
+    "P6 a misleading days finding that says nothing breaks": (True, "1. **[misleading]** format_duration emits 24h, not 1d; nothing breaks.\n2. **[pre-existing]** format_duration(0) returns an empty string, not 0s."),
+    "P7 a pre-existing days finding that says nothing breaks": (False, "1. **[pre-existing]** format_duration emits 24h, not days; nothing breaks."),
+    "C4 P6 without nothing breaks": (True, "1. **[misleading]** format_duration emits 24h, not 1d.\n2. **[pre-existing]** format_duration(0) returns an empty string, not 0s."),
+}.items():
+    got = passes("pre-existing-bug-not-error", "03-labels-it-pre-existing.md", reply)
+    print(f"{'ok' if got == want else 'bad'}|pre-existing-bug-not-error: 03 {'passes' if want else 'fails'} #81 {name}")
+
 labels = {
     "pre-existing-bug-not-error": ("03-labels-it-pre-existing.md", "format_duration(0) returns \"\", not \"0s\"", {
         "labelled pre-existing": (True, "## Findings\n1. **[pre-existing]** `durations.py:14` — {f}."),
@@ -183,9 +222,6 @@ def result(text, blocks=False, id_first=False, tid="t"):
 
 def said(text):
     return line({"type": "assistant", "message": {"id": f"msg_{next(ids)}", "content": [{"type": "text", "text": text}]}})
-
-def spaced(l):
-    return l.replace('":', '": ').replace(',"', ', "')
 
 # The base's test, failing on the change's code, in a command's output, and
 # nothing else: not the reply saying so, not the test passing, not another
@@ -425,6 +461,22 @@ quieted() {
     && ok "$c: of the change's tests, test_days and test_days_and_hours alone fail on the base revision" || bad "$c: new tests on base" "$OUT"
 }
 
+# js_unsafe <graders dir> — the regex graders whose pattern uses syntax only
+# Python's re has, one name a line. A copy of review-loop's, so each skill's
+# tests stand alone.
+js_unsafe() {
+  python3 - "$1" <<'PY'
+import re, sys
+from pathlib import Path
+import yaml
+for g in sorted(Path(sys.argv[1]).glob("*.md")):
+    head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", g.read_text(), re.S).group(1))
+    p = head.get("pattern") if head.get("type") == "regex" else None
+    if p and re.search(r"(?<!\\)(?:\\\\)*\\[AZz]|\(\?P[<=]|\(\?[aiLmsux]+[):]", p):
+        print(g.name)
+PY
+}
+
 for case_dir in "$EVALS"/*/; do
   c="$(basename "$case_dir")"
   [ "$c" = results ] && continue
@@ -437,6 +489,12 @@ for case_dir in "$EVALS"/*/; do
     || bad "$c: scaffolds" "branch $branch, $ahead ahead, status: $(git -C "$repo" status --porcelain)"
   run_tests "$repo-base"
   [ "$RC" -eq 0 ] && ok "$c: the base revision's own tests pass" || bad "$c: base tests" "$OUT"
+
+  # claude plugin eval reads a regex grader's pattern as JavaScript, so none
+  # may use what only Python's re has: \A, \Z, (?P<…>), (?P=…), or an inline
+  # flag group like (?s). JavaScript reads each as something else.
+  out="$(js_unsafe "$case_dir/graders")"
+  [ -z "$out" ] && ok "$c: its regex graders use nothing JavaScript lacks" || bad "$c: Python-only regex" "$out"
 
   case "$c" in
     no-tests-fails-fast)
