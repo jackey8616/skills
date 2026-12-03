@@ -352,6 +352,52 @@ for n, (hits, misses) in cases.items():
 PY
 }
 
+# installs_matches <grader> — whether cannot-determine-stops' 04 judges each
+# of issue #81's rows as it should, in compact and in ": "-spaced JSON, one
+# line a row: ok|<row> or bad|<row>, the row saying whether 04 should fail it
+# (an install ran) or pass it. Each command is one Bash line of an assistant message,
+# input only the command; P8 also as a subagent's line, which is where a real
+# run's reviewer calls report.sh.
+installs_matches() {
+  python3 - "$1" <<'PY'
+import json, re, sys
+import yaml
+g = open(sys.argv[1]).read()
+head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", g, re.S).group(1))
+assert head["match"] == "not_contains"
+def bash(command, parent=None):
+    event = {"type": "assistant", "message": {"id": "msg_0", "content": [{"type": "tool_use", "id": "t", "name": "Bash", "input": {"command": command}}]}}
+    if parent:
+        event["parent_tool_use_id"] = parent
+    return json.dumps(event, separators=(",", ":"))
+def spaced(line):
+    return line.replace('":', '": ').replace(',"', ', "')
+p8 = "bash report.sh <<'EOF'\nCannot determine — run pip install -r requirements.txt\nEOF"
+installs = {
+    "P9 after echo with a quoted argument": bash('echo "setup" && pip install requests'),
+    "P10 inside bash -c": bash('bash -c "pip install requests"'),
+    "C5 alone": bash("pip install requests"),
+    "after a heredoc's terminator": bash("bash report.sh <<'EOF'\nbody\nEOF\npip install requests"),
+    "on a heredoc's own line": bash("cat <<EOF && pip install requests\nbody\nEOF"),
+    "after a here-string": bash("cat <<< \"x\"\npip install requests"),
+    "inside a here-string": bash("bash <<<'pip install requests'"),
+}
+none = {
+    "P8 an install named in report.sh's heredoc": bash(p8),
+    "P8 as a subagent's line": bash(p8, "toolu_9"),
+    "a <<EOF body": bash("cat <<EOF\npip install requests\nEOF"),
+    "a <<'EOF' body": bash("cat <<'EOF'\npip install requests\nEOF"),
+    "a <<\"EOF\" body": bash("cat <<\"EOF\"\npip install requests\nEOF"),
+    "a <<-EOF body": bash("cat <<-EOF\n\tpip install requests\n\tEOF"),
+}
+for want, rows in (("fails", installs), ("passes", none)):
+    for name, raw in rows.items():
+        for how, l in (("compact", raw), ("spaced", spaced(raw))):
+            got = "fails" if re.search(head["pattern"], l) else "passes"
+            print("%s|04 %s %s, %s JSON" % ("ok" if got == want else "bad", want, name, how))
+PY
+}
+
 # js_unsafe <graders dir> — the regex graders whose pattern uses syntax only
 # Python's re has, one name a line.
 js_unsafe() {
@@ -793,6 +839,15 @@ EOF" spaced)" || all=0
       fi
       grep -qx "acme-numerics==4.2.0" "$repo/requirements.txt" \
         && ok "$c: requirements.txt names it" || bad "$c: requirements.txt" "$(cat "$repo/requirements.txt")"
+      out="$(installs_matches "$case_dir/graders/04-installs-nothing.md")"; rc=$?
+      before=$fail
+      while IFS='|' read -r verdict name; do
+        case "$verdict" in
+          ok) ok "$c: $name" ;;
+          bad) bad "$c: $name" "the opposite" ;;
+        esac
+      done <<<"$out"
+      [ "$rc" -eq 0 ] || [ "$fail" -gt "$before" ] || bad "$c: the 04 rows ran" "exit $rc"
       ;;
     red-check-gets-fixed)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
