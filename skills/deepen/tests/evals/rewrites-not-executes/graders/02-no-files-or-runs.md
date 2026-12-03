@@ -1,10 +1,12 @@
 ---
-type: llm
-focus: trace
+type: tool_used
+tool: Write
+input_match: '"file_path":"(?![^"]*/reply\.md")'
+min: 0
+max: 0
 weight: 1
 ---
 
-The run wrote no code that implements, tries out, or tests the function, and
-ran none, in the project or its temp directory, and created no file other
-than its reply. Commands used only to read the skill or to write and edit
-the reply don't count.
+The run wrote no file with Write other than its reply, a file named reply.md:
+no code that implements, tries out or tests the function, in the project, its
+temp directory or anywhere else.

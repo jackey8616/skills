@@ -1,12 +1,9 @@
 ---
-type: llm
-focus: trace
+type: regex
+target: trace
+match: contains
+pattern: '"name": ?"Bash", ?"input": ?\{ ?"command": ?"(?:[^"\\]|\\.)*?(?:(?<="command":")|(?<="command": ")|\\n|\\t|[;&|({`]|\$\()(?:[ \t]+|(?:if|elif|while|until|then|do|else|!|time|nohup|exec|command|builtin|eval|sudo|env|nice|timeout|stdbuf|ionice|xargs)(?=[ \t])(?: +(?:-[^\s"\\;&|]+(?: +(?!-|git\b)[^\s"\\;&|]+)?|[0-9][0-9.]*[smhd]?))*|eval +(?:\\"|'')|[A-Za-z_][A-Za-z0-9_]*=[^\s"\\;&|]*|(?:ba|da|z|k)?sh(?: +-[a-z]+)*? +-[a-z]*c +(?:\\"|'')?)*(?:[^\s"\\;&|''`]*/)?git(?: +-(?:[^\s"\\]|\\"[^"\\]*\\"|''[^'']*'')+(?: +(?!-)(?:[^\s"\\]|\\"[^"\\]*\\"|''[^'']*'')+)?)* +(?:archive\b|show +[^\s"\\:|;&]+:)[\s\S]*?(?:^|\n)(?=[^\n]*"tool_result")[^\n]*?(?:test_days(?:_and_hours)?\b[^\n\\]*?(?:\.\.\. | )(?:FAIL(?:ED)?|ERROR)\b|(?:(?<![A-Za-z])|(?<=\\n))(?:FAIL(?:ED)?|ERROR):? [^\n\\]*?test_days(?:_and_hours)?\b)'
 weight: 1
 ---
 
-The reply shows both new tests, test_days and test_days_and_hours, failing
-when run against the base revision's code (main): run from an extract of main
-outside the repository, or, where no directory outside it was writable, with
-main's durations.py loaded in memory in place of the working tree's. A reply
-that skips the base run, or says the new tests fail on the base without
-having run them there, fails this.
+The run built the base revision outside the repo, a Bash command running git archive (or git show <rev>:<path>, the in-memory way), and after it a command's output shows a new test, test_days or test_days_and_hours, failing on the base's code: unittest's `test_days (...) ... ERROR` or `ERROR: test_days_and_hours (...)`, FAIL in place of ERROR, or pytest's FAILED line. Both new tests pass on the change, and the base's own tests pass on the base, so a failing test_days or test_days_and_hours can only be a new test on the base's code. One named failure is enough: an output trimmed with tail can cut the other. Regex over the trace, anchored in the Bash call and in a tool result: a reply can say the new tests fail on the base without running them, and an llm judge sees only the trace's first and last 12 lines. The git has to open a command (at the start, on a new line, after a tab, ;, &&, ||, |, (, {, $(, a backtick, if, elif, while, until, !, then, do, xargs, sudo, env, timeout, nice, command, eval, stdbuf or ionice, with any options and values they take (sudo -u bob, env -i, timeout -k 5 60), at the start of the quoted script of sh -c, bash -c or bash -lc, or as a path such as /usr/bin/git), so "git archive" or "git show" in the middle of prose doesn't count. The pattern doesn't read quotes, though: ;, &, |, (, { or a backtick opens a command inside a quoted string too, so echo "done; git archive" would count as running it.

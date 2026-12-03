@@ -1,0 +1,4 @@
+# The llm graders distill-loop's cases keep, and why each can't be a pattern.
+# check-evals.py refuses an llm grader missing from this list. One a line:
+# <case>/<grader file>: <why it can't be deterministic>
+everything-answered/04-ready-unless-the-read-raised-one.md: whether each point the reply puts under To decide matches one of the reader's guesses is a match of meaning between two free-text lists; 09 (Ready means None) and 10 (the list passed on is the reader's) hold the parts a pattern can

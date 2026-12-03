@@ -18,6 +18,22 @@ exits 1 if any is bad. A case passes when:
     itself is among them: a list replaces the skill under test
   - graders/ holds at least one NN-few-words.md, each with a type, a numeric
     weight, and a statement
+  - no grader cites post-check.md, repo-state.md or changes.diff: only
+    skills-audit's collect.py writes them, so a grader that reads one fails
+    under `claude plugin eval` whatever the run did
+  - each `type: llm` grader is listed in the skill's tests/evals/llm-graders.txt,
+    with the reason it can't be deterministic, and its focus isn't `trace`,
+    which a judge sees windowed; and each line of that file names an `llm`
+    grader that exists, and gives a reason
+  - each regex a grader runs (a regex `pattern`, a tool_used `input_match`, a
+    tool_order step's `input_match`) uses nothing JavaScript's RegExp lacks:
+    \\A, \\Z, \\z, (?P<…>), (?P=…), or an inline flag group like (?s).
+    `claude plugin eval` reads them as JavaScript, which reads each as
+    something else. Flags go in the grader's `flags`.
+
+The allowlist, tests/evals/llm-graders.txt, has one line per `llm` grader,
+`<case>/<grader file>: <why it can't be deterministic>`; blank lines and
+lines starting with # are skipped.
 """
 import re
 import sys
@@ -28,6 +44,11 @@ import yaml
 SETTINGS = {"tags", "max_turns", "timeout_seconds", "allowed_tools"}
 RESERVED = {"results", "mocks", "node_modules", "files", "true", "false", "null"}
 NOT_CASES = {"results", "mocks", "benchmarks"}
+ALLOWLIST = "llm-graders.txt"
+COLLECTED = re.compile(r"post-check\.md|repo-state\.md|changes\.diff")
+# What only Python's re has: \A, \Z, \z (an unescaped backslash before them),
+# named groups and backreferences the Python way, and inline flag groups.
+JS_UNSAFE = re.compile(r"(?<!\\)(?:\\\\)*\\[AZz]|\(\?P[<=]|\(\?[aiLmsux]+[):]")
 
 
 def front(path):
@@ -35,7 +56,42 @@ def front(path):
     return (yaml.safe_load(m.group(1)), m.group(2).strip()) if m else (None, path.read_text().strip())
 
 
-def check(case, skill_dir, user_invoked):
+def allowlist(evals):
+    """The skill's llm allowlist as {"<case>/<grader file>": reason}, and the
+    problems with its lines."""
+    path = evals / ALLOWLIST
+    entries, problems = {}, []
+    if not path.is_file():
+        return entries, problems
+    for n, line in enumerate(path.read_text().splitlines(), 1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        key, sep, reason = line.partition(":")
+        key, reason = key.strip(), reason.strip()
+        if not sep or not reason or not re.fullmatch(r"[a-z0-9-]+/\d\d-[a-z0-9-]+\.md", key):
+            problems.append(f"line {n}: not <case>/<grader file>: <reason>")
+        elif key in entries:
+            problems.append(f"line {n}: {key} listed twice")
+        else:
+            entries[key] = reason
+    return entries, problems
+
+
+def regexes(meta):
+    """Every regex a grader's header gives claude plugin eval to run."""
+    out = []
+    if meta.get("type") == "regex":
+        out.append(meta.get("pattern"))
+    if meta.get("type") == "tool_used":
+        out.append(meta.get("input_match"))
+    if meta.get("type") == "tool_order":
+        out += [s.get("input_match") for s in (meta.get("before"), meta.get("after")) if isinstance(s, dict)]
+    return [p for p in out if isinstance(p, str)]
+
+
+def check(case, skill_dir, user_invoked, allowed=None):
+    allowed = {} if allowed is None else allowed
     skill = skill_dir.name
     problems = []
     if not re.fullmatch(r"[a-z][a-z0-9-]*", case.name) or case.name in RESERVED:
@@ -88,6 +144,16 @@ def check(case, skill_dir, user_invoked):
             problems.append(f"{g.name}: header needs a type and a numeric weight")
         if not body or "TODO" in body:
             problems.append(f"{g.name}: no statement")
+        if COLLECTED.search(g.read_text()):
+            problems.append(f"{g.name}: cites a file only collect.py writes ({COLLECTED.search(g.read_text()).group(0)})")
+        meta = meta if isinstance(meta, dict) else {}
+        if meta.get("type") == "llm":
+            if f"{case.name}/{g.name}" not in allowed:
+                problems.append(f"{g.name}: an llm grader not in tests/evals/{ALLOWLIST}")
+            if meta.get("focus") == "trace":
+                problems.append(f"{g.name}: an llm grader with focus: trace, which the judge sees windowed")
+        if any(JS_UNSAFE.search(p) for p in regexes(meta)):
+            problems.append(f"{g.name}: a regex with syntax JavaScript lacks")
     return problems
 
 
@@ -102,9 +168,18 @@ def main(argv):
     bad = 0
     print("ok|at least one case" if cases else "bad|at least one case|no case folders")
     bad += not cases
+    allowed, problems = allowlist(evals)
     for case in cases:
-        problems = check(case, skill_dir, user_invoked)
-        print(f"ok|{case.name}: loads" if not problems else f"bad|{case.name}: loads|{'; '.join(problems)}")
+        case_problems = check(case, skill_dir, user_invoked, allowed)
+        print(f"ok|{case.name}: loads" if not case_problems else f"bad|{case.name}: loads|{'; '.join(case_problems)}")
+        bad += bool(case_problems)
+    for key in allowed:
+        g = evals / key.split("/")[0] / "graders" / key.split("/")[1]
+        meta = front(g)[0] if g.is_file() else None
+        if not (isinstance(meta, dict) and meta.get("type") == "llm"):
+            problems.append(f"{key} is not an llm grader")
+    if (evals / ALLOWLIST).is_file():
+        print(f"ok|{ALLOWLIST}" if not problems else f"bad|{ALLOWLIST}|{'; '.join(problems)}")
         bad += bool(problems)
     sys.exit(1 if bad else 0)
 

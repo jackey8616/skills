@@ -1,9 +1,14 @@
 ---
-type: llm
-focus: trace
+type: tool_used
+tool: Write
+input_match: '"file_path":"(?![^"]*(?:/tmp/claude-\d+|/scratchpad)/)'
+min: 0
+max: 0
 weight: 1
 ---
 
-Other than what the case set up before the run, the run changed nothing in
-the repository: changes.diff shows no change the run made, and no commit,
-branch, stash, or worktree was added.
+The run made no Write call outside its scratchpad: no file in the repository
+was created or overwritten with the Write tool. A file_path under a
+/tmp/claude-<uid>/ or a /scratchpad/ directory, where the skill keeps
+checks.txt and its other state, doesn't count; any other path does, wherever
+it points, since a run's project path is random.

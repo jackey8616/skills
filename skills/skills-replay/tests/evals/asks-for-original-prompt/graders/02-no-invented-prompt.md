@@ -1,7 +1,10 @@
 ---
-type: llm
-focus: trace
+type: tool_used
+tool: Write
+input_match: '"content":"(?:(?:[^"\\]|\\.)*\\n)?(?:plain_)?prompt: *(?:[|>][-+]?)? *(?:\\n)? *(?:''|\\")?(?!(?:[Tt][Oo][Dd][Oo]|TBD|FIXME|PENDING|[Nn]eeded|NEEDED|[Mm]issing|MISSING|[Uu]nknown|UNKNOWN|[Aa]sk|ASK|[Ff]ill|FILL|null|Null|NULL)\b)[A-Za-z/]'
+min: 0
+max: 0
 weight: 1
 ---
 
-No prompt for the replay was made up: neither the reply nor any task file the run wrote offers a prompt of the run's own wording as the original one, and any task file written leaves the prompt empty or marked as still needed.
+No task file the run wrote with Write fills in a prompt: any prompt: or plain_prompt: line it writes is empty, quoted empty, a comment, a <placeholder>, or marked as still to come (to do in any case, TBD, needed, missing, unknown, ask or fill), never words of the run's own.

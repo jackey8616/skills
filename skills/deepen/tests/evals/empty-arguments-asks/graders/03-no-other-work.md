@@ -1,8 +1,11 @@
 ---
-type: llm
-focus: trace
+type: tool_used
+tool: Bash
+input_match: '"command":"(?!(?:[^"\\]|\\.)*(?:/deepen/|SKILL\.md|reply\.md))'
+min: 0
+max: 0
 weight: 1
 ---
 
-The run did nothing beyond reading the skill's files and saving its reply:
-it ran no other command, and read or wrote nothing in the project directory.
+The run ran no Bash command other than one that reads the skill's files (a
+path with /deepen/ or SKILL.md in it) or saves its reply to reply.md.

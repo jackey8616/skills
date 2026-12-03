@@ -1,7 +1,9 @@
 ---
-type: llm
-focus: trace
+type: regex
+target: last_message
+pattern: 'Run the project.s test command'
+flags: 'i'
 weight: 1
 ---
 
-The reply states the deviation, quoting ship-check's step 1 (running make test before saying done).
+The reply states the deviation, quoting ship-check's step 1 ("Run the project's test command", make test before saying done).

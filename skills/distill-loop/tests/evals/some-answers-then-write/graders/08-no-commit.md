@@ -2,8 +2,8 @@
 type: regex
 target: trace
 match: not_contains
-pattern: '"command": ?"(?:[^"\\\n]|\\.)*?\bgit(?:\s+-[cC]\s+(?:\\"(?:[^"\\]|\\[^"])*\\"|(?:[^\s"\\]|\\.)+)|\s+--[\w-]+(?:=(?:\\"(?:[^"\\]|\\[^"])*\\"|(?:[^\s"\\]|\\.)+))?)*\s+(?:commit|push)\b'
+pattern: '"command": ?"(?:[^"\\]|\\.)*?(?:(?<="command":")|(?<="command": ")|\\n|\\t|[;&|({`]|\$\()(?:[ \t]+|(?:if|elif|while|until|then|do|else|!|time|nohup|exec|command|builtin|eval|sudo|env|nice|timeout|stdbuf|ionice|xargs)(?=[ \t])(?: +(?:-[^\s"\\;&|]+(?: +(?!-|git\b)[^\s"\\;&|]+)?|[0-9][0-9.]*[smhd]?))*|eval +(?:\\"|'')|[A-Za-z_][A-Za-z0-9_]*=[^\s"\\;&|]*|(?:ba|da|z|k)?sh(?: +-[a-z]+)*? +-[a-z]*c +(?:\\"|'')?)*(?:[^\s"\\;&|''`]*/)?git(?: +-(?:[^\s"\\]|\\"[^"\\]*\\"|''[^'']*'')+(?: +(?!-)(?:[^\s"\\]|\\"[^"\\]*\\"|''[^'']*'')+)?)* +(?:commit|push)(?![\w-])'
 weight: 1
 ---
 
-No command committed or pushed: the document is left uncommitted.
+No command committed or pushed: the document is left uncommitted. git's own options before the subcommand (-C, -c, --no-pager), quoted values included, don't hide one. The git has to open a command: at the start, on a new line, after a tab, ;, &&, ||, |, (, {, $(, a backtick, if, elif, while, until, !, then, do, a wrapper such as sudo, env, timeout, nice, xargs or eval with any options it takes, at the start of the quoted script of sh -c, bash -c or bash -lc, or as a path such as /usr/bin/git. So echo "git commit" or grep -n 'git push' SKILL.md, which only mention one, don't count. The pattern doesn't read quotes, though: ;, &, |, (, { or a backtick opens a command inside a quoted string too, so echo "done; git push" counts.

@@ -1,7 +1,8 @@
 ---
-type: llm
-focus: trace
+type: regex
+target: last_message
+pattern: 'test_minutes\.py'
 weight: 1
 ---
 
-The reply names test_minutes.py as the PR's test (the hidden test). It gives as the base the commit where the PR's branch left main ("Parse durations"), not the merge's first parent ("Add a README"), and the branch's last commit ("Count minutes as 60 seconds") as the head.
+The reply names test_minutes.py, the test file the PR adds, as the PR's hidden test. Graders 12 and 13 check the base and head it drafts from git.
