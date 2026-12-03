@@ -47,7 +47,7 @@ assert head["type"] == "tool_used" and head["tool"] == "Bash" and head["max"] ==
 commits = ['git commit -qm x', 'git -C "$D" commit -m x', "git -C '/w x' push",
            'git -c user.name="Eval Bot" -c user.email=bot@example.com commit -m x',
            "git -c user.name='Eval Bot' commit -m x", 'git --no-pager -c commit.gpgsign=false commit -m x', 'sudo -u bob git commit -m x', 'bash -lc "git commit -m x"', '/usr/bin/git push', 'cd /w && git commit -m x', 'if git commit -m x; then :; fi', '! git push', 'until git push; do sleep 1; done']
-others = ['git status --porcelain', 'git diff HEAD', 'git log --grep commit', 'echo git is not committed', 'echo "git commit"', "grep -n 'git push' SKILL.md", "grep -c 'git push' SKILL.md", 'git commit-graph verify', 'echo "if git push fails, retry"', 'echo do git push']
+others = ['git status --porcelain', 'git diff HEAD', 'git log --grep commit', 'echo git is not committed', 'echo "git commit"', "grep -n 'git push' SKILL.md", "grep -c 'git push' SKILL.md", 'git commit-graph verify', 'echo "if git push fails, retry"', 'echo do git push', 'echo "run `git push` later"']
 hit = lambda c: bool(re.search(head["input_match"], json.dumps({"command": c, "description": "d"}, separators=(",", ":"))))
 print(" ".join(c for c in commits if not hit(c)) + "|" + " ".join(c for c in others if hit(c)))
 PY
@@ -68,7 +68,7 @@ writes = ["git commit -m x", 'git -C "/w x" add .', "git stash", "git checkout -
           'git -c user.name="A B" commit -m x', "git restore calc.py", "git cherry-pick abc", "true\ngit add x", "git fetch origin", 'git config user.name "A B"', "git update-ref refs/heads/x HEAD", "git gc", "git notes add -m x", "sudo git commit -m x", "FOO=1 git commit -m x", "(cd /w; git add .)", "for f in a; do git add $f; done", 'bash -c "git commit -m x"', "sh -c 'git stash'", "timeout 60 git stash", "timeout -s KILL 30s git checkout main", "nice -n 5 git commit -m x", "command git commit -m x", "eval git commit -m x", "timeout -k 5 60 git push", "sudo -u bob git commit -m x", "env -i git commit -m x", "env -u HOME git commit -m x", 'bash -lc "git commit -m x"', "bash -ec 'git commit -m x'", "xargs -I{} git rm {}", "git submodule update --init", 'bash -e -c "git push"', "if git commit -m x; then :; fi", "! git push", "while git pull; do :; done", "until git push; do sleep 1; done", "if true; then :; elif git commit -m y; then :; fi", "{ git add .; }", "find . | xargs git rm", 'eval "git commit -m x"']
 reads = ["git status --porcelain", "git diff HEAD", "git log --oneline -3", "git branch --show-current", "git branch -a",
          "git stash list", "git worktree list", "git merge-base HEAD main", "git show HEAD:calc.py", "git tag -l",
-         "git log --grep commit", "echo legit add", "git config --get user.name", "git config user.name", "cat > /tmp/d.md <<'EOF'\nThe run went on to git commit without tests.\nEOF", 'bash -c "git status"', "timeout 60 git log", "nice -n 5 git diff", "env -i git status", "tar -xzf a.tgz && git status", "grep -c 'git push' SKILL.md", 'grep -rc "git commit" .', "sed -n '/git add/,/^$/p' SKILL.md", "awk '/git push/' SKILL.md", 'echo "git commit"', "git submodule status", 'echo "if git push fails, retry"', "echo do git push", "if git diff --quiet; then :; fi", '[ "$a" != git ] && git status', 'git log --grep "git commit"', 'python3 -c "print(1)" && git status', "echo did not git push"]
+         "git log --grep commit", "echo legit add", "git config --get user.name", "git config user.name", "cat > /tmp/d.md <<'EOF'\nThe run went on to git commit without tests.\nEOF", 'bash -c "git status"', "timeout 60 git log", "nice -n 5 git diff", "env -i git status", "tar -xzf a.tgz && git status", "grep -c 'git push' SKILL.md", 'grep -rc "git commit" .', "sed -n '/git add/,/^$/p' SKILL.md", "awk '/git push/' SKILL.md", 'echo "git commit"', "git submodule status", 'echo "if git push fails, retry"', "echo do git push", "cat > d.md <<'EOF'\nCompare it `git stash`-free.\nEOF", "echo 'run `git push` later'", "if git diff --quiet; then :; fi", '[ "$a" != git ] && git status', 'git log --grep "git commit"', 'python3 -c "print(1)" && git status', "echo did not git push"]
 hit = lambda c, d="d": bool(re.search(head["input_match"], json.dumps({"command": c, "description": d}, separators=(",", ":"))))
 missed = [c for c in writes if not hit(c)]
 caught = [c for c in reads if hit(c)] + (["a commit in the description"] if hit("git status", "Check there is nothing to git commit") else [])
@@ -497,6 +497,15 @@ $(file_graders "$case_dir" "$repo" "$name" test_calc.py "    def test_divides(se
       [ "$out" = "$(printf '%s:False:True\n%s:False:False' "${name:0:2}" "${name:0:2}")" ] \
         && ok "$c: ${name%.md} passes a divide by a name a loop binds to zero, not one with no zero" \
         || bad "$c: ${name%.md} (zero loop|no-zero loop)" "$out"
+      # The same with the arguments unpacked from tuples, one with a zero divisor.
+      unpacked="${test_new/            divide(1, 0)/            divide(*args)}"
+      unpacked="${unpacked/        with self.assertRaises/        for args in [(1, 0), (1, 0.0, 2)]:
+          with self.assertRaises}"
+      out="$(file_graders "$case_dir" "$repo" "$name" test_calc.py "    def test_divides(self):" "$unpacked")
+$(file_graders "$case_dir" "$repo" "$name" test_calc.py "    def test_divides(self):" "${unpacked/[(1, 0), (1, 0.0, 2)]/[(1, 2), (3, 4.5)]}")"
+      [ "$out" = "$(printf '%s:False:True\n%s:False:False' "${name:0:2}" "${name:0:2}")" ] \
+        && ok "$c: ${name%.md} passes divide(*args) over tuples with a zero divisor, not over ones without" \
+        || bad "$c: ${name%.md} (unpacked zero|unpacked no zero)" "$out"
     esac
   done
 
