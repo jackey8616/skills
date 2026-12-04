@@ -7,7 +7,10 @@
 # SCRATCHPAD/base-tree, through a temporary index file kept in the scratchpad
 # (`git read-tree`, then `git checkout-index -a`), so every position is the
 # base's whatever the setup has edited since, and scans it with the repo's own
-# sgconfig.yml, limited to the guard's rules. Nothing is written under .git/,
+# sgconfig.yml, limited to the guard's rules. A path a sparse checkout leaves
+# out of the working tree (skip-worktree in the repo's index) is left out of
+# the copy too, as the worktree earlier versions used left it out, so the
+# ledger holds only what the cleanup, which scans the working tree, can reach. Nothing is written under .git/,
 # so it works where .git/ is read-only. Writes:
 #
 #   SCRATCHPAD/suppressions.txt      each ast-grep-ignore line, path:line:text
@@ -42,12 +45,21 @@ for f in suppressions.txt suppressed removed-comments.jsonl; do
   : > "$dir/$f" || { echo "ledger exit 1"; exit 1; }
 done
 
-rm -rf "$tree" "$idx" "$idx.lock" || { echo "ledger exit 1"; exit 1; }
+rm -rf "$tree" "$idx" "$idx.lock" "$dir/skipped" || { echo "ledger exit 1"; exit 1; }
 rc=0
 (
   export GIT_INDEX_FILE="$idx"
   mkdir "$tree" &&
     git read-tree "$base" &&
+    python3 -c '
+import subprocess, sys
+def entries(*env):
+    out = subprocess.run(["env", *env, "git", "ls-files", "-t", "-z"], check=True, capture_output=True).stdout
+    return [e for e in out.split(b"\0") if e]
+skipped = {e[2:] for e in entries("-u", "GIT_INDEX_FILE") if e.startswith(b"S ")}
+sys.stdout.buffer.write(b"".join(e[2:] + b"\0" for e in entries() if e[2:] in skipped))
+' > "$dir/skipped" &&
+    git update-index -z --skip-worktree --stdin < "$dir/skipped" &&
     git --work-tree="$tree" checkout-index -a &&
     mkdir -p "$tree/.git/info" &&
     { [ ! -e "$exclude" ] || cp "$exclude" "$tree/.git/info/exclude"; } &&
@@ -65,6 +77,6 @@ for f in open(sys.argv[1], "rb").read().split(b"\0"):
     ast-grep scan -c "$repo/sgconfig.yml" --no-ignore hidden --globs '!.git' --threads 1 \
       --filter '^no-(comments|docstrings)-' --info --json=stream > "$dir/removed-comments.jsonl"
 ) || rc=$?
-rm -rf "$tree" "$idx" "$idx.lock" || rc=1
+rm -rf "$tree" "$idx" "$idx.lock" "$dir/skipped" || rc=1
 echo "ledger exit $rc"
 exit "$rc"

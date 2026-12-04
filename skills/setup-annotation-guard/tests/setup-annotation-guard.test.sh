@@ -642,6 +642,37 @@ rows="$(python3 -c 'import json, sys; print(" ".join(sorted(json.loads(l)["file"
 [ "$ledger_out" = "ledger exit 0" ] && [ "$rows" = "a.py" ] \
   && ok "ledger skips tracked files .gitignore or info/exclude matches, as on main" || bad "gitignored tracked files" "$ledger_out: $rows"
 
+# A sparse checkout that leaves out/ out of the working tree: the ledger
+# records only what the tree holds, as main at a579436 did, its worktree
+# taking the repo's sparse patterns; the cleanup, scanning the tree, can't
+# reach out/ either. An ast-grep-ignore there is left out of
+# suppressions.txt too.
+sp="$WORK/sp"
+mkdir -p "$sp/rules" "$sp/in" "$sp/out" "$WORK/lsp"
+git -C "$sp" init -q
+printf 'ruleDirs: [rules]\n' > "$sp/sgconfig.yml"
+cp "$led/rules/c.yml" "$sp/rules/c.yml"
+printf 'x = 1  # in\n' > "$sp/in/f.py"
+printf '# ast-grep-ignore\n\n# hid in\n' > "$sp/in/h.py"
+printf 'y = 1  # out\n' > "$sp/out/g.py"
+printf '# ast-grep-ignore\n\n# hid out\n' > "$sp/out/h.py"
+git -C "$sp" add -A
+git -C "$sp" -c user.name=t -c user.email=t@t commit -qm base
+git -C "$sp" sparse-checkout set --no-cone '/*' '!/out/'
+git -C "$sp" rev-parse HEAD > "$WORK/lsp/base"
+sp_run() { (cd "$sp" && "$@" bash -c "$(skill_cmd ledger.sh "$WORK/lsp")" 2>/dev/null | tail -1); }
+if ro_ready "$sp/.git"; then
+  ledger_out="$(sp_run ro "$sp/.git")"; how="$ro_how, .git/ read-only"
+else
+  ledger_out="$(sp_run env)"; how=".git/ writable: $ro_why"
+fi
+rows="$(python3 -c 'import json, sys; print(" ".join(sorted(json.loads(l)["file"] + ":" + json.loads(l)["text"] for l in open(sys.argv[1]))))' "$WORK/lsp/removed-comments.jsonl" 2>&1)"
+[ "$ledger_out" = "ledger exit 0" ] && [ ! -e "$sp/out" ] \
+  && [ "$rows" = "in/f.py:# in in/h.py:# ast-grep_ignore in/h.py:# hid in" ] \
+  && [ "$(cat "$WORK/lsp/suppressions.txt")" = "in/h.py:1:# ast-grep-ignore" ] \
+  && ok "ledger leaves out what a sparse checkout leaves out, as on main ($how)" \
+  || bad "sparse checkout" "$ledger_out: $rows / $(cat "$WORK/lsp/suppressions.txt")"
+
 # With .git/ read-only, as `claude plugin eval` mounts it: the same ledger.
 printf 'ruleDirs:\n  - old\n  - rules\n# about the config\nlanguageGlobs:\n  Python: ["*.pyx"]\n' > "$led/sgconfig.yml"
 echo "$base" > "$WORK/ls/base"
