@@ -65,3 +65,26 @@ User-invoked — type the name to run it.
 | [`setup-annotation-guard`](skills/setup-annotation-guard/SKILL.md) | Ban code comments in a repo with an ast-grep rule that allows only tool directives, wire it into lint and CI, and remove the comments already there. |
 | [`skills-audit`](skills/skills-audit/SKILL.md) | Run a skill's behaviour evals in fresh agents, grade them, and improve the skill with you round by round, or benchmark it across models. Uses skill-creator's grader and viewer. |
 | [`skills-replay`](skills/skills-replay/SKILL.md) | Replay merged PRs on a new model, once with no skills and once with your installed skills, and grade both against the original PR: its hidden tests, its checks, a rubric, and a blind comparison. Tracks per model what it can do on its own and what skills add. |
+
+## Benchmark
+
+The skills' behaviour evals are run by hand as periods, every few days to a week, and each period is recorded in [`site/bench.db`](site/bench.db), a SQLite database. The dashboard, **https://jackey8616.github.io/skills/**, reads it in the browser and shows each skill's pass rate period by period, each case's score, and a table of periods: date, model, `claude --version`, commit and runs per case, so you can tell whether a score moved with the model, the CLI, or the skills.
+
+Run a period from the repo root, with a clean working tree:
+
+```bash
+TMPDIR=~/.eval-tmp python3 bench/bench.py period --model <model-id>
+```
+
+It runs every skill's evals, from `skills/` with `--eval-dir <name>/tests/evals`, three runs a case, with the flags in `skills/skills-audit/SKILL.md` section 8, prints the number of billed runs (cases × 3; 55 cases is 165 runs) and asks before it starts. Then it writes one period, and a row per case with its runs, passes and score, into `site/bench.db`. Nothing else goes in the database: no transcripts or replies. A run that fails partway is recorded and marked partial. The full `--json` and HTML reports stay in a `bench-*` directory under `TMPDIR`, whose path it prints. Commit `site/bench.db` and push to `main` to publish it.
+
+Prerequisites, checked before any billed run:
+
+- `claude` on PATH, signed in.
+- `bubblewrap` (`bwrap`) and `socat`: granting Bash sandboxes each run, and on Linux that needs both.
+- `TMPDIR` set to an existing directory outside `/tmp`, `/var/tmp` and the repo, since the sandbox denies writes under those.
+- A clean working tree, so the commit it records is the one that ran. `site/bench.db` itself doesn't count.
+
+`python3 bench/bench.py ingest …` records a period from `--json` files you already have, and runs nothing; `bash bench.test.sh` tests it, and `period` with a fake `claude`, offline.
+
+The dashboard is `site/`, plain HTML and JS with [sql.js](https://sql.js.org) from a CDN, pinned by version and SRI hash; there is no build step. To view it locally: `cd site && python3 -m http.server`, then open http://localhost:8000. `.github/workflows/pages.yml` publishes `site/` to GitHub Pages on each push to `main` that changes it. Enable Pages once: in the repo's Settings → Pages, set Source to "GitHub Actions".
