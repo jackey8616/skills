@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Tests for skills/setup-annotation-guard/scripts/tidy.py. Offline, no
-# ast-grep: each case commits a file, removes the given comments the way
+# ast-grep: each case commits a file, copies the tracked files into a
+# snapshot directory as remove.sh does, removes the given comments the way
 # `ast-grep scan -U` does, writes the cuts file that scan's --json=stream
-# would have printed, and checks what tidy.py makes of it.
+# would have printed, and checks what tidy.py makes of it against the copy.
 # In the fixtures, · stands for a space, so trailing spaces stay visible.
 #
 #   bash skills/setup-annotation-guard/tests/tidy.test.sh
@@ -11,7 +12,8 @@ set -uo pipefail
 SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 TIDY="$SKILL_DIR/scripts/tidy.py"
 WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
+SNAP="$(mktemp -d)"
+trap 'rm -rf "$WORK" "$SNAP"' EXIT
 
 pass=0
 fail=0
@@ -24,6 +26,19 @@ git -C "$WORK" config user.email test@example.com
 git -C "$WORK" config core.autocrlf false
 
 dots() { printf '%s' "$1" | sed 's/·/ /g'; }
+
+# snapshot — copy each tracked file's working-tree bytes into $SNAP, under its
+# repo path, replacing the copy before, as remove.sh does.
+snapshot() {
+  rm -rf "$SNAP" && mkdir "$SNAP" && (cd "$WORK" && python3 - "$SNAP" <<'EOF'
+import os, shutil, subprocess, sys
+for path in subprocess.run(["git", "ls-files", "-z"], check=True, capture_output=True).stdout.decode().split("\0"):
+    if path and os.path.isfile(path):
+        os.makedirs(os.path.join(sys.argv[1], os.path.dirname(path)), exist_ok=True)
+        shutil.copyfile(path, os.path.join(sys.argv[1], path))
+EOF
+  )
+}
 
 # remove <file> <out-prefix> <removal>... — delete each removal from <file>
 # in order, as -U would, and write one cuts file per pass. A removal is
@@ -74,8 +89,9 @@ expect() {
   dots "$before" > "$WORK/$file"
   git -C "$WORK" add "$file"
   git -C "$WORK" commit -qm "$name"
+  snapshot
   n="$(cd "$WORK" && remove "$file" "cuts-$file" "$@")"
-  (cd "$WORK" && cuts_args "cuts-$file" "$n" | xargs -0 python3 "$TIDY" --base HEAD >/dev/null 2>&1) || rc=$?
+  (cd "$WORK" && cuts_args "cuts-$file" "$n" | xargs -0 python3 "$TIDY" --base "$SNAP" >/dev/null 2>&1) || rc=$?
   if [ "$rc" -ne 0 ]; then
     bad "$name" "tidy.py exited $rc"
   elif cmp -s "$WORK/$file" <(dots "$want"); then
@@ -174,7 +190,7 @@ expect "gives back the \\r a CRLF line's comment took" crk.py \
 "$(printf 'x = 1\r\ny = 2\r\n')" "$(printf '# note\r')" "$(printf '# c\r')"
 
 printf 'crlf.py text eol=crlf\n' > "$WORK/.gitattributes"
-expect "reads the base as checkout writes it (eol=crlf)" crlf.py \
+expect "reads the copy as the working tree has it (eol=crlf)" crlf.py \
 "$(printf 'x = 1  # note\r\ny = 2\r\n')" \
 "$(printf 'x = 1\r\ny = 2\r\n')" "$(printf '# note\r')"
 
@@ -245,9 +261,10 @@ printf 'a = 1\n# c\nb = 2\n' > "$WORK/my file.py"
 printf 'c = 3\n' > "$WORK/k.py"
 git -C "$WORK" add "my file.py" k.py
 git -C "$WORK" commit -qm spaces
+snapshot
 (cd "$WORK" && remove "my file.py" cuts-space '# c' >/dev/null)
 rc=0
-out="$(cd "$WORK" && python3 "$TIDY" --base HEAD cuts-space.0.jsonl 2>&1)" || rc=$?
+out="$(cd "$WORK" && python3 "$TIDY" --base "$SNAP" cuts-space.0.jsonl 2>&1)" || rc=$?
 if [ "$rc" -eq 0 ] && [ "$(cat "$WORK/my file.py")" = "$(printf 'a = 1\nb = 2')" ] \
   && [ "$out" = "$(printf 'tidied   my file.py\n1 file(s) tidied')" ]; then
   ok "tidies the files the cuts name"
@@ -261,10 +278,10 @@ printf 'x = 1  # c\n' > "$WORK/m.py"
 git -C "$WORK" add README.md m.py
 git -C "$WORK" commit -qm base
 printf 'Updated fact.  \nNext line.\n' > "$WORK/README.md"
-snap="$(git -C "$WORK" stash create)"
+snapshot
 (cd "$WORK" && remove m.py cuts-m '# c' >/dev/null)
 rc=0
-(cd "$WORK" && python3 "$TIDY" --base "$snap" cuts-m.0.jsonl >/dev/null 2>&1) || rc=$?
+(cd "$WORK" && python3 "$TIDY" --base "$SNAP" cuts-m.0.jsonl >/dev/null 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] && [ "$(cat "$WORK/README.md")" = "$(printf 'Updated fact.  \nNext line.')" ] \
   && [ "$(cat "$WORK/m.py")" = "x = 1" ]; then
   ok "tidies the removal, keeps the earlier hard line break"
@@ -286,9 +303,10 @@ echo "a removal that leaves a line continuation is named"
 printf '#define UNUSED \\/* note */\nint x = 1;\n#define OK \\\n  1 /* c */\n' > "$WORK/z.c"
 git -C "$WORK" add z.c
 git -C "$WORK" commit -qm z
+snapshot
 (cd "$WORK" && remove z.c cuts-z '/* note */' '/* c */' >/dev/null)
 rc=0
-out="$(cd "$WORK" && python3 "$TIDY" --base HEAD cuts-z.0.jsonl 2>&1)" || rc=$?
+out="$(cd "$WORK" && python3 "$TIDY" --base "$SNAP" cuts-z.0.jsonl 2>&1)" || rc=$?
 if [ "$rc" -eq 3 ] && echo "$out" | grep -q '^check    z.c:1 ' && ! echo "$out" | grep -q 'z.c:[34] '; then
   ok "exit 3, the new continuation named, an existing one left alone"
 else
@@ -299,9 +317,10 @@ echo "a removal that joins code is named, and left as -U made it"
 printf 'function f() { return/* x */1; }\nfoo(/* a */1);\nconst e = <b>a{/* y */}b</b>;\n' > "$WORK/jn.tsx"
 git -C "$WORK" add jn.tsx
 git -C "$WORK" commit -qm jn
+snapshot
 (cd "$WORK" && remove jn.tsx cuts-jn '/* x */' '/* a */' 'no-comments-tsx::/* y */' '||' 'empty-jsx::{}' >/dev/null)
 rc=0
-out="$(cd "$WORK" && python3 "$TIDY" --base HEAD cuts-jn.0.jsonl cuts-jn.1.jsonl 2>&1)" || rc=$?
+out="$(cd "$WORK" && python3 "$TIDY" --base "$SNAP" cuts-jn.0.jsonl cuts-jn.1.jsonl 2>&1)" || rc=$?
 if [ "$rc" -eq 3 ] && echo "$out" | grep -q '^check    jn.tsx:1 (a removal joined' && ! echo "$out" | grep -q 'jn.tsx:[23] ' \
   && [ "$(cat "$WORK/jn.tsx")" = "$(printf 'function f() { return1; }\nfoo(1);\nconst e = <b>ab</b>;')" ]; then
   ok "exit 3, return1 named; foo(1) and the JSX text {} joined are not"
@@ -313,9 +332,10 @@ echo "a removal that takes a line break from between code is named"
 printf 'function f() { return /* why\n*/ 1; }\nx = 1; /* a\n  b */\ny = 2;\n' > "$WORK/br.js"
 git -C "$WORK" add br.js
 git -C "$WORK" commit -qm br
+snapshot
 (cd "$WORK" && remove br.js cuts-br "$(printf '/* why\n*/')" "$(printf '/* a\n  b */')" >/dev/null)
 rc=0
-out="$(cd "$WORK" && python3 "$TIDY" --base HEAD cuts-br.0.jsonl 2>&1)" || rc=$?
+out="$(cd "$WORK" && python3 "$TIDY" --base "$SNAP" cuts-br.0.jsonl 2>&1)" || rc=$?
 if [ "$rc" -eq 3 ] && echo "$out" | grep -q '^check    br.js:1 (a removal took a line break' && ! echo "$out" | grep -q 'br.js:[23] ' \
   && [ "$(cat "$WORK/br.js")" = "$(printf 'function f() { return  1; }\nx = 1;\ny = 2;')" ]; then
   ok "exit 3, return  1 named; a multi-line comment at a line's end not"
@@ -327,10 +347,11 @@ echo "a file the cuts don't explain is skipped"
 printf 'x = 1  # c\ny = 2\n' > "$WORK/r.py"
 git -C "$WORK" add r.py
 git -C "$WORK" commit -qm r
+snapshot
 (cd "$WORK" && remove r.py cuts-r '# c' >/dev/null)
 printf 'x = 1  \ny = 3\n' > "$WORK/r.py"
 rc=0
-out="$(cd "$WORK" && python3 "$TIDY" --base HEAD cuts-r.0.jsonl 2>&1)" || rc=$?
+out="$(cd "$WORK" && python3 "$TIDY" --base "$SNAP" cuts-r.0.jsonl 2>&1)" || rc=$?
 if [ "$rc" -eq 0 ] && [ "$(cat "$WORK/r.py")" = "$(printf 'x = 1  \ny = 3')" ] && echo "$out" | grep -q '^skipped  r.py'; then
   ok "left untouched and reported"
 else

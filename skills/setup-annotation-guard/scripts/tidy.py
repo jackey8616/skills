@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Tidy what `ast-grep scan -U` leaves behind after deleting comments.
 
-    python3 tidy.py --base REV PASS.jsonl [PASS.jsonl ...]
+    python3 tidy.py --base SNAPSHOT_DIR PASS.jsonl [PASS.jsonl ...]
 
 Each PASS.jsonl is the `--json=stream` output of a scan, taken just before
 the same scan ran with -U; give them in the order they ran. Their
 replacementOffsets say exactly where text was removed, so nothing is
-guessed. For each file they name, compared with its version at REV, it
-works on lines only, in every language alike:
+guessed. SNAPSHOT_DIR is the copy remove.sh made of the working tree before
+the removal, each file under its repo path. For each file the cuts name,
+compared with its copy there, it works on lines only, in every language
+alike:
 
 - strips trailing whitespace a removal left at the end of a line;
 - drops lines a removal left blank or whitespace-only (a full-line comment,
@@ -23,10 +25,11 @@ the text alone whether a cut is inside one isn't reliable. (CSS
 `white-space: pre` on another element can't be seen from the file.)
 
 Every other line is kept byte for byte, line ending included; a comment
-that took a CRLF line's \r with it gives the \r back. REV's text is taken
-as checkout writes it (eol, filters), the form the working tree is in. A file whose
-current text isn't exactly REV's with the recorded ranges removed is
-skipped and reported. Two kinds of line are named for fixing by hand, and
+that took a CRLF line's \r with it gives the \r back. The copy holds the
+working tree's bytes, eol and filters as checkout applied them. A file
+whose current text isn't exactly its copy's with the recorded ranges
+removed is skipped and reported, as is one with no regular file in the
+copy. Two kinds of line are named for fixing by hand, and
 the exit status is 3: one where a removal joined the code on either side
 (`return/**/1`, but not next to a bracket, comma, or semicolon), or took a
 line break from between code (`return /*⏎*/ 1`, where the break ends the
@@ -36,8 +39,8 @@ removal is never named.
 """
 import argparse
 import json
+import os
 import re
-import subprocess
 import sys
 from collections import defaultdict
 
@@ -51,10 +54,6 @@ class Named(str):
     """A tidied line to fix by hand, and why."""
 
     reason = ""
-
-
-def git(*args):
-    return subprocess.run(["git", *args], check=True, capture_output=True).stdout
 
 
 def ending(line):
@@ -213,7 +212,8 @@ def collapse(lines, old_lines):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--base", required=True)
+    parser.add_argument("--base", required=True, metavar="SNAPSHOT_DIR",
+                        help="the directory remove.sh copied the working tree into")
     parser.add_argument("cuts", nargs="+")
     args = parser.parse_args()
 
@@ -222,16 +222,20 @@ def main():
     changed, status = 0, 0
     for path in files:
         try:
-            old = git("cat-file", "--filters", f"{args.base}:{path}")
+            copy = os.path.join(args.base, path)
+            if os.path.isabs(path) or os.path.islink(copy):
+                raise FileNotFoundError(copy)
+            with open(copy, "rb") as f:
+                old = f.read()
             with open(path, "rb") as f:
                 current = f.read()
             expected, byte_points = apply(old, [ranges.get(path, []) for ranges in passes])
             if expected != current:
-                print(f"skipped  {path} (not {args.base} minus the recorded removals)", file=sys.stderr)
+                print(f"skipped  {path} (not its copy in {args.base} minus the recorded removals)", file=sys.stderr)
                 continue
             new = current.decode("utf-8")
             points = [(len(current[:p].decode("utf-8")), kind) for p, kind in byte_points]
-        except (subprocess.CalledProcessError, UnicodeDecodeError, FileNotFoundError):
+        except (UnicodeDecodeError, OSError):
             print(f"skipped  {path}", file=sys.stderr)
             continue
         old_lines = lines_of(old.decode("utf-8", errors="replace"))
