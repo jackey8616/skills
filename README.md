@@ -83,6 +83,7 @@ Prerequisites, checked before any billed run:
 - `claude` on PATH, signed in.
 - `bubblewrap` (`bwrap`) and `socat`: granting Bash sandboxes each run, and on Linux that needs both.
 - `TMPDIR` set to an existing directory outside `/tmp`, `/var/tmp` and the repo, since the sandbox denies writes under those.
+- `ast-grep` 0.39.5 on PATH, for setup-annotation-guard's evals, which can't install it inside the sandbox. CLAUDE.md, under "Layout", has the steps, pinned by hash.
 - A clean working tree, so the commit it records is the one that ran. `site/bench.db` itself doesn't count.
 
 `python3 bench/bench.py ingest …` records a period from `--json` files you already have, and runs nothing; `bash bench.test.sh` tests it, and `period` with a fake `claude`, offline.

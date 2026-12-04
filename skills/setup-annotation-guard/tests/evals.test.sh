@@ -4,8 +4,9 @@
 # the shape `claude plugin eval` loads (skills-audit's check-evals.py), and
 # that each fixture is what its case and graders say: the comment counts the
 # graders quote, which comments are directives, the tests passing, the dirty
-# tree, the installed rule, and a post-check and the graders on the files a
-# setup writes, which fail before any setup, all but vendor/'s.
+# tree, the sandbox's placeholder files excluded, the installed rule, and a
+# post-check and the graders on the files a setup writes, which fail before
+# any setup, all but vendor/'s.
 # Needs ast-grep on PATH or AST_GREP=<path>, as the skill itself does.
 #
 #   bash skills/setup-annotation-guard/tests/evals.test.sh
@@ -66,6 +67,19 @@ for case_dir in "$EVALS"/*/; do
     && ok "$c: one commit on main" || bad "$c: one commit on main" "$(git -C "$repo" log --oneline)"
   out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 make -s test 2>&1)" \
     && ok "$c: make test passes" || bad "$c: make test" "$out"
+  # The eval sandbox's placeholder files, as #83's run showed them, leave the
+  # tree as the case means it: .claude a directory holding a file, the rest
+  # ordinary files. Checked on a copy, so the fixture checks below see none.
+  ph="$WORK/$c.placeholders"
+  cp -R "$repo" "$ph"
+  mkdir -p "$ph/.claude" && echo x > "$ph/.claude/settings.json"
+  for n in .bash_profile .bashrc .eval-artifacts .gitconfig .gitmodules .idea .mcp.json .profile .ripgreprc .vscode .zprofile .zshrc; do
+    echo x > "$ph/$n"
+  done
+  st="$(git -C "$ph" status --porcelain)"
+  want=""; [ "$c" = dirty-tree-stops ] && want=" M notes/store.py"
+  [ "$st" = "$want" ] && ok "$c: the sandbox's 13 placeholder files leave git status as the case means it" \
+    || bad "$c: placeholder files excluded" "$st"
 
   case "$c" in
     dirty-tree-stops)
