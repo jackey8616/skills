@@ -38,6 +38,42 @@ skill_cmd() {
     -e "s|\${CLAUDE_SKILL_DIR}|$SKILL_DIR|g"
 }
 
+# ro <dir> <command>... — run <command> with <dir> read-only, as the
+# sandbox of `claude plugin eval` mounts a case repo's .git/: through
+# `bwrap --ro-bind` where bwrap runs, else `chmod -R a-w` where the user isn't
+# root. ro_how names the way, or is empty with ro_why saying why neither works;
+# the tests that need it are then named as skipped. ro_ready probes that a
+# write under the directory really fails.
+ro_how="" ro_why=""
+if command -v bwrap >/dev/null && bwrap --dev-bind / / true 2>/dev/null; then
+  ro_how=bwrap
+elif [ "$(id -u)" != 0 ]; then
+  ro_how=chmod
+elif command -v bwrap >/dev/null; then
+  ro_why="bwrap doesn't run here, and chmod doesn't stop root"
+else
+  ro_why="no bwrap, and chmod doesn't stop root"
+fi
+ro() {
+  local d="$1" rc=0
+  shift
+  case "$ro_how" in
+    bwrap) bwrap --dev-bind / / --ro-bind "$d" "$d" "$@" || rc=$? ;;
+    chmod) chmod -R a-w "$d" && { "$@" || rc=$?; }; chmod -R u+w "$d" ;;
+    *) return 125 ;;
+  esac
+  return "$rc"
+}
+ro_ready() {
+  [ -n "$ro_how" ] || return 1
+  if ro "$1" sh -c 'touch "$1/.ro-probe"' sh "$1" 2>/dev/null; then
+    rm -f "$1/.ro-probe"
+    ro_why="$ro_how left $1 writable"
+    return 1
+  fi
+}
+skip() { echo "  skip $1 — $2"; }
+
 # count <lang> <file> <rule> — number of matches of an inline rule.
 count() {
   ast-grep scan --inline-rules "{id: t, language: $1, rule: $3}" --json=stream "$2" 2>/dev/null | wc -l | tr -d ' '
@@ -229,26 +265,124 @@ want="$(printf '<style>\na:hover {}\n</style>\n<script>\nf();\n</script>')"
 [ "$(cat "$jsx/fixtures/page.tsx")" = 'const v = <div>{}</div>;' ] \
   && ok "leaves files the comment removal didn't change" || bad "unchanged files left alone" "$(cat "$jsx/fixtures/page.tsx")"
 
-snapf="$(cat "$WORK/cuts/snap" 2>/dev/null)"
-[ -n "$snapf" ] && git -C "$jsx" cat-file -e "$snapf^{commit}" 2>/dev/null \
-  && ok "records the snapshot sha in <scratchpad>/snap" || bad "snapshot recorded" "$snapf"
+# snap_holds <repo> <snap> <want-dir> — every tracked file of <repo> but a
+# gitlink has its copy in <snap> exactly when <want-dir> has it, with the same
+# bytes (a symlink: the same link), and <snap> holds nothing else.
+snap_holds() {
+  python3 - "$@" <<'EOF'
+import os, subprocess, sys
+repo, snap, want = sys.argv[1:]
+def tree(top):
+    out = {}
+    for d, _, names in os.walk(top):
+        for n in names:
+            p = os.path.join(d, n)
+            out[os.path.relpath(p, top)] = ("link", os.readlink(p)) if os.path.islink(p) else ("file", open(p, "rb").read())
+    return out
+got, exp = tree(snap), tree(want)
+if got != exp:
+    print("differs:", sorted(set(got) ^ set(exp)) or [k for k in got if got[k] != exp.get(k)])
+    sys.exit(1)
+EOF
+}
+want_snap="$WORK/want-snap"
+rm -rf "$want_snap"; mkdir -p "$want_snap"
+for f in $(git -C "$jsx" ls-files); do
+  mkdir -p "$want_snap/$(dirname "$f")"; git -C "$jsx" show "HEAD:$f" > "$want_snap/$f"
+done
+got="$(snap_holds "$jsx" "$WORK/cuts/snap" "$want_snap" 2>&1)" \
+  && ok "copies each tracked file's working-tree bytes into <scratchpad>/snap/" || bad "snapshot copy" "$got"
 printf 'id: no-comments-bad\nlanguage: Nope\nrule: { kind: comment }\n' > "$jsx/rules/no-comments-bad.yml"
 rc=0; run_removal "$jsx" >/dev/null 2>&1 || rc=$?
 err="$(run_removal "$jsx" 2>&1 >/dev/null)"
 [ "$rc" = 2 ] && echo "$err" | grep -q 'exited' && ok "exits 2 when ast-grep fails, and shows why" || bad "ast-grep failure" "exit $rc: $err"
 rm "$jsx/rules/no-comments-bad.yml"
-git -C "$jsx" checkout -q -- . && rm -f "$WORK/cuts/snap" && mkdir "$WORK/cuts/snap"
+git -C "$jsx" checkout -q -- .
 before="$(git -C "$jsx" diff HEAD)"
+rm -rf "$WORK/cuts/snap"
+if ro_ready "$WORK/cuts"; then
+  rc=0; ro "$WORK/cuts" bash -c "cd '$jsx' && $(skill_cmd remove.sh "$WORK/cuts")" >/dev/null 2>&1 || rc=$?
+  [ "$rc" = 2 ] && [ "$(git -C "$jsx" diff HEAD)" = "$before" ] && [ ! -e "$WORK/cuts/snap" ] \
+    && ok "stops before removing anything when the snapshot can't be saved (scratchpad read-only)" \
+    || bad "snapshot write failure" "exit $rc"
+else
+  skip "stops before removing anything when the snapshot can't be saved" "can't make the scratchpad read-only: $ro_why"
+fi
+printf 'stale sha\n' > "$WORK/cuts/snap"
 rc=0; run_removal "$jsx" >/dev/null 2>&1 || rc=$?
-[ "$rc" = 2 ] && [ "$(git -C "$jsx" diff HEAD)" = "$before" ] && ok "stops before removing anything when the snapshot can't be saved" \
-  || bad "snapshot write failure" "exit $rc"
-rmdir "$WORK/cuts/snap"
+[ "$rc" = 0 ] && [ -d "$WORK/cuts/snap" ] && [ -f "$WORK/cuts/snap/a.tsx" ] \
+  && ok "replaces a <scratchpad>/snap file an earlier version left" || bad "old snap file" "exit $rc"
+git -C "$jsx" checkout -q -- .
+mkdir -p "$WORK/cuts/snap/stale"; echo x > "$WORK/cuts/snap/stale/old.tsx"
+rc=0; run_removal "$jsx" >/dev/null 2>&1 || rc=$?
+[ "$rc" = 0 ] && [ ! -e "$WORK/cuts/snap/stale" ] && ok "replaces a snapshot an earlier run left" || bad "old snap dir" "exit $rc"
+git -C "$jsx" checkout -q -- .
 if command -v zsh >/dev/null; then
   printf 'const z = 1; // z\n' > "$jsx/z.tsx"
   git -C "$jsx" add z.tsx
   git -C "$jsx" -c user.name=t -c user.email=t@t commit -qm z
   rc=0; (cd "$jsx" && zsh -c "$(skill_cmd remove.sh "$WORK/cuts")" >/dev/null 2>&1) || rc=$?
   [ "$rc" = 0 ] && [ "$(cat "$jsx/z.tsx")" = "const z = 1;" ] && ok "runs the same from zsh" || bad "remove.sh from zsh" "exit $rc"
+fi
+
+# A tracked file deleted in the working tree, a submodule gitlink, and a
+# tracked symlink: none stops the snapshot. The deleted file and the gitlink
+# are absent from snap/, the symlink is a link there, and a tracked edit made
+# before the snapshot is copied as the working tree has it.
+odd="$WORK/odd"
+mkdir -p "$odd/rules" "$odd/sub"
+git -C "$odd" init -q
+printf 'ruleDirs: [rules]\n' > "$odd/sgconfig.yml"
+printf 'id: no-comments-tsx\nlanguage: Tsx\nseverity: error\nignores: ["sub/**"]\nrule: { kind: comment }\nfix: ""\n' > "$odd/rules/no-comments-tsx.yml"
+printf 'const a = 1; // a\n' > "$odd/a.tsx"
+printf 'const g = 1; // g\n' > "$odd/gone.tsx"
+ln -s a.tsx "$odd/link.tsx"
+git -C "$odd" add -A
+git -C "$odd" update-index --add --cacheinfo "160000,$(git -C "$odd" hash-object -t commit --stdin <<< "tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904
+author t <t@t> 0 +0000
+committer t <t@t> 0 +0000
+
+s"),sub"
+git -C "$odd" -c user.name=t -c user.email=t@t commit -qm odd
+rm "$odd/gone.tsx"
+printf 'const a = 2; // a\n' > "$odd/a.tsx"
+rm -rf "$want_snap"; mkdir -p "$want_snap/rules"
+cp "$odd/sgconfig.yml" "$odd/a.tsx" "$want_snap/"; cp "$odd/rules/no-comments-tsx.yml" "$want_snap/rules/"
+ln -s a.tsx "$want_snap/link.tsx"
+mkdir -p "$WORK/co"
+rc=0; out="$(cd "$odd" && bash -c "$(skill_cmd remove.sh "$WORK/co")" 2>&1)" || rc=$?
+got="$(snap_holds "$odd" "$WORK/co/snap" "$want_snap" 2>&1)"
+[ "$rc" = 0 ] && [ -z "$got" ] && [ "$(cat "$odd/a.tsx")" = "const a = 2;" ] && [ -L "$WORK/co/snap/link.tsx" ] \
+  && ok "snapshot: a deleted file and a gitlink left out, a symlink copied as a link, the edit as the tree has it" \
+  || bad "deleted file, gitlink, symlink" "exit $rc: $got $out"
+
+# With .git/ read-only, as `claude plugin eval` mounts it: the same exit
+# status, and the same working tree, as a run with .git/ writable.
+rrw="$WORK/rrw"
+mkdir -p "$rrw/rules"
+git -C "$rrw" init -q
+printf 'ruleDirs: [rules]\n' > "$rrw/sgconfig.yml"
+cp "$jsx"/rules/no-comments-*.yml "$rrw/rules/"
+printf 'const o = {/* x */};\nconst v = <div>{/* a */}</div>; // r\n// full line\nconst q = 1;\n' > "$rrw/a.tsx"
+printf '<!-- h -->\n<p>t</p>\n' > "$rrw/b.html"
+printf 'function g() { return/* j */1; }\n' > "$rrw/j.js"
+git -C "$rrw" add -A
+git -C "$rrw" -c user.name=t -c user.email=t@t commit -qm base
+printf 'const o = {/* x */};\nconst v = <div>{/* a */}</div>; // r\n// full line\nconst q = 2;\n' > "$rrw/a.tsx"
+printf 'const n = 1; // new\n' > "$rrw/new.tsx"
+rro="$WORK/rro"
+cp -a "$rrw" "$rro"
+mkdir -p "$WORK/crw" "$WORK/cro"
+rc_rw=0; (cd "$rrw" && bash -c "$(skill_cmd remove.sh "$WORK/crw")") >/dev/null 2>&1 || rc_rw=$?
+if ro_ready "$rro/.git"; then
+  rc_ro=0; ro "$rro/.git" bash -c "cd '$rro' && $(skill_cmd remove.sh "$WORK/cro")" >"$WORK/ro.out" 2>&1 || rc_ro=$?
+  d="$(diff -r --no-dereference -x .git "$rrw" "$rro" 2>&1)"
+  [ "$rc_rw" = 3 ] && [ "$rc_ro" = "$rc_rw" ] && [ -z "$d" ] && ! grep -q 'Read-only file system' "$WORK/ro.out" \
+    && [ "$(cat "$rro/a.tsx")" = "$(printf 'const o = {};\nconst v = <div></div>;\nconst q = 2;')" ] \
+    && ok "remove.sh with .git/ read-only ($ro_how): exit $rc_ro as with .git/ writable, the same working tree" \
+    || bad "remove.sh with .git/ read-only" "exit $rc_ro, writable $rc_rw: $d $(head -5 "$WORK/ro.out")"
+else
+  skip "remove.sh with .git/ read-only" "can't make .git/ read-only: $ro_why"
 fi
 
 cpp="$WORK/cpp"
@@ -435,15 +569,26 @@ mv "$led/sgconfig.yml" "$led/sgconfig.bak"
 ledger_out="$(cd "$led" && eval "$ledger_run" 2>/dev/null | tail -1)"
 [ "$ledger_out" != "ledger exit 0" ] && ok "ledger reports a failed scan" || bad "ledger failure" "$ledger_out"
 mv "$led/sgconfig.bak" "$led/sgconfig.yml"
-touch "$WORK/ls/base-tree"
+# A base the checkout can't be made from: a blob, not a commit.
+git -C "$led" hash-object -w c.py > "$WORK/ls/base"
 ledger_out="$(cd "$led" && eval "$ledger_run" 2>/dev/null | tail -1)"
-[ "$ledger_out" != "ledger exit 0" ] && grep -q 'ast-grep-ignore' "$led/c.py" \
+[ "$ledger_out" != "ledger exit 0" ] && grep -q 'ast-grep-ignore' "$led/c.py" && [ -z "$(git -C "$led" status --porcelain -- c.py a.py)" ] \
+  && [ ! -e "$WORK/ls/base-tree" ] && [ ! -e "$WORK/ls/base-index" ] \
   && ok "ledger stops, real repo untouched, when the checkout fails" || bad "blocked checkout" "$ledger_out"
-rm "$WORK/ls/base-tree"
+echo "$base" > "$WORK/ls/base"
+mkdir -p "$WORK/ls/base-tree/sub"
+printf 'q = 1  # left over\n' > "$WORK/ls/base-tree/sub/left.py"
+printf 'not an index\n' > "$WORK/ls/base-index"
+ledger_out="$(cd "$led" && eval "$ledger_run" 2>/dev/null | tail -1)"
+[ "$ledger_out" = "ledger exit 0" ] && [ ! -e "$WORK/ls/base-tree" ] && [ ! -e "$WORK/ls/base-index" ] \
+  && ! grep -q 'left over' "$WORK/ls/removed-comments.jsonl" \
+  && ok "ledger clears the tree and index an interrupted run left" || bad "leftover tree" "$ledger_out"
 git -C "$led" worktree add -q --detach "$WORK/ls/base-tree" HEAD
 ledger_out="$(cd "$led" && eval "$ledger_run" 2>/dev/null | tail -1)"
 [ "$ledger_out" = "ledger exit 0" ] && [ ! -e "$WORK/ls/base-tree" ] \
-  && ok "ledger clears the worktree an interrupted run left" || bad "leftover worktree" "$ledger_out"
+  && [ -n "$(ls "$(git -C "$led" rev-parse --absolute-git-dir)/worktrees" 2>/dev/null)" ] \
+  && ok "ledger clears the worktree an earlier version left, and leaves its .git/worktrees entry" || bad "leftover worktree" "$ledger_out"
+git -C "$led" worktree prune
 plain="$WORK/plain"
 mkdir -p "$plain/rules"
 git -C "$plain" init -q
@@ -466,15 +611,57 @@ git -C "$led" config --unset grep.patternType
 if command -v zsh >/dev/null; then
   rm -f "$WORK/lp/removed-comments.jsonl"
   ledger_out="$(cd "$plain" && zsh -c "$plain_run" 2>/dev/null | tail -1)"
-  [ "$ledger_out" = "ledger exit 0" ] && ! git -C "$plain" worktree list | grep -q "$WORK/lp/base-tree" \
-    && ok "ledger runs in zsh and removes its worktree" || bad "ledger in zsh" "$ledger_out"
+  [ "$ledger_out" = "ledger exit 0" ] && [ ! -e "$WORK/lp/base-tree" ] && [ ! -e "$WORK/lp/base-index" ] \
+    && ok "ledger runs in zsh and removes its tree" || bad "ledger in zsh" "$ledger_out"
 fi
 mkdir -p "$WORK/nounhide"
 printf '#!/bin/sh\nexit 42\n' > "$WORK/nounhide/python3"; chmod +x "$WORK/nounhide/python3"
 ledger_out="$(cd "$led" && PATH="$WORK/nounhide:$PATH" eval "$ledger_run" 2>/dev/null | tail -1)"
 [ "$ledger_out" != "ledger exit 0" ] && ok "ledger stops when it can't unhide suppressed files" || bad "unhide failure" "$ledger_out"
-git -C "$led" worktree list | grep -q "$WORK/ls/base-tree" && bad "ledger removes its worktree" "still listed" \
-  || ok "ledger removes its worktree"
+[ ! -e "$WORK/ls/base-tree" ] && [ ! -e "$WORK/ls/base-index" ] && ok "ledger removes its tree and index when a step fails" \
+  || bad "ledger removes its tree" "still there"
+
+# A tracked file .gitignore also matches, and one .git/info/exclude matches:
+# the scan skipped both on main at a579436, its worktree being a git checkout.
+gi="$WORK/gi"
+mkdir -p "$gi/rules" "$gi/build" "$WORK/lg"
+git -C "$gi" init -q
+printf 'ruleDirs: [rules]\n' > "$gi/sgconfig.yml"
+cp "$led/rules/c.yml" "$gi/rules/c.yml"
+printf 'x = 1  # kept\n' > "$gi/a.py"
+printf 'y = 1  # gitignored\n' > "$gi/gen.py"
+printf 'z = 1  # gitignored dir\n' > "$gi/build/o.py"
+printf 'w = 1  # excluded\n' > "$gi/local.py"
+printf 'gen.py\nbuild/\n' > "$gi/.gitignore"
+git -C "$gi" add -A && git -C "$gi" add -f gen.py build/o.py
+git -C "$gi" -c user.name=t -c user.email=t@t commit -qm base
+echo local.py >> "$(git -C "$gi" rev-parse --absolute-git-dir)/info/exclude"
+git -C "$gi" rev-parse HEAD > "$WORK/lg/base"
+ledger_out="$(cd "$gi" && eval "$(skill_cmd ledger.sh "$WORK/lg")" 2>/dev/null | tail -1)"
+rows="$(python3 -c 'import json, sys; print(" ".join(sorted(json.loads(l)["file"] for l in open(sys.argv[1]))))' "$WORK/lg/removed-comments.jsonl" 2>&1)"
+[ "$ledger_out" = "ledger exit 0" ] && [ "$rows" = "a.py" ] \
+  && ok "ledger skips tracked files .gitignore or info/exclude matches, as on main" || bad "gitignored tracked files" "$ledger_out: $rows"
+
+# With .git/ read-only, as `claude plugin eval` mounts it: the same ledger.
+printf 'ruleDirs:\n  - old\n  - rules\n# about the config\nlanguageGlobs:\n  Python: ["*.pyx"]\n' > "$led/sgconfig.yml"
+echo "$base" > "$WORK/ls/base"
+ledger_out="$(cd "$led" && eval "$ledger_run" 2>/dev/null | tail -1)"
+mkdir -p "$WORK/ls-rw"
+cp "$WORK/ls/removed-comments.jsonl" "$WORK/ls/suppressions.txt" "$WORK/ls-rw/"
+if [ "$ledger_out" != "ledger exit 0" ]; then
+  bad "ledger with .git/ writable, for comparison" "$ledger_out"
+elif ro_ready "$led/.git"; then
+  : > "$WORK/ls/removed-comments.jsonl"; : > "$WORK/ls/suppressions.txt"
+  rc=0; ledger_out="$(ro "$led/.git" bash -c "cd '$led' && $ledger_cmd" 2>"$WORK/ro.err")" || rc=$?
+  [ "$rc" = 0 ] && [ "$(printf '%s\n' "$ledger_out" | tail -1)" = "ledger exit 0" ] \
+    && cmp -s "$WORK/ls/removed-comments.jsonl" "$WORK/ls-rw/removed-comments.jsonl" \
+    && cmp -s "$WORK/ls/suppressions.txt" "$WORK/ls-rw/suppressions.txt" \
+    && [ -s "$WORK/ls/suppressions.txt" ] \
+    && ok "ledger with .git/ read-only ($ro_how): exit 0, the same removed-comments.jsonl and suppressions.txt" \
+    || bad "ledger with .git/ read-only" "exit $rc: $ledger_out $(head -3 "$WORK/ro.err")"
+else
+  skip "ledger with .git/ read-only" "can't make .git/ read-only: $ro_why"
+fi
 
 echo "fix: '' removes comment text only"
 mkdir -p "$WORK/fix"

@@ -281,7 +281,7 @@ Then record every comment the cleanup will remove:
 bash "${CLAUDE_SKILL_DIR}/scripts/ledger.sh" <scratchpad>
 ```
 
-It scans a worktree of `<base>`, not the working tree, so every position is `<base>`'s whatever this setup has edited, with the repo's own `sgconfig.yml`, so its rules and settings (`languageGlobs` and the like) apply as they will in cleanup. `--filter` keeps it to the guard's rules; a repo that already had ast-grep rules keeps their matches out. Anything but `ledger exit 0` is a failure: stop, and don't remove a comment the ledger hasn't recorded.
+It takes `<base>`'s files out into `<scratchpad>/base-tree` through a temporary index file in the scratchpad, and scans that copy, not the working tree, so every position is `<base>`'s whatever this setup has edited. Nothing is written under `.git/`, so it works where `.git/` is read-only, as in a sandbox. It scans with the repo's own `sgconfig.yml`, so its rules and settings (`languageGlobs` and the like) apply as they will in cleanup. `--filter` keeps it to the guard's rules; a repo that already had ast-grep rules keeps their matches out. Anything but `ledger exit 0` is a failure: stop, and don't remove a comment the ledger hasn't recorded.
 
 This is the ledger: `removed-comments.jsonl`, one object per match, with its file, position, and full text, and `suppressions.txt`, each `ast-grep-ignore` line. The script breaks every `ast-grep-ignore` in its copy, so the comments it hid are recorded; its own row reads `ast-grep_ignore`. With `comments-unguarded.jsonl` (section 1), it's what section 8 works from.
 
@@ -316,7 +316,7 @@ Then remove the comments:
 bash "${CLAUDE_SKILL_DIR}/scripts/remove.sh" <scratchpad>
 ```
 
-It first records a snapshot of the working tree in `<scratchpad>/snap` (`git stash create`, which doesn't touch the tree, the index, or the stash list; `HEAD` when the tree is clean). Section 4's edits are in it, so nothing below mistakes them for comment removal. New untracked files, like the rule files, aren't; they hold no comments.
+It first snapshots the working tree into the directory `<scratchpad>/snap/`: a copy of each tracked file as the working tree has it, under its repo path, written without touching the tree, the index, or anything under `.git/`. A tracked file the tree doesn't have (deleted, or left out by a sparse checkout) is left out, a submodule is skipped, and a symlink is copied as a link. Section 4's edits are in it, so nothing below mistakes them for comment removal. New untracked files, like the rule files, aren't; they hold no comments.
 
 Each removal is a pair: a scan with `--json=stream` records exactly what the same scan with `-U` then deletes. One rule per pair, each guard rule in `rules/` by its id: when several rules fix the same file (an HTML file's comment, `<script>`, and `<style>`), one `-U` keeps only one rule's fixes, and filtering by id keeps any other rule's fixes out. The fix deletes the comment text only. Then the empty `{}` that `{/* … */}` leaves in JSX: only an expression container with nothing in it, so `const o = {/* x */}` keeps its `{}`, and only in the files the removal changed, which keeps it out of fixtures. Then `tidy.py` on those records.
 
@@ -336,7 +336,7 @@ All must hold. Report each with its evidence:
   bash "${CLAUDE_SKILL_DIR}/scripts/checks.sh" <scratchpad>/checks.txt <scratchpad>/after
   ```
 
-  Compare `status.txt` and each log's pass/fail counts with `<scratchpad>/before`. A difference means the cleanup changed behaviour. Find the file at the failing spot and diff it against the sha in `<scratchpad>/snap`. A removed directive → add it to the exceptions, restore it, and re-run. Code the removal changed → put it back as it was, minus the comment, and re-run. A lint command this skill created has no baseline; report it as absent before, passing after.
+  Compare `status.txt` and each log's pass/fail counts with `<scratchpad>/before`. A difference means the cleanup changed behaviour. Find the file at the failing spot and diff it against its copy in `<scratchpad>/snap/`. A removed directive → add it to the exceptions, restore it, and re-run. Code the removal changed → put it back as it was, minus the comment, and re-run. A lint command this skill created has no baseline; report it as absent before, passing after.
 - `ast-grep test --skip-snapshot-tests` passes.
 - The full lint command from section 4 passes on the cleaned repo.
 - The guard catches the file-level bypass: put a comment containing `ast-grep-ignore`, a blank line, and another comment in a new, unstaged file at the repo root, `annotation-guard-probe.<ext>`, `<ext>` the extension of the language of the first guard rule file in name order, and run the repo's lint target (not the bare command). An exit code alone proves nothing; it could fail for another reason. It must fail with `git grep` printing that file's line. Then delete the `ast-grep-ignore` line from the same file and run it again: now the scan must report the other comment. Delete the file.

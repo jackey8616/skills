@@ -4,8 +4,13 @@
 #   bash remove.sh SCRATCHPAD
 #
 # Run from the repo root, once every ast-grep-ignore is deleted. Snapshots
-# the working tree to SCRATCHPAD/snap (`git stash create`, or HEAD when the
-# tree is clean), so the setup's own edits aren't taken for removals.
+# the working tree into the directory SCRATCHPAD/snap: a copy of each
+# tracked file's working-tree bytes under its repo path, so the setup's own
+# edits aren't taken for removals. A tracked file the tree doesn't have
+# (deleted, or left out by a sparse checkout) is left out, a submodule is
+# skipped, and a symlink is copied as a link. Whatever was at SCRATCHPAD/snap
+# is replaced. Nothing is written under .git/, so it works where .git/ is
+# read-only.
 #
 # Each removal is a pair: a --json=stream scan records exactly what the same
 # scan with -U then deletes. One rule per pair, every no-comments-* and
@@ -34,10 +39,35 @@ scan() {
   [ "$rc" -le 1 ] || { printf '%s\n' "$err" >&2; echo "ast-grep scan $* exited $rc" >&2; exit 2; }
 }
 
-snap="$(git stash create)" || exit 2
-snap="${snap:-$(git rev-parse HEAD)}" || exit 2
-echo "$snap" > "$dir/snap" || exit 2
-echo "snapshot $snap"
+snap="$dir/snap"
+rm -rf "$snap" || exit 2
+python3 - "$snap" <<'EOF' || { echo "snapshot: can't copy the working tree to $snap" >&2; exit 2; }
+import os, shutil, stat, subprocess, sys
+snap = sys.argv[1]
+os.mkdir(snap)
+seen, n = set(), 0
+for entry in subprocess.run(["git", "ls-files", "-s", "-z"], check=True, capture_output=True).stdout.split(b"\0"):
+    if not entry:
+        continue
+    meta, path = entry.split(b"\t", 1)
+    if meta.startswith(b"160000 ") or path in seen:
+        continue
+    seen.add(path)
+    src, dst = os.fsdecode(path), os.path.join(snap, os.fsdecode(path))
+    try:
+        mode = os.lstat(src).st_mode
+    except (FileNotFoundError, NotADirectoryError):
+        continue
+    if not (stat.S_ISLNK(mode) or stat.S_ISREG(mode)):
+        continue
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    if stat.S_ISLNK(mode):
+        os.symlink(os.readlink(src), dst)
+    else:
+        shutil.copyfile(src, dst)
+    n += 1
+print(f"snapshot {snap} ({n} files)")
+EOF
 
 cuts="$dir/cuts"
 rm -rf "$cuts" && mkdir "$cuts" || exit 2
@@ -72,7 +102,21 @@ for rule in rules/*.yml; do
 done
 
 files=()
-while IFS= read -r -d '' f; do files+=("$f"); done < <(git diff --name-only -z "$snap")
+while IFS= read -r -d '' f; do files+=("$f"); done < <(python3 - "$snap" <<'EOF'
+import os, sys
+snap = sys.argv[1]
+paths = sorted(os.fsencode(os.path.relpath(os.path.join(top, name), snap))
+               for top, _, names in os.walk(snap) for name in names)
+for path in paths:
+    dst = os.path.join(snap, os.fsdecode(path))
+    src = os.fsdecode(path)
+    if os.path.islink(dst) or os.path.islink(src) or not os.path.isfile(src):
+        continue
+    with open(dst, "rb") as a, open(src, "rb") as b:
+        if a.read() != b.read():
+            sys.stdout.buffer.write(path + b"\0")
+EOF
+)
 for lang in Tsx JavaScript; do
   n=$((n + 1)); out="$cuts/$(printf %02d "$n").jsonl"
   : > "$out" || exit 2
