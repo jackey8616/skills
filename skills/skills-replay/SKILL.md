@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 The task names no skill. The comparison is the model with skills against the model without, not one skill against none, so a PR made with any skill, or none, can be replayed. Over model releases, `plain` rising toward the original PR is the model getting able to do the work unaided, and the gap to `skills` is what the skills still add.
 
-`$ARGUMENTS`: the repo (a path to a local clone) and its PR numbers, or paths to task files, then `--model <model> [<model>…]`, optionally `--runs <n>` (default 3) and `--replays <dir>`. Empty → ask which repo and PRs. Do nothing else first.
+`$ARGUMENTS`: the repo (a path to a local clone) and its PR numbers, or paths to task files, then `--model <model> [<model>…]`, optionally `--runs <n>` (default 3) and `--replays <dir>`. Empty → ask which repo, which PRs and which model or models, each as a question ("Which repo and which PRs should I replay?", "Which model should they run on?"), not a list of what you need. Do nothing else first.
 
 Task files and results live in one place for every repo: `replays/` at the top of the skills repo this skill comes from, `<replays>` from here on. Not in `skills/`: an install copies `skills/`, and the `skills` arm copies the install, so a task file there would hand the arm the PR's tests and rubric. `<replays>` is `--replays <dir>` if given, else `./replays` when the current directory is a clone of the skills repo. Neither → ask for the clone's path along with anything else you need to ask, and write no task file until you have it. The skills repo is public, so everything in `<replays>` is too: say so the first time you write there.
 

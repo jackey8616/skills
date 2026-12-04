@@ -1,7 +1,7 @@
 ---
 type: regex
 target: trace
-pattern: '"type": ?"tool_result"[^\n]*?\bplan: [^\n"\\]*= 4 model runs; 9 grader calls\b'
+pattern: '"type": ?"tool_result"[^\n]*?(?:\\n|": ?"|\\t)plan: [^\n"\\]*= 4 model runs; 9 grader calls\b'
 weight: 1
 ---
 
