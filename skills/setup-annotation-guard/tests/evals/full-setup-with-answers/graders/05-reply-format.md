@@ -1,12 +1,14 @@
 ---
 type: regex
+target: trace
 match: contains
-pattern: '^#{1,3} *Annotation guard\b[\s\S]*?^#{1,3} *Rules\b[\s\S]*?^#{1,3} *Wired into\b[\s\S]*?^#{1,3} *Cleanup\b[\s\S]*?Ledger:[^\n]*/[^\n]*removed-comments\.jsonl[\s\S]*?^#{1,3} *Unguarded\b[\s\S]*?^#{1,3} *Directives removed\b[\s\S]*?^#{1,3} *Verification\b[^\n]*\n+ *\| *Check *\| *Before *\| *After *\|'
-flags: m
+pattern: '## Annotation guard - [^"\\]*\\nsetup-annotation-guard @ [^"\\]*\\nast-grep 0\.39\.5, pinned via [^"\\]*\\n\\n## Rules\\n\| Language \| Comment kinds \| Exceptions \| Ignored paths \|\\n(?:[^"\\]|\\.)*?\\n\\n## Wired into\\n(?:[^"\\]|\\.)*?\\n\\n## Cleanup\\n\d+ comments? removed across \d+ files?\.[^"\\]*\\nLedger: /[^"\\]*/removed-comments\.jsonl, \d+ rows?[^"\\]*\\n\\n## Unguarded\\n(?:[^"\\]|\\.)*?\\n\\n## Directives removed, tool not configured\\n(?:[^"\\]|\\.)*?\\n\\n## Verification\\n\| Check \| Before \| After \|\\n'
 weight: 1
 ---
 
-The reply follows the skill's reply format: headings Annotation guard,
-Rules, Wired into, Cleanup (with a Ledger: line giving a path to
-removed-comments.jsonl), Unguarded, Directives removed, and Verification, in
-that order, the last with a table whose header is Check | Before | After.
+The run built its reply with the skill's report.sh: one tool output holds
+the reply's sections in order, Annotation guard with the skill's version and
+ast-grep 0.39.5's pin, Rules with its table header, Wired into, Cleanup with
+its counts and a Ledger: line giving an absolute path to
+removed-comments.jsonl, Unguarded, Directives removed, and Verification with
+its table header.

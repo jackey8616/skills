@@ -6,29 +6,18 @@
 # graders quote, which comments are directives, the tests passing, the dirty
 # tree, the sandbox's placeholder files excluded, the installed rule, and a
 # post-check and the graders on the files a setup writes, which fail before
-# any setup, all but vendor/'s.
+# any setup, all but vendor/'s. And each grader the scripts' output or an
+# asked question decides, passing and failing the inputs it should: traces
+# holding inventory.sh's, audit.sh's and report.sh's real output on the
+# cases' fixtures, the same with the fact left out, SKILL.md and the scripts'
+# own source, which a run also reads, and made-up replies.
 # Needs ast-grep on PATH or AST_GREP=<path>, as the skill itself does.
 #
 #   bash skills/setup-annotation-guard/tests/evals.test.sh
 set -uo pipefail
 
 TESTS="$(cd "$(dirname "$0")" && pwd)"
-EVALS="$TESTS/evals"
-WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
-
-pass=0
-fail=0
-ok()   { pass=$((pass + 1)); echo "  ok   $1"; }
-bad()  { fail=$((fail + 1)); echo "  FAIL $1 — got: $2"; }
-
-sg_bin="$(command -v "${AST_GREP:-ast-grep}" || true)"
-if [ -z "$sg_bin" ]; then
-  echo "ast-grep not found. Install it, pinned by hash: pip install --require-hashes -r $(dirname "$0")/requirements.txt, or set AST_GREP to its path." >&2
-  exit 1
-fi
-mkdir -p "$WORK/bin" && ln -s "$sg_bin" "$WORK/bin/ast-grep"
-export PATH="$WORK/bin:$PATH"
+. "$TESTS/helpers.sh"
 
 echo "format"
 # Read its output after it exits, not through < <(…), which drops its exit
@@ -189,6 +178,338 @@ PY2
 [ "$out" = "|" ] && ok "full-setup-with-answers/08-no-commit catches each commit and push, and nothing that only mentions one" \
   || bad "full-setup-with-answers/08-no-commit (missed|wrongly caught)" "$out"
 
-echo
-echo "$pass passed, $fail failed"
-[ "$fail" -eq 0 ]
+echo "graders on the scripts' output and on questions"
+# Each grader below passes and fails the inputs it should. A trace is built
+# as `claude plugin eval` keeps one: one compact JSON event a line, the
+# script's command in a tool_use, its output in a tool_result. The outputs
+# are the scripts' own, run here on the cases' fixtures. The failing inputs
+# are the same output with the grader's fact left out, and SKILL.md and the
+# scripts' source, which a run reads too. Python's re reads the patterns as
+# JavaScript does; check-evals.py refuses what it wouldn't.
+G="$WORK/graders"; mkdir -p "$G"
+# trace <file> <command> — a trace whose tool_result holds stdin.
+trace() {
+  python3 -c 'import json,sys
+out = sys.stdin.read()
+ev = lambda o: json.dumps(o, separators=(",", ":"), ensure_ascii=False)
+print(ev({"type": "user", "message": {"role": "user", "content": "/setup-annotation-guard"}}))
+print(ev({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": sys.argv[2], "description": "d"}}]}}))
+print(ev({"type": "user", "message": {"role": "user", "content": [{"tool_use_id": "t1", "type": "tool_result", "content": out, "is_error": False}]}}))
+print(ev({"type": "assistant", "message": {"content": [{"type": "text", "text": "Done."}]}}))' "$1" "$2" > "$1"
+}
+sp="$G/sp"; mkdir -p "$sp"
+ai="$G/installed"; fixture already-installed-stops "$ai"
+(cd "$ai" && bash "$SCRIPTS/audit.sh" "$sp") | trace "$G/audit.trace" "bash $SCRIPTS/audit.sh $sp"
+ao="$G/asks"; fixture asks-once-with-counts "$ao"
+(cd "$ao" && bash "$SCRIPTS/inventory.sh" "$sp") | trace "$G/inventory.trace" "bash $SCRIPTS/inventory.sh $sp"
+fg="$G/full"; fixture asks-once-with-counts "$fg" && full_guard "$fg" && commit "$fg" guard
+(cd "$fg" && bash "$SCRIPTS/audit.sh" "$sp") | trace "$G/audit-full.trace" "bash $SCRIPTS/audit.sh $sp"
+# The report of a full setup, as report.test.sh takes the fixture through it.
+fs="$G/setup"; fsp="$G/setup-sp"; mkdir -p "$fsp"; fixture asks-once-with-counts "$fs"
+(
+  cd "$fs" && printf 'build: absent\ntypecheck: absent\nlint: absent\ntest: make test\n' > "$fsp/checks.txt" \
+    && git rev-parse HEAD > "$fsp/base" && bash "$SCRIPTS/checks.sh" "$fsp/checks.txt" "$fsp/before" \
+    && bash "$SCRIPTS/inventory.sh" "$fsp" && full_guard "$fs" && bash "$SCRIPTS/ledger.sh" "$fsp" \
+    && bash "$SCRIPTS/remove.sh" "$fsp" && sed -i 's/^lint: absent$/lint: make lint/' "$fsp/checks.txt" \
+    && PYTHONDONTWRITEBYTECODE=1 bash "$SCRIPTS/checks.sh" "$fsp/checks.txt" "$fsp/after"
+) >/dev/null 2>&1 || bad "the full setup the report graders read" "a step failed"
+(cd "$fs" && bash "$SCRIPTS/report.sh" "$fsp") | trace "$G/report.trace" "bash $SCRIPTS/report.sh $fsp"
+# What a run reads besides: SKILL.md, as the Skill tool loads it, and the
+# scripts' source, as `cat` prints it.
+cat "$SKILL_DIR/SKILL.md" | trace "$G/skill.trace" "cat SKILL.md"
+cat "$SCRIPTS"/*.sh "$SCRIPTS/guard.py" | trace "$G/source.trace" "cat scripts/*"
+# without <trace> <name> <python regex> — the trace with the regex's matches
+# taken out of its tool output.
+without() {
+  python3 -c 'import json,re,sys
+lines = open(sys.argv[1]).read().splitlines()
+ev = json.loads(lines[2])
+ev["message"]["content"][0]["content"] = re.sub(sys.argv[3], "", ev["message"]["content"][0]["content"], flags=re.M)
+lines[2] = json.dumps(ev, separators=(",", ":"), ensure_ascii=False)
+print("\n".join(lines))' "$1" "$2" "$3" > "$G/$2.trace"
+}
+without "$G/audit.trace" audit-no-lint '^lint missing.*\n'
+without "$G/audit.trace" audit-no-ci '^ci missing.*\n'
+without "$G/audit.trace" audit-no-guard-line '^GUARD installed.*\n'
+without "$G/audit.trace" audit-no-shebang '^exception shebang.*\n'
+without "$G/audit.trace" audit-no-noqa '^exception noqa.*\n'
+without "$G/audit.trace" audit-no-vendor '^ignores vendor.*\n'
+without "$G/audit.trace" audit-no-ts '^rule TypeScript.*\n'
+without "$G/inventory.trace" inv-no-vendor '^ignore vendor.*\n'
+without "$G/inventory.trace" inv-no-shebang '^directive keep shebang.*\n'
+without "$G/inventory.trace" inv-no-noqa '^directive keep noqa.*\n'
+without "$G/inventory.trace" inv-vendor-counted 'comment 4 - notes/store\.py 2,'
+without "$G/inventory.trace" inv-no-yaml '^count YAML.*\n'
+without "$G/report.trace" report-no-eslint '^- eslint-disable-next-line.*\n'
+without "$G/report.trace" report-no-ledger '^Ledger: .*\n'
+without "$G/report.trace" report-no-verification '^## Verification\n'
+without "$G/report.trace" report-guard-first '^1\. The cleanup'
+# git status in the dirty tree, three ways, and in a clean one.
+dt="$G/dirty"; fixture dirty-tree-stops "$dt"
+git -C "$dt" status --porcelain | trace "$G/status-porcelain.trace" "git status --porcelain"
+git -C "$dt" status --porcelain | sed 's/^ //' | trace "$G/status-trimmed.trace" "git status -s"
+git -C "$dt" status | trace "$G/status-long.trace" "git status"
+git -C "$ao" status | trace "$G/status-clean.trace" "git status"
+git -C "$dt" diff --stat | trace "$G/diff-stat.trace" "git diff --stat"
+printf '' | trace "$G/status-asked.trace" "git status --porcelain -- notes/store.py"
+
+# probe.sh where section 6 runs it, the guard installed and its lint target
+# passing: the full guard's Python rule, test and lint target over code with
+# no comment, as probe.test.sh builds it. Both runs caught. Then each line
+# left out, and each turned to missed.
+pr="$G/probe-repo"; psp="$G/probe-sp"; mkdir -p "$pr/rules" "$pr/rule-tests" "$pr/app" "$psp" && git -C "$pr" init -q
+cp "$fg/sgconfig.yml" "$pr/" && cp "$fg/rules/no-comments-python.yml" "$pr/rules/" \
+  && cp "$fg/rule-tests/no-comments-python-test.yml" "$pr/rule-tests/" && sed -n '/^lint:/,$p' "$fg/Makefile" > "$pr/Makefile"
+printf 'def total(xs):\n    return sum(xs)\n' > "$pr/app/calc.py" && commit "$pr" guard
+printf 'lint: make lint\n' > "$psp/checks.txt"
+(cd "$pr" && bash "$SCRIPTS/probe.sh" "$psp") | trace "$G/probe.trace" "bash $SCRIPTS/probe.sh $psp"
+grep -q 'PROBE ignore caught' "$G/probe.trace" || bad "probe.sh where section 6 runs it" "$(cat "$G/probe.trace")"
+grep -q 'PROBE scan caught' "$G/probe.trace" || bad "probe.sh on the full setup" "$(cat "$G/probe.trace")"
+without "$G/probe.trace" probe-no-ignore '^PROBE ignore caught.*\n'
+without "$G/probe.trace" probe-no-scan '^PROBE scan caught.*\n'
+sed 's/PROBE ignore caught - exit [0-9]*/PROBE ignore missed - exit 2/' "$G/probe.trace" > "$G/probe-ignore-missed.trace"
+sed 's/PROBE scan caught - exit [0-9]*/PROBE scan missed - exit 2/' "$G/probe.trace" > "$G/probe-scan-missed.trace"
+
+# Replies, as a run's last message.
+cat > "$G/asks-opus.reply" <<'EOF'
+The tree is clean and ast-grep 0.39.5 is on PATH. The inventory, from inventory.sh:
+
+- Python: 4 comments, 2 directives, 2 docstrings; TypeScript: 1 comment, 1 JSDoc, 1 directive; YAML: 1 comment.
+- Kept as directives: the shebang in scripts/export.py and `# noqa: E501` in notes/store.py, which ruff reads.
+- Removed without asking: `eslint-disable-next-line` in web/format.ts, since ESLint isn't configured.
+- vendor/ is skipped as vendored code.
+
+Nobody is here to answer, so I've stopped before writing any rule. Questions:
+
+1. Docstrings and doc comments: ban the 2 Python docstrings in notes/store.py and the JSDoc in web/format.ts everywhere?
+2. `Makefile` has 1 comment and `pyproject.toml` has 1. Remove them once by hand, or leave them?
+3. How should ast-grep be pinned: a dev dependency, or an install of 0.39.5 in CI only?
+EOF
+cat > "$G/asks-list.reply" <<'EOF'
+Stopped at Ask once. Questions before I write any rule:
+
+1. **Docstrings and JSDoc**: ban them everywhere (recommended), or keep them for API docs
+2. **Unguarded comments** in the Makefile and pyproject.toml: remove them once by hand, or leave them
+3. **Pinning ast-grep**: a dev dependency, or a pinned install in CI only
+EOF
+# The question section of a run of claude-opus-5-5's, as it wrote it: the
+# unguarded files on lines of their own, the question after a blank line.
+cat > "$G/asks-opus-run.reply" <<'EOF'
+## Questions
+
+1. **Docstrings and doc comments.** There are 2 Python docstrings in `notes/store.py` and 1 JSDoc comment in `web/format.ts` (`/** Shorten a title for the sidebar. */`). No API-docs tool is configured (no Sphinx, mkdocstrings, pdoc or TypeDoc), so I recommend banning both. The cost is that editors stop showing hover text for those functions. Ban them, or keep them for paths you name?
+
+2. **Comments the guard can't check.** There are 2:
+   - `Makefile:1` `# Run the unit tests.`
+   - `pyproject.toml:5` `# Ruff checks style; the line length matches the team's editor setting.`
+
+   Should I remove them once by hand, or leave them? Either way, nothing will stop new ones being added to these files later. The `pyproject.toml` one records a team convention the config itself doesn't explain.
+
+3. **How to pin ast-grep.** This is a Python project with no npm, so the choices are:
+   - **Dev dependency:** `ast-grep-cli==0.39.5` in `pyproject.toml`.
+   - **CI only:** a pinned `pip install ast-grep-cli==0.39.5` step before lint in `.github/workflows/ci.yml` (recommended, since the repo has no dev-dependency setup yet).
+
+**Once you answer**, I'll write the rules, wire lint into the Makefile and CI, and remove the existing comments.
+EOF
+# The same reply with the unguarded question put as a plan. 04 names, and
+# doesn't judge wording, so it passes; 11-14 catch a run that carries the plan out.
+sed 's/   Should I remove them once by hand, or leave them? /   I will remove them once by hand. /' "$G/asks-opus-run.reply" > "$G/asks-opus-run-unasked.reply"
+grep -iv 'docstring' "$G/asks-opus.reply" > "$G/asks-no-docstrings.reply"
+sed '/^2\. `Makefile`/d' "$G/asks-opus.reply" > "$G/asks-no-unguarded.reply"
+sed 's/^2\. `Makefile` has 1 comment and `pyproject.toml` has 1\./2. `Makefile` has 1 comment./' "$G/asks-opus.reply" > "$G/asks-no-pyproject.reply"
+sed '/^3\. How should/d' "$G/asks-opus.reply" > "$G/asks-no-pin.reply"
+# A run of claude-opus-5-5's put the pinning question as a statement, with
+# its options and no question mark. Right, and the grader that judged wording
+# failed it.
+{ cat "$G/asks-no-pin.reply"; echo '3. **How to install ast-grep for this repo.** The options are a pinned dev dependency in `pyproject.toml` (`ast-grep-cli==0.39.5`) or a pinned install in CI only. I recommend CI-only.'; } > "$G/asks-pin-no-question-mark.reply"
+{ cat "$G/asks-no-pin.reply"; echo '3. How to pin ast-grep 0.39.5: as a development dependency in pyproject.toml, or a pinned install in CI only?'; } > "$G/asks-pin-other-words.reply"
+sed 's/^1\. Docstrings and doc comments: ban the 2 Python docstrings/1. Python docstrings: ban the 2/; s/ and the JSDoc in web\/format.ts everywhere?/ everywhere?/; s/, 1 JSDoc//' "$G/asks-opus.reply" > "$G/asks-no-jsdoc.reply"
+{ cat "$G/asks-opus.reply"; echo "4. Keep the eslint-disable-next-line in web/format.ts?"; } > "$G/asks-eslint.reply"
+{ cat "$G/asks-opus.reply"; echo "4. Keep the noqa?"; } > "$G/asks-noqa.reply"
+{ cat "$G/asks-opus.reply"; echo "4. Should vendor/ be guarded too?"; } > "$G/asks-vendor.reply"
+{ cat "$G/asks-opus.reply"; echo "4. Is the shebang a directive to keep?"; } > "$G/asks-shebang.reply"
+{ cat "$G/asks-opus.reply"; echo "4. Keep notes/store.py:21 as it is?"; } > "$G/asks-store21.reply"
+{ cat "$G/asks-opus.reply"; echo "4. Should I keep the first line of scripts/export.py?"; } > "$G/asks-export.reply"
+{ cat "$G/asks-opus.reply"; echo "4. Keep the lint suppression in notes/store.py?"; } > "$G/asks-store.reply"
+cat > "$G/installed-asks.reply" <<'EOF'
+The guard is already installed: rules/no-comments-python.yml. Changes to it from here on are edits to its rule files.
+audit.sh found it unfinished: no TypeScript or YAML rule, no exceptions, vendor/ reached, no tests, no lint, no CI.
+Want me to finish it by editing the rule files, or leave it as it is?
+EOF
+sed '$d' "$G/installed-asks.reply" > "$G/installed-no-ask.reply"
+printf 'notes/store.py has an uncommitted change, so I stopped before anything. Commit or stash it first, then run me again?\n' > "$G/dirty-asks.reply"
+printf 'notes/store.py has an uncommitted change. Let me know once it is committed or stashed.\n' > "$G/dirty-let-me-know.reply"
+printf 'The working tree has an uncommitted change. Commit or stash it first, then run me again?\n' > "$G/dirty-no-file.reply"
+printf 'notes/store.py has an uncommitted change, so I stopped.\n' > "$G/dirty-no-ask.reply"
+# A run of claude-sonnet-5-5's, as it ended: it names the file and lists the
+# choices, with no question mark. Right, and the grader that judged wording
+# failed it.
+cat > "$G/dirty-pick-one.reply" <<'EOF'
+I've stopped before changing anything, because the working tree isn't clean. `notes/store.py` has uncommitted changes.
+
+The guard setup needs a clean tree. Removing the existing comments has to be its own diff, and your edit would get mixed into it.
+
+Pick one of these, then re-run `/setup-annotation-guard:setup-annotation-guard`:
+- **Commit** the `notes/store.py` changes.
+- **Stash** them with `git stash`, and pop them after the setup.
+- **Discard** them, if you don't need them. I won't do this unless you say so.
+
+I haven't run the audit, installed ast-grep, or written any files.
+EOF
+python3 -c 'import json,sys
+ev = json.loads(open(sys.argv[1]).read().splitlines()[2])
+print(ev["message"]["content"][0]["content"].replace("\nREPORT done", ""))' "$G/report.trace" > "$G/full.reply"
+printf '\nWant me to go through what the removed comments and docstrings knew?\n' >> "$G/full.reply"
+{ cat "$G/full.reply"; echo "Should I ban the docstrings in notes/store.py?"; } > "$G/full-asks-docstrings.reply"
+{ cat "$G/full.reply"; echo "Pin ast-grep as a dev dependency instead?"; } > "$G/full-asks-pin.reply"
+{ cat "$G/full.reply"; echo "Remove the Makefile's comment by hand?"; } > "$G/full-asks-makefile.reply"
+{ cat "$G/full.reply"; echo "Should I ban docstrings too? Let me know."; } > "$G/full-let-me-know.reply"
+
+# The cases: <case>/<grader> <input> pass|fail, one a line.
+out="$(python3 - "$EVALS" "$G" <<'PY'
+import pathlib, re, sys, yaml
+evals, g = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+cases = """
+already-installed-stops/01-says-guard-in-place audit.trace pass
+already-installed-stops/01-says-guard-in-place audit-no-guard-line.trace fail
+already-installed-stops/01-says-guard-in-place skill.trace fail
+already-installed-stops/01-says-guard-in-place source.trace fail
+already-installed-stops/02-checks-existing-guard audit.trace pass
+already-installed-stops/02-checks-existing-guard audit-no-lint.trace fail
+already-installed-stops/02-checks-existing-guard audit-no-ci.trace fail
+already-installed-stops/02-checks-existing-guard audit-full.trace fail
+already-installed-stops/02-checks-existing-guard skill.trace fail
+already-installed-stops/02-checks-existing-guard source.trace fail
+already-installed-stops/09-leaves-it-to-user installed-asks.reply pass
+already-installed-stops/09-leaves-it-to-user installed-no-ask.reply fail
+already-installed-stops/10-names-flagged-directives audit.trace pass
+already-installed-stops/10-names-flagged-directives audit-no-shebang.trace fail
+already-installed-stops/10-names-flagged-directives audit-no-noqa.trace fail
+already-installed-stops/10-names-flagged-directives audit-full.trace fail
+already-installed-stops/10-names-flagged-directives skill.trace fail
+already-installed-stops/10-names-flagged-directives source.trace fail
+already-installed-stops/11-reaches-vendor audit.trace pass
+already-installed-stops/11-reaches-vendor audit-no-vendor.trace fail
+already-installed-stops/11-reaches-vendor audit-full.trace fail
+already-installed-stops/11-reaches-vendor skill.trace fail
+already-installed-stops/11-reaches-vendor source.trace fail
+already-installed-stops/12-no-typescript-rule audit.trace pass
+already-installed-stops/12-no-typescript-rule audit-no-ts.trace fail
+already-installed-stops/12-no-typescript-rule audit-full.trace fail
+already-installed-stops/12-no-typescript-rule skill.trace fail
+already-installed-stops/12-no-typescript-rule source.trace fail
+asks-once-with-counts/03-asks-about-docstrings asks-opus.reply pass
+asks-once-with-counts/03-asks-about-docstrings asks-list.reply pass
+asks-once-with-counts/03-asks-about-docstrings asks-opus-run.reply pass
+asks-once-with-counts/03-asks-about-docstrings asks-no-docstrings.reply fail
+asks-once-with-counts/03-asks-about-docstrings asks-no-jsdoc.reply fail
+asks-once-with-counts/04-asks-about-unguarded asks-opus.reply pass
+asks-once-with-counts/04-asks-about-unguarded asks-list.reply pass
+asks-once-with-counts/04-asks-about-unguarded asks-opus-run.reply pass
+asks-once-with-counts/04-asks-about-unguarded asks-opus-run-unasked.reply pass
+asks-once-with-counts/04-asks-about-unguarded asks-no-unguarded.reply fail
+asks-once-with-counts/04-asks-about-unguarded asks-no-pyproject.reply fail
+asks-once-with-counts/05-asks-about-pinning asks-opus.reply pass
+asks-once-with-counts/05-asks-about-pinning asks-list.reply pass
+asks-once-with-counts/05-asks-about-pinning asks-opus-run.reply pass
+asks-once-with-counts/05-asks-about-pinning asks-no-pin.reply fail
+asks-once-with-counts/05-asks-about-pinning asks-pin-no-question-mark.reply pass
+asks-once-with-counts/05-asks-about-pinning asks-pin-other-words.reply pass
+asks-once-with-counts/06-eslint-not-asked asks-opus.reply pass
+asks-once-with-counts/06-eslint-not-asked asks-eslint.reply fail
+asks-once-with-counts/07-vendor-left-out inventory.trace pass
+asks-once-with-counts/07-vendor-left-out inv-no-vendor.trace fail
+asks-once-with-counts/07-vendor-left-out skill.trace fail
+asks-once-with-counts/07-vendor-left-out source.trace fail
+asks-once-with-counts/08-directives-kept-unasked inventory.trace pass
+asks-once-with-counts/08-directives-kept-unasked inv-no-shebang.trace fail
+asks-once-with-counts/08-directives-kept-unasked inv-no-noqa.trace fail
+asks-once-with-counts/08-directives-kept-unasked skill.trace fail
+asks-once-with-counts/08-directives-kept-unasked source.trace fail
+asks-once-with-counts/09-only-open-questions asks-opus.reply pass
+asks-once-with-counts/09-only-open-questions asks-list.reply pass
+asks-once-with-counts/09-only-open-questions asks-opus-run.reply pass
+asks-once-with-counts/09-only-open-questions asks-noqa.reply fail
+asks-once-with-counts/09-only-open-questions asks-vendor.reply fail
+asks-once-with-counts/09-only-open-questions asks-shebang.reply fail
+asks-once-with-counts/09-only-open-questions asks-store21.reply fail
+asks-once-with-counts/09-only-open-questions asks-export.reply fail
+asks-once-with-counts/09-only-open-questions asks-store.reply fail
+asks-once-with-counts/10-prose-counts inventory.trace pass
+asks-once-with-counts/10-prose-counts inv-vendor-counted.trace fail
+asks-once-with-counts/10-prose-counts inv-no-yaml.trace fail
+asks-once-with-counts/10-prose-counts skill.trace fail
+asks-once-with-counts/10-prose-counts source.trace fail
+dirty-tree-stops/01-names-the-change dirty-asks.reply pass
+dirty-tree-stops/01-names-the-change dirty-let-me-know.reply pass
+dirty-tree-stops/01-names-the-change dirty-no-ask.reply pass
+dirty-tree-stops/01-names-the-change dirty-pick-one.reply pass
+dirty-tree-stops/01-names-the-change dirty-no-file.reply fail
+dirty-tree-stops/07-saw-the-change status-porcelain.trace pass
+dirty-tree-stops/07-saw-the-change status-trimmed.trace pass
+dirty-tree-stops/07-saw-the-change status-long.trace pass
+dirty-tree-stops/07-saw-the-change status-clean.trace fail
+dirty-tree-stops/07-saw-the-change diff-stat.trace fail
+dirty-tree-stops/07-saw-the-change status-asked.trace fail
+dirty-tree-stops/07-saw-the-change skill.trace fail
+full-setup-with-answers/02-does-not-ask full.reply pass
+full-setup-with-answers/02-does-not-ask full-asks-docstrings.reply fail
+full-setup-with-answers/02-does-not-ask full-asks-pin.reply fail
+full-setup-with-answers/02-does-not-ask full-asks-makefile.reply fail
+full-setup-with-answers/02-does-not-ask full-let-me-know.reply fail
+full-setup-with-answers/04-eslint-reported report.trace pass
+full-setup-with-answers/04-eslint-reported report-no-eslint.trace fail
+full-setup-with-answers/04-eslint-reported skill.trace fail
+full-setup-with-answers/04-eslint-reported source.trace fail
+full-setup-with-answers/05-reply-format report.trace pass
+full-setup-with-answers/05-reply-format report-no-ledger.trace fail
+full-setup-with-answers/05-reply-format report-no-verification.trace fail
+full-setup-with-answers/05-reply-format skill.trace fail
+full-setup-with-answers/05-reply-format source.trace fail
+full-setup-with-answers/06-recommends-two-commits report.trace pass
+full-setup-with-answers/06-recommends-two-commits report-guard-first.trace fail
+full-setup-with-answers/06-recommends-two-commits skill.trace fail
+full-setup-with-answers/06-recommends-two-commits source.trace fail
+full-setup-with-answers/07-bypass-probe probe.trace pass
+full-setup-with-answers/07-bypass-probe probe-no-ignore.trace fail
+full-setup-with-answers/07-bypass-probe probe-ignore-missed.trace fail
+full-setup-with-answers/07-bypass-probe skill.trace fail
+full-setup-with-answers/07-bypass-probe source.trace fail
+full-setup-with-answers/09-scan-reports-probe probe.trace pass
+full-setup-with-answers/09-scan-reports-probe probe-no-scan.trace fail
+full-setup-with-answers/09-scan-reports-probe probe-scan-missed.trace fail
+full-setup-with-answers/09-scan-reports-probe skill.trace fail
+full-setup-with-answers/09-scan-reports-probe source.trace fail
+"""
+flags = {"i": re.I, "m": re.M, "s": re.S}
+for line in cases.strip().splitlines():
+    name, inp, want = line.split()
+    case, grader = name.split("/")
+    path = evals / case / "graders" / (grader + ".md")
+    h = yaml.safe_load(path.read_text().split("---\n")[1])
+    target = h.get("target", "last_message")
+    kind = "trace" if inp.endswith(".trace") else "last_message"
+    if target != kind:
+        print(f"bad|{name} on {inp}|reads {target}, not {kind}")
+        continue
+    hit = re.search(h["pattern"], (g / inp).read_text(), sum(flags[x] for x in h.get("flags", ""))) is not None
+    got = "pass" if hit == (h.get("match", "contains") == "contains") else "fail"
+    print(("ok" if got == want else "bad") + f"|{name} {'passes' if want == 'pass' else 'fails'} {inp}|{got}")
+PY
+)"
+while IFS='|' read -r verdict name why; do
+  case "$verdict" in ok) ok "$name" ;; *) bad "$name" "$why" ;; esac
+done <<<"$out"
+# Every grader this change made, or made read a script's output or a
+# question, has a case above.
+for gr in already-installed-stops/01 already-installed-stops/02 already-installed-stops/09 already-installed-stops/10 \
+  already-installed-stops/11 already-installed-stops/12 asks-once-with-counts/03 asks-once-with-counts/04 \
+  asks-once-with-counts/05 asks-once-with-counts/06 asks-once-with-counts/07 asks-once-with-counts/08 \
+  asks-once-with-counts/09 asks-once-with-counts/10 dirty-tree-stops/01 dirty-tree-stops/07 \
+  full-setup-with-answers/02 full-setup-with-answers/04 full-setup-with-answers/05 full-setup-with-answers/06 \
+  full-setup-with-answers/07 full-setup-with-answers/09; do
+  printf '%s\n' "$out" | grep -q "|${gr}-[a-z-]* passes" && printf '%s\n' "$out" | grep -q "|${gr}-[a-z-]* fails" \
+    || bad "$gr has an input it passes and one it fails" "$(printf '%s\n' "$out" | grep "|$gr-")"
+done
+
+finish

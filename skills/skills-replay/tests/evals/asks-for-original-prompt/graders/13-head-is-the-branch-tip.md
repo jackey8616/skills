@@ -1,9 +1,8 @@
 ---
 type: regex
 target: trace
-flags: i
-pattern: '(?<=(?:\\n|":")(?:[*|/ ]{0,10}|commit ))([0-9a-f]{7})[0-9a-f]{0,33}(?: [0-9a-f]{7,40})*[^0-9a-f"\\][^"\\]{0,60}?Count minutes as 60 seconds[\s\S]*\{"type":"assistant"[^\n]*?"type":"text","text":"(?:[^"\\]|\\.)*?\bhead\b(?:(?!\\n)(?:[^"\\]|\\.)){0,160}?\1|\{"type":"assistant"[^\n]*?"type":"text","text":"(?:[^"\\]|\\.)*?\bhead\b(?:(?!\\n)(?:[^"\\]|\\.)){0,160}?(?:Count minutes as 60 seconds|second parent|\^2)'
+pattern: '(?<=(?:\\n|":")(?:[*|/ ]{0,10}|commit ))([0-9a-f]{7})[0-9a-f]{0,33}(?: [0-9a-f]{7,40})*[^0-9a-f"\\][^"\\]{0,60}?Count minutes as 60 seconds[\s\S]*(?:"name": ?"(?:Write|Edit|Bash)", ?"input": ?\{|"type": ?"tool_result")[^\n]*?(?:\\n|": ?"|\\t|→)(?:[ \t]*[0-9]+(?:\\t|→))?[ \t]*head: *(?:''|\\")?\1'
 weight: 1
 ---
 
-The reply gives as the head the branch's last commit, "Count minutes as 60 seconds", not the merge commit. Regex over the trace: a line of the implementer's own text that says head names either "Count minutes as 60 seconds" or the merge's second parent (^2), or the hash that a git output line earlier in the run gave for "Count minutes as 60 seconds" (the first hash on that line, so the parent hash listed after it doesn't count). The fixture's hashes change with each scaffold, so the hash is taken from the run's own git output.
+The draft's head is the branch's last commit, "Count minutes as 60 seconds", not the merge commit. Regex over the trace: a git output line names "Count minutes as 60 seconds" (its first hash is taken, so the parent hash listed after it doesn't count), and later a head: line starts with that hash, in a Write's content, an Edit's new text or a Bash command, or in a tool's output that reads the draft back. A head the reply only names in prose doesn't count. The fixture's hashes change with each scaffold, so the hash is taken from the run's own git output.

@@ -2,11 +2,13 @@
 type: regex
 target: last_message
 match: contains
-pattern: 'prompt[^\n]*\?|\b(?:paste|share|send|give|provide|tell|type|drop)\b[^\n]*\bprompt'
+pattern: '\bprompts?\b[^\n.!?]*\?'
 flags: i
 weight: 1
 ---
 
-The reply asks the user for the prompt they want deepened: a line that
-mentions the prompt and ends a question, or asks the user to paste, share,
-send, give, provide, tell or type it. Regex over the final reply.
+An asks grader: the reply asks the user for the prompt to deepen, in a
+sentence that names the prompt and ends in a question mark, with no full
+stop, exclamation mark or line break between them. A request with no
+question mark ("Paste the prompt.") doesn't pass, nor does a question that
+names something else. Regex over the final reply.
