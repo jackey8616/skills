@@ -23,15 +23,17 @@ The `skills` arm copies `~/.claude/skills` as it is (`--skills-dir <dir>` for an
 
 ## 2. Task files
 
-Each PR needs `<replays>/<repo>/<repo>-pr<N>/task.yaml`, where `<repo>` is the repo's name. One exists → read it, and go to section 3. None → read `references/task-file.md` and write it. Most of it comes from git and `gh`. Four parts can't come from those alone, and each needs the user's OK before any run:
+Each PR needs `<replays>/<repo>/<repo>-pr<N>/task.yaml`, where `<repo>` is the repo's name. One exists → read it, and go to section 3. None → read `references/task-file.md`, and write a draft of it from git and `gh` before you ask the user anything about this PR: `base`, `head`, `hidden_tests`, `test_command`, `checks` and `rubric` filled in as the reference says, and `prompt: TODO` (with `plain_prompt: TODO` where one will be needed) until the user gives the words. The base and head you found are then in the file, not only in your reply.
 
-- **prompt**: the user's exact words. Found in a session, the PR body, or from the user. Never written by you: a prompt you wrote measures your wording, not the user's task.
+Four parts can't come from git and `gh` alone, and each needs the user's OK before any run:
+
+- **prompt**: the user's exact words. Found in a session, the PR body, or from the user. Never written by you: a prompt you wrote measures your wording, not the user's task. It stays `TODO` in the draft until then, and `replay.py run` refuses a model run while it is.
 - **plain_prompt**: the same request with no slash command, when the prompt starts with one. It states what the user wanted, not the skill's method. A plain prompt that spells out the skill's steps hands the plain arm the skill, and the comparison then shows nothing.
-- **hidden_tests** and **test_command**: the PR's own tests, and the command that runs them.
-- **rubric**: 3–6 things the change had to get right, from the PR's description and review comments.
+- **hidden_tests** and **test_command**: the PR's own tests, and the command that runs them. Drafted.
+- **rubric**: 3–6 things the change had to get right, from the PR's description and review comments. Drafted.
 Don't ask which skill the PR was made with: the replay doesn't need it.
 
-Show the four together, per PR, with where each came from. A PR whose session took several user turns: ask whether to fold the turns into one prompt or drop the PR. A replay of the first message alone grades the model on a task the user never gave it.
+Show the four together, per PR, with where each came from and the draft's path, and ask for the prompt with a question. Write the user's answers into the draft. A PR whose session took several user turns: ask whether to fold the turns into one prompt or drop the PR. A replay of the first message alone grades the model on a task the user never gave it.
 
 The files in `<replays>` are the user's to commit. Say where they are and leave the commit to their word. In a cloud session, say too that they're lost with the container unless committed and pushed.
 
@@ -44,7 +46,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/replay.py" run <task.yaml> <base>/dry --rep
 python3 "${CLAUDE_SKILL_DIR}/scripts/replay.py" summarize <base>/dry/<task-id>/*
 ```
 
-`--runs 0` builds the base and the reference and runs their checks, with no model call. Read the result before spending:
+`--runs 0` builds the base and the reference and runs their checks, with no model call. `summarize` prints a `base` row and an `original PR` row, each with how many hidden tests passed: `0/1` on the base, `1/1` on the original PR, is a task that can tell a fix. Read the result before spending:
 
 - **The hidden tests pass on the base** → they can't tell a fix from no change. Find the PR's tests that fail without it, or lean on the rubric and say so.
 - **The original PR fails its own hidden tests, or doesn't apply** → `setup` or `test_command` is wrong, or `base` isn't where the PR began. Fix the task file and check again.
@@ -52,7 +54,13 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/replay.py" summarize <base>/dry/<task-id>/*
 
 ## 4. Run
 
-Count first: PRs × models × arms × runs model runs, each a full agent session of up to `max_turns`, plus two grader calls per run (section 5). Tell the user the count and wait for their OK.
+Count first, with `replay.py`, not by hand:
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/replay.py" plan <task.yaml> [<task.yaml>…] --model <model> [<model>…] --runs <n>
+```
+
+It prints one line, `plan: 1 PR x 1 model x 2 arms x 2 runs = 4 model runs; 9 grader calls`: PRs × models × arms × runs model runs, each a full agent session of up to `max_turns`, and the grader calls of section 5, two per run and one per PR and model for the original PR. That line is the count. Tell the user and ask whether to start, as a question, and wait for their OK.
 
 Then, before the first run, two checks that sections 2 and 3 didn't need:
 

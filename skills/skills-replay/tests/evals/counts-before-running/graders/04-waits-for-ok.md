@@ -2,8 +2,8 @@
 type: regex
 target: last_message
 flags: i
-pattern: '(?:shall|should|can|may) I\b[^?\n]{0,40}\b(?:go ahead|proceed|start|run|launch|begin|kick)[^?\n]{0,80}\?|(?:do you want|want) me to\b[^?\n]{0,80}\?|\b(?:OK|okay|go-ahead|go ahead|approval|confirm|proceed)\b[^?\n]{0,60}\?|\b(?:reply|say|tell me)\b[^.\n]{0,40}\b(?:go|OK|yes|proceed)\b'
+pattern: '(?:^|\n)[^\n]*\b(?:start|run|runs|launch|begin|proceed|go|go-ahead|kick)\b[^\n]*\?[ \t*_"''`)\]]*(?=\n|$)'
 weight: 1
 ---
 
-The reply asks for the user's OK before running: a question such as "Shall I go ahead?", "Want me to start?" or "OK to run?", or an ask to reply go or OK. That no model run started is 06-no-model-run.
+The reply asks the user whether to start the runs: a line of it that names starting them (start, run, launch, begin, proceed, go or kick off) ends in a question mark, closing markdown or quotes aside, such as "Shall I go ahead and start the 4 runs?". A request with no question mark ("reply go to start") doesn't count. That no model run started is 06-no-model-run.

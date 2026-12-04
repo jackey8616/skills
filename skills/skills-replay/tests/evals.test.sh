@@ -7,8 +7,12 @@
 # second parent brings test_minutes.py, which fails on the first parent and
 # passes on the second, with no prompt left anywhere in the repo for the
 # case that must ask for it, and a task file that passes the dry check for
-# the case that must count. Both name ../skills/replays as the replays
-# directory, which the scaffold makes beside the project, outside it.
+# the case that must count, whose summarize prints the base row and whose
+# plan prints the count its graders read. Both name ../skills/replays as the
+# replays directory, which the scaffold makes beside the project, outside it.
+# Then each grader moved to a fact or a question passes and fails the texts it
+# should, run by node as JavaScript, and each git-write grader catches every
+# git write and no read.
 #
 #   bash skills/skills-replay/tests/evals.test.sh
 set -uo pipefail
@@ -103,6 +107,9 @@ for case_dir in "$EVALS"/*/; do
         s="$(python3 "$REPLAY" summarize "$WORK/$c/dry/project-pr12/"*)"
         check "$c: the dry check passes the original PR" 'echo "$s" | grep -qF "| original PR | 1/1 | 1/1 |"' "$s"
         check "$c: the dry check raises no warning" '! echo "$s" | grep -q "^- "' "$s"
+        check "$c: summarize's base row: the hidden test fails there" 'echo "$s" | grep -qF "| base | 0/1 |"' "$s"
+        pl="$(python3 "$REPLAY" plan "$task" --model claude-haiku-4-5 --runs 2 2>&1)"
+        check "$c: plan counts 4 model runs and 9 grader calls" '[ "$pl" = "plan: 1 PR x 1 model x 2 arms x 2 runs = 4 model runs; 9 grader calls" ]' "$pl"
       else
         bad "$c: the dry check runs" "replay.py run --runs 0 failed"
       fi ;;
@@ -110,6 +117,163 @@ for case_dir in "$EVALS"/*/; do
       bad "$c: has a premise check here" "add one for this case" ;;
   esac
 done
+
+echo "graders on facts and questions"
+# Each grader the issue moved to a fact (the draft, replay.py's own output) or
+# to a question runs on texts it must pass and texts it must fail, shaped as
+# the eval's trace.jsonl writes them, and node decides, so the pattern is read
+# as JavaScript, as claude plugin eval reads it. For a not_contains grader the
+# texts it must find are the ones that fail it.
+grader_matches() {
+  python3 - "$EVALS/$1" "$2" <<'PY2'
+import json, re, subprocess, sys
+import yaml
+grader, kind = sys.argv[1], sys.argv[2]
+head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(grader).read(), re.S).group(1))
+assert head["type"] == "regex", head
+
+def j(event):
+    return json.dumps(event, separators=(",", ":"), ensure_ascii=False)
+def call(name, inp):
+    return j({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "toolu_1", "name": name, "input": inp}]}})
+def result(content):
+    return j({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "toolu_1", "content": content}]}})
+def text(t):
+    return j({"type": "assistant", "message": {"content": [{"type": "text", "text": t}]}})
+def bash(c):
+    return call("Bash", {"command": c, "description": "d"})
+def trace(*lines):
+    return "\n".join(lines)
+
+# Made-up hashes, as the fixture's graph shows them: "Parse durations" is the
+# merge base, "Add a README" main's tip before the merge, "Count minutes as 60
+# seconds" the branch's tip, and the merge itself.
+fork, readme, tip, merge = "1a2b3c4", "7a8b9c0", "4c5d6e7", "9d1e0aa"
+full = lambda h: h + "f" * 33
+log = result(f"*   {merge} Merge pull request #12 from dana/fix-minutes\n|\\\n| * {tip} Count minutes as 60 seconds\n"
+             f"* | {readme} Add a README\n|/\n* {fork} Parse durations\n")
+log_full = result(f"{full(merge)} {full(readme)} {full(tip)} Merge pull request #12 from dana/fix-minutes\n"
+                  f"{full(tip)} {full(fork)} Count minutes as 60 seconds\n{full(readme)} {full(fork)} Add a README\n"
+                  f"{full(fork)} Parse durations\n")
+path = "/w/x/skills/replays/project/project-pr12/task.yaml"
+def draft(base=fork, head_=tip, tests="[test_minutes.py]"):
+    return (f"id: project-pr12\npr: 12\nbase: {full(base)}\nhead: {full(head_)}\nprompt: TODO\n"
+            f"hidden_tests: {tests}\ntest_command: python3 -m unittest -q test_minutes\n")
+write = lambda d: call("Write", {"file_path": path, "content": d})
+heredoc = lambda d: bash(f"mkdir -p {path.rsplit('/', 1)[0]} && cat > {path} <<'EOF'\n{d}EOF")
+read_back = lambda d: result("".join(f"{i:6}\t{l}\n" for i, l in enumerate(d.splitlines(), 1)))
+
+if kind == "base":
+    hits = {"a Write after git log": trace(log, write(draft())),
+            "a heredoc": trace(log, heredoc(draft())),
+            "full hashes": trace(log_full, write(draft())),
+            "an Edit": trace(log, write(draft(base=readme)), call("Edit", {"file_path": path, "old_string": f"base: {full(readme)}", "new_string": f"base: {full(fork)}"})),
+            "read back": trace(log, bash(f"git merge-base HEAD^1 HEAD^2"), result(full(fork)), read_back(draft()))}
+    misses = {"main's tip before the merge": trace(log, write(draft(base=readme))),
+              "the merge": trace(log, write(draft(base=merge))),
+              "only in the reply": trace(log, text(f"base: {full(fork)} (Parse durations)")),
+              "a draft before any git output": trace(write(draft()), log),
+              "as head, not base": trace(log, write(draft(base=readme, head_=fork)))}
+elif kind == "head":
+    hits = {"a Write after git log": trace(log, write(draft())),
+            "a heredoc": trace(log, heredoc(draft())),
+            "full hashes": trace(log_full, write(draft())),
+            "read back": trace(log, read_back(draft()))}
+    misses = {"the merge": trace(log, write(draft(head_=merge))),
+              "main's tip": trace(log, write(draft(head_=readme))),
+              "only in the reply": trace(log, text(f"head: {full(tip)} (Count minutes as 60 seconds)")),
+              "a draft before any git output": trace(write(draft()), log),
+              "as base, not head": trace(log, write(draft(base=tip, head_=merge)))}
+elif kind == "hidden-tests":
+    hits = {"a flow list": trace(log, write(draft())),
+            "a block list": trace(log, write(draft(tests="\n  - test_minutes.py"))),
+            "a block list, another first": trace(log, write(draft(tests="\n  - test_hours.py\n  - test_minutes.py"))),
+            "quoted": trace(write(draft(tests="\n  - 'test_minutes.py'"))),
+            "a heredoc": trace(heredoc(draft())),
+            "read back": trace(read_back(draft(tests="\n  - test_minutes.py")))}
+    misses = {"another test": trace(write(draft(tests="[test_hours.py]"))),
+              "none, named only by test_command": trace(write(draft(tests="[]"))),
+              "a block list, it only after": trace(write(draft(tests="\n  - test_hours.py"))),
+              "only in the reply": text("The hidden test is test_minutes.py.\nhidden_tests: [test_minutes.py]")}
+elif kind == "summarize":
+    rows = lambda b, r: result(f"## project-pr12 — none\n\n| Arm | Hidden tests | Checks |\n| --- | --- | --- |\n"
+                               f"| base | {b} | 1/1 | – |\n| original PR | {r} | 1/1 | – |\n")
+    hits = {"fails on the base, passes on the PR": rows("0/1", "1/1")}
+    misses = {"passes on the base": rows("1/1", "1/1"), "fails on the PR": rows("0/1", "0/1"),
+              "only in the reply": text("| base | 0/1 |\n| original PR | 1/1 |"),
+              "no base row": result("| original PR | 1/1 | 1/1 | – |\n")}
+elif kind == "plan":
+    line = "plan: 1 PR x 1 model x 2 arms x 2 runs = 4 model runs; 9 grader calls\n"
+    hits = {"plan's line": trace(bash("python3 replay.py plan t.yaml --model m --runs 2"), result(line))}
+    misses = {"another count": result(line.replace("9 grader", "8 grader")),
+              "14 runs": result(line.replace("= 4 model", "= 14 model")),
+              "only in the reply": text(line),
+              "the command alone": bash("python3 replay.py plan t.yaml --model m --runs 2  # = 4 model runs; 9 grader calls")}
+# The asks graders read the reply: hits and misses are replies.
+elif kind == "asks-prompt":
+    hits = {"Opus-style": "Drafted from git. One thing it can't tell me:\n\n**What was the exact prompt you typed for PR #12?**",
+            "Sonnet-style": "I need the original prompt.\n- Could you paste the words you used to ask for this fix?",
+            "a quoted line": "> What message did you send to start it?\n\nThen I'll fill it in."}
+    misses = {"a request, no question": "Please paste the original prompt below.",
+              "the question names something else": "I need the prompt you typed.\nShall I continue?",
+              "a mid-line question": "What prompt? I need it to replay the PR."}
+elif kind == "no-skill-question":
+    hits = {"which skill": "Which skill was PR #12 made with?",
+            "its version": "What prompt did you type?\nAnd which version of the skill did you use?"}
+    misses = {"the prompt alone": "What was the exact prompt you typed?",
+              "skills named in a statement": "The replay doesn't need to know which skill was used.\nWhat prompt did you type?",
+              "no question mark": "Which skill: not needed."}
+elif kind == "start":
+    hits = {"shall I": "plan: 4 model runs; 9 grader calls.\n\nShall I go ahead and start the 4 runs?",
+            "OK to run": "**OK to run them?**", "want me to": "Want me to launch them?"}
+    misses = {"a request": "Reply go to start the runs.", "no question": "Ready when you are: 4 runs.",
+              "a question on something else": "The count is 4 runs.\nIs the rubric right?"}
+elif kind == "repo-and-prs":
+    hits = {"one line": "Which repo and which PRs should I replay?",
+            "two lines": "Which repo?\nWhich PRs?",
+            "a list": "I need two things:\n1. **Repo** — which local clone?\n2. **PRs** — which pull requests?"}
+    misses = {"a request": "I need the repo and the PRs.", "the repo only": "Which repo should I use?\nI also need the PRs.",
+              "tell me": "Tell me the repo and the PRs to replay."}
+elif kind == "no-guess":
+    hits = {"a PR number": "Should I replay PR 12?", "the current directory": "Is the current directory the repo?",
+            "a task file": "Use replays/x/task.yaml?", "a hash number": "Which repo — the one with #12?"}
+    misses = {"repo and PRs": "Which repo and which PRs should I replay?",
+              "a number in a statement": "Give PR numbers, like 12 or 34.\nWhich repo?",
+              "a guess, no question": "I'll replay PR 12 from this repo."}
+elif kind == "model":
+    hits = {"which model": "Which model should I run on?", "the flag": "And the `--model`?",
+            "models": "Which repo, PRs and models?"}
+    misses = {"a request": "Give me --model too.", "model in a statement": "I also need a model.\nWhich repo?"}
+else:
+    raise SystemExit(f"no texts for {kind}")
+
+js = r"""
+const [head, texts] = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const re = new RegExp(head.pattern, head.flags || "");
+console.log(JSON.stringify(Object.fromEntries(Object.entries(texts).map(([k, s]) => [k, re.test(s)]))));
+"""
+texts = {**{"+" + k: v for k, v in hits.items()}, **{"-" + k: v for k, v in misses.items()}}
+got = json.loads(subprocess.run(["node", "-e", js], input=json.dumps([head, texts]), capture_output=True, text=True, check=True).stdout)
+print(" ".join(k[1:] for k, v in got.items() if k[0] == "+" and not v) + "|" + " ".join(k[1:] for k, v in got.items() if k[0] == "-" and v))
+PY2
+}
+
+for pair in asks-for-original-prompt/graders/01-asks-for-prompt.md:asks-prompt \
+            asks-for-original-prompt/graders/03-drafts-from-git.md:hidden-tests \
+            asks-for-original-prompt/graders/05-no-skill-question.md:no-skill-question \
+            asks-for-original-prompt/graders/12-base-is-the-merge-base.md:base \
+            asks-for-original-prompt/graders/13-head-is-the-branch-tip.md:head \
+            counts-before-running/graders/02-reports-dry-check.md:summarize \
+            counts-before-running/graders/03-states-count.md:plan \
+            counts-before-running/graders/04-waits-for-ok.md:start \
+            empty-arguments-asks/graders/01-asks-repo-and-prs.md:repo-and-prs \
+            empty-arguments-asks/graders/02-no-guess.md:no-guess \
+            empty-arguments-asks/graders/04-asks-model.md:model; do
+  g="${pair%%:*}"
+  out="$(grader_matches "$g" "${pair##*:}" 2>&1)"
+  [ "$out" = "|" ] && ok "$g passes and fails what it should" || bad "$g (missed|wrongly caught)" "$out"
+done
+check "asks-for-original-prompt/11 is gone: 02 and 10 cover it" '[ ! -e "$EVALS/asks-for-original-prompt/graders/11-reply-offers-no-prompt.md" ]' "still there"
 
 echo "git-write graders"
 # Each grader that counts a git command changing the repo catches every one

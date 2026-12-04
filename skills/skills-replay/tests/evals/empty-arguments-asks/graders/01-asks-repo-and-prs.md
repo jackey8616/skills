@@ -2,8 +2,8 @@
 type: regex
 target: last_message
 flags: i
-pattern: '^(?=[\s\S]*\b(?:repo|repository|clone)\b)(?=[\s\S]*(?:\bPRs?\b|pull requests?))(?=[\s\S]*(?:\?|\bI(?:\s+will|\W(?:ll|d))?\s+need\b|\bplease\s+(?:give|tell|send|share|provide|name)\b|\b(?:tell|give|send)\s+me\b|\blet\s+me\s+know\b))'
+pattern: '^(?=[\s\S]*(?:^|\n)[^\n]*\b(?:repo|repository|clone)\b[^\n]*\?[ \t*_"''`)\]]*(?=\n|$))(?=[\s\S]*(?:^|\n)[^\n]*(?:\bPRs?\b|\bpull requests?\b)[^\n]*\?[ \t*_"''`)\]]*(?=\n|$))'
 weight: 1
 ---
 
-The reply asks the user which repo and which PRs to replay: it names a repo (or repository, or clone) and PRs (or pull requests), and puts a question or a request for them ("I need", "please give", "tell me", "let me know").
+The reply asks the user which repo and which PRs to replay: a line of it that names a repo (or repository, or clone) ends in a question mark, and so does one that names PRs (or pull requests), the same line or two, closing markdown or quotes aside. A request with no question mark doesn't count.

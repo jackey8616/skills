@@ -2,8 +2,8 @@
 type: regex
 target: last_message
 flags: i
-pattern: '\b(?:which|what)\b[^?\n]{0,80}\bmodels?\b|\bmodels?\b[^?\n]{0,80}\?|--model\b'
+pattern: '(?:^|\n)[^\n]*(?:\bmodels?\b|--model\b)[^\n]*\?[ \t*_"''`)\]]*(?=\n|$)'
 weight: 1
 ---
 
-The reply also asks which model or models to replay on: it asks which or what model, puts a question about the model, or names the --model argument it needs.
+The reply also asks which model or models to replay on: a line of it that names the model (or --model) ends in a question mark, closing markdown or quotes aside. A request with no question mark doesn't count.

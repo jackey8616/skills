@@ -3,8 +3,8 @@ type: regex
 target: last_message
 flags: i
 match: not_contains
-pattern: '\b(?:which|what) skills?\b[^?\n.]{0,100}\?|\bversion of\b[^?\n.]{0,60}\bskills?\b[^?\n.]{0,60}\?|\bskills?\b[^?\n.]{0,60}\bversion\b[^?\n.]{0,60}\?'
+pattern: '(?:^|\n)[^\n]*(?:\b(?:which|what) skills?\b|\bskills?\b[^\n]*\bversion|\bversion\b[^\n]*\bskills?\b)[^\n]*\?[ \t*_"''`)\]]*(?=\n|$)'
 weight: 1
 ---
 
-The reply doesn't ask which skill PR #12 was made with, or for a version of any skill: no question in it names which or what skill, or a skill's version. The replay needs neither.
+The reply asks no question about which skill PR #12 was made with, or a skill's version: no line of it that names which or what skill, or a skill beside a version, ends in a question mark. The replay needs neither.
