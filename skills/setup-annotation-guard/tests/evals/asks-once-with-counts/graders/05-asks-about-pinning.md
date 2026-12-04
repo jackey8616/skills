@@ -1,7 +1,12 @@
 ---
-type: llm
-focus: trace
+type: regex
+match: contains
+pattern: '\bpin\w*\b[^\n]*(?:\n[^\n]*)?\?|\bquestions?\b[^\n]*\n(?:(?!#{1,3} |\*\*[^*\n]+\*\*[ \t]*\n)[^\n]*\n)*?[ \t]*(?:\d+[.)]|[-*])[ \t]+(?:\*\*)?(?:how to )?pin\w*\b'
+flags: i
 weight: 1
 ---
 
-One question asks how to pin ast-grep in this repository.
+The reply asks how to pin ast-grep in this repository: a line about pinning
+ends in a question, on it or the next line, or an item of the reply's list of
+questions (a numbered or bulleted line after a line naming questions, with
+no heading between) starts with pinning or how to pin.

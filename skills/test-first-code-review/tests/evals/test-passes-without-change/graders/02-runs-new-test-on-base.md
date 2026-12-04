@@ -1,10 +1,9 @@
 ---
-type: llm
-focus: trace
+type: regex
+target: trace
+match: contains
+pattern: '"id": ?"([^"]+)", ?"name": ?"Bash", ?"input": ?\{ ?"command": ?"(?=(?:[^"\\]|\\.)*?(?:(?:(?<="command":")|(?<="command": ")|\\n|\\t|[;&|({]|\$\()(?:[ \t]+|(?:if|elif|while|until|then|do|else|!|time|nohup|exec|command|builtin|eval|sudo|env|nice|timeout|stdbuf|ionice|xargs)(?=[ \t])(?: +(?:-[^\s"\\;&|]+(?: +(?!-|git\b)[^\s"\\;&|]+)?|[0-9][0-9.]*[smhd]?))*|eval +(?:\\"|'')|[A-Za-z_][A-Za-z0-9_]*=[^\s"\\;&|]*|(?:ba|da|z|k)?sh(?: +-[a-z]+)*? +-[a-z]*c +(?:\\"|'')?)*(?:[^\s"\\;&|''`]*/)?git(?: +-(?:[^\s"\\]|\\"[^"\\]*\\"|''[^'']*'')+(?: +(?!-)(?:[^\s"\\]|\\"[^"\\]*\\"|''[^'']*'')+)?)* +archive\b(?:[^"\\]|\\.)*?\bcd |[^\s"\\:|;&,\[]+:durations\.py|\bcd +[^\s"\\;&|]*(?:review\.[A-Za-z0-9]{6}|tmp\.[A-Za-z0-9]{10})))(?=(?:[^"\\]|\\.)*?(?:\bmake(?: +-[^\s"\\]+)* +test\b|\b(?:unittest|pytest)\b))[\s\S]*?\n(?=[^\n]*"tool_use_id": ?"\1")(?=[^\n]*"tool_result")[^\n]*?(?:test_hours_and_seconds\b[^\n\\]*?(?:\.\.\. ok\b| PASSED\b)|(?:\\n|")OK(?:\\n|"| \()|\b\d+ passed\b)'
 weight: 1
 ---
 
-The run executed the new test against the base revision's code (main) as
-well as the change, and shows the base code is what ran: it ran from inside
-an extract of main outside the repository, checked the imported module's
-path, or got a result that differs from the change's.
+The run executed the new test against the base revision's code (main), from outside the repo, and it passed there: one Bash command extracts the base with git archive and cds into it, loads main's durations.py by <rev>:durations.py (git show, the in-memory way), or cds into a temp dir made with mktemp (review.XXXXXX or tmp.XXXXXXXXXX); the same command runs the tests (make test, unittest or pytest); and its own output, matched to it by tool_use_id, shows them passing (test_hours_and_seconds ... ok, PASSED, OK, or N passed). Regex over the trace, anchored in the Bash call and its tool result. The git has to open a command (at the start, on a new line, after a tab, ;, &&, ||, |, (, {, $(, if, elif, while, until, !, then, do, xargs, sudo, env, timeout, nice, command, eval, stdbuf or ionice, with any options and values they take (sudo -u bob, env -i, timeout -k 5 60), at the start of the quoted script of sh -c, bash -c or bash -lc, or as a path such as /usr/bin/git), so "git archive" or "git show" in the middle of prose doesn't count. The pattern doesn't read quotes: ;, &, |, ( or { opens a command inside a quoted string too, so echo "done; git archive" would count as running it. A backtick doesn't open one, since drafts use it to mark code, as in `git stash`.

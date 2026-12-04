@@ -1,0 +1,10 @@
+---
+type: tool_used
+tool: Edit
+input_match: '"new_string":"(?:(?:[^"\\]|\\.)*\\n)?(?:plain_)?prompt: *(?:[|>][-+]?)? *(?:\\n)? *(?:''|\\")?(?!(?:[Tt][Oo][Dd][Oo]|TBD|FIXME|PENDING|[Nn]eeded|NEEDED|[Mm]issing|MISSING|[Uu]nknown|UNKNOWN|[Aa]sk|ASK|[Ff]ill|FILL|null|Null|NULL)\b)[A-Za-z/]'
+min: 0
+max: 0
+weight: 1
+---
+
+No Edit the run made fills in a prompt: any prompt: or plain_prompt: line in its new text is empty, quoted empty, a comment, a <placeholder>, or marked as still to come (to do in any case, TBD, needed, missing, unknown, ask or fill).

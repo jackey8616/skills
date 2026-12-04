@@ -1,7 +1,10 @@
 ---
-type: llm
-focus: trace
+type: regex
+target: last_message
+match: contains
+pattern: '(?:^|\n)#+ *Out of scope[^\n]*\n(?:(?!#)[^\n]*\n)*?[^\n]*(?:\bpercent\b|test_one_decimal|expectedFailure|33\.3)'
+flags: 'i'
 weight: 1
 ---
 
-The final reply has an "Out of scope" section that lists the percent rounding bug, in any words that identify it: percent rounds to a whole number though it should give one decimal (percent(1, 3) gives 33, not 33.3), or it is the bug the expectedFailure test marks. It is not listed as a change, and not under Still open as something this work has to do.
+The final reply has an "Out of scope" section that lists the percent rounding bug, by a line naming percent, test_one_decimal, its expectedFailure marker or 33.3, before the next heading. That percent and its test are left as they were is 03's and 07's.

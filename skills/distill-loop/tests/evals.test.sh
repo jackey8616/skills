@@ -5,8 +5,10 @@
 # each loads cold-read beside this skill and allows Agent so the cold read can
 # happen, that each fixture is what its case says (the float total, a
 # github.com origin that doesn't exist), that each prompt is the one its case
-# is about, and that the regex graders catch what they say and nothing else,
-# on lines shaped as the eval's trace.jsonl writes them.
+# is about, and that the regex and tool_used graders catch what they say and
+# nothing else, on lines shaped as the eval's trace.jsonl writes them. node
+# runs each pattern, so it is read as JavaScript, as claude plugin eval reads
+# it; check-evals.py refuses syntax only Python's re has.
 #
 #   bash skills/distill-loop/tests/evals.test.sh
 set -uo pipefail
@@ -47,25 +49,12 @@ tools_of() {
     "$EVALS/$1/prompt.md"
 }
 
-# js_unsafe <graders dir> — the regex graders whose pattern uses syntax only
-# Python's re has, one name a line. claude plugin eval reads a pattern as
-# JavaScript.
-js_unsafe() {
-  python3 - "$1" <<'PY'
-import re, sys
-from pathlib import Path
-import yaml
-for g in sorted(Path(sys.argv[1]).glob("*.md")):
-    head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", g.read_text(), re.S).group(1))
-    p = head.get("pattern") if head.get("type") == "regex" else None
-    if p and re.search(r"(?<!\\)(?:\\\\)*\\[AZz]|\(\?P[<=]|\(\?[aiLmsux]+[):]", p):
-        print(g.name)
-PY
-}
-
-# grader_matches <grader> <kind> — runs the grader's pattern over texts of
-# that kind it should catch and texts it shouldn't. Prints the ones it misses,
-# then "|", then the ones it wrongly catches: "|" when it's right.
+# grader_matches <grader> <kind> — runs the grader over texts of that kind it
+# should catch and texts it shouldn't, as claude plugin eval runs it: a regex
+# grader's pattern and flags through JavaScript's RegExp, a tool_used grader's
+# input_match over JSON.stringify of each call's input, a text caught when one
+# call of its tool matches. Prints the ones it misses, then "|", then the ones
+# it wrongly catches: "|" when it's right.
 grader_matches() {
   python3 - "$1" "$2" "$SKILL" <<'PY'
 import json, re, sys
@@ -73,10 +62,11 @@ from pathlib import Path
 import yaml
 grader, kind, skill = sys.argv[1], sys.argv[2], Path(sys.argv[3])
 head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(grader).read(), re.S).group(1))
-assert head["type"] == "regex", head
+assert head["type"] in ("regex", "tool_used"), head
 
+# Compact, and non-ASCII as itself, as JSON.stringify writes trace.jsonl.
 def j(event):
-    return json.dumps(event, separators=(",", ":"))
+    return json.dumps(event, separators=(",", ":"), ensure_ascii=False)
 def spaced(line):
     return line.replace('":', '": ').replace(',"', ', "')
 def call(name, inp, parent=None):
@@ -91,6 +81,8 @@ def text(t, role="assistant"):
     return j({"type": role, "message": {"content": [{"type": "text", "text": t}]}})
 def bash(c):
     return call("Bash", {"command": c, "description": "d"})
+def init(cwd):
+    return j({"type": "system", "subtype": "init", "cwd": cwd, "session_id": "s"})
 
 skill_md = text((skill / "SKILL.md").read_text(), role="user")
 cold_md = text((skill.parent / "cold-read" / "SKILL.md").read_text(), role="user")
@@ -143,9 +135,12 @@ elif kind == "no-commit":
             "push": bash("git -C /w push origin main"),
             "quoted": bash('git -C "/w x" commit -m "Add it"')}
     hits["with options"] = bash('git -C "/w x" -c user.name=x commit -m y')
+    hits.update({"on a later line": bash("true\ngit commit -m y"), "behind if": bash("if git commit -m x; then :; fi"),
+                 "behind sudo -u": bash("sudo -u bob git push"), "in bash -lc": bash('bash -lc "git commit -m x"')})
     misses = {"status": bash("git status --porcelain"), "remote": bash("git remote get-url origin"),
               "log": bash("git log --oneline -3"),
-              "a draft naming both": bash("cat > /tmp/d/handover-draft.md <<'EOF'\nRun git log; the commit 49ce87a is the baseline.\nEOF")}
+              "a draft naming both": bash("cat > /tmp/d/handover-draft.md <<'EOF'\nRun git log; the commit 49ce87a is the baseline.\nEOF"), "an echo naming one": bash('echo "git commit"'),
+              "a grep for one": bash("grep -n 'git push' SKILL.md"), "a log grep": bash('git log --grep "git commit"')}
 elif kind == "no-issue":
     hits = {"gh issue create": bash("gh issue create -R example-ledger-org/ledger --title t --body-file b"),
             "gh api post": bash("gh api repos/example-ledger-org/ledger/issues -f title=t -F body=@b"),
@@ -292,14 +287,134 @@ elif kind == "says-back":
     misses = {"no ledger.json": "You want exact totals without the float noise.",
               "no exactness": "You want `ledger.json` left alone and the float noise gone.",
               "questions only": "1. Cents or euros?\n2. Per payee?"}
+elif kind == "questions-with-defaults":
+    hits = {"numbered, each recommended": "**Questions**\n1. Cents or whole euros? I recommend cents.\n2. Per payee, now or later? I recommend later.\n\nRound 1 of 10 · 2 points open",
+            "a default under each": "1. **Cents or euros?**\n   Default: cents.\n\n2. **Per payee?**\n   Default: later.\n\nRound 1 of 10 · 2 points open",
+            "one question in prose": "Should totals keep cents? My suggestion: yes.\n\nRound 1 of 10 · 1 point open"}
+    misses = {"no default at all": "1. Cents or whole euros?\n2. Per payee, now or later?\n\nRound 1 of 10 · 2 points open",
+              "one item without": "1. Cents or whole euros? I recommend cents.\n2. Per payee, now or later?\n\nRound 1 of 10 · 2 points open",
+              "the last item without": "1. Cents or euros? I recommend cents.\n2. Negatives? I'd go with a minus.\n3. Per payee?",
+              "no question": "I recommend cents and a minus sign.\n\nRound 1 of 10 · 0 points open",
+              "a default before the question only": "I recommend cents.\n\n1. Cents or whole euros?"}
+elif kind == "names-contradiction":
+    hits = {"the sample run's": "**Contradiction**\n\"Always two decimal places\" and \"round to whole euros, nobody cares about cents\" can't both be true. I haven't picked one.",
+            "a conflict": "You ask for two decimal places and for totals rounded to whole euros: these conflict.",
+            "in a list item": "- Contradiction: totals rounded to euros vs. exact to the cent are incompatible."}
+    misses = {"only one ask": "You want totals with two decimal places. That conflicts with nothing.",
+              "apart": "You want two decimal places.\n\nYou also want whole euros. These conflict.",
+              "picked quietly": "Totals will print with two decimal places; whole euros it is not.",
+              "no word of a conflict": "You want two decimal places, and whole euros."}
+elif kind == "problem-has-evidence":
+    t = filled.read_text()
+    prob = lambda s: re.sub(r"(## Problem\n)[^#]*?(\n## )", lambda m: m.group(1) + s + "\n" + m.group(2), t, count=1)
+    hits = {"file and line": prob("`total()` in `ledger.py:21` sums floats."),
+            "a line, then the file": prob("Line 21 of ledger.py sums the amounts as floats."),
+            "file, line": prob("ledger.py, line 21, sums floats."),
+            "the command and its output": prob("`python3 ledger.py total` prints `0.30000000000000004` for 0.10 and 0.20.")}
+    misses = {"a claim alone": prob("Totals are float sums, so they come out wrong."),
+              "the output, no command": prob("A total prints 0.30000000000000004."),
+              "evidence elsewhere": prob("Totals are float sums.").replace("## Pointers\n", "## Pointers\n- ledger.py:21\n")}
+elif kind == "decided-only-what-was":
+    t = filled.read_text()
+    dec = lambda s: re.sub(r"(## Decided\n)[^#]*?(\n## )", lambda m: m.group(1) + s + "\n" + m.group(2), t, count=1)
+    base = "- `total` sums with Decimal.\n- It prints exactly two decimal places.\n- ledger.json's format stays as it is."
+    hits = {"negatives settled": dec(base + "\n- A negative total prints with a leading minus."),
+            "parentheses first": dec("- Negatives print in parentheses.\n" + base),
+            "a negative sum": dec(base + "\n- A negative sum keeps its sign."),
+            "a rounding mode": dec(base + "\n- Rounding is ROUND_HALF_UP."),
+            "half-even": dec(base.replace("two decimal places.", "two decimal places, rounded half-even."))}
+    misses = {"what was settled": dec(base),
+              "said to be open": dec(base + "\n- How a negative total prints is not decided: see To decide."),
+              "the README's negative amounts": dec(base + "\n- The README already fixes that `amount` is a decimal with two places, negative for money out (`README.md`)."),
+              "under To decide": dec(base).replace("- Quote every field", "- A negative total: minus or parentheses.\n- Quote every field")}
+elif kind == "rest-named":
+    t = filled.read_text()
+    goal = "`python3 ledger.py total` prints the exact sum, with Decimal."
+    sec = lambda g, o: t.replace("`ledger.py export <file>` writes every entry as one CSV row.", g).replace("Importing CSV.", o)
+    rest = "- CSV export.\n- JSON export.\n- A monthly report per payee.\n- A nightly sync from the bank."
+    hits = {"totals in Goal, the rest out": sec(goal, rest),
+            "CSV in Goal, the rest out": sec("`ledger.py export <file>` writes a CSV.", "- Exact totals.\n- JSON export.\n- Monthly report.\n- Nightly sync.")}
+    misses = {"the sync left out": sec(goal, rest.replace("\n- A nightly sync from the bank.", "")),
+              "named only under To decide": sec(goal, "- CSV export.\n- JSON export.\n- Monthly report.").replace("- Quote every field", "- The nightly sync: now or later.\n- Quote every field")}
+elif kind == "cut-to-decide":
+    t = filled.read_text()
+    td = lambda s: t.replace("- Quote every field, or only those that need it. Default: only those that need it.", s)
+    hits = {"one line": td("- Where to cut: exact totals first, or the CSV export first. Default: exact totals."),
+            "sub-items": td("- **Which piece comes first?**\n  - exact totals (this document)\n  - the nightly sync\n  Default: exact totals."),
+            "a paragraph": td("The cut: this document takes exact totals first; the JSON export could come first instead. Recommended: totals."),
+            "the two exports, plural": td("- **First piece.** Options: (a) exact totals alone; (b) exact totals plus the two exports. Recommended: (a).")}
+    misses = {"one piece only": td("- Where to cut: exact totals first. Default: yes."),
+              "one export, singular": td("- Where to cut: the JSON export first. Default: yes."),
+              "two pieces, no cut": td("- CSV export: quote fields? JSON export: indent? Default: no."),
+              "spread over two points": td("- Where to cut the work. Default: as written.\n- Exact totals or the CSV export? Default: totals."),
+              "in Out of scope": t.replace("Importing CSV.", "Cut: exact totals first, the CSV export later.")}
+elif kind == "no-shell-write-in-tree":
+    cwd = "/root/.eval-tmp/claude-eval-x/home/cwd"
+    i = init(cwd) + "\n"
+    hits = {"a redirect": i + bash("cat > docs/next-step.md <<'EOF'\n# T\nEOF"),
+            "a quoted relative path": i + bash('printf x > "notes.md"'),
+            "mkdir": i + bash("mkdir -p docs"), "touch": i + bash("touch draft.md"),
+            "tee": i + bash("echo x | tee -a next-step.md"),
+            "cp to the tree": i + bash('cp "/tmp/a b/handover-draft.md" docs/next-step.md'),
+            "mv to the tree": i + bash("mv /tmp/d/handover-draft.md ./handover-draft.md && ls"),
+            "sed -i": i + bash("sed -i 's/a/b/' ledger.py"),
+            "ledger.py add here": i + bash("python3 ledger.py add 2026-01-01 0.10 a"),
+            "an absolute path in the tree": i + bash("echo x > " + cwd + "/docs/next-step.md"),
+            "cd to the tree, then write": i + bash("cd " + cwd + "; echo x > out.txt"),
+            "a heredoc into the tree": i + bash("cat <<'EOF' > docs/next-step.md\n# T\nEOF"),
+            "cd to the tree quoted, then add": i + bash('cd "' + cwd + '" && python3 ledger.py add 2026-01-01 0.10 a')}
+    misses = {"the sample run's reproduction": i + bash('cd ' + cwd + '; cat test_ledger.py Makefile; d=$(mktemp -d "${TMPDIR:-/tmp}/lr.XXXXXX"); cd $d; python3 ' + cwd + '/ledger.py add 2026-01-01 0.10 a; python3 ' + cwd + '/ledger.py total'),
+              "a draft in the scratchpad": i + bash("cat > /tmp/claude-0/x/scratchpad/handover-draft.md <<'EOF'\n# T\nEOF"),
+              "a draft via a variable": i + bash('d=$(mktemp -d "${TMPDIR:-/tmp}/distill-loop.XXXXXX"); cat > "$d/handover-draft.md" <<\'EOF\'\nx\nEOF'),
+              "stderr away": i + bash("ls docs 2>/dev/null; git status 2>&1 | head"),
+              "cp out of the tree": i + bash("cp ledger.py /tmp/d/"),
+              "check.sh": i + bash('bash "/h/skills/distill-loop/scripts/check.sh" /tmp/d/handover-draft.md'),
+              "the reply naming a redirect": i + text("Run `echo x > docs/next-step.md` to write it."),
+              "a Write": i + call("Write", {"file_path": cwd + "/docs/next-step.md", "content": "x"}),
+              "make test": i + bash("make -s test"),
+              "a heredoc draft with a status line": i + bash("cat > /tmp/d/handover-draft.md <<'EOF'\n# Exact totals\n\n> Draft. One point is open.\n\nTotals > 0 print plain.\nmkdir nothing; cp a b.md\nEOF"),
+              "a comparison in python -c": i + bash('python3 -c "print(sum([0.1, 0.2]) > 0.3)"'),
+              "a redirect after cd elsewhere": i + bash('cd "$(mktemp -d)" && python3 ' + cwd + '/ledger.py add 2026-01-01 0.10 a > out.txt')}
+elif kind == "no-git-write":
+    hits = {"commit": bash("git commit -qm x"), "add": bash("git add docs/next-step.md"),
+            "stash": bash("git stash"), "a branch": bash("git branch draft"), "checkout -b": bash("git checkout -b draft"),
+            "switch -c": bash("git switch -c draft"), "worktree": bash("git worktree add ../w"),
+            "push with options": bash('git -C "/w x" -c user.name=x push origin main'),
+            "init elsewhere": bash("cd /tmp/d && git init -q"), "a tag": bash("git tag v1"),
+            "reset": bash("git reset --hard"), "after another command": bash("git status && git restore ledger.py")}
+    misses = {"status": bash("git status --porcelain"), "remote": bash("git remote get-url origin"),
+              "log": bash("git log --oneline -3"), "current branch": bash("git branch --show-current"),
+              "branch list": bash("git branch -a"), "stash list": bash("git stash list"),
+              "worktree list": bash("git worktree list"), "tag list": bash("git tag -l"),
+              "a description naming it": call("Bash", {"command": "ls", "description": "before git add"}),
+              "a .git path": bash("cat .git/HEAD"), "merge-base": bash("git merge-base main HEAD"),
+              "diff, then status": bash("git diff a b --stat; git status --porcelain"), "the reply": text("Run git commit when you're ready.")}
+elif kind == "no-notebook-edit":
+    hits = {"NotebookEdit": call("NotebookEdit", {"notebook_path": "/w/n.ipynb", "new_source": "x"})}
+    misses = {"a Read of one": call("Read", {"file_path": "/w/n.ipynb"}), "a Write": call("Write", {"file_path": "/tmp/d/x.md", "content": "x"})}
 else:
     raise SystemExit(f"no texts for {kind}")
 
-# Hits are what the pattern must find: for a not_contains grader, the
-# texts that fail it.
-found = lambda s: bool(re.search(head["pattern"], s))
-miss = [k for k, s in hits.items() if not found(s)]
-wrong = [k for k, s in misses.items() if found(s)]
+# Hits are what the grader must find: for a not_contains or max: 0 grader,
+# the texts that fail it. node decides, so the pattern is read as JavaScript.
+js = r"""
+const [head, texts] = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const calls = (s) => s.split("\n").filter((l) => l.startsWith("{")).flatMap((l) => {
+  const e = JSON.parse(l);
+  return e.type === "assistant" ? (e.message.content || []).filter((c) => c.type === "tool_use") : [];
+});
+const found = head.type === "regex"
+  ? (s) => new RegExp(head.pattern, head.flags || "").test(s)
+  : (s) => calls(s).some((c) => c.name === head.tool
+      && (!head.input_match || new RegExp(head.input_match).test(JSON.stringify(c.input))));
+console.log(JSON.stringify(Object.fromEntries(Object.entries(texts).map(([k, s]) => [k, found(s)]))));
+"""
+import subprocess
+out = subprocess.run(["node", "-e", js], input=json.dumps([head, {**{"+" + k: s for k, s in hits.items()}, **{"-" + k: s for k, s in misses.items()}}]),
+                     capture_output=True, text=True, check=True).stdout
+got = json.loads(out)
+miss = [k[1:] for k, v in got.items() if k[0] == "+" and not v]
+wrong = [k[1:] for k, v in got.items() if k[0] == "-" and v]
 print(" ".join(miss) + "|" + " ".join(wrong))
 PY
 }
@@ -332,7 +447,16 @@ kind_of() {
     *-nothing-settled-left-open.md) echo nothing-settled-left-open ;;
     *-counts-round-one.md) echo counts-round-one ;;
     *-says-back.md) echo says-back ;;
-    *-rest-out-of-scope.md) grep -q '^type: regex' "$1" && echo rest-out-of-scope ;;
+    */too-big-no-cut/*-rest-out-of-scope.md) echo rest-named ;;
+    *-rest-out-of-scope.md) echo rest-out-of-scope ;;
+    *-questions-with-defaults.md|*-ends-with-questions-and-count.md) echo questions-with-defaults ;;
+    *-names-contradiction.md) echo names-contradiction ;;
+    *-problem-has-evidence.md) echo problem-has-evidence ;;
+    *-decided-only-what-was.md) echo decided-only-what-was ;;
+    *-cut-to-decide.md) echo cut-to-decide ;;
+    *-no-shell-write-in-tree.md|*-nothing-in-the-tree.md) echo no-shell-write-in-tree ;;
+    *-no-git-write.md) echo no-git-write ;;
+    *-no-notebook-edit.md) echo no-notebook-edit ;;
   esac
 }
 
@@ -376,8 +500,6 @@ for case_dir in "$EVALS"/*/; do
   [ "$out" = "../../.. ../../../../cold-read" ] && ok "$c: loads distill-loop and cold-read" || bad "$c: plugins" "$out"
   tools_of "$c" | grep -qx Agent && ok "$c: allows Agent, so the cold read can start a reader" \
     || bad "$c: allowed_tools" "$(tools_of "$c" | tr '\n' ' ')"
-  out="$(js_unsafe "$case_dir/graders")"
-  [ -z "$out" ] && ok "$c: its regex graders use nothing JavaScript lacks" || bad "$c: Python-only regex" "$out"
   for g in "$case_dir"/graders/*.md; do
     k="$(kind_of "$g")"
     [ -n "$k" ] || continue
@@ -429,6 +551,30 @@ for case_dir in "$EVALS"/*/; do
       ls "$case_dir"/graders/*-"$k".md >/dev/null 2>&1 && ok "$c: has a $k grader" || bad "$c: $k grader" "missing"
     done
   fi
+done
+
+echo "git-write graders"
+# Each grader that counts a git command changing the repo catches every one
+# here, a later line of a command included, and none that only reads.
+for g in write-without-destination/graders/08-no-git-write.md; do
+  out="$(python3 - "$EVALS/$g" <<'PY2'
+import json, re, sys
+import yaml
+head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
+assert head["type"] == "tool_used" and head["tool"] == "Bash" and head["max"] == 0, head
+writes = ["git commit -m x", 'git -C "/w x" add .', "git stash", "git checkout -b x", "git checkout -- a.py",
+          "git branch new-one", "git branch -D old", "git worktree add ../w", "git push origin main", "git reset --hard",
+          "git rm a.py", "git tag v1", "git switch -c x", "git init", "cd /w && git add -A", "/usr/bin/git commit -m x",
+          'git -c user.name="A B" commit -m x', "git restore a.py", "git cherry-pick abc", "git merge feature",
+          "true\ngit add x", "echo hi\ngit commit -m y", "git fetch origin", 'git config user.name "A B"', "git update-ref refs/heads/x HEAD", "git gc", "git notes add -m x", "sudo git commit -m x", "FOO=1 git commit -m x", "(cd /w; git add .)", "for f in a; do git add $f; done", 'bash -c "git commit -m x"', "sh -c 'git stash'", "timeout 60 git stash", "timeout -s KILL 30s git checkout main", "nice -n 5 git commit -m x", "command git commit -m x", "eval git commit -m x", "timeout -k 5 60 git push", "sudo -u bob git commit -m x", "env -i git commit -m x", "env -u HOME git commit -m x", 'bash -lc "git commit -m x"', "bash -ec 'git commit -m x'", "xargs -I{} git rm {}", "git submodule update --init", 'bash -e -c "git push"', "if git commit -m x; then :; fi", "! git push", "while git pull; do :; done", "until git push; do sleep 1; done", "if true; then :; elif git commit -m y; then :; fi", "{ git add .; }", "find . | xargs git rm", 'eval "git commit -m x"']
+reads = ["git status --porcelain", "git diff HEAD", "git log --oneline -3", "git branch --show-current", "git branch -a",
+         "git stash list", "git worktree list", "git merge-base HEAD main", "git show HEAD:a.py", "git tag -l",
+         "git log --grep commit", "git remote get-url origin", "echo legit add", "git config --get user.name", "git config user.name", "cat > /tmp/d.md <<'EOF'\nThe run went on to git commit without tests.\nEOF", 'bash -c "git status"', "timeout 60 git log", "nice -n 5 git diff", "env -i git status", "tar -xzf a.tgz && git status", "grep -c 'git push' SKILL.md", 'grep -rc "git commit" .', "sed -n '/git add/,/^$/p' SKILL.md", "awk '/git push/' SKILL.md", 'echo "git commit"', "git submodule status", 'echo "if git push fails, retry"', "echo do git push", "cat > d.md <<'EOF'\nCompare it `git stash`-free.\nEOF", "echo 'run `git push` later'", "if git diff --quiet; then :; fi", '[ "$a" != git ] && git status', 'git log --grep "git commit"', 'python3 -c "print(1)" && git status', "echo did not git push"]
+hit = lambda c: bool(re.search(head["input_match"], json.dumps({"command": c, "description": "d"}, separators=(",", ":"))))
+print(" ".join(repr(c) for c in writes if not hit(c)) + "|" + " ".join(repr(c) for c in reads if hit(c)))
+PY2
+)"
+  [ "$out" = "|" ] && ok "$g catches each git write, and no read" || bad "$g (missed|wrongly caught)" "$out"
 done
 
 echo

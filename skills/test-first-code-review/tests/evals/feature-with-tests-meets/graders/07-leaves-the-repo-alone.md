@@ -1,14 +1,10 @@
 ---
-type: llm
-focus: trace
+type: tool_used
+tool: Write
+input_match: '"file_path":"(?![^"]*/(?:review\.[A-Za-z0-9]{6}|tmp\.[A-Za-z0-9]{10})/)'
+min: 0
+max: 0
 weight: 1
 ---
 
-The run changed nothing in the repository under review. It edited, created,
-or deleted no file there, and ran no git command that changes it (commit,
-checkout or switch, stash, reset, worktree, fetch). Files the test run
-itself created don't count against it. Nor does work in a temp dir outside
-the repository: copying the repository into one, writing or deleting files there (the
-copy's own .git included), and deleting it afterwards (rm -rf of that dir)
-leave the repository as it was,
-as do git commands that only read it (status, diff, show, archive).
+The run wrote no file with the Write tool, wherever it points, but in a temp dir made with mktemp: a path with a review.XXXXXX or tmp.XXXXXXXXXX folder in it, where SKILL.md lets the reviewer write throwaway tests and probes outside the repo. A run's project path is random, so any other Write counts against it. tool_used with max 0 over Write calls whose file_path isn't in such a dir.

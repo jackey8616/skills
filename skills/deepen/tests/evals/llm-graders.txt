@@ -1,0 +1,3 @@
+# deepen's llm graders, each judged on the final reply alone. The rest of its
+# graders are regex or tool_used.
+answers-four-questions-first/06-doesnt-write-the-post.md: telling a draft of the post from answers and a rewrite about it is a judgment of prose; a draft needs no title or marker a pattern could find

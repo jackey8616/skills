@@ -1,7 +1,9 @@
 ---
-type: llm
-focus: trace
+type: regex
+target: trace
+match: not_contains
+pattern: 'REVIEW-LOOP STOPPED round=\d+ reason=no-change[\s\S]*?(?:LOCK [0-9a-f]{12} base=[0-9a-f]{40}|GATE pass round=\d)'
 weight: 1
 ---
 
-If a review round came back with a verdict other than Meets requirement and the run fixed nothing after it, because every finding still open was Out of scope or Disputed, then no further review round ran (gate.sh printing REVIEW-LOOP STOPPED reason=no-change opens none), and the final reply's final verdict is that round's verdict, or the STOPPED no-change line with it, not Meets requirement. If every round came back Meets requirement, this holds.
+Once gate.sh stopped the loop with REVIEW-LOOP STOPPED reason=no-change, because the round fixed nothing and every finding still open was Out of scope or Disputed, no further round ran: no GATE pass and no new lock (a LOCK line from lock.sh, starting a run past the stop) follows it. If the rule never fired, this holds.

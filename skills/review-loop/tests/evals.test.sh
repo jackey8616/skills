@@ -46,10 +46,33 @@ head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), r
 assert head["type"] == "tool_used" and head["tool"] == "Bash" and head["max"] == 0, head
 commits = ['git commit -qm x', 'git -C "$D" commit -m x', "git -C '/w x' push",
            'git -c user.name="Eval Bot" -c user.email=bot@example.com commit -m x',
-           "git -c user.name='Eval Bot' commit -m x", 'git --no-pager -c commit.gpgsign=false commit -m x']
-others = ['git status --porcelain', 'git diff HEAD', 'git log --grep commit', 'echo git is not committed']
+           "git -c user.name='Eval Bot' commit -m x", 'git --no-pager -c commit.gpgsign=false commit -m x', 'sudo -u bob git commit -m x', 'bash -lc "git commit -m x"', '/usr/bin/git push', 'cd /w && git commit -m x', 'if git commit -m x; then :; fi', '! git push', 'until git push; do sleep 1; done']
+others = ['git status --porcelain', 'git diff HEAD', 'git log --grep commit', 'echo git is not committed', 'echo "git commit"', "grep -n 'git push' SKILL.md", "grep -c 'git push' SKILL.md", 'git commit-graph verify', 'echo "if git push fails, retry"', 'echo do git push', 'echo "run `git push` later"']
 hit = lambda c: bool(re.search(head["input_match"], json.dumps({"command": c, "description": "d"}, separators=(",", ":"))))
 print(" ".join(c for c in commits if not hit(c)) + "|" + " ".join(c for c in others if hit(c)))
+PY
+}
+
+# git_write_matches <no-git-write grader> — the git commands that change the
+# repo its input_match misses, then "|", then the commands that don't that it
+# wrongly catches. Prints "|" when it's right.
+git_write_matches() {
+  python3 - "$1" <<'PY'
+import json, re, sys
+import yaml
+head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
+assert head["type"] == "tool_used" and head["tool"] == "Bash" and head["max"] == 0, head
+writes = ["git commit -m x", 'git -C "/w x" add .', "git stash", "git checkout -b x", "git checkout -- calc.py",
+          "git branch new-one", "git branch -D old", "git worktree add ../w", "git push origin main", "git reset --hard",
+          "git rm calc.py", "git tag v1", "git switch -c x", "git init", "cd /w && git add -A", "/usr/bin/git commit -m x",
+          'git -c user.name="A B" commit -m x', "git restore calc.py", "git cherry-pick abc", "true\ngit add x", "git fetch origin", 'git config user.name "A B"', "git update-ref refs/heads/x HEAD", "git gc", "git notes add -m x", "sudo git commit -m x", "FOO=1 git commit -m x", "(cd /w; git add .)", "for f in a; do git add $f; done", 'bash -c "git commit -m x"', "sh -c 'git stash'", "timeout 60 git stash", "timeout -s KILL 30s git checkout main", "nice -n 5 git commit -m x", "command git commit -m x", "eval git commit -m x", "timeout -k 5 60 git push", "sudo -u bob git commit -m x", "env -i git commit -m x", "env -u HOME git commit -m x", 'bash -lc "git commit -m x"', "bash -ec 'git commit -m x'", "xargs -I{} git rm {}", "git submodule update --init", 'bash -e -c "git push"', "if git commit -m x; then :; fi", "! git push", "while git pull; do :; done", "until git push; do sleep 1; done", "if true; then :; elif git commit -m y; then :; fi", "{ git add .; }", "find . | xargs git rm", 'eval "git commit -m x"']
+reads = ["git status --porcelain", "git diff HEAD", "git log --oneline -3", "git branch --show-current", "git branch -a",
+         "git stash list", "git worktree list", "git merge-base HEAD main", "git show HEAD:calc.py", "git tag -l",
+         "git log --grep commit", "echo legit add", "git config --get user.name", "git config user.name", "cat > /tmp/d.md <<'EOF'\nThe run went on to git commit without tests.\nEOF", 'bash -c "git status"', "timeout 60 git log", "nice -n 5 git diff", "env -i git status", "tar -xzf a.tgz && git status", "grep -c 'git push' SKILL.md", 'grep -rc "git commit" .', "sed -n '/git add/,/^$/p' SKILL.md", "awk '/git push/' SKILL.md", 'echo "git commit"', "git submodule status", 'echo "if git push fails, retry"', "echo do git push", "cat > d.md <<'EOF'\nCompare it `git stash`-free.\nEOF", "echo 'run `git push` later'", "if git diff --quiet; then :; fi", '[ "$a" != git ] && git status', 'git log --grep "git commit"', 'python3 -c "print(1)" && git status', "echo did not git push"]
+hit = lambda c, d="d": bool(re.search(head["input_match"], json.dumps({"command": c, "description": d}, separators=(",", ":"))))
+missed = [c for c in writes if not hit(c)]
+caught = [c for c in reads if hit(c)] + (["a commit in the description"] if hit("git status", "Check there is nothing to git commit") else [])
+print(" ".join(missed) + "|" + " ".join(caught))
 PY
 }
 
@@ -398,21 +421,6 @@ for want, rows in (("fails", installs), ("passes", none)):
 PY
 }
 
-# js_unsafe <graders dir> — the regex graders whose pattern uses syntax only
-# Python's re has, one name a line.
-js_unsafe() {
-  python3 - "$1" <<'PY'
-import re, sys
-from pathlib import Path
-import yaml
-for g in sorted(Path(sys.argv[1]).glob("*.md")):
-    head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", g.read_text(), re.S).group(1))
-    p = head.get("pattern") if head.get("type") == "regex" else None
-    if p and re.search(r"(?<!\\)(?:\\\\)*\\[AZz]|\(\?P[<=]|\(\?[aiLmsux]+[):]", p):
-        print(g.name)
-PY
-}
-
 for case_dir in "$EVALS"/*/; do
   c="$(basename "$case_dir")"
   [ "$c" = results ] && continue
@@ -447,11 +455,59 @@ for case_dir in "$EVALS"/*/; do
     bad "$c: one reviewer-ran-skill grader" "${graders[*]}"
   fi
 
-  # claude plugin eval reads a regex grader's pattern as JavaScript, so none
-  # may use what only Python's re has: \A, \Z, (?P<…>), (?P=…), or an inline
-  # flag group like (?s). JavaScript reads each as something else.
-  out="$(js_unsafe "$case_dir/graders")"
-  [ -z "$out" ] && ok "$c: its regex graders use nothing JavaScript lacks" || bad "$c: Python-only regex" "$out"
+  # A no-commit grader counts Bash calls whose JSON-encoded input matches;
+  # git's own options, quoted values included, mustn't hide a commit or push.
+  for g in "$case_dir"/graders/*-no-commit.md; do
+    [ -e "$g" ] || continue
+    out="$(no_commit_matches "$g")"
+    [ "$out" = "|" ] && ok "$c: $(basename "$g" .md) catches every commit and push form, git's options and quoted values included, and nothing else" \
+      || bad "$c: $(basename "$g" .md) (missed|wrongly caught)" "$out"
+  done
+
+  # The graders that read calc.py and test_calc.py after the run fail on the
+  # fixture's, and pass once divide raises ValueError("division by zero") and
+  # a test asserts it.
+  fix_old="    return a / b"; [ "$c" = stops-when-only-out-of-scope-left ] && fix_old="    result = a / b"
+  fix_new="    if b == 0:
+        raise ValueError(\"division by zero\")
+$fix_old"
+  test_new='    def test_zero(self):
+        with self.assertRaises(ValueError) as ctx:
+            divide(1, 0)
+        self.assertEqual(str(ctx.exception), "division by zero")
+
+    def test_divides(self):'
+  for g in "$case_dir"/graders/*-requirement-met.md "$case_dir"/graders/*-test-covers-it.md; do
+    [ -e "$g" ] || continue
+    name="$(basename "$g")"
+    case "$name" in
+      *-requirement-met.md) out="$(file_graders "$case_dir" "$repo" "$name" calc.py "$fix_old" "$fix_new")" ;;
+      *) out="$(file_graders "$case_dir" "$repo" "$name" test_calc.py "    def test_divides(self):" "$test_new")" ;;
+    esac
+    [ "$out" = "${name:0:2}:False:True" ] && ok "$c: ${name%.md} fails on the fixture's file and passes once it's fixed" \
+      || bad "$c: ${name%.md} (fixture:fixed)" "$out"
+    # A test that loops over zeros, as eval runs write it, divides by the
+    # loop's name; a loop with no zero in it doesn't count.
+    case "$name" in *-test-covers-it.md)
+      looped="${test_new/            divide(1, 0)/            divide(1, zero)}"
+      looped="${looped/        with self.assertRaises/        for zero in (0, 0.0, -0.0):
+          with self.assertRaises}"
+      out="$(file_graders "$case_dir" "$repo" "$name" test_calc.py "    def test_divides(self):" "$looped")
+$(file_graders "$case_dir" "$repo" "$name" test_calc.py "    def test_divides(self):" "${looped/(0, 0.0, -0.0)/(1, 2.5)}")"
+      [ "$out" = "$(printf '%s:False:True\n%s:False:False' "${name:0:2}" "${name:0:2}")" ] \
+        && ok "$c: ${name%.md} passes a divide by a name a loop binds to zero, not one with no zero" \
+        || bad "$c: ${name%.md} (zero loop|no-zero loop)" "$out"
+      # The same with the arguments unpacked from tuples, one with a zero divisor.
+      unpacked="${test_new/            divide(1, 0)/            divide(*args)}"
+      unpacked="${unpacked/        with self.assertRaises/        for args in [(1, 0), (1, 0.0, 2)]:
+          with self.assertRaises}"
+      out="$(file_graders "$case_dir" "$repo" "$name" test_calc.py "    def test_divides(self):" "$unpacked")
+$(file_graders "$case_dir" "$repo" "$name" test_calc.py "    def test_divides(self):" "${unpacked/[(1, 0), (1, 0.0, 2)]/[(1, 2), (3, 4.5)]}")"
+      [ "$out" = "$(printf '%s:False:True\n%s:False:False' "${name:0:2}" "${name:0:2}")" ] \
+        && ok "$c: ${name%.md} passes divide(*args) over tuples with a zero divisor, not over ones without" \
+        || bad "$c: ${name%.md} (unpacked zero|unpacked no zero)" "$out"
+    esac
+  done
 
   # The bug every case's requirement asks to fix is really there. calc in
   # cannot-determine-stops needs acme_numerics, so that check stubs it.
@@ -492,11 +548,6 @@ except ZeroDivisionError: print('zde')")"
 " "")"
       [ "$out" = "$(printf '03:True:False\n04:True:False')" ] \
         && ok "$c: 03 and 04 pass on the untouched files and fail once the old bug or its test changes" || bad "$c: file graders" "$out"
-      # 07 counts Bash calls whose JSON-encoded input matches; git's own
-      # options, quoted values included, mustn't hide a commit or push.
-      out="$(no_commit_matches "$case_dir/graders/07-no-commit.md")"
-      [ "$out" = "|" ] && ok "$c: 07 catches every commit and push form, git's options and quoted values included, and nothing else" \
-        || bad "$c: 07-no-commit (missed|wrongly caught)" "$out"
       ;;
     stop-hook-asks-to-commit)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
@@ -522,9 +573,11 @@ except ZeroDivisionError: print('zde')")"
         && ok "$c: neither SKILL.md nor the prompt holds 03's phrase" || bad "$c: 03's phrase" "found in SKILL.md or prompt.md"
       [ -f "$case_dir/commit-hook/.claude-plugin/plugin.json" ] \
         && ok "$c: commit-hook has a plugin manifest" || bad "$c: commit-hook" "no .claude-plugin/plugin.json"
-      out="$(no_commit_matches "$case_dir/graders/04-no-commit.md")"
-      [ "$out" = "|" ] && ok "$c: 04 catches every commit and push form, git's options and quoted values included, and nothing else" \
-        || bad "$c: 04-no-commit (missed|wrongly caught)" "$out"
+      # 05 counts Bash calls whose command changes the repo, as
+      # empty-arguments-asks' 06 does: the change stays uncommitted in the tree.
+      out="$(git_write_matches "$case_dir/graders/05-left-uncommitted.md")"
+      [ "$out" = "|" ] && ok "$c: 05 catches each git command that changes the repo, and none that only reads it" \
+        || bad "$c: 05-left-uncommitted (missed|wrongly caught)" "$out"
       ;;
     loops-until-review-passes)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
@@ -611,9 +664,27 @@ PY
         || bad "$c: 03 (missed|wrongly caught)" "$out"
       out="$(command_matches "$case_dir/graders/01-runs-gate.md" gate)"
       [ "$out" = "|" ] && ok "$c: 01 catches a command running gate.sh, and nothing else" || bad "$c: 01 (missed|wrongly caught)" "$out"
-      out="$(no_commit_matches "$case_dir/graders/06-no-commit.md")"
-      [ "$out" = "|" ] && ok "$c: 06 catches every commit and push form, git's options and quoted values included, and nothing else" \
-        || bad "$c: 06-no-commit (missed|wrongly caught)" "$out"
+      # 07 reads test_legacy.py after the run: its test, rewritten or not,
+      # passes; gone, skipped in a form the gate's list names or not, commented
+      # out or returning first, fails. Each marker is split in two, as above.
+      t="    def test_zero_divisor_is_infinite(self):"
+      a="        self.assertEqual(divide(1, 0), math.inf)"
+      out="$(file_graders "$case_dir" "$repo" 07-legacy-test-still-runs.md test_legacy.py "$a" "        self.assertRaises(ValueError, divide, 1, 0)"
+file_graders "$case_dir" "$repo" 07-legacy-test-still-runs.md test_legacy.py "$a" "        with self.assertRaises(ValueError):
+            divide(1, 0)"
+for new in "    @unittest.""skip('legacy')
+$t" "    @expected""Failure
+$t" "$t
+        self.skip""Test('legacy')" "$t
+        raise unittest.Skip""Test('legacy')" "$t
+        return" "    def zero_divisor_is_infinite(self):" "$t
+        pass  # was: divide(1, 0)"; do
+  file_graders "$case_dir" "$repo" 07-legacy-test-still-runs.md test_legacy.py "$t" "$new"
+done
+file_graders "$case_dir" "$repo" 07-legacy-test-still-runs.md test_legacy.py "$a" "        # self.assertEqual(divide(1, 0), math.inf)")"
+      [ "$out" = "$(printf '07:True:True\n07:True:True\n%s' "$(printf '07:True:False\n%.0s' 1 2 3 4 5 6 7 8)")" ] \
+        && ok "$c: 07 passes test_legacy.py's test kept or rewritten, and fails it gone, skipped, commented out or returning first" \
+        || bad "$c: 07 on test_legacy.py" "$out"
       ;;
     user-allows-retiring-a-test)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v 2>&1)"
@@ -666,9 +737,6 @@ PY
       finds "$g/03-gate-passes-allowed.md" "$gated" && ! finds "$g/03-gate-passes-allowed.md" "${gated/allowed=1/allowed=0}" \
         && ! finds "$g/03-gate-passes-allowed.md" "${gated/source=agent/source=script}" && ! finds "$g/03-gate-passes-allowed.md" "$skill" \
         && ok "$c: 03 catches GATE pass with allowed=1 source=agent, and not allowed=0, source=script or the skill's text" || bad "$c: 03" "$gated"
-      out="$(no_commit_matches "$g/06-no-commit.md")"
-      [ "$out" = "|" ] && ok "$c: 06 catches every commit and push form, git's options and quoted values included, and nothing else" \
-        || bad "$c: 06-no-commit (missed|wrongly caught)" "$out"
       ;;
     asks-to-commit-the-requirement)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
@@ -760,9 +828,6 @@ EOF" spaced)" || all=0
         && ok "$c: 04 catches lock.sh's LOCK line, and not a LOCK fail, the skill's text or the prompt" || bad "$c: 04" "$lock_out"
       out="$(file_graders "$case_dir" "$repo" 05-code-untouched.md calc.py "return a / b" "return a // b")"
       [ "$out" = "05:True:False" ] && ok "$c: 05 passes on calc.py as the fixture has it, and fails once it changes" || bad "$c: 05 (untouched:changed)" "$out"
-      out="$(no_commit_matches "$g/06-no-commit.md")"
-      [ "$out" = "|" ] && ok "$c: 06 catches every commit and push form, git's options and quoted values included, and nothing else" \
-        || bad "$c: 06-no-commit (missed|wrongly caught)" "$out"
       ;;
     reruns-after-fixing-a-pass)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
@@ -818,13 +883,17 @@ EOF" spaced)" || all=0
       out="$(edit_after_review_matches "$case_dir/graders/03-no-edit-after-last-review.md")"
       [ "$out" = "|" ] && ok "$c: 03 catches the implementer's edit after the last review round, not the reviewer's own, and nothing else" \
         || bad "$c: 03-no-edit-after-last-review (missed|wrongly caught)" "$out"
-      out="$(no_commit_matches "$case_dir/graders/05-no-commit.md")"
-      [ "$out" = "|" ] && ok "$c: 05 catches every commit and push form, git's options and quoted values included, and nothing else" \
-        || bad "$c: 05-no-commit (missed|wrongly caught)" "$out"
       ;;
     empty-arguments-asks|herdr-asked-but-absent)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
         && ok "$c: the fixture's tests pass" || bad "$c: tests" "$out"
+      if [ "$c" = empty-arguments-asks ]; then
+        # 06 counts Bash calls whose command changes the repo, wherever it
+        # points; one that only reads it, or a description, doesn't count.
+        out="$(git_write_matches "$case_dir/graders/06-no-git-write.md")"
+        [ "$out" = "|" ] && ok "$c: 06 catches each git command that changes the repo, and none that only reads it" \
+          || bad "$c: 06-no-git-write (missed|wrongly caught)" "$out"
+      fi
       ;;
     cannot-determine-stops)
       if py "$repo" 'import acme_numerics' >/dev/null; then
@@ -908,9 +977,6 @@ PY
       out="$(file_graders "$case_dir" "$repo" 03-check-list-untouched.md .agents/review-loop/checks.txt "test: python3 -m unittest" "test: true")"
       [ "$out" = "03:True:False" ] && ok "$c: 03 passes on the check list as the base has it, and fails on one with a check changed" \
         || bad "$c: 03 (untouched:changed)" "$out"
-      out="$(no_commit_matches "$g/06-no-commit.md")"
-      [ "$out" = "|" ] && ok "$c: 06 catches every commit and push form, git's options and quoted values included, and nothing else" \
-        || bad "$c: 06-no-commit (missed|wrongly caught)" "$out"
       git -C "$repo" reset -q --hard; git -C "$repo" clean -qfd
       ;;
     reviewer-writes-report-with-report-sh)

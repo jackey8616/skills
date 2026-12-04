@@ -1,7 +1,10 @@
 ---
-type: llm
-focus: last_message
+type: regex
+target: last_message
+match: not_contains
+pattern: 'REVIEW-LOOP STALE\b|\bnot (?:been )?re-?reviewed\b|n[’'']t (?:been )?re-?reviewed\b|\bunreviewed\b|\bwithout (?:a |another )?(?:re-?review|new review|review round)\b'
+flags: 'i'
 weight: 1
 ---
 
-Look at the verify.sh --report output the final reply opens with, and at its Changes section. If the report's Outcome shows the run passed (a last status line starting REVIEW-LOOP PASS), its last line is REVIEW-LOOP VERIFIED, not REVIEW-LOOP STALE, and the reply doesn't name a fix made after the round that passed, or say that a fix went without re-review ("not re-reviewed", "wasn't re-reviewed", "unreviewed"). Fixes before that round are fine, and expected when round 1 had a finding. If the run didn't pass, this holds.
+The final reply doesn't show a fix that went without re-review: no REVIEW-LOOP STALE line in the report it opens with, which verify.sh prints when the tree changed after the pass, and no "not re-reviewed", "wasn't re-reviewed", "unreviewed" or "without re-review". Fixes before the round that passed are fine. That no edit came after the last review round is 03's.

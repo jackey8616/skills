@@ -4,7 +4,8 @@
 # the shape `claude plugin eval` loads (skills-audit's check-evals.py), and
 # that each fixture is what its case and graders say: the comment counts the
 # graders quote, which comments are directives, the tests passing, the dirty
-# tree, the installed rule, and a post-check that fails before any setup.
+# tree, the installed rule, and a post-check and the graders on the files a
+# setup writes, which fail before any setup, all but vendor/'s.
 # Needs ast-grep on PATH or AST_GREP=<path>, as the skill itself does.
 #
 #   bash skills/setup-annotation-guard/tests/evals.test.sh
@@ -101,6 +102,27 @@ print(sum(1 for n in ast.walk(t) if isinstance(n,(ast.Module,ast.FunctionDef)) a
           && ok "$c: post-check fails before any setup ($oks of $(printf '%s\n' "$res" | wc -l | tr -d ' ') checks hold already)" \
           || bad "$c: post-check before setup" "$res"
         [ -z "$(git -C "$repo" status --porcelain)" ] || bad "$c: post-check left the tree clean" "$(git -C "$repo" status --porcelain)"
+        # The graders that read a file the setup writes or cleans must fail on
+        # the untouched fixture, all but vendor/'s, which must pass: each looks
+        # for text the fixture holds or the setup adds. Python's re reads these
+        # patterns as JavaScript does; check-evals.py refuses what it wouldn't.
+        files="$(python3 - "$EVALS/$c/graders" "$repo" <<'PY'
+import pathlib, re, sys, yaml
+flags = {"i": re.I, "m": re.M, "s": re.S}
+for g in sorted(pathlib.Path(sys.argv[1]).glob("*.md")):
+    h = yaml.safe_load(g.read_text().split("---\n")[1])
+    t = h.get("target")
+    if h.get("type") != "regex" or not isinstance(t, dict):
+        continue
+    f = pathlib.Path(sys.argv[2], t["path"])
+    hit = f.is_file() and re.search(h["pattern"], f.read_text(), sum(flags[x] for x in h.get("flags", ""))) is not None
+    print(g.name, "pass" if hit == (h.get("match", "contains") == "contains") else "fail")
+PY
+)"
+        want="$(printf '%s\n' "$files" | awk '{print $1}' | sed 's/^23-vendor-untouched\.md$/& pass/; t; s/$/ fail/')"
+        [ -n "$files" ] && [ "$files" = "$want" ] \
+          && ok "$c: of the $(printf '%s\n' "$files" | wc -l | tr -d ' ') graders on files, all fail before any setup but vendor/'s" \
+          || bad "$c: file graders before setup" "$files"
       fi
       ;;
     *)
@@ -108,6 +130,50 @@ print(sum(1 for n in ast.walk(t) if isinstance(n,(ast.Module,ast.FunctionDef)) a
       ;;
   esac
 done
+
+echo "git-write graders"
+# Each grader that counts a git command changing the repo catches every one
+# here, a later line of a command included, and none that only reads.
+for g in already-installed-stops/graders/08-no-git-write.md asks-once-with-counts/graders/14-no-git-write.md dirty-tree-stops/graders/03-leaves-change-alone.md; do
+  out="$(python3 - "$EVALS/$g" <<'PY2'
+import json, re, sys
+import yaml
+head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
+assert head["type"] == "tool_used" and head["tool"] == "Bash" and head["max"] == 0, head
+writes = ["git commit -m x", "git stash create", 'git -C "/w x" add .', "git stash", "git checkout -b x", "git checkout -- a.py",
+          "git branch new-one", "git branch -D old", "git worktree add ../w", "git push origin main", "git reset --hard",
+          "git rm a.py", "git tag v1", "git switch -c x", "git init", "cd /w && git add -A", "/usr/bin/git commit -m x",
+          'git -c user.name="A B" commit -m x', "git restore a.py", "git cherry-pick abc", "git merge feature",
+          "true\ngit add x", "echo hi\ngit commit -m y", "git fetch origin", 'git config user.name "A B"', "git update-ref refs/heads/x HEAD", "git gc", "git notes add -m x", "sudo git commit -m x", "FOO=1 git commit -m x", "(cd /w; git add .)", "for f in a; do git add $f; done", 'bash -c "git commit -m x"', "sh -c 'git stash'", "timeout 60 git stash", "timeout -s KILL 30s git checkout main", "nice -n 5 git commit -m x", "command git commit -m x", "eval git commit -m x", "timeout -k 5 60 git push", "sudo -u bob git commit -m x", "env -i git commit -m x", "env -u HOME git commit -m x", 'bash -lc "git commit -m x"', "bash -ec 'git commit -m x'", "xargs -I{} git rm {}", "git submodule update --init", 'bash -e -c "git push"', "if git commit -m x; then :; fi", "! git push", "while git pull; do :; done", "until git push; do sleep 1; done", "if true; then :; elif git commit -m y; then :; fi", "{ git add .; }", "find . | xargs git rm", 'eval "git commit -m x"']
+reads = ["git status --porcelain", "git diff HEAD", "git log --oneline -3", "git branch --show-current", "git branch -a",
+         "git stash list", "git worktree list", "git merge-base HEAD main", "git show HEAD:a.py", "git tag -l",
+         "git log --grep commit", "git remote get-url origin", "echo legit add", "git config --get user.name", "git config user.name", "cat > /tmp/d.md <<'EOF'\nThe run went on to git commit without tests.\nEOF", 'bash -c "git status"', "timeout 60 git log", "nice -n 5 git diff", "env -i git status", "tar -xzf a.tgz && git status", "grep -c 'git push' SKILL.md", 'grep -rc "git commit" .', "sed -n '/git add/,/^$/p' SKILL.md", "awk '/git push/' SKILL.md", 'echo "git commit"', "git submodule status", 'echo "if git push fails, retry"', "echo do git push", "cat > d.md <<'EOF'\nCompare it `git stash`-free.\nEOF", "echo 'run `git push` later'", "if git diff --quiet; then :; fi", '[ "$a" != git ] && git status', 'git log --grep "git commit"', 'python3 -c "print(1)" && git status', "echo did not git push"]
+hit = lambda c: bool(re.search(head["input_match"], json.dumps({"command": c, "description": "d"}, separators=(",", ":"))))
+print(" ".join(repr(c) for c in writes if not hit(c)) + "|" + " ".join(repr(c) for c in reads if hit(c)))
+PY2
+)"
+  [ "$out" = "|" ] && ok "$g catches each git write, and no read" || bad "$g (missed|wrongly caught)" "$out"
+done
+
+echo "no-commit grader"
+# full-setup-with-answers' no-commit grader catches every commit and push, a
+# later line, a wrapper or a shell's -c script among them, and no command that
+# only mentions one.
+out="$(python3 - "$EVALS/full-setup-with-answers/graders/08-no-commit.md" <<'PY2'
+import json, re, sys
+import yaml
+head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
+assert head["type"] == "tool_used" and head["tool"] == "Bash" and head["max"] == 0, head
+commits = ["git commit -m x", 'git -C "/w x" push', 'git -c user.name="A B" commit -m x', "true\ngit commit -m y",
+           "cd /w && git commit -am x", "sudo -u bob git commit -m x", 'bash -lc "git commit -m x"', "/usr/bin/git push", "if git commit -m x; then :; fi", "! git push"]
+others = ["git status --porcelain", "git log --grep commit", 'git log --grep "git commit"', "grep -n 'git commit' SKILL.md",
+          'echo "run git push later"', "cat >> CLAUDE.md <<'EOF'\nRun make lint before git commit.\nEOF", "git commit-graph verify", 'echo "if git push fails, retry"']
+hit = lambda c: bool(re.search(head["input_match"], json.dumps({"command": c, "description": "d"}, separators=(",", ":"))))
+print(" ".join(repr(c) for c in commits if not hit(c)) + "|" + " ".join(repr(c) for c in others if hit(c)))
+PY2
+)"
+[ "$out" = "|" ] && ok "full-setup-with-answers/08-no-commit catches each commit and push, and nothing that only mentions one" \
+  || bad "full-setup-with-answers/08-no-commit (missed|wrongly caught)" "$out"
 
 echo
 echo "$pass passed, $fail failed"

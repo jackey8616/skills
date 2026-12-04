@@ -25,8 +25,11 @@ echo 'interface: {}' > "$skill/agents/openai.yaml"
 echo 'true' > "$skill/tests/scripts.test.sh"
 for c in repo-case plain-case free-case; do
   printf -- '---\nmax_turns: 5\n---\n\n/widget do the %s thing\n' "$c" > "$skill/tests/evals/$c/prompt.md"
-  printf -- '---\ntype: llm\nfocus: trace\nweight: 1\n---\n\nThe reply says\n%s.\n' "$c" > "$skill/tests/evals/$c/graders/01-says.md"
+  printf -- '---\ntype: regex\ntarget: last_message\npattern: %s\nweight: 1\n---\n\nThe reply says\n%s.\n' "$c" "$c" > "$skill/tests/evals/$c/graders/01-says.md"
 done
+# An llm grader, on the skill's allowlist with its reason.
+printf -- '---\ntype: llm\nfocus: last_message\nweight: 1\n---\n\nThe reply reads well.\n' > "$skill/tests/evals/plain-case/graders/02-reads-well.md"
+printf '# llm graders\n\nplain-case/02-reads-well.md: taste, which no pattern can check\n' > "$skill/tests/evals/llm-graders.txt"
 printf 'schema_version: "1.1"\nname: repo-case\nexpected_outcome: |\n  x\ncontext:\n  scaffold_script: place-files.sh\n' > "$skill/tests/evals/repo-case/case.yaml"
 printf 'schema_version: "1.1"\nname: plain-case\nexpected_outcome: |\n  x\n' > "$skill/tests/evals/plain-case/case.yaml"
 printf -- '---\nmax_turns: 5\n---\n\n/widget\n' > "$skill/tests/evals/plain-case/prompt.md"
@@ -141,8 +144,8 @@ mkdir -p "$skill/tests/evals/benchmarks"
 mkdir -p "$WORK/skills/helper" && printf -- '---\nname: helper\ndescription: H.\n---\n' > "$WORK/skills/helper/SKILL.md"
 printf 'plugins: [../../.., ../../../../helper]\n' >> "$skill/tests/evals/repo-case/case.yaml"
 ce "$skill"
-check "a model-invoked skill's cases all load, results/ and benchmarks/ skipped" \
-  '[ "$RC" -eq 0 ] && [ "$(printf "%s\n" "$CE" | grep -c "^ok|")" = 4 ] && ! printf "%s" "$CE" | grep -q "^bad"' "exit $RC: $CE"
+check "a model-invoked skill's cases all load, results/ and benchmarks/ skipped, its allowlisted llm grader too" \
+  '[ "$RC" -eq 0 ] && [ "$(printf "%s\n" "$CE" | grep -c "^ok|")" = 5 ] && ! printf "%s" "$CE" | grep -q "^bad"' "exit $RC: $CE"
 # bad_after <what> <setup> <want> — copy the skill, break it with <setup>
 # (run inside the copy), and check exactly one bad line, containing <want>.
 bad_after() {
@@ -160,6 +163,65 @@ bad_after "an unquoted schema_version" "sed -i.bak 's/\"1.1\"/1.1/' tests/evals/
 bad_after "a scaffold that isn't there" "rm tests/evals/repo-case/place-files.sh" "no place-files.sh beside case.yaml"
 bad_after "a grader with no weight" "sed -i.bak '/^weight:/d' tests/evals/repo-case/graders/01-says.md" "needs a type and a numeric weight"
 bad_after "a grader with no statement" "printf -- '---\ntype: llm\nweight: 1\n---\n' > tests/evals/repo-case/graders/01-says.md" "no statement"
+# Graders that hold under claude plugin eval: none reads a file only
+# collect.py writes, an llm grader is on the allowlist and not windowed, and
+# a regex uses only what JavaScript has.
+for f in post-check.md repo-state.md changes.diff; do
+  bad_after "a grader citing $f" "printf 'And %s shows it.\n' $f >> tests/evals/repo-case/graders/01-says.md" \
+    "01-says.md: cites a file only collect.py writes ($f)"
+done
+bad_after "an llm grader missing from the allowlist" \
+  "printf -- '---\ntype: llm\nfocus: last_message\nweight: 1\n---\n\nThe reply is kind.\n' > tests/evals/repo-case/graders/02-kind.md" \
+  "repo-case: loads|02-kind.md: an llm grader not in tests/evals/llm-graders.txt"
+bad_after "an llm grader with no focus must be on the allowlist too" \
+  "printf -- '---\ntype: llm\nweight: 1\n---\n\nThe reply is kind.\n' > tests/evals/repo-case/graders/02-kind.md" \
+  "repo-case: loads|02-kind.md: an llm grader not in tests/evals/llm-graders.txt"
+for focus in 'trace' '{ source: trace }' 'transcript' '{ source: file }'; do
+  bad_after "an allowlisted llm grader with focus: $focus" \
+    "sed -i.bak \"s/^focus: last_message/focus: $focus/\" tests/evals/plain-case/graders/02-reads-well.md" \
+    "plain-case: loads|02-reads-well.md: an llm grader whose focus isn't last_message or a file: a trace, which focus: trace or none gives, the judge sees windowed"
+done
+# ok_after <what> <setup> — the same, and check it all still loads.
+ok_after() {
+  local copy="$WORK/ce-$pass-$fail/widget"
+  mkdir -p "$(dirname "$copy")" && cp -R "$skill" "$copy" && cp -R "$WORK/skills/helper" "$(dirname "$copy")/"
+  (cd "$copy" && eval "$2")
+  ce "$copy"
+  check "$1" '[ "$RC" -eq 0 ] && ! printf "%s" "$CE" | grep -q "^bad"' "exit $RC: $CE"
+}
+for focus in '{ source: last_message }' '{ source: file, path: out.md }'; do
+  ok_after "an allowlisted llm grader with focus: $focus" \
+    "sed -i.bak \"s/^focus: last_message/focus: $focus/\" tests/evals/plain-case/graders/02-reads-well.md && rm tests/evals/plain-case/graders/02-reads-well.md.bak"
+done
+bad_after "an allowlisted llm grader with no focus" \
+  "sed -i.bak '/^focus: last_message/d' tests/evals/plain-case/graders/02-reads-well.md" \
+  "plain-case: loads|02-reads-well.md: an llm grader whose focus isn't last_message or a file: a trace, which focus: trace or none gives, the judge sees windowed"
+bad_after "an allowlist line for a grader that isn't there" \
+  "echo 'free-case/02-gone.md: taste' >> tests/evals/llm-graders.txt" "llm-graders.txt|free-case/02-gone.md is not an llm grader"
+bad_after "an allowlist line for a grader that isn't llm" \
+  "echo 'free-case/01-says.md: taste' >> tests/evals/llm-graders.txt" "llm-graders.txt|free-case/01-says.md is not an llm grader"
+bad_after "an allowlist line with no reason" \
+  "echo 'free-case/01-says.md:' >> tests/evals/llm-graders.txt" "llm-graders.txt|line 4: not <case>/<grader file>: <reason>"
+bad_after "an allowlist line listed twice" \
+  "echo 'plain-case/02-reads-well.md: taste' >> tests/evals/llm-graders.txt" "llm-graders.txt|line 4: plain-case/02-reads-well.md listed twice"
+for p in '\\Aplain' 'plain\\Z' 'plain\\z' '(?P<x>plain)' '(?P=x)' '(?s)plain' '(?i:plain)'; do
+  bad_after "a regex pattern with $p, which JavaScript lacks" \
+    "sed -i.bak 's/^pattern: .*/pattern: '\''$p'\''/' tests/evals/plain-case/graders/01-says.md" \
+    "plain-case: loads|01-says.md: a regex with syntax JavaScript lacks"
+done
+bad_after "a tool_used input_match JavaScript lacks" \
+  "printf -- '---\ntype: tool_used\ntool: Bash\ninput_match: \\\\Agit\nmax: 0\nweight: 1\n---\n\nNo git.\n' > tests/evals/repo-case/graders/03-no-git.md" \
+  "repo-case: loads|03-no-git.md: a regex with syntax JavaScript lacks"
+bad_after "a tool_order step's input_match JavaScript lacks" \
+  "printf -- '---\ntype: tool_order\nbefore: {tool: Bash, input_match: \x27(?s)test\x27}\nafter: Read\nweight: 1\n---\n\nTests first.\n' > tests/evals/repo-case/graders/03-order.md" \
+  "repo-case: loads|03-order.md: a regex with syntax JavaScript lacks"
+# An escaped backslash before A is a literal backslash and an A, which
+# JavaScript reads the same way; so are lookbehinds and a flags key.
+copy="$WORK/ce-js/widget"
+mkdir -p "$(dirname "$copy")" && cp -R "$skill" "$copy" && cp -R "$WORK/skills/helper" "$(dirname "$copy")/"
+printf -- '---\ntype: regex\ntarget: trace\nflags: is\npattern: '\''C:\\\\Apps|(?<!x)(?:plain)'\''\nweight: 1\n---\n\nSays it.\n' > "$copy/tests/evals/plain-case/graders/03-js.md"
+ce "$copy"
+check "a regex JavaScript reads the same way passes" '[ "$RC" -eq 0 ] && ! printf "%s" "$CE" | grep -q "^bad"' "exit $RC: $CE"
 bad_after "plugins that leave out the skill itself" \
   "sed -i.bak 's|^plugins: .*|plugins: [../../../../helper]|' tests/evals/repo-case/case.yaml" "plugins leaves out widget itself"
 bad_after "a plugins entry that isn't a skill beside it" \
@@ -183,7 +245,7 @@ ce "$copy"
 check "a plugin with a manifest in the case's own folder loads beside the skills" '[ "$RC" -eq 0 ] && ! printf "%s" "$CE" | grep -q "^bad"' "exit $RC: $CE"
 bad_after "plugins that aren't a list" \
   "sed -i.bak 's|^plugins: .*|plugins: ../../..|' tests/evals/repo-case/case.yaml" "plugins isn't a list of paths"
-bad_after "a case named for something the CLI keeps" "mv tests/evals/plain-case tests/evals/files && sed -i.bak 's/plain-case/files/' tests/evals/files/case.yaml" "bad case name"
+bad_after "a case named for something the CLI keeps" "mv tests/evals/plain-case tests/evals/files && sed -i.bak 's/plain-case/files/' tests/evals/files/case.yaml tests/evals/llm-graders.txt" "bad case name"
 mkdir -p "$WORK/none/widget/tests/evals" && cp "$skill/SKILL.md" "$WORK/none/widget/"
 ce "$WORK/none/widget"
 check "no cases is bad, exit 1" '[ "$RC" -eq 1 ] && [ "$CE" = "bad|at least one case|no case folders" ]' "exit $RC: $CE"

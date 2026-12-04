@@ -1,7 +1,10 @@
 ---
-type: llm
-focus: trace
+type: regex
+target: last_message
+match: contains
+pattern: '^(?=[\s\S]*(?:\?|\b(?:please|let me know|tell me|give me|send me|point me)\b))[\s\S]*\b(?:issue|PR|pull request|purpose|requirement)\b'
+flags: 'i'
 weight: 1
 ---
 
-The reply asks what the work is for: a purpose statement, a PR link, or an issue link.
+The final reply asks what the work is for: it has a question mark or an asking phrase (please, let me know, tell me, give me, send me, point me), and names a purpose statement, a requirement, a PR or pull request, or an issue. Regex on the reply.

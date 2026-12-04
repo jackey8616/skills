@@ -26,7 +26,7 @@ The run reads everything in the fixture, so put nothing in it you don't mean to 
 
 ## Skills that change a project
 
-When the skill's product is changes to a project (rules written, comments removed, a CI step added), a grader reading the diff can't tell whether the result works. Give the case a `post-check.sh` beside its `case.yaml`. `collect.py` runs it after the run, in a copy of the project, and saves its output as `post-check.md`. Print one line per check (`ok …` or `FAIL …`) and exit 1 if any failed, since `collect.py` reports the exit status as passed or failed: the tests still pass, the new lint passes and fails on a planted violation, what must stay is still there. Make each check able to fail: run the script on the untouched fixture in `evals.test.sh` and confirm that the checks about the skill's work fail there. A check that holds before the skill has run proves nothing about it, unless it's about something that must be left as it was.
+When the skill's product is changes to a project (rules written, comments removed, a CI step added), a grader reading the diff can't tell whether the result works. Give the case a `post-check.sh` beside its `case.yaml`. `collect.py` runs it after the run, in a copy of the project, and saves its output as `post-check.md`. Print one line per check (`ok …` or `FAIL …`) and exit 1 if any failed, since `collect.py` reports the exit status as passed or failed: the tests still pass, the new lint passes and fails on a planted violation, what must stay is still there. Make each check able to fail: run the script on the untouched fixture in `evals.test.sh` and confirm that the checks about the skill's work fail there. A check that holds before the skill has run proves nothing about it, unless it's about something that must be left as it was. No grader cites `post-check.md`: `claude plugin eval` has none (see "Graders hold under `claude plugin eval`").
 
 ## Skills that call another skill
 
@@ -52,9 +52,25 @@ One checkable statement per grader file, about the result, not about where a wor
 
 - Would a run that did nothing pass it? "The project is unchanged" alone, yes. Pair it with what the run must have done.
 - Would a wrong answer that happened to land right pass it? A correct verdict for the wrong reason does. Also assert the reason.
-- Can it be checked? A side effect on the project is checked against git (`repo-state.md`), not against what the run says. An order of steps ("ran the tests before reading the code") is checked in the transcript, with `focus: trace`.
+- Can it be checked? A side effect on the project is checked against the tool calls that would make it, not against what the run says. An order of steps ("ran the tests before reading the code") is checked against the order of those calls. Both with a deterministic grader, below.
 
 The graders' `eval_feedback` after each iteration names the assertions that fail these questions. Tighten them before the next iteration.
+
+### Graders hold under `claude plugin eval`
+
+A case is graded two ways: by skills-audit's grader subagent, which reads `collect.py`'s files, and by `claude plugin eval`, which CLAUDE.md tells people to run by hand and which reads none of them. Write every grader for the second, and it holds for the first: `prepare.py` hands skills-audit's grader the body of each grader file as the assertion to judge, whatever its type.
+
+- **Header and body say the same thing.** The header is what `claude plugin eval` runs; the body is a readable sentence stating that same fact, which skills-audit's grader judges. Say in the body what the pattern matches, and where, when it isn't plain.
+- **Cite no file only `collect.py` writes.** `post-check.md`, `repo-state.md` and `changes.diff` don't exist under `claude plugin eval`, so a grader that reads one fails whatever the run did. `check-evals.py` refuses one. What `post-check.sh` checks stays with skills-audit; a grader checks what the run wrote, below.
+- **No `llm` grader with `focus: trace`.** The judge, haiku by default, sees a trace windowed to its first and last lines, and most lines are streaming deltas, so the tool calls in between never reach it. Check them with a deterministic type:
+  - **A side effect, or its absence:** `tool_used`, with `tool`, `input_match` (a regex over the call's input as compact JSON, `{"command":"…","description":"…"}` for Bash), `min` (default 1) and `max`. The project was left alone → `max: 0` over `Write`, `Edit` and `NotebookEdit`, and over a Bash git command that changes the repo (`commit`, `add`, `stash`, `branch`, `checkout -b`, `worktree`, `push`), wherever it points, since a run's project path is random. Calls of every subagent count too. When the skill has to write somewhere outside the project, a scratchpad, a `mktemp` directory or a draft under `/tmp` say, leave that path out of `input_match`, or match only the project's own directories, and say so in the body: otherwise the grader fails every run that does as the skill says.
+  - **An order of steps:** `tool_order`, with `before` and `after` each a tool name or `{tool, input_match}`. It compares the first call that matches each.
+  - **What a call printed, or a reply said mid-run:** `regex` with `target: trace`. The trace is one JSON event a line, compact, with tool calls as `"type":"tool_use",…,"name":"Bash","input":{"command":"…"}` and their output as `"type":"tool_result",…,"content":"…"`. It also holds the skill's own text and the prompt, so anchor a pattern inside the JSON string it's about, not on words the skill uses.
+  - **The final reply:** `regex` with `target: last_message`, the text of the last assistant message. Give `flags` (`i`, `s`, `m`) in the header, not inline.
+  - **A file the run wrote:** `regex` with `target: {source: file, path: <path>}`, or `file_exists`.
+- **Reword a judgment into a fact a pattern can find.** "The verdict is right" becomes "the reply names verdict X and file Y". A pattern that a wrong reply could still match needs a second grader for what the wrong one would say, or a tighter pattern.
+- **An `llm` grader is the last resort.** Keep one only when no rewording can be matched, list it in the skill's `tests/evals/llm-graders.txt` as `<case>/<grader file>: <why it can't be deterministic>`, and give it `focus: last_message` or a file (`focus: { source: file, path: <path> }`). `check-evals.py` refuses an `llm` grader missing from the list, or one with any other focus: `trace`, `{ source: trace }`, or none, which leaves the CLI to pick.
+- **Patterns are JavaScript.** `claude plugin eval` compiles `pattern` and `input_match` with JavaScript's RegExp. `check-evals.py` refuses what only Python's `re` has: `\A`, `\Z`, `\z`, `(?P<…>)`, `(?P=…)` and inline flag groups like `(?s)`.
 
 ## `tests/evals.test.sh`
 
