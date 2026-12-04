@@ -140,21 +140,63 @@ function drawCases(db, periods, skill) {
   }
   table.appendChild(el("thead")).append(head);
   const body = table.appendChild(el("tbody"));
+  let graders = [];
+  try {
+    graders = rows(db, "SELECT period_id, case_name, grader, position, weight, runs, passes FROM graders WHERE skill = ? ORDER BY position", [skill]);
+  } catch (e) {
+    // A database written before graders were recorded has no such table.
+  }
   for (const c of cases) {
-    const tr = el("tr");
-    tr.append(el("th", { scope: "row" }, c));
+    const mine = graders.filter((g) => g.case_name === c);
+    const names = [...new Map(mine.map((g) => [g.grader, g.position])).entries()].sort((a, b) => a[1] - b[1]).map((e) => e[0]);
+    const gcell = new Map(mine.map((g) => [g.period_id + "\u0000" + g.grader, g]));
+    const tr = el("tr", { class: "case" });
+    const th = el("th", { scope: "row" });
+    const subRows = [];
+    if (names.length) {
+      const btn = el("button", { type: "button", class: "toggle", "aria-expanded": "false" });
+      btn.append(el("span", { class: "chev", "aria-hidden": "true" }, "\u25B8"), c);
+      btn.addEventListener("click", () => {
+        const open = btn.getAttribute("aria-expanded") !== "true";
+        btn.setAttribute("aria-expanded", String(open));
+        for (const r of subRows) r.hidden = !open;
+      });
+      th.append(btn);
+    } else {
+      th.textContent = c;
+    }
+    tr.append(th);
     for (const p of cols) {
       const r = cell.get(p.id + "\u0000" + c);
       const td = el("td", { class: "cell" });
       if (r) {
-        td.append(pct(r.score), el("br"), el("span", { class: "runs" }, `${r.passes}/${r.runs} runs${r.errors ? `, ${r.errors} errored` : ""}`));
+        td.append(pct(r.score), el("br"), el("span", { class: "runs" }, `${r.passes}/${r.runs} runs all passed${r.errors ? `, ${r.errors} errored` : ""}`));
       } else {
-        td.textContent = "–";
+        td.textContent = "\u2013";
         td.title = "no result in this period";
       }
       tr.append(td);
     }
     body.append(tr);
+    for (const n of names) {
+      const gr = el("tr", { class: "grader" });
+      gr.hidden = true;
+      gr.append(el("th", { scope: "row" }, n));
+      for (const p of cols) {
+        const g = gcell.get(p.id + "\u0000" + n);
+        const td = el("td", { class: "cell" });
+        if (g) {
+          td.textContent = `${g.passes}/${g.runs} runs`;
+          if (g.passes < g.runs) td.classList.add("missed");
+          if (g.weight !== 1) td.title = `weight ${g.weight}`;
+        } else {
+          td.textContent = "\u2013";
+        }
+        gr.append(td);
+      }
+      subRows.push(gr);
+      body.append(gr);
+    }
   }
   const mean = el("tr");
   mean.append(el("th", { scope: "row" }, "Skill pass rate"));

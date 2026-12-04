@@ -28,7 +28,10 @@
 
     <section id="cases-section" hidden>
       <h2>Cases: <select id="skill-pick" aria-label="Skill"></select></h2>
-      <p class="note">Each case's score per period, as <code>claude plugin eval --json</code> gives it, and its passing runs.</p>
+      <p class="note">A case has several graders, each a check on one run. Its <strong>score</strong> is the share of its graders
+        a run passed, weighted, averaged over the period's runs, as <code>claude plugin eval --json</code> gives it.
+        <strong>Runs all passed</strong> counts the runs that passed every grader. So a case can score 75% with no run
+        passing: each run missed one grader of four. Open a case to see how many runs passed each grader.</p>
       <div class="scroll"><table id="cases"></table></div>
     </section>
 

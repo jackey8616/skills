@@ -84,6 +84,21 @@ tbody th { color: var(--text-primary); font-weight: 500; }
 td.num, th.num { text-align: right; }
 td.cell { text-align: right; min-width: 64px; }
 td.cell .runs { color: var(--text-secondary); font-size: 0.8rem; }
+.toggle {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.toggle:hover, .toggle:focus-visible { color: var(--series-1); }
+.toggle .chev { display: inline-block; width: 1.1em; color: var(--text-secondary); transition: transform 0.15s; }
+.toggle[aria-expanded="true"] .chev { transform: rotate(90deg); }
+tr.grader th, tr.grader td { font-size: 0.82rem; padding-top: 3px; padding-bottom: 3px; background: var(--surface-0); }
+tbody tr.grader th { padding-left: 26px; font-weight: 400; color: var(--text-secondary); }
+tr.grader td.missed { color: var(--text-primary); font-weight: 600; }
 .tag {
   display: inline-block;
   font-size: 0.75rem;

@@ -21,7 +21,8 @@
      section 8, its --json and --report written to a directory under TMPDIR,
      up to --concurrency runs at once (default CONCURRENCY, 1 to 8), passed to
      the CLI as its own --concurrency, which keeps case order in its results;
-  6. writes one period, and one result row per case, into the database.
+  6. writes one period, one result row per case, and one row per grader of
+     each case, with how many runs it passed in, into the database.
 
 A run that fails partway, an eval that exits with no usable --json, a case
 missing from it, a case with fewer runs than asked for or a run with an
@@ -74,6 +75,17 @@ CREATE TABLE IF NOT EXISTS results (
   score REAL,
   PRIMARY KEY (period_id, skill, case_name)
 );
+CREATE TABLE IF NOT EXISTS graders (
+  period_id INTEGER NOT NULL REFERENCES periods(id),
+  skill TEXT NOT NULL,
+  case_name TEXT NOT NULL,
+  grader TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  weight REAL NOT NULL,
+  runs INTEGER NOT NULL,
+  passes INTEGER NOT NULL,
+  PRIMARY KEY (period_id, skill, case_name, grader)
+);
 """
 
 
@@ -112,7 +124,10 @@ def read_eval_json(path, skill=None):
     """Read one `claude plugin eval --json` file.
 
     Returns (rows, meta): a row per case, (skill, case, runs, passes, errors,
-    score), and the file's partial flag, cost and duration. A case's skill is
+    score), and the file's partial flag, cost, duration and graders: a row
+    per grader of each case, (skill, case, grader, position, weight, runs,
+    passes), counting the runs that scored it and the runs it passed in.
+    No grader's explanation is kept: it can quote a run's output. A case's skill is
     the first part of its `dir`, else the skill the eval was run for.
     """
     data = json.loads(Path(path).read_text())
@@ -121,7 +136,7 @@ def read_eval_json(path, skill=None):
     ablation = (data.get("suite") or {}).get("ablation")
     if ablation != "none":
         raise ValueError(f"{path}: ablation is {ablation!r}; a period runs with --ablation none")
-    rows = []
+    rows, graders = [], []
     for case in data["cases"]:
         name = case.get("name")
         if not name:
@@ -140,15 +155,28 @@ def read_eval_json(path, skill=None):
             sum(1 for r in runs if r.get("error")),
             float(score) if isinstance(score, (int, float)) else None,
         ))
+        seen = {}
+        for run in runs:
+            for g in run.get("graders") or []:
+                gname = g.get("name")
+                if not gname or g.get("scored") is False:
+                    continue
+                if gname not in seen:
+                    w = g.get("weight")
+                    seen[gname] = [len(seen), float(w) if isinstance(w, (int, float)) else 1.0, 0, 0]
+                seen[gname][2] += 1
+                seen[gname][3] += g.get("passed") is True
+        graders += [(case_skill, name, gname, *v) for gname, v in seen.items()]
     meta = {
         "partial": bool(data.get("partial")),
         "cost": data.get("costUsd") if isinstance(data.get("costUsd"), (int, float)) else 0,
         "duration": data.get("durationSeconds") if isinstance(data.get("durationSeconds"), (int, float)) else 0,
+        "graders": graders,
     }
     return rows, meta
 
 
-def write_period(db, *, started_at, model, claude_version, commit, runs_per_case, partial, rows, cost, duration):
+def write_period(db, *, started_at, model, claude_version, commit, runs_per_case, partial, rows, cost, duration, graders=()):
     for field, value in (("model", model), ("claude version", claude_version), ("commit", commit), ("date", started_at)):
         if not str(value).strip():
             raise ValueError(f"the period's {field} is empty")
@@ -167,6 +195,11 @@ def write_period(db, *, started_at, model, claude_version, commit, runs_per_case
                 "INSERT INTO results (period_id, skill, case_name, runs, passes, errors, score) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 [(pid, *r) for r in rows],
             )
+            con.executemany(
+                "INSERT INTO graders (period_id, skill, case_name, grader, position, weight, runs, passes)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                [(pid, *g) for g in graders],
+            )
     finally:
         con.close()
     return pid
@@ -178,7 +211,7 @@ def ingest_files(files, skills_for=None, strict=False):
     A file that can't be read stops `ingest` (strict) before anything is
     written; in a period it makes the period partial.
     """
-    rows, partial, cost, duration = [], False, 0.0, 0.0
+    rows, graders, partial, cost, duration = [], [], False, 0.0, 0.0
     for f in files:
         try:
             r, meta = read_eval_json(f, (skills_for or {}).get(str(f)))
@@ -189,10 +222,11 @@ def ingest_files(files, skills_for=None, strict=False):
             partial = True
             continue
         rows += r
+        graders += meta["graders"]
         partial = partial or meta["partial"]
         cost += meta["cost"]
         duration += meta["duration"]
-    return rows, partial, cost, duration
+    return rows, graders, partial, cost, duration
 
 
 def cmd_init(args):
@@ -201,13 +235,13 @@ def cmd_init(args):
 
 
 def cmd_ingest(args):
-    rows, partial, cost, duration = ingest_files(args.json, strict=True)
+    rows, graders, partial, cost, duration = ingest_files(args.json, strict=True)
     partial = partial or args.partial or any(r[2] < args.runs_per_case or r[4] for r in rows)
     try:
         pid = write_period(
             args.db, started_at=args.started_at or now_iso(), model=args.model,
             claude_version=args.claude_version, commit=args.commit, runs_per_case=args.runs_per_case,
-            partial=partial, rows=rows, cost=cost, duration=duration,
+            partial=partial, rows=rows, cost=cost, duration=duration, graders=graders,
         )
     except (ValueError, sqlite3.Error) as e:
         die(str(e))
@@ -308,7 +342,7 @@ def cmd_period(args):
         files.append(js)
         skills_for[str(js)] = name
 
-    rows, partial, cost, duration = ingest_files(files, skills_for)
+    rows, graders, partial, cost, duration = ingest_files(files, skills_for)
     got = {(r[0], r[1]) for r in rows}
     expected = {(s, c) for s, cs in skills.items() for c in cs}
     missing = sorted(expected - got)
@@ -321,7 +355,7 @@ def cmd_period(args):
     try:
         pid = write_period(
             args.db, started_at=started_at, model=args.model, claude_version=claude_version, commit=commit,
-            runs_per_case=RUNS, partial=partial, rows=rows, cost=cost, duration=duration,
+            runs_per_case=RUNS, partial=partial, rows=rows, cost=cost, duration=duration, graders=graders,
         )
     except (ValueError, sqlite3.Error) as e:
         die(str(e))

@@ -44,6 +44,9 @@ check "cost and duration from the --json" '[ "$(q "$DB" "select round(cost_usd, 
 check "one result row" '[ "$(q "$DB" "select count(*) from results")" = 1 ]'
 check "the row: skill, case, runs, passes, errors, score as --json gives it" \
   '[ "$(q "$DB" "select skill, case_name, runs, passes, errors, round(score, 6) from results")" = "deepen|empty-arguments-asks|1|0|0|0.666667" ]'
+check "a row per grader, in the case's order, with the runs it passed in" \
+  '[ "$(q "$DB" "select group_concat(grader || \":\" || position || \":\" || weight || \":\" || passes || \"/\" || runs, \" \") from (select * from graders order by position)")" = "01-asks-for-prompt:0:1.0:1/1 02-nothing-else:1:1.0:0/1 03-no-other-work:2:1.0:1/1" ]'
+check "no grader explanation in the database" '[ "$(q "$DB" "select count(*) from pragma_table_info(\"graders\") where name like \"%expl%\"")" = 0 ]'
 check "no transcript, reply or prompt text in the database" '! grep -a -q -e "judge votes" -e "/deepen" -e "trace.jsonl" "$DB"'
 
 echo "ingest: a second period leaves the first as it was"
@@ -78,8 +81,8 @@ check "refuses an empty claude version" '[ $rc -ne 0 ]'
 
 echo "init: an empty database with the schema"
 python3 "$BENCH" init --db "$WORK/init.db" >/dev/null
-check "periods and results tables" '[ "$(q "$WORK/init.db" "select group_concat(name) from (select name from sqlite_master where type=\"table\" order by name)")" = "periods,results" ]'
-check "the committed site/bench.db has the same tables" '[ "$(q "$ROOT/site/bench.db" "select group_concat(name) from (select name from sqlite_master where type=\"table\" order by name)")" = "periods,results" ]'
+check "periods, results and graders tables" '[ "$(q "$WORK/init.db" "select group_concat(name) from (select name from sqlite_master where type=\"table\" order by name)")" = "graders,periods,results" ]'
+check "the committed site/bench.db has the same tables" '[ "$(q "$ROOT/site/bench.db" "select group_concat(name) from (select name from sqlite_master where type=\"table\" order by name)")" = "graders,periods,results" ]'
 
 echo "period: a throwaway repo with a fake claude"
 REPO="$WORK/repo"
