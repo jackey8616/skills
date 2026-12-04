@@ -124,6 +124,40 @@ function drawSkills(db, periods, pick) {
   return skills;
 }
 
+const TYPE_LABEL = { llm: "LLM judge", regex: "regex", tool_used: "tool use" };
+
+function targetLabel(t) {
+  if (t && typeof t === "object") return t.path ? `file ${t.path}` : JSON.stringify(t);
+  return { trace: "the run's trace", last_message: "the final reply", files: "the files left behind" }[t] || String(t);
+}
+
+// What a grader checks, from its config, as the case defines it.
+function describeCheck(g) {
+  let cfg;
+  try { cfg = JSON.parse(g.config || "null"); } catch (e) { cfg = null; }
+  if (!cfg) return null;
+  const box = el("div", { class: "gcheck" });
+  let pattern = null;
+  if (g.type === "regex") {
+    box.append(`Checks that ${targetLabel(cfg.target)} ${cfg.match === "not_contains" ? "doesn't match" : "matches"} a pattern`);
+    pattern = cfg.pattern;
+  } else if (g.type === "llm") {
+    box.append(`Judged on ${targetLabel(cfg.focus || "trace")}`);
+  } else if (g.type === "tool_used") {
+    const range = cfg.min === cfg.max ? `${cfg.min}` : `${cfg.min ?? 0} to ${cfg.max ?? "any"}`;
+    box.append(`Checks that ${cfg.tool} is called ${range} time${range === "1" ? "" : "s"}${cfg.input_match ? " with input matching a pattern" : ""}`);
+    pattern = cfg.input_match;
+  } else {
+    return null;
+  }
+  if (pattern) {
+    const d = el("details");
+    d.append(el("summary", {}, "pattern"), el("code", {}, pattern + (cfg.flags ? `  (flags ${cfg.flags})` : "")));
+    box.append(d);
+  }
+  return box;
+}
+
 function runsText(r) {
   return `${r.passes}/${r.runs} runs all passed${r.errors ? `, ${r.errors} errored` : ""}`;
 }
@@ -135,7 +169,7 @@ function drawCases(db, periods, skill) {
   const cols = periods.filter((p) => res.some((r) => r.period_id === p.id));
   let graders = [];
   try {
-    graders = rows(db, "SELECT period_id, case_name, grader, position, weight, runs, passes FROM graders WHERE skill = ? ORDER BY position", [skill]);
+    graders = rows(db, "SELECT * FROM graders WHERE skill = ? ORDER BY position", [skill]);
   } catch (e) {
     // A database written before graders were recorded has no such table.
   }
@@ -197,7 +231,12 @@ function drawCases(db, periods, skill) {
   function drawCase(c) {
     const panel = $("case-detail");
     panel.replaceChildren();
-    panel.append(el("h3", {}, c));
+    const latest = cols[cols.length - 1];
+    const caseDir = `skills/${skill}/tests/evals/${c}`;
+    const h = el("div", { class: "detail-head" });
+    h.append(el("h3", {}, c));
+    if (latest) h.append(el("a", { href: `${REPO}/tree/${latest.commit_sha}/${caseDir}`, title: `${caseDir} at ${latest.commit_sha.slice(0, 12)}` }, "case source"));
+    panel.append(h);
     const mine = graders.filter((g) => g.case_name === c);
     const summary = el("dl", { class: "summary" });
     for (const p of cols) {
@@ -210,24 +249,48 @@ function drawCases(db, periods, skill) {
       panel.append(el("p", { class: "note" }, "No grader results recorded for this case."));
       return;
     }
-    const names = [...new Map(mine.map((g) => [g.grader, g.position])).entries()].sort((a, b) => a[1] - b[1]).map((e) => e[0]);
+    // A grader's own fields come from its latest row: the case may have changed it since.
+    const byName = new Map();
+    for (const p of cols) for (const g of mine) if (g.period_id === p.id) byName.set(g.grader, g);
+    const names = [...byName.values()].sort((x, y) => x.position - y.position).map((g) => g.grader);
     const gcell = new Map(mine.map((g) => [g.period_id + "\u0000" + g.grader, g]));
     const t = el("table", { class: "graders" });
-    const h = el("tr");
-    h.append(el("th", { scope: "col" }, "Grader"));
-    for (const p of cols) h.append(el("th", { scope: "col", class: "num" }, periodLabel(p)));
-    t.appendChild(el("thead")).append(h);
+    const hr = el("tr");
+    hr.append(el("th", { scope: "col" }, "Grader"));
+    for (const p of cols) hr.append(el("th", { scope: "col", class: "num" }, periodLabel(p)));
+    t.appendChild(el("thead")).append(hr);
     const tb = t.appendChild(el("tbody"));
     for (const n of names) {
+      const def = byName.get(n);
       const tr = el("tr");
-      tr.append(el("th", { scope: "row" }, n));
+      const th = el("th", { scope: "row", class: "grader" });
+      const line = el("div", { class: "gname" });
+      line.append(el("span", {}, n), " ", el("span", { class: "tag" }, TYPE_LABEL[def.type] || def.type || "grader"));
+      if (def.weight != null && def.weight !== 1) line.append(" ", el("span", { class: "tag" }, `weight ${def.weight}`));
+      const src = cols.length ? gcell.get(latest.id + "\u0000" + n) && latest : null;
+      if (src) line.append(" ", el("a", { href: `${REPO}/blob/${src.commit_sha}/${caseDir}/graders/${n}.md`, class: "src" }, "source"));
+      th.append(line);
+      // Hard-wrapped lines join; blank lines stay paragraph breaks.
+      if (def.description) th.append(el("p", { class: "gdesc" }, def.description.replace(/([^\n])\n(?!\n)/g, "$1 ")));
+      const check = describeCheck(def);
+      if (check) th.append(check);
+      tr.append(th);
       for (const p of cols) {
         const g = gcell.get(p.id + "\u0000" + n);
         const td = el("td", { class: "cell" });
         if (g) {
-          td.textContent = `${g.passes}/${g.runs} runs`;
-          if (g.passes < g.runs) td.classList.add("missed");
-          if (g.weight !== 1) td.title = `weight ${g.weight}`;
+          const count = el("div", { class: g.passes < g.runs ? "missed" : "" }, `${g.passes}/${g.runs} runs`);
+          td.append(count);
+          if (g.votes) {
+            const v = el("div", { class: "votes", title: "The LLM judge's votes, P pass or F fail, for each run in order" });
+            v.append("votes ");
+            g.votes.split(" ").forEach((w, i) => {
+              if (i) v.append(" ");
+              const ok = (w.match(/P/g) || []).length > w.length / 2;
+              v.append(el("span", { class: "vote" + (ok ? "" : " fail") }, w));
+            });
+            td.append(v);
+          }
         } else {
           td.textContent = "–";
         }
@@ -235,7 +298,7 @@ function drawCases(db, periods, skill) {
       }
       tb.append(tr);
     }
-    panel.append(el("p", { class: "note" }, "How many of the period's runs passed each grader. Bold: missed in at least one run."));
+    panel.append(el("p", { class: "note" }, "How many of the period's runs passed each grader; bold, it missed in at least one run. An LLM judge votes several times a run and the majority decides."));
     panel.appendChild(el("div", { class: "scroll" })).append(t);
   }
 

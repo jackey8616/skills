@@ -84,9 +84,15 @@ CREATE TABLE IF NOT EXISTS graders (
   weight REAL NOT NULL,
   runs INTEGER NOT NULL,
   passes INTEGER NOT NULL,
+  type TEXT,
+  config TEXT,
+  description TEXT,
+  votes TEXT,
   PRIMARY KEY (period_id, skill, case_name, grader)
 );
 """
+# Columns added to graders after it was first written, for older databases.
+GRADER_COLUMNS = ("type", "config", "description", "votes")
 
 
 def die(msg, code=1):
@@ -103,6 +109,11 @@ def connect(db):
     db.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(db)
     con.executescript(SCHEMA)
+    have = {r[1] for r in con.execute("PRAGMA table_info(graders)")}
+    for col in GRADER_COLUMNS:
+        if col not in have:
+            con.execute(f"ALTER TABLE graders ADD COLUMN {col} TEXT")
+    con.commit()
     return con
 
 
@@ -120,14 +131,37 @@ def skills_with_evals():
     return found
 
 
-def read_eval_json(path, skill=None):
+def grader_description(commit, case_dir, grader):
+    """The prose of a grader's file at the commit, its frontmatter left out.
+
+    case_dir is the case's `dir` in the --json, relative to skills/. None
+    when there is no commit, or no such file in it.
+    """
+    if not commit or not case_dir:
+        return None
+    r = subprocess.run(["git", "-C", str(ROOT), "show", f"{commit}:skills/{case_dir}/graders/{grader}.md"],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        return None
+    text = r.stdout
+    if text.startswith("---\n"):
+        end = text.find("\n---", 4)
+        text = text[end + 4:] if end >= 0 else ""
+    return text.strip() or None
+
+
+def read_eval_json(path, skill=None, commit=None):
     """Read one `claude plugin eval --json` file.
 
     Returns (rows, meta): a row per case, (skill, case, runs, passes, errors,
     score), and the file's partial flag, cost, duration and graders: a row
     per grader of each case, (skill, case, grader, position, weight, runs,
-    passes), counting the runs that scored it and the runs it passed in.
-    No grader's explanation is kept: it can quote a run's output. A case's skill is
+    passes, type, config, description, votes), counting the runs that scored
+    it and the runs it passed in. type and config are the grader's own, as
+    the case defines it; description its file's prose at the commit; votes an
+    LLM judge's, P or F each, a word per run in run order, `-` for a run
+    with none. No grader's explanation or evidence is kept: either can
+    quote a run's output. A case's skill is
     the first part of its `dir`, else the skill the eval was run for.
     """
     data = json.loads(Path(path).read_text())
@@ -155,8 +189,9 @@ def read_eval_json(path, skill=None):
             sum(1 for r in runs if r.get("error")),
             float(score) if isinstance(score, (int, float)) else None,
         ))
-        seen = {}
-        for run in runs:
+        defs = {g.get("name"): g for g in case.get("graders") or [] if isinstance(g, dict)}
+        seen, votes = {}, {}
+        for i, run in enumerate(runs):
             for g in run.get("graders") or []:
                 gname = g.get("name")
                 if not gname or g.get("scored") is False:
@@ -166,7 +201,19 @@ def read_eval_json(path, skill=None):
                     seen[gname] = [len(seen), float(w) if isinstance(w, (int, float)) else 1.0, 0, 0]
                 seen[gname][2] += 1
                 seen[gname][3] += g.get("passed") is True
-        graders += [(case_skill, name, gname, *v) for gname, v in seen.items()]
+                jv = g.get("judgeVotes")
+                if isinstance(jv, list) and jv:
+                    votes.setdefault(gname, ["-"] * len(runs))[i] = "".join("P" if v is True else "F" for v in jv)
+        for gname, v in seen.items():
+            d = defs.get(gname) or {}
+            config = d.get("config")
+            graders.append((
+                case_skill, name, gname, *v,
+                d.get("type"),
+                json.dumps(config, sort_keys=True) if isinstance(config, dict) else None,
+                grader_description(commit, case.get("dir"), gname),
+                " ".join(votes[gname]) if gname in votes else None,
+            ))
     meta = {
         "partial": bool(data.get("partial")),
         "cost": data.get("costUsd") if isinstance(data.get("costUsd"), (int, float)) else 0,
@@ -196,8 +243,8 @@ def write_period(db, *, started_at, model, claude_version, commit, runs_per_case
                 [(pid, *r) for r in rows],
             )
             con.executemany(
-                "INSERT INTO graders (period_id, skill, case_name, grader, position, weight, runs, passes)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO graders (period_id, skill, case_name, grader, position, weight, runs, passes,"
+                " type, config, description, votes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [(pid, *g) for g in graders],
             )
     finally:
@@ -205,7 +252,7 @@ def write_period(db, *, started_at, model, claude_version, commit, runs_per_case
     return pid
 
 
-def ingest_files(files, skills_for=None, strict=False):
+def ingest_files(files, skills_for=None, strict=False, commit=None):
     """Rows and totals from several --json files.
 
     A file that can't be read stops `ingest` (strict) before anything is
@@ -214,7 +261,7 @@ def ingest_files(files, skills_for=None, strict=False):
     rows, graders, partial, cost, duration = [], [], False, 0.0, 0.0
     for f in files:
         try:
-            r, meta = read_eval_json(f, (skills_for or {}).get(str(f)))
+            r, meta = read_eval_json(f, (skills_for or {}).get(str(f)), commit)
         except (OSError, ValueError) as e:
             if strict:
                 die(f"{e}; nothing recorded")
@@ -235,7 +282,7 @@ def cmd_init(args):
 
 
 def cmd_ingest(args):
-    rows, graders, partial, cost, duration = ingest_files(args.json, strict=True)
+    rows, graders, partial, cost, duration = ingest_files(args.json, strict=True, commit=args.commit)
     partial = partial or args.partial or any(r[2] < args.runs_per_case or r[4] for r in rows)
     try:
         pid = write_period(
@@ -342,7 +389,7 @@ def cmd_period(args):
         files.append(js)
         skills_for[str(js)] = name
 
-    rows, graders, partial, cost, duration = ingest_files(files, skills_for)
+    rows, graders, partial, cost, duration = ingest_files(files, skills_for, commit=commit)
     got = {(r[0], r[1]) for r in rows}
     expected = {(s, c) for s, cs in skills.items() for c in cs}
     missing = sorted(expected - got)

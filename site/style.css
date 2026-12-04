@@ -112,7 +112,6 @@ tr.case[aria-selected="true"] th { box-shadow: inset 3px 0 0 var(--series-1); }
 .detail .summary dt { color: var(--text-secondary); }
 .detail .summary dd { margin: 0; }
 .detail table { width: 100%; }
-.detail td.missed { font-weight: 700; }
 .tag {
   display: inline-block;
   font-size: 0.75rem;
@@ -134,3 +133,19 @@ select { font: inherit; font-size: 1rem; }
   max-width: 280px;
   z-index: 10;
 }
+
+.detail-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.detail-head a, .gname a.src { font-size: 0.8rem; }
+.detail th.grader { white-space: normal; min-width: 240px; font-weight: 400; color: var(--text-primary); vertical-align: top; }
+.detail td.cell { vertical-align: top; }
+.gname { font-weight: 600; }
+.gname .tag { font-weight: 400; }
+.gdesc { margin: 2px 0 0; color: var(--text-secondary); font-size: 0.85rem; white-space: pre-line; }
+.gcheck { margin-top: 2px; color: var(--text-secondary); font-size: 0.8rem; }
+.gcheck details { margin-top: 2px; }
+.gcheck summary { cursor: pointer; width: fit-content; }
+.gcheck code { display: block; white-space: pre-wrap; word-break: break-all; background: var(--surface-0); border: 1px solid var(--grid); border-radius: 4px; padding: 4px 6px; margin-top: 2px; }
+.votes { color: var(--text-secondary); font-size: 0.78rem; margin-top: 2px; }
+.vote { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.05em; }
+.vote.fail { color: var(--text-primary); font-weight: 700; }
+.detail .missed { font-weight: 700; }
