@@ -5,8 +5,9 @@
 #
 # `ingest` takes bench/testdata/sample.json, the --json of one real
 # `claude plugin eval` run (one case, one run), trimmed, into a fresh
-# database. `period` runs in a throwaway repo with a fake `claude`, `bwrap`
-# and `socat` on PATH: its refusals, its yes-or-no question, the evals it
+# database. `period` runs in a throwaway repo with a fake `claude`, `bwrap`,
+# `socat` and `ast-grep` on PATH: its refusals, ast-grep missing or another
+# version among them, its yes-or-no question, the evals it
 # starts, and the period and rows it writes.
 set -uo pipefail
 
@@ -172,6 +173,7 @@ PY
 EOF
 printf '#!/bin/sh\nexit 0\n' > "$FAKE/bwrap"
 printf '#!/bin/sh\nexit 0\n' > "$FAKE/socat"
+printf '#!/bin/sh\necho "ast-grep ${FAKE_SG_VERSION:-0.39.5}"\n' > "$FAKE/ast-grep"
 chmod +x "$FAKE"/*
 export FAKE_CALLS="$CALLS"
 TMPD="$OUTSIDE/tmp"
@@ -207,6 +209,15 @@ for t in python3 git; do ln -s "$(command -v "$t")" "$NOSB/$t"; done
 ln -s "$FAKE/claude" "$NOSB/claude"
 out="$(cd "$REPO" && echo y | PATH="$NOSB" TMPDIR="$TMPD" "$NOSB/python3" bench/bench.py period --model m 2>&1)"; rc=$?
 check "refuses with no bwrap or socat, naming both" '[ $rc -ne 0 ] && [[ "$out" == *"bubblewrap"* ]] && [[ "$out" == *"socat"* ]]'
+check "refuses with no ast-grep, naming it" '[ $rc -ne 0 ] && [[ "$out" == *"ast-grep not found on PATH"* ]]'
+for t in bwrap socat; do ln -s "$FAKE/$t" "$NOSB/$t"; done
+out="$(cd "$REPO" && echo y | PATH="$NOSB" TMPDIR="$TMPD" "$NOSB/python3" bench/bench.py period --model m 2>&1)"; rc=$?
+check "refuses with only ast-grep missing, naming it and nothing else" '[ $rc -ne 0 ] && [[ "$out" == *"ast-grep not found on PATH"* ]] && [[ "$out" != *"socat"* ]] && [[ "$out" != *"bubblewrap"* ]]'
+out="$(cd "$REPO" && echo y | FAKE_SG_VERSION=0.40.0 PATH="$FAKE:$PATH" TMPDIR="$TMPD" python3 bench/bench.py period --model m 2>&1)"; rc=$?
+check "refuses an ast-grep other than 0.39.5, naming both versions" '[ $rc -ne 0 ] && [[ "$out" == *"ast-grep 0.40.0"* ]] && [[ "$out" == *"not 0.39.5"* ]]'
+printf '#!/bin/sh\nexit 2\n' > "$NOSB/ast-grep"; chmod +x "$NOSB/ast-grep"
+out="$(cd "$REPO" && echo y | PATH="$NOSB" TMPDIR="$TMPD" "$NOSB/python3" bench/bench.py period --model m 2>&1)"; rc=$?
+check "refuses an ast-grep on PATH that is not one, such as shadow-utils' sg renamed" '[ $rc -ne 0 ] && [[ "$out" == *"not a working ast-grep"* ]]'
 check "no eval started by any refusal" '[ ! -s "$CALLS" ]'
 check "no period written by any refusal" '[ "$(periods)" = 0 ]'
 

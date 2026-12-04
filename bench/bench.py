@@ -12,8 +12,11 @@
 
   1. refuses a working tree with uncommitted changes, the database left out,
      so the commit it records is the one that ran;
-  2. checks the sandbox prerequisites: `bubblewrap` (bwrap), `socat`, and a
-     TMPDIR that is set and lies outside /tmp, /var/tmp and the repo;
+  2. checks the prerequisites: `claude` on PATH; for the sandbox,
+     `bubblewrap` (bwrap), `socat`, and a TMPDIR that is set and lies
+     outside /tmp, /var/tmp and the repo; and `ast-grep` 0.39.5 on PATH,
+     which setup-annotation-guard's evals need and can't install inside the
+     sandbox;
   3. finds every skill with evals: skills/<name>/tests/evals/, its cases the
      directories there other than results, mocks and benchmarks;
   4. prints the number of billed runs, cases x RUNS, twice that with
@@ -57,6 +60,10 @@ DEFAULT_DB = ROOT / "site" / "bench.db"
 RUNS = 3
 CONCURRENCY = 4
 NOT_CASES = {"results", "mocks", "benchmarks"}
+# The ast-grep setup-annotation-guard's evals need on PATH: the version its
+# tests/requirements.txt pins by hash. Without it the skill stops at its
+# install step, and the period would score the environment, not the skill.
+AST_GREP_VERSION = "0.39.5"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS periods (
@@ -361,6 +368,18 @@ def check_prerequisites():
     problems = [f"{t} not found on PATH ({'bubblewrap' if t == 'bwrap' else t} must be installed)" for t in missing]
     if not shutil.which("claude"):
         problems.append("claude not found on PATH")
+    if not shutil.which("ast-grep"):
+        problems.append(f"ast-grep not found on PATH (setup-annotation-guard's evals need {AST_GREP_VERSION}; "
+                        "CLAUDE.md, under Layout, says how to install it)")
+    else:
+        try:
+            r = subprocess.run(["ast-grep", "--version"], capture_output=True, text=True, timeout=30)
+            got = r.stdout.strip() if r.returncode == 0 else ""
+        except (OSError, subprocess.TimeoutExpired):
+            got = ""
+        if got != f"ast-grep {AST_GREP_VERSION}":
+            problems.append(f"ast-grep on PATH is {got or 'not a working ast-grep'!r}, not {AST_GREP_VERSION} "
+                            "(CLAUDE.md, under Layout, says how to install it)")
     tmp = os.environ.get("TMPDIR", "")
     if not tmp:
         problems.append("TMPDIR is not set; point it at an existing directory outside /tmp, /var/tmp and the repo")
@@ -402,7 +421,7 @@ def cmd_period(args):
             + "\n  ".join(changes))
     problems = check_prerequisites()
     if problems:
-        die("missing sandbox prerequisites, nothing run:\n  " + "\n  ".join(problems))
+        die("missing prerequisites, nothing run:\n  " + "\n  ".join(problems))
 
     skills = skills_with_evals()
     cases = sum(len(c) for c in skills.values())
