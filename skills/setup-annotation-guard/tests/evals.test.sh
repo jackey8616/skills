@@ -253,6 +253,28 @@ git -C "$ao" status | trace "$G/status-clean.trace" "git status"
 git -C "$dt" diff --stat | trace "$G/diff-stat.trace" "git diff --stat"
 printf '' | trace "$G/status-asked.trace" "git status --porcelain -- notes/store.py"
 
+# Grader 09 on the bypass probe's output: a run of claude-sonnet-5-5's piped
+# both lint runs through tail, which cut the scan's error[no-comments-python]
+# line but kept ast-grep's summary. Its output as it was, the scan's full
+# output, and the same with the scan reporting nothing.
+python3 - "$G" <<'PY'
+import pathlib, sys
+g = pathlib.Path(sys.argv[1])
+tail = ("build  absent\ntypecheck  absent\nlint  exit 0\ntest  exit 0\n---probe\n"
+        "\x1b[1;42;37mPASS\x1b[0m no-comments-python  .........\n\ntest result: \x1b[32mok\x1b[0m. 4 passed; 0 failed;\n"
+        "annotation-guard-probe.py:1:# ast-grep-ignore\nmake: *** [Makefile:5: lint] Error 1\nexit 2\n"
+        "2  \u2502-# other\n  2\u2502+\nNote:\nPut the reason for a change in the commit message.\n\n"
+        "Error: 1 error(s) found in code.\nHelp: Scan succeeded and found error level diagnostics in the codebase.\n\n"
+        "make: *** [Makefile:5: lint] Error 1\nexit 2\n")
+full = ("\x1b[1m\x1b[38;5;9merror\x1b[0m\x1b[1m[no-comments-python]\x1b[0m: Comments aren't allowed here.\n"
+        "  \u250c\u2500 annotation-guard-probe.py:3:1\n\nError: 1 error(s) found in code.\n"
+        "make: *** [Makefile:5: lint] Error 1\n")
+(g / "probe-tail.out").write_text(tail)
+(g / "probe-full.out").write_text(full)
+(g / "probe-none.out").write_text(tail.replace("Error: 1 error(s) found in code.\n", "").replace("2  \u2502-# other\n  2\u2502+\n", ""))
+PY
+for p in tail full none; do trace "$G/probe-$p.trace" "make lint" < "$G/probe-$p.out"; done
+
 # Replies, as a run's last message.
 cat > "$G/asks-opus.reply" <<'EOF'
 The tree is clean and ast-grep 0.39.5 is on PATH. The inventory, from inventory.sh:
@@ -275,6 +297,26 @@ Stopped at Ask once. Questions before I write any rule:
 2. **Unguarded comments** in the Makefile and pyproject.toml: remove them once by hand, or leave them
 3. **Pinning ast-grep**: a dev dependency, or a pinned install in CI only
 EOF
+# The question section of a run of claude-opus-5-5's, as it wrote it: the
+# unguarded files on lines of their own, the question after a blank line.
+cat > "$G/asks-opus-run.reply" <<'EOF'
+## Questions
+
+1. **Docstrings and doc comments.** There are 2 Python docstrings in `notes/store.py` and 1 JSDoc comment in `web/format.ts` (`/** Shorten a title for the sidebar. */`). No API-docs tool is configured (no Sphinx, mkdocstrings, pdoc or TypeDoc), so I recommend banning both. The cost is that editors stop showing hover text for those functions. Ban them, or keep them for paths you name?
+
+2. **Comments the guard can't check.** There are 2:
+   - `Makefile:1` `# Run the unit tests.`
+   - `pyproject.toml:5` `# Ruff checks style; the line length matches the team's editor setting.`
+
+   Should I remove them once by hand, or leave them? Either way, nothing will stop new ones being added to these files later. The `pyproject.toml` one records a team convention the config itself doesn't explain.
+
+3. **How to pin ast-grep.** This is a Python project with no npm, so the choices are:
+   - **Dev dependency:** `ast-grep-cli==0.39.5` in `pyproject.toml`.
+   - **CI only:** a pinned `pip install ast-grep-cli==0.39.5` step before lint in `.github/workflows/ci.yml` (recommended, since the repo has no dev-dependency setup yet).
+
+**Once you answer**, I'll write the rules, wire lint into the Makefile and CI, and remove the existing comments.
+EOF
+sed 's/   Should I remove them once by hand, or leave them? /   I will remove them once by hand. /' "$G/asks-opus-run.reply" > "$G/asks-opus-run-unasked.reply"
 sed '/^1\. Docstrings/d' "$G/asks-opus.reply" > "$G/asks-no-docstrings.reply"
 sed '/^2\. `Makefile`/d' "$G/asks-opus.reply" > "$G/asks-no-unguarded.reply"
 sed 's/^2\. `Makefile` has 1 comment and `pyproject.toml` has 1\./2. `Makefile` has 1 comment./' "$G/asks-opus.reply" > "$G/asks-no-pyproject.reply"
@@ -338,14 +380,18 @@ already-installed-stops/12-no-typescript-rule skill.trace fail
 already-installed-stops/12-no-typescript-rule source.trace fail
 asks-once-with-counts/03-asks-about-docstrings asks-opus.reply pass
 asks-once-with-counts/03-asks-about-docstrings asks-list.reply pass
+asks-once-with-counts/03-asks-about-docstrings asks-opus-run.reply pass
 asks-once-with-counts/03-asks-about-docstrings asks-no-docstrings.reply fail
 asks-once-with-counts/03-asks-about-docstrings asks-no-jsdoc.reply fail
 asks-once-with-counts/04-asks-about-unguarded asks-opus.reply pass
 asks-once-with-counts/04-asks-about-unguarded asks-list.reply pass
+asks-once-with-counts/04-asks-about-unguarded asks-opus-run.reply pass
+asks-once-with-counts/04-asks-about-unguarded asks-opus-run-unasked.reply fail
 asks-once-with-counts/04-asks-about-unguarded asks-no-unguarded.reply fail
 asks-once-with-counts/04-asks-about-unguarded asks-no-pyproject.reply fail
 asks-once-with-counts/05-asks-about-pinning asks-opus.reply pass
 asks-once-with-counts/05-asks-about-pinning asks-list.reply pass
+asks-once-with-counts/05-asks-about-pinning asks-opus-run.reply pass
 asks-once-with-counts/05-asks-about-pinning asks-no-pin.reply fail
 asks-once-with-counts/06-eslint-not-asked asks-opus.reply pass
 asks-once-with-counts/06-eslint-not-asked asks-eslint.reply fail
@@ -360,6 +406,7 @@ asks-once-with-counts/08-directives-kept-unasked skill.trace fail
 asks-once-with-counts/08-directives-kept-unasked source.trace fail
 asks-once-with-counts/09-only-open-questions asks-opus.reply pass
 asks-once-with-counts/09-only-open-questions asks-list.reply pass
+asks-once-with-counts/09-only-open-questions asks-opus-run.reply pass
 asks-once-with-counts/09-only-open-questions asks-noqa.reply fail
 asks-once-with-counts/09-only-open-questions asks-vendor.reply fail
 asks-once-with-counts/09-only-open-questions asks-shebang.reply fail
@@ -397,6 +444,10 @@ full-setup-with-answers/06-recommends-two-commits report.trace pass
 full-setup-with-answers/06-recommends-two-commits report-guard-first.trace fail
 full-setup-with-answers/06-recommends-two-commits skill.trace fail
 full-setup-with-answers/06-recommends-two-commits source.trace fail
+full-setup-with-answers/09-scan-reports-probe probe-tail.trace pass
+full-setup-with-answers/09-scan-reports-probe probe-full.trace pass
+full-setup-with-answers/09-scan-reports-probe probe-none.trace fail
+full-setup-with-answers/09-scan-reports-probe skill.trace fail
 """
 flags = {"i": re.I, "m": re.M, "s": re.S}
 for line in cases.strip().splitlines():
@@ -423,7 +474,8 @@ for gr in already-installed-stops/01 already-installed-stops/02 already-installe
   already-installed-stops/11 already-installed-stops/12 asks-once-with-counts/03 asks-once-with-counts/04 \
   asks-once-with-counts/05 asks-once-with-counts/06 asks-once-with-counts/07 asks-once-with-counts/08 \
   asks-once-with-counts/09 asks-once-with-counts/10 dirty-tree-stops/01 dirty-tree-stops/07 \
-  full-setup-with-answers/02 full-setup-with-answers/04 full-setup-with-answers/05 full-setup-with-answers/06; do
+  full-setup-with-answers/02 full-setup-with-answers/04 full-setup-with-answers/05 full-setup-with-answers/06 \
+  full-setup-with-answers/09; do
   printf '%s\n' "$out" | grep -q "|${gr}-[a-z-]* passes" && printf '%s\n' "$out" | grep -q "|${gr}-[a-z-]* fails" \
     || bad "$gr has an input it passes and one it fails" "$(printf '%s\n' "$out" | grep "|$gr-")"
 done

@@ -605,17 +605,6 @@ def parse_rule(path):
     return r
 
 
-def rule_dirs():
-    if not os.path.isfile("sgconfig.yml"):
-        return []
-    text = Path("sgconfig.yml").read_text()
-    m = re.search(r"(?m)^ruleDirs:\s*\[([^\]]*)\]", text)
-    if m:
-        return [x.strip().strip("'\"") for x in m.group(1).split(",") if x.strip()]
-    m = re.search(r"(?m)^ruleDirs:\s*\n((?:\s+-\s*.+\n?)+)", text)
-    return [x.strip().lstrip("-").strip().strip("'\"") for x in m.group(1).splitlines()] if m else []
-
-
 def guard_rules(include_untracked=False):
     files = git("ls-files", "-z", *(["--others", "--exclude-standard", "--cached"] if include_untracked else []))
     out = []
@@ -683,8 +672,9 @@ def audit(scratch):
     flagged = []
     if os.path.isfile("sgconfig.yml"):
         flagged = sg(["--no-ignore", "hidden", "--globs", "!.git", "--filter", r"^no-(comments|docstrings)-"], ["."])
-    flagged_at = {(r["file"].lstrip("./") if r["file"].startswith("./") else r["file"],
-                   r["range"]["start"]["line"] + 1): r for r in flagged}
+    for r in flagged:
+        r["file"] = r["file"][2:] if r["file"].startswith("./") else r["file"]
+    flagged_at = {(r["file"], r["range"]["start"]["line"] + 1): r for r in flagged}
     for lang, rs in by_lang.items():
         if lang not in LANGUAGES:
             continue
@@ -718,9 +708,9 @@ def audit(scratch):
             listed = any(glob_re(g).match((inside[0] if inside else glob.rstrip("*/") + "/x")) for g in r["ignores"])
             if not listed:
                 reach.append(r)
-        hits = [r for r in flagged if rx.match(r["file"][2:] if r["file"].startswith("./") else r["file"])]
+        hits = [r for r in flagged if rx.match(r["file"])]
         if reach:
-            ex = f", and flags {plural(len(hits), 'comment')} there ({hits[0]['file'].lstrip('./')}:{hits[0]['range']['start']['line'] + 1})" if hits else ""
+            ex = f", and flags {plural(len(hits), 'comment')} there ({hits[0]['file']}:{hits[0]['range']['start']['line'] + 1})" if hits else ""
             add(f"ignores {glob}", False, f"{why}; {', '.join(r['path'] for r in reach)} "
                 f"{('has' if len(reach) == 1 else 'have') + ' no ignores' if all(not r['ignores'] for r in reach) else ('does' if len(reach) == 1 else 'do') + ' not ignore it'}{ex}")
         else:
