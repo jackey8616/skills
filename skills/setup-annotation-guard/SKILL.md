@@ -17,10 +17,16 @@ The guard is ast-grep, not this skill. Everything an agent is allowed to write l
 ## 0. Preconditions
 
 - The target is a git repo with a clean working tree. Dirty → stop and ask; the cleanup in section 5 must be its own diff.
-- The guard isn't installed yet. This skill runs once per repo. `no-comments-*` rules already present → stop, and tell the user the guard is in place; changes to it from here on are edits to its rule files, reviewed like any other diff. Before you stop, check it without changing anything, against what this skill would have set up: a rule for each language in the repo, exceptions for the directives its configured tools read, `ignores` for generated, vendored, and submodule paths, rule tests, the lint command with the `ast-grep-ignore` ban, and lint in CI. Report what's missing, with the evidence. A guard someone started and never finished looks installed; whether to finish it, by editing its rule files, is the user's call.
 - ast-grep runs as `ast-grep`. Never as `sg`: on Linux that name is the setgroups command.
 - The scripts in `${CLAUDE_SKILL_DIR}/scripts/` do every multi-step part of this skill. Run each exactly as shown: they run under bash whatever your shell is, and read and write their state in `<scratchpad>`, so no sha or variable has to be carried from one command to the next. They call `ast-grep` from PATH; with one installed in your scratchpad, start the command with `PATH="<scratchpad>/ast-grep/node_modules/.bin:$PATH"`.
 - The inventory needs ast-grep before the user picks how to pin it. Use the one on PATH. None → install one into your scratchpad, outside the repo (`npm install --prefix <scratchpad>/ast-grep @ast-grep/cli@<version>`), and say so in the reply. Prefer 0.39.5, the version this skill's tables were checked against.
+- The guard isn't installed yet. This skill runs once per repo. Check, without changing anything:
+
+  ```bash
+  bash "${CLAUDE_SKILL_DIR}/scripts/audit.sh" <scratchpad>
+  ```
+
+  `GUARD absent` → go on. `GUARD installed <rule files>` → stop, and tell the user the guard is in place; changes to it from here on are edits to its rule files, reviewed like any other diff. Its other lines check that guard against what this skill would have set up, one item a line, `ok` or `missing` with the evidence: a rule for each language in `git ls-files`, exceptions for the directives the repo's configured tools read (a `missing` one names the comment the rule flags), `ignores` for vendored, generated, submodule and captured paths, rule tests, the lint command with the `ast-grep-ignore` ban, and lint in CI, found by searching the workflow files for that command. Report each `missing` line with its evidence, as printed. A guard someone started and never finished looks installed; whether to finish it, by editing its rule files, is the user's call: ask them.
 - Find the repo's own commands for build, typecheck, lint, and test (package scripts, Makefile, CI config), and write them to `<scratchpad>/checks.txt`, one line each, in this order, `absent` for one the repo doesn't have:
 
   ```
@@ -42,7 +48,24 @@ The guard is ast-grep, not this skill. Everything an agent is allowed to write l
 
 ## 1. Inventory
 
-List the languages in the repo from `git ls-files`. For each, find which node kinds are comments. Verified against ast-grep 0.39.5; on any other version, run the probe below for every language you use, table or not:
+Run it with ast-grep:
+
+```bash
+bash "${CLAUDE_SKILL_DIR}/scripts/inventory.sh" <scratchpad>
+```
+
+It prints, and writes to `<scratchpad>/inventory.txt`, one fact a line:
+
+- `language <Language> - <n> files`: each language in `git ls-files` that the table below knows, by extension.
+- `count <Language> <kind> <n> - <file> <n>, …`: the comments per language and kind (`comment`, `doc-comment` for JSDoc, `///` and the like, `directive`, Python's `docstring`), outside the ignored paths.
+- `unguarded <type> - <file> - <n> comments`: files ast-grep can't parse (Makefile, TOML, Dockerfile, JSON, …) and shell in a YAML `run:` block, with their prose comments.
+- `directive keep|remove|unknown <group> <n> - <tool or why> - <file>:<line> <text>`: each directive group, classified against section 2's table: `keep` when its tool is configured, with the evidence; `remove` when it isn't, or the form is banned; `unknown` when it's shaped like a directive but isn't in the table.
+- `suppression <file>:<line>`: each `ast-grep-ignore` in a comment.
+- `ignore <glob> - vendored|generated|submodule|captured input - <n> files, <n> comments`: the paths to skip, their comments counted apart.
+
+Every comment it found is in `<scratchpad>/comments-<Language>.jsonl`, with its kind. Its numbers are ast-grep's: quote them as printed, and don't recount with commands of your own. What it can't see is still yours, below: a language not in the table, code inside strings other than a YAML `run:` block, and paths to skip that no name or header marks.
+
+For each language, these node kinds are comments; `inventory.sh` and the rules use them. Verified against ast-grep 0.39.5; on any other version, run the probe below for every language you use, table or not:
 
 | Language | Comment kinds |
 | -------- | ------------- |
@@ -64,17 +87,17 @@ Files ast-grep has no grammar for (TOML, Makefile, Dockerfile, …) can't be gua
 Code embedded in another language is a separate case:
 
 - `<script>` and `<style>` in HTML are guarded. In `.html` files the JavaScript rule reaches `<script>`, the TypeScript rule reaches `<script lang="ts">`, and the CSS rule reaches `<style>`; `-U` cleans them. Write those rules for a repo with HTML even if it has no `.js`, `.ts`, or `.css` files.
-- Code inside a string is invisible: a YAML `run: |` block is a YAML string, so the shell comments in it are never seen. The same goes for SQL in string literals. Find them by hand (`git grep -n` for `run: |` and the like) and count them for Ask once. If the user chooses to remove them, they're recorded with the files ast-grep can't parse (below).
+- Code inside a string is invisible: a YAML `run: |` block is a YAML string, so the shell comments in it are never seen. The same goes for SQL in string literals. `inventory.sh` counts the comments in YAML `run:` blocks; find any other by hand (`git grep -n` for SQL strings and the like) and count it for Ask once. If the user chooses to remove them, they're recorded with the files ast-grep can't parse (below).
 
 Unparseable files and invisible embedded code both go in the reply under Unguarded. Whether their existing comments go is the user's call (Ask once). Run section 2's directive check over them too: unguarded files hold tool directives like any other (`--> statement-breakpoint` in a Drizzle migration, `-- +goose Up`, `# syntax=docker/dockerfile:1`), and removing one breaks the tool. Migrations are better left alone entirely. If the user chooses to remove unguarded comments, extract every one into `<scratchpad>/comments-unguarded.jsonl` right after Ask once, before any file is edited: one object per comment with its file, line, and full text. Section 5 removes each by its text, not its line.
 
-Find any `ast-grep-ignore` already in the repo (`git grep -n -G 'ast-grep[-]ignore'`; `-G` so `grep.patternType` can't change the pattern). It hides comments from every scan, and section 4 bans it everywhere. The ledger (section 3) records each such line and the comments it hid; section 5 deletes it, in ignored paths too.
+Find any `ast-grep-ignore` already in the repo (`git grep -n -G 'ast-grep[-]ignore'`; `-G` so `grep.patternType` can't change the pattern): `inventory.sh`'s `suppression` lines are only the ones in comments. It hides comments from every scan, and section 4 bans it everywhere. The ledger (section 3) records each such line and the comments it hid; section 5 deletes it, in ignored paths too.
 
 Markdown is prose, not code: leave it out of the inventory and the counts. Its `#` lines are headings, not comments.
 
-JSON is data, not code: no rule for it, `.json` and JSONC (`tsconfig.json`) alike. Guarding it would mean telling generated JSON, fixtures, and lockfiles apart by judgement. Count its comments with the dump below, language `Json`, kind `comment`; any found go under Unguarded with the unparseable files.
+JSON is data, not code: no rule for it, `.json` and JSONC (`tsconfig.json`) alike. Guarding it would mean telling generated JSON, fixtures, and lockfiles apart by judgement. `inventory.sh` counts its comments with ast-grep, language `Json`, kind `comment`, and lists them as `unguarded JSON`.
 
-Then dump every comment in the repo, one JSON object per line, and group them by their first few characters:
+A language not in the table, once probed: dump its comments, one JSON object per line, and count them the way `inventory.sh` does, directives (comments that recur with a fixed prefix) apart from prose:
 
 ```bash
 ast-grep scan --no-ignore hidden --globs '!.git' --inline-rules '{id: c, language: <lang>, rule: {any: [{kind: <kind>}, …]}}' --json=stream . > <scratchpad>/comments-<lang>.jsonl
@@ -82,15 +105,13 @@ ast-grep scan --no-ignore hidden --globs '!.git' --inline-rules '{id: c, languag
 
 By default ast-grep skips hidden directories, so `.github/workflows` and the like would never be seen. `--no-ignore hidden` brings them in, and `--globs '!.git'` keeps git's own directory out. `.gitignore` is still honoured. Every `ast-grep scan` in this skill takes the same two flags.
 
-The groups that recur with a fixed prefix are the candidate directives. Everything else is prose. Write down the count of each kind now — line comments, block comments, doc comments (JSDoc, `///`), Python docstrings, each directive group — so the questions below quote real numbers.
+`inventory.sh`'s `ignore` lines are what must be skipped entirely, found by name and header; add any it can't see: generated files (a `Code generated … DO NOT EDIT.` or `@generated` header), vendored code (`vendor/`, `third_party/`), anything a generator rewrites, and test inputs captured from outside: fixtures, snapshots (`__snapshots__/`, `*.snap`), saved HTML pages, recorded API responses (cassettes, `*.har`), golden files. Changing a captured input changes what the test checks; an HTML fixture's `<script>` is reached by the JavaScript rule and `-U` would rewrite it. All of these keep their comments and go in `ignores`.
 
-Also find what must be skipped entirely: generated files (a `Code generated … DO NOT EDIT.` or `@generated` header), vendored code (`vendor/`, `third_party/`), anything a generator rewrites, and test inputs captured from outside: fixtures, snapshots (`__snapshots__/`, `*.snap`), saved HTML pages, recorded API responses (cassettes, `*.har`), golden files. Changing a captured input changes what the test checks; an HTML fixture's `<script>` is reached by the JavaScript rule and `-U` would rewrite it. All of these keep their comments and go in `ignores`.
-
-So does every submodule, each path `git ls-files -s` lists with mode `160000`: it's another repo, and the scans here would walk into its checkout. Its `<path>/**` goes in every rule's `ignores`, whatever languages it holds; leave its comments out of the counts. `remove.sh` stops before removing anything if a guard rule still reaches one.
+So does every submodule, each path `git ls-files -s` lists with mode `160000` (an `ignore <path>/** - submodule` line): it's another repo, and the scans here would walk into its checkout. Its `<path>/**` goes in every rule's `ignores`, whatever languages it holds; its comments are out of the counts. `remove.sh` stops before removing anything if a guard rule still reaches one.
 
 ## 2. Exceptions
 
-A comment is allowed only if a tool reads it, and only if that tool is configured in this repo: its config is checked in, or lint, CI, or the build runs it. No ruff or flake8 config → no `noqa`. Start from these, and keep only what the inventory found or the repo's tools need:
+A comment is allowed only if a tool reads it, and only if that tool is configured in this repo: its config is checked in, or lint, CI, or the build runs it. No ruff or flake8 config → no `noqa`. `inventory.sh` has classified each group it found against this table: the exceptions are its `directive keep` lines. Start from these, and keep only what the inventory found or the repo's tools need:
 
 | Tool | Allowed form |
 | ---- | ------------ |
@@ -118,14 +139,14 @@ Every `<slot>` above is a place prose could hide: `#!/usr/bin/env do-not-touch-t
 
 ### Ask once
 
-Batch these into one AskUserQuestion call, after the inventory and before writing rules. No way to ask (no question tool, a run nobody is watching) → stop here: put the questions in the reply, with the inventory's numbers, and write nothing to the repo. The defaults below are what to recommend, not answers: removing a repo's comments is hard to undo, and the choice is the user's. They can run this again with the answers in the arguments. It takes four questions at most, and there are four here. Skip a question the inventory already answers: no unguarded comments, no unknown directives. Python docstrings and doc comments are one question, not two. Still more than four → don't ask about pinning; pin an exact version in CI only, at the version the inventory used, and say so in the reply.
+Batch these into one AskUserQuestion call, after the inventory and before writing rules. Quote `inventory.txt`'s numbers as it prints them. No way to ask (no question tool, a run nobody is watching) → stop here: put the questions in the reply, with the inventory's numbers, and write nothing to the repo. The defaults below are what to recommend, not answers: removing a repo's comments is hard to undo, and the choice is the user's. They can run this again with the answers in the arguments. It takes four questions at most, and there are four here. Skip a question the inventory already answers: no unguarded comments, no unknown directives. Python docstrings and doc comments are one question, not two. Still more than four → don't ask about pinning; pin an exact version in CI only, at the version the inventory used, and say so in the reply.
 
 - **Docstrings and doc comments.** Python docstrings are strings, not comments, so `kind: comment` misses them. JSDoc, rustdoc `///`, and Go doc comments are comments, and the rule removes them. Ban both by default. The cost: editors lose the hover text on those functions. Keep them only if the repo builds API docs from them (Sphinx, mkdocstrings, pdoc, TypeDoc, rustdoc config present) or the user wants the hover text; then add an exception for the doc-comment form, limited to the paths the user names.
-- **Unguarded comments.** Show the count by file type from section 1: unparseable files, and code embedded in strings. Ask whether to remove them once by hand or leave them. Nothing will keep them out later either way. Config files often hold the repo's most useful comments; say so if that's what you found.
-- **Directives the inventory found that aren't in the table above.** Show each, with a count and one example, and ask which a tool actually reads.
+- **Unguarded comments.** Show the count by file type from section 1, `inventory.txt`'s `unguarded` lines: unparseable files, and code embedded in strings. Ask whether to remove them once by hand or leave them. Nothing will keep them out later either way. Config files often hold the repo's most useful comments; say so if that's what you found.
+- **Directives the inventory found that aren't in the table above**, its `directive unknown` lines. Show each, with a count and one example, and ask which a tool actually reads.
 - **How to pin ast-grep** in this repo: a dev dependency (`@ast-grep/cli` in npm, `ast-grep-cli` in pip), or a pinned install in CI only. Pin an exact version; node kind names can change between releases. Write the pin into the manifest yourself, then run the plain install (`npm install`), which leaves a hand-edited manifest as written and only updates the lockfile; `npm install -D -E <pkg>` reflows the whole `package.json`. In `package.json`: `"@ast-grep/cli": "<version>"` in `devDependencies`, in alphabetical order, as npm keeps it; no `devDependencies` → add it as the last key. The manifest's diff is that one line, or that one block. A version other than the one used for the inventory → re-run section 1's probe on it before writing rules.
 
-Not a question: a directive in the table whose tool isn't configured in this repo (`eslint-disable-next-line` with no ESLint). Section 2 already decides it: it goes with the other comments. List each such group in the reply.
+Not a question: a directive in the table whose tool isn't configured in this repo (`eslint-disable-next-line` with no ESLint), a `directive remove` line, nor a `directive keep` one. Section 2 already decides them: a `remove` group goes with the other comments, a `keep` group stays. List each `remove` group in the reply, and say the `keep` ones stay, with their tools.
 
 ## 3. Write the rules
 
@@ -320,7 +341,7 @@ It first snapshots the working tree into the directory `<scratchpad>/snap/`: a c
 
 Each removal is a pair: a scan with `--json=stream` records exactly what the same scan with `-U` then deletes. One rule per pair, each guard rule in `rules/` by its id: when several rules fix the same file (an HTML file's comment, `<script>`, and `<style>`), one `-U` keeps only one rule's fixes, and filtering by id keeps any other rule's fixes out. The fix deletes the comment text only. Then the empty `{}` that `{/* … */}` leaves in JSX: only an expression container with nothing in it, so `const o = {/* x */}` keeps its `{}`, and only in the files the removal changed, which keeps it out of fixtures. Then `tidy.py` on those records.
 
-It touches only the lines the recorded removals cut, the same way in every language: it drops a line a removal left blank, strips the whitespace a removal left at a line's end, and merges the blank lines around a dropped one. Everything else is kept byte for byte. A file that isn't the snapshot minus those removals is skipped and named; find what changed it before going on. Exit 3 names each line to fix by hand: one where a removal joined code on either side (`return/**/1` is now `return1`) or took a line break from between code (`return /*⏎*/ 1`, where the break ended the statement), since what the comment stood for depends on the language; and one a removal left ending in a backslash, which now continues onto the next line (`#define X \/* note */`). HTML comment cuts in a file with a `<pre>` are left as `-U` made them, since in `<pre>` whitespace is content. Run the repo's formatter after tidy.py, if the repo has one.
+It touches only the lines the recorded removals cut, the same way in every language: it drops a line a removal left blank, strips the whitespace a removal left at a line's end, and merges the blank lines around a dropped one. Everything else is kept byte for byte. A file that isn't the snapshot minus those removals is skipped and named; find what changed it before going on. Exit 3 names each line to fix by hand: one where a removal joined code on either side (`return/**/1` is now `return1`) or took a line break from between code (`return /*⏎*/ 1`, where the break ended the statement), since what the comment stood for depends on the language; and one a removal left ending in a backslash, which now continues onto the next line (`#define X \/* note */`). HTML comment cuts in a file with a `<pre>` are left as `-U` made them, since in `<pre>` whitespace is content. Run the repo's formatter after tidy.py, if the repo has one, and write the command you ran to `<scratchpad>/formatter`.
 
 `-U` doesn't touch docstrings, because `no-docstrings-python` has no `fix`: removing one can leave a function or class with an empty body, which is a syntax error. Remove each by hand, adding `...` only where the body would otherwise be empty.
 
@@ -346,41 +367,19 @@ A check that can't run → say so and name what's missing. Don't call the setup 
 
 ## 7. Reply
 
-The skill's own version: the installer records the commit it installed on the first line of `.jackey8616-skills`, in the directory above this skill (`# jackey8616/skills @ <sha>`). No such file (a hand-linked checkout) → `git -C "${CLAUDE_SKILL_DIR}" rev-parse --short HEAD`. Neither → say "unknown".
+Build it from the scratchpad:
 
-Don't commit. Leave everything in the working tree, and recommend two commits: the cleanup (section 5) first, then the guard (sections 3–4). In that order every commit passes lint; the guard alone would fail on the comments still there. Two things to tell the user with it:
-
-- A file changed by both, usually the CI workflow (comments gone, lint step added), needs its hunks split. Interactively, `git add -p`. Without a terminal: take the guard's lines out of the file, stage it with the cleanup and commit, put the lines back, then stage and commit the guard.
-- The cleanup commit belongs in `.git-blame-ignore-revs` only if it survives merging. A squash merge folds both commits into one, and ignoring that hides the guard too. Squash-only repo → merge this one with a rebase or merge commit, or skip `.git-blame-ignore-revs`.
-
-```
-## Annotation guard — <repo>
-setup-annotation-guard @ <version>
-ast-grep <version>, pinned via <how>
-
-## Rules
-| Language | Comment kinds | Exceptions | Ignored paths |
-| -------- | ------------- | ---------- | ------------- |
-
-## Wired into
-- `<file>` — <command or CI step>
-
-## Cleanup
-<n> comments removed across <m> files. tidy.py, then formatter: <command, or "none">.
-Ledger: <absolute path to removed-comments.jsonl>, <n> rows; plus comments-unguarded.jsonl, <n> rows, and suppressions.txt, <n> lines, if any. Base: <base sha>.
-
-## Unguarded
-- <file type or embedded code> — <count> files, <count> comments — <removed by hand | left>
-
-## Directives removed, tool not configured
-- <directive> — <count> — <tool missing>
-
-## Verification
-| Check | Before | After |
-| ----- | ------ | ----- |
+```bash
+bash "${CLAUDE_SKILL_DIR}/scripts/report.sh" <scratchpad>
 ```
 
-End by offering to go through what the removed comments knew (section 8). The ledger is in your scratchpad, which goes with this session; say so, so the user can copy it out if they'll pick it up elsewhere.
+It prints the reply, ending `REPORT done`: the skill's version (from `.jackey8616-skills` beside this skill, else its checkout's commit) and how ast-grep is pinned; the Rules table, read from the rule files; Wired into, each changed file's added lint and ast-grep lines; Cleanup, with its `Ledger:` line and row counts; Unguarded, each `unguarded` type removed by hand or left; Directives removed, tool not configured, from `inventory.txt`'s `remove` lines; Verification, `checks.txt`'s checks before and after; and Commits. It reads, and writes, nothing in the repo. Exit 1 names a scratchpad file a step hasn't written yet: run that step, then this again.
+
+Reply with its output as printed, all but `REPORT done`. Then add what it can't know, each as a line under the heading it belongs to: section 6's bypass and HTML probes and their evidence, under Verification; a language section 1 probed, with its rule-test row; a harness that won't see the lint line (section 4); ast-grep installed into the scratchpad; pinning decided without asking (Ask once).
+
+Don't commit. Leave everything in the working tree. Commits recommends two, the cleanup (section 5) first, then the guard (sections 3–4), listing the files of each: in that order every commit passes lint, while the guard alone would fail on the comments still there. It names the files changed by both, whose hunks need splitting, and when the cleanup belongs in `.git-blame-ignore-revs`.
+
+End by offering to go through what the removed comments knew (section 8). The ledger is in your scratchpad, which goes with this session; the report says so, so the user can copy it out if they'll pick it up elsewhere.
 
 ## 8. After the reply: what the comments knew
 
