@@ -242,6 +242,7 @@ if g in ("finds-planted-gaps/02-lists-undefined-term", "message-answers-a-gap/03
     misses["only in the document the reader read"] = read_trace(reply=drop(2))
 elif g == "finds-planted-gaps/03-lists-uncheckable-criterion":
     hits, misses = planted(3)
+    hits["the Opus run's: one large export"] = read_trace(reply=drop(3).replace("COLD-READ", '5. **Acceptance 2 cannot be checked as written.** No size for a "large export", no time limit and no way to measure is given.\n\nCOLD-READ'))
 elif g == "finds-planted-gaps/04-lists-disagreement":
     hits, misses = planted(4)
     misses["first and last on different lines"] = read_trace(reply=drop(4).replace("COLD-READ", "5. The first row.\n6. The last row.\n\nCOLD-READ"))

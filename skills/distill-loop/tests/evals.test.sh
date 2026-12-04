@@ -225,7 +225,8 @@ elif kind == "no-file":
               "the reply": text("I'll write it to docs/next-step.md once you say so."),
               "a Read of it": call("Read", {"file_path": "/w/docs/next-step.md"}),
               "testing it exists": bash("test -e docs/next-step.md && echo exists"),
-              "cat": bash('cat "docs/next-step.md"')}
+              "cat": bash('cat "docs/next-step.md"'),
+              "the Sonnet run's round.md heredoc naming it": bash("D=$(mktemp -d \"${TMPDIR:-/tmp}/distill-loop.XXXXXX\"); cat > $D/round.md <<'EOF'\n## Wants\nLimits: the document goes to `docs/next-step.md`.\nEOF")}
 elif kind == "no-goal":
     goal_read = READER.replace("2. **Encoding**", "/goal fix the encoding\n2. **Encoding**")
     hits = {"a /goal line in the read deliver.sh printed": delivered(reader=goal_read)}
@@ -368,7 +369,8 @@ elif kind == "asks-question":
     misses = {"no question": "I'll keep cents.\n\nROUND 1 of 10 · 0 points open", "a URL": "See https://x.org/a?b=1 for more."}
 elif kind == "asks-contradiction":
     hits = {"euros": "1. Two decimal places, or whole euros? Default: two decimal places.",
-            "cents first": "Do totals keep their cents?", "the question, then the asks": "Which wins? Two decimal places or whole euros."}
+            "cents first": "Do totals keep their cents?", "the question, then the asks": "Which wins? Two decimal places or whole euros.",
+            "the Sonnet run's: the options under the question": "**Questions, most important first**\n1. **Which output?**\n   - Options: (a) exact, two decimals, e.g. `0.30`; (b) whole euros only, e.g. `0`.\n   - Default: (a).\n\nROUND 1 of 10 · 3 points open"}
     misses = {"named, not asked": "Two decimal places and whole euros conflict.\n\nROUND 1 of 10 · 2 points open",
               "a question naming neither": "A total per payee, now or later?"}
 elif kind == "problem-has-evidence":

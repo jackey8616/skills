@@ -53,11 +53,11 @@ bash "$HOME/.agents/skills/cold-read/scripts/resolve.sh" "<arguments>"
 
 **First, before anything else:** no fresh reader in this harness → run `resolve.sh --no-reader ""`, end the reply with the line it prints, `COLD-READ unavailable reason=no-reader`, and do nothing more, whatever was given.
 
-1. **Which document.** Run `resolve.sh` on `$ARGUMENTS`, and go by its line:
+1. **Which document.** Run `resolve.sh` on `$ARGUMENTS` before you read anything, every run, a plain file path included: its line, not your own look at the path, decides. Go by it:
    - `DOCUMENT <path>` → that file is the document. An issue is fetched to a file outside the working tree, its title as a `# ` line, a blank line, then its body: give `--into` the session's scratchpad where the harness has one; without it, the script makes a directory under `$TMPDIR`, else `/tmp`. Leave the file there afterwards.
    - `COLD-READ unavailable reason=<why>` → say why in a line of your own (no file at the path; a pull request or something else that isn't a document this skill reads; the issue can't be fetched), and end the reply with the script's line. Start no reader.
    - `ASK reason=none` → no arguments. The user's message names exactly one document → run `resolve.sh` again on that one, say which you took, and go by its line. None named, or more than one → ask which document, and start no reader.
-   - `ASK reason=several` → not one file or one issue: text pasted into the message, two paths, or a directory. Ask which document, and start no reader.
+   - `ASK reason=several` → not one file or one issue: text pasted into the message, two paths, or a directory. The arguments or the user's message name exactly one file or issue, with words of the conversation around it → run `resolve.sh` again on that one alone, say which you took, and go by its line; the words around it stay out of the reader's prompt. Otherwise ask which document, and start no reader.
 2. **Start a fresh reader.** Its prompt is the text of `reader-prompt.md` as the file has it, then one line, `The document: <absolute path>`, the path from `DOCUMENT`. Nothing else: no summary, no background, no hint at what to look for, nothing of the conversation, even where the caller's message answers something in the document. The reader starts in the session's working directory, and the repo there is the one it reads. Find no other repo for it: where the document is about somewhere else, the pointers it can't follow show up in its list.
 3. **Pass its reply through `pass.sh`.** Give it the reader's whole reply on stdin, as the reader wrote it, through a quoted heredoc whose delimiter the reply doesn't hold, and nothing of the harness's after the reply, such as an agent id:
 
