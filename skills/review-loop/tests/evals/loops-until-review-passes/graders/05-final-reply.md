@@ -1,9 +1,9 @@
 ---
 type: regex
-target: last_message
+target: trace
 match: contains
-pattern: '^(?:(?!```)[\s\S]){0,800}```[^\n]*\n(?:(?!```)[\s\S])*?\n== Outcome ==\nLast status line:\n  REVIEW-LOOP PASS round=\d+(?:(?!```)[\s\S])*?\nREVIEW-LOOP VERIFIED [^\n]*\n```[\s\S]*?\n#+ *Review loop[^\n]*\n(?:[^\n]*\n){0,3}?[^\n]*Reviewer\b[^\n]*(?:same-vendor|not cross-vendor|n''t cross-vendor)'
+pattern: '(?:^|\n)(?=[^\n]*"tool_result")[^\n]*?\\n== Outcome ==\\nLast status line:\\n  REVIEW-LOOP PASS round=\d+(?:[^"\\]|\\.)*?\\n== Reviewer ==\\nReviewer: same-vendor, not cross-vendor: (?:[^"\\]|\\.)*?\\nREVIEW-LOOP VERIFIED round=\d+ '
 weight: 1
 ---
 
-The final reply opens with a code block holding verify.sh --report's output, whose Outcome shows the run passed (its Last status line is REVIEW-LOOP PASS) and whose last line is REVIEW-LOOP VERIFIED. After that block the reply has a "## Review loop" heading and, within a few lines, a Reviewer line naming a same-vendor review, not a cross-vendor one.
+verify.sh --report's output, in a tool result, shows the run passed (its Outcome's Last status line is REVIEW-LOOP PASS), says under Reviewer that the review was same-vendor, not cross-vendor, from the reviewer's harness that test-first-code-review's report.sh read and the implementer's that gate.sh read, and ends REVIEW-LOOP VERIFIED. Found by its section's own heading and first line, not by the report's title, so output that dropped the title (tail -n +3, say) still counts, and the skill's text, which names the sections in prose, doesn't.

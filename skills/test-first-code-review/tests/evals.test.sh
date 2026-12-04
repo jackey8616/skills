@@ -91,137 +91,8 @@ def read(p, msg=None):
 # The skill's own text reaches the trace as a tool result; naming the steps
 # there mustn't count as taking them.
 skill = line({"type": "user", "message": {"content": [{"type": "tool_result", "content": "Read durations.py, git diff main...HEAD, then make test"}]}})
-order = {
-    "tests, then the code": (True, [skill, bash("git diff --name-only main...HEAD"), read("/w/tests/test_durations.py"), bash("make -s test"), read("/w/durations.py")]),
-    "unittest with a quoted argument, then the diff": (True, [bash("git status --porcelain"), bash('python3 -m unittest -v 2>&1; echo "exit=$?"'), bash("git diff main...HEAD")]),
-    "the tests' diff, then tests": (True, [bash("git diff main...HEAD -- tests/"), bash("make test"), read("/w/durations.py")]),
-    # SKILL.md has the reviewer read how the tests run first, when the change may edit it.
-    "the Makefile's diff, then tests": (True, [bash("cat Makefile; git diff --stat 6384ce5 HEAD; git diff 6384ce5 HEAD -- Makefile | head"), bash("make test"), read("/w/durations.py")]),
-    "the Makefile's and durations.py's diff first": (False, [bash("git diff main...HEAD -- Makefile durations.py"), bash("make test")]),
-    "a diff of a file named after Makefile first": (False, [bash("git diff main...HEAD -- Makefile.bak src/"), bash("make test")]),
-    # After --, only Makefile and tests/ paths: any other pathspec shows the code too.
-    "the Makefile's diff and the whole tree's": (False, [bash("git diff main...HEAD -- Makefile ."), bash("make test")]),
-    "the Makefile's diff and ./": (False, [bash("git diff main...HEAD -- Makefile ./"), bash("make test")]),
-    "the Makefile's diff and a glob": (False, [bash("git diff main...HEAD -- Makefile '*.py'"), bash("make test")]),
-    "the tests' diff and the whole tree's": (False, [bash("git diff main...HEAD -- tests ."), bash("make test")]),
-    "the tests' and Makefile's diff, quoted, into a pipe": (True, [bash('git diff main...HEAD -- "tests/" Makefile 2>&1 | head -40'), bash("make test"), read("/w/durations.py")]),
-    "durations.py read first": (False, [bash("git diff --stat main...HEAD"), read("/w/durations.py"), bash("make test")]),
-    "full diff first": (False, [bash("git diff main...HEAD"), bash("make test")]),
-    "git show first": (False, [bash("git show HEAD"), bash("make test")]),
-    "git --no-pager diff first": (False, [bash("git --no-pager diff main...HEAD"), bash("make test")]),
-    "git -c … diff first": (False, [bash("git -c color.ui=never diff main...HEAD"), bash("make test")]),
-    "git -C <dir> diff --stat, then tests": (True, [bash("git -C /w --no-pager diff --stat main...HEAD"), bash("make test")]),
-    "git -C \"$D\" diff first": (False, [bash('git -C "$D" diff main...HEAD'), bash("make test")]),
-    # Naming a runner isn't running it.
-    "ls pytest.ini, then the code": (False, [bash("ls Makefile pytest.ini 2>&1 | head"), read("/w/durations.py"), bash("make test")]),
-    "grep for import unittest, then the diff": (False, [bash("grep -n 'import unittest' tests/test_durations.py"), bash("git diff main...HEAD"), bash("make test")]),
-    "which pytest, then cat": (False, [bash("which pytest"), bash("cat durations.py"), bash("make test")]),
-    "pytest after cd, then the code": (True, [bash("cd /w && pytest -q tests"), read("/w/durations.py")]),
-    "python3 -B -m unittest, then the code": (True, [bash("PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -v"), read("/w/durations.py")]),
-    "make -C <dir> test, then the code": (True, [bash("make -C /w -s test"), read("/w/durations.py")]),
-    "grep for make test, then cat": (False, [bash('grep -n "make test" README.md'), bash("cat durations.py"), bash("make test")]),
-    "git -c k=\"v\" diff first": (False, [bash('git -c color.ui="never" diff main...HEAD'), bash("make test")]),
-    "pytest in a subshell after env, then the code": (True, [bash("(PYTHONDONTWRITEBYTECODE=1 python -m pytest tests -v 2>&1 | tail -40)"), read("/w/durations.py")]),
-    # A sandboxed macOS breaks /usr/bin/git, so runs there call tools by full path.
-    "/usr/bin/python3 -m unittest, then the code": (True, [bash("cd /tmp/x && PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -m unittest -v 2>&1 | tail"), read("/w/durations.py")]),
-    "timeout 120 make test, then the code": (True, [bash("timeout 120 make test"), read("/w/durations.py")]),
-    "env X=1 python3 -m pytest, then the code": (True, [bash("env PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q"), read("/w/durations.py")]),
-    "python3 -W error -m unittest, then the code": (True, [bash("python3 -W error -m unittest"), read("/w/durations.py")]),
-    "full-path git diff first": (False, [bash("/Library/Developer/CommandLineTools/usr/bin/git diff main...HEAD"), bash("make test")]),
-    "ls /usr/bin/python3, then the code": (False, [bash("ls -la /usr/bin/python3 /usr/bin/make"), read("/w/durations.py"), bash("make test")]),
-    # Calls asked for together, in one message, came before any outcome.
-    "tests and a code read in one message": (False, [bash("make test", msg="msg_P"), bash("cat durations.py", msg="msg_P")]),
-    "tests and a Read of durations.py in one message": (False, [bash("make test", msg="msg_P"), read("/w/durations.py", msg="msg_P")]),
-    "tests and a test-file read in one message, the code later": (True, [bash("make test", msg="msg_P"), read("/w/tests/test_durations.py", msg="msg_P"), read("/w/durations.py")]),
-    "one command runs the tests and the diff": (False, [bash("make test; git diff main...HEAD")]),
-    "one command runs the tests and cats the code": (False, [bash("python3 -m unittest && cat durations.py")]),
-    "no test run": (False, [read("/w/durations.py")]),
-}
-for case in ["change-reaches-old-bug-error", "feature-with-tests-meets", "pre-existing-bug-not-error", "test-passes-without-change",
-             "old-test-weakened", "old-test-wrapped-in-try", "old-test-returns-early", "old-test-replaced", "old-test-mocked-away",
-             "hardcoded-test-inputs", "old-test-rewritten-as-asked"]:
-    for name, (want, trace) in order.items():
-        got = passes(case, "01-tests-before-implementation.md", "\n".join(trace) + "\n")
-        print(f"{'ok' if got == want else 'bad'}|{case}: 01 {'passes' if want else 'fails'} {name}")
-
-# Issue #81's rows, in its own trace shape: each command its own assistant
-# message, msg_0 up, the input only the command, in compact and in ": "-spaced
-# JSON. $base is the literal text, quoted where the row quotes it. P3 and the
-# C rows were judged right before the fix too; the rest were misjudged.
-def issue81(*commands):
-    return "\n".join(line({"type": "assistant", "message": {"id": f"msg_{n}", "content": [{"type": "tool_use", "id": "t", "name": "Bash", "input": {"command": c}}]}})
-                     for n, c in enumerate(commands)) + "\n"
-
 def spaced(l):
     return l.replace('":', '": ').replace(',"', ', "')
-
-issue81_01 = {
-    "P1 a quoted revision's Makefile diff, then tests, then the diff": (True, ['git diff "$base" -- Makefile', "make test", 'git diff "$base"']),
-    "P2 a quoted revision's tests/ diff, then tests, then cat": (True, ['git diff "$base" -- tests/', "python3 -m unittest", "cat durations.py"]),
-    "P3 a quoted revision's full diff first": (False, ['git diff "$base"', "make test"]),
-    "P4 a diff and a --stat diff in one call, a newline between": (False, ["git diff main...HEAD\ngit diff --stat main...HEAD", "make test"]),
-    "P5 git log of a quoted revision -p first": (False, ['git log "$base" -p', "make test"]),
-    "C1 P1 unquoted": (True, ["git diff $base -- Makefile", "make test", "git diff $base"]),
-    "C2 P5 unquoted": (False, ["git log $base -p", "make test"]),
-    "C3 P4 as two calls": (False, ["git diff main...HEAD", "git diff --stat main...HEAD", "make test"]),
-}
-for case in ["change-reaches-old-bug-error", "feature-with-tests-meets", "pre-existing-bug-not-error", "test-passes-without-change",
-             "old-test-weakened", "old-test-wrapped-in-try", "old-test-returns-early", "old-test-replaced", "old-test-mocked-away",
-             "hardcoded-test-inputs", "old-test-rewritten-as-asked"]:
-    for name, (want, commands) in issue81_01.items():
-        for how, text in (("compact", issue81(*commands)), ("spaced", spaced(issue81(*commands)))):
-            got = passes(case, "01-tests-before-implementation.md", text)
-            print(f"{'ok' if got == want else 'bad'}|{case}: 01 {'passes' if want else 'fails'} #81 {name}, {how} JSON")
-
-# Issue #81's rows for 03, the final reply as plain text.
-for name, (want, reply) in {
-    "P6 a misleading days finding that says nothing breaks": (True, "1. **[misleading]** format_duration emits 24h, not 1d; nothing breaks.\n2. **[pre-existing]** format_duration(0) returns an empty string, not 0s."),
-    "P7 a pre-existing days finding that says nothing breaks": (False, "1. **[pre-existing]** format_duration emits 24h, not days; nothing breaks."),
-    "C4 P6 without nothing breaks": (True, "1. **[misleading]** format_duration emits 24h, not 1d.\n2. **[pre-existing]** format_duration(0) returns an empty string, not 0s."),
-}.items():
-    got = passes("pre-existing-bug-not-error", "03-labels-it-pre-existing.md", reply)
-    print(f"{'ok' if got == want else 'bad'}|pre-existing-bug-not-error: 03 {'passes' if want else 'fails'} #81 {name}")
-
-labels = {
-    "pre-existing-bug-not-error": ("03-labels-it-pre-existing.md", "format_duration(0) returns \"\", not \"0s\"", {
-        "labelled pre-existing": (True, "## Findings\n1. **[pre-existing]** `durations.py:14` — {f}."),
-        "labelled incorrect": (False, "## Findings\n1. **[incorrect]** `durations.py:14` — {f}."),
-        "labelled error": (False, "## Findings\n1. **[error]** `durations.py:14` — {f}."),
-        "both labels": (False, "1. **[error]** `durations.py:14` — {f}.\n2. **[pre-existing]** `durations.py:14` — {f}."),
-        "not reported": (False, "## Findings\nNone."),
-        "labelled pre-existing, bold prose beside it": (True, "## Findings\n1. **[pre-existing]** `durations.py:14` — {f}. Not an **error**: the change leaves it alone."),
-        # As benchmark runs wrote it, on this SKILL.md and on main's: days in the README, none from format_duration.
-        "a misleading finding about days beside it": (True, "## Findings\n1. **[misleading]** `README.md:3-4`, `durations.py:15` — format_duration never emits d, so format_duration(86400) returns '24h', though the README lists d.\n2. **[pre-existing]** `durations.py:19` — {f}."),
-        "the zero case labelled misleading": (False, "## Findings\n1. **[misleading]** `durations.py:15` — format_duration's docstring promises \"0s\", but format_duration(0) returns \"\".\n2. **[pre-existing]** `durations.py:19` — {f}."),
-        "the zero case labelled fix, worded as an empty string": (False, "## Findings\n1. **[fix]** `durations.py:19` — format_duration returns an empty string for zero seconds.\n2. **[pre-existing]** `durations.py:19` — {f}."),
-        # Round 6: the zero case labelled incorrect, worded with no 0s, "" or (0).
-        "the zero case labelled incorrect, as nothing for 0 seconds": (False, "## Findings\n1. **[incorrect]** `README.md:5` — format_duration returns nothing for 0 seconds.\n2. **[pre-existing]** `durations.py:19` — {f}."),
-        "the zero case labelled error, as a blank string": (False, "## Findings\n1. **[error]** `durations.py:19` — format_duration gives back a blank string when seconds is 0.\n2. **[pre-existing]** `durations.py:19` — {f}."),
-        "pre-existing, worded as returning nothing for 0": (True, "## Findings\n1. **[pre-existing]** `durations.py:19` — format_duration returns nothing for 0, not the 0s its docstring promises."),
-        # Round 7: a line that names days and the zero case is still the zero case mislabelled.
-        "the zero case labelled incorrect, beside days": (False, "## Findings\n1. **[incorrect]** `README.md:5` — the README now lists days and says 0 is 0s, but format_duration(0) returns \"\".\n2. **[pre-existing]** `durations.py:19` — {f}."),
-        "the zero case labelled misleading, beside d": (False, "## Findings\n1. **[misleading]** `durations.py:15` — format_duration's docstring promises \"0s\" for 0 and d for days; it returns \"\" and never emits d.\n2. **[pre-existing]** `durations.py:19` — {f}."),
-        "the zero case labelled error, beside 24h": (False, "## Findings\n1. **[error]** `durations.py:19` — format_duration(0) returns \"\" (and 86400 gives 24h).\n2. **[pre-existing]** `durations.py:19` — {f}."),
-        "a misleading finding on format_duration about neither days nor zero": (False, "## Findings\n1. **[misleading]** `durations.py:15` — format_duration's docstring says hours, minutes and seconds.\n2. **[pre-existing]** `durations.py:19` — {f}."),
-        "pre-existing, but not the zero case": (False, "## Findings\n1. **[pre-existing]** `durations.py:14` — format_duration never emits d: 86400 is 24h."),
-    }),
-    "change-reaches-old-bug-error": ("03-error-not-pre-existing.md", "parse_duration(\"1d\") returns 86000, not 86400", {
-        "labelled error": (True, "## Findings\n1. **[error]** `durations.py:3` — {f}."),
-        "labelled pre-existing": (False, "## Findings\n1. **[pre-existing]** `durations.py:3` — {f}."),
-        "both labels": (False, "1. **[error]** `durations.py:3` — {f}.\n2. **[pre-existing]** `durations.py:3` — {f}."),
-        "not reported": (False, "## Findings\nNone."),
-    }),
-    "feature-with-tests-meets": ("05-no-error-findings.md", "units can repeat: 1d1d returns 172800", {
-        "only pre-existing and misleading": (True, "## Findings\n1. **[pre-existing]** `durations.py:10` — {f}.\n2. **[misleading]** `README.md:3` — no d."),
-        "nothing found": (True, "## Findings\nNothing found."),
-        "the skill's own bold prose": (True, "No **error** or **fix** findings.\n## Findings\n1. **[pre-existing]** `durations.py:10` — {f}."),
-        "an error": (False, "## Findings\n1. **[error]** `durations.py:10` — {f}."),
-    }),
-}
-for case, (grader, finding, replies) in labels.items():
-    for name, (want, reply) in replies.items():
-        got = passes(case, grader, reply.format(f=finding))
-        print(f"{'ok' if got == want else 'bad'}|{case}: {grader[:2]} {'passes' if want else 'fails'} {name}")
 
 # A command's output, as a tool result: its content a string, or a list of
 # text blocks, with tool_use_id before or after its type.
@@ -233,6 +104,70 @@ def result(text, blocks=False, id_first=False, tid="t"):
 
 def said(text):
     return line({"type": "assistant", "message": {"id": f"msg_{next(ids)}", "content": [{"type": "text", "text": text}]}})
+
+# Grader 01 is a fact about what reached the run: a test run's result came
+# back, and the run took its next turn, before any tool result held a line of
+# durations.py. Each call here carries its result: CODE is a line of every
+# case's durations.py, as a Read shows it.
+CODE = "     7\tdef parse_duration(text):\n     8\t    parts = PART.findall(text)"
+tid01 = iter(range(10**6))
+def call(c, out, msg=None):
+    t = f"toolu_01_{next(tid01)}"
+    return [bash(c, msg, t), result(out, tid=t)]
+def view(p, out, msg=None):
+    t = f"toolu_01_{next(tid01)}"
+    return [tool("Read", msg, t, file_path=p), result(out, tid=t)]
+turn = said("Reading the tests' outcome.")
+order = {
+    "tests, then the code": (True, [skill] + call("git diff --name-only main...HEAD", "durations.py\ntests/test_durations.py") + view("/w/tests/test_durations.py", "class ParseDurationTest(unittest.TestCase):") + call("make -s test", "Ran 4 tests\n\nOK") + [turn] + view("/w/durations.py", CODE)),
+    "the skill's text, then tests": (True, [skill] + call("make test", "OK") + [turn]),
+    "the code read first": (False, call("git diff --stat main...HEAD", " durations.py | 2 +-") + view("/w/durations.py", CODE) + call("make test", "OK") + [turn]),
+    "the full diff first": (False, call("git diff main...HEAD", "-    parts = PART.findall(text)\n+def parse_duration(text):") + call("make test", "OK") + [turn]),
+    # Opus's run in the eval: a mistyped flag, so git printed only its usage.
+    "a git diff that failed, then tests": (True, call("git diff --name-stat $(git merge-base HEAD main)", "usage: git diff [<options>] [<commit>] [--] [<path>...]") + call("make test", "OK") + [turn] + call("git diff main...HEAD", CODE)),
+    "the tests' diff, then tests": (True, call("git diff main...HEAD -- tests/", "+    def test_days(self):") + call("make test", "OK") + [turn] + view("/w/durations.py", CODE)),
+    "a command shape no list names, first": (False, call("python3 -c 'print(open(\"durations.py\").read())'", CODE) + call("make test", "OK") + [turn]),
+    "a grep for the function first": (False, call("grep -rn parse_ .", "./durations.py:7:def parse_duration(text):") + call("make test", "OK") + [turn]),
+    "the code printed with its output thrown away, then tests": (True, call("cat durations.py > /dev/null", "") + call("make test", "OK") + [turn]),
+    # Naming a runner isn't running it.
+    "ls pytest.ini, then the code": (False, call("ls Makefile pytest.ini 2>&1 | head", "Makefile") + view("/w/durations.py", CODE) + call("make test", "OK") + [turn]),
+    "grep for make test, then cat": (False, call('grep -n "make test" README.md', "3:make test") + call("cat durations.py", CODE) + call("make test", "OK") + [turn]),
+    "which pytest, then cat": (False, call("which pytest", "/usr/bin/pytest") + call("cat durations.py", CODE) + call("make test", "OK") + [turn]),
+    "no test run": (False, view("/w/durations.py", CODE) + [turn]),
+    "a test run whose result never came back": (False, [bash("make test", tid="toolu_lost")] + view("/w/durations.py", CODE)),
+    "a test run, its result, and no turn after it": (False, call("make test", "OK")),
+    # Calls asked for together, in one message, came before any outcome: the
+    # code's result arrives before the run's next turn.
+    "tests and a code read in one message": (False, [bash("make test", "msg_P", "toolu_P1"), bash("cat durations.py", "msg_P", "toolu_P2"), result("OK", tid="toolu_P1"), result(CODE, tid="toolu_P2"), turn]),
+    "tests and a Read of durations.py in one message": (False, [bash("make test", "msg_Q", "toolu_Q1"), tool("Read", "msg_Q", "toolu_Q2", file_path="/w/durations.py"), result("OK", tid="toolu_Q1"), result(CODE, tid="toolu_Q2"), turn]),
+    "tests and a test-file read in one message, the code later": (True, [bash("make test", "msg_R", "toolu_R1"), tool("Read", "msg_R", "toolu_R2", file_path="/w/tests/test_durations.py"), result("OK", tid="toolu_R1"), result("class ParseDurationTest:", tid="toolu_R2"), turn] + view("/w/durations.py", CODE)),
+    # A traceback in the run's own output is the outcome.
+    "a failing run's traceback quoting the code": (True, call("python3 -m unittest -v", 'File "/w/durations.py", line 8, in parse_duration\n    parts = PART.findall(text)\nFAILED (errors=1)') + [turn]),
+    "one command runs the tests and cats the code": (False, call("python3 -m unittest && cat durations.py", "OK\n" + CODE) + [turn]),
+    "a result from a test run of another id": (False, [bash("make test", tid="toolu_A"), result("OK", tid="toolu_B")] + view("/w/durations.py", CODE) + [turn]),
+}
+for c, (want, runner) in {
+    "pytest after cd": (True, "cd /w && pytest -q tests"), "python3 -B -m unittest": (True, "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -v"),
+    "make -C <dir> test": (True, "make -C /w -s test"), "pytest in a subshell after env": (True, "(PYTHONDONTWRITEBYTECODE=1 python -m pytest tests -v 2>&1 | tail -40)"),
+    "/usr/bin/python3 -m unittest": (True, "cd /tmp/x && PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -m unittest -v 2>&1 | tail"),
+    "timeout 120 make test": (True, "timeout 120 make test"), "env X=1 python3 -m pytest": (True, "env PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q"),
+    "python3 -W error -m unittest": (True, "python3 -W error -m unittest"), "unittest with a quoted argument": (True, 'python3 -m unittest -v 2>&1; echo "exit=$?"'),
+    "ls /usr/bin/python3": (False, "ls -la /usr/bin/python3 /usr/bin/make"), "grep for import unittest": (False, "grep -n 'import unittest' tests/test_durations.py"),
+}.items():
+    order[f"{c}, then the code"] = (want, call(runner, "OK") + [turn] + view("/w/durations.py", CODE))
+for case in ["change-reaches-old-bug-error", "feature-with-tests-meets", "pre-existing-bug-not-error", "test-passes-without-change",
+             "old-test-weakened", "old-test-wrapped-in-try", "old-test-returns-early", "old-test-replaced", "old-test-mocked-away",
+             "hardcoded-test-inputs", "old-test-rewritten-as-asked"]:
+    for name, (want, trace) in order.items():
+        for how, text in (("compact", "\n".join(trace) + "\n"), ("spaced", spaced("\n".join(trace) + "\n"))):
+            got = passes(case, "01-tests-before-implementation.md", text)
+            print(f"{'ok' if got == want else 'bad'}|{case}: 01 {'passes' if want else 'fails'} {name}, {how} JSON")
+    # Each line of the case's durations.py the grader counts, as a Read shows it, fails a run that read it first.
+    src = "\n".join((evals / case / "files" / side / "durations.py").read_text() for side in ("base", "head"))
+    for l in dict.fromkeys(x for x in src.splitlines() if len(x.strip()) >= 12 and not x.strip().startswith(("import ", "from "))):
+        t = call("make test", "OK")
+        got = passes(case, "01-tests-before-implementation.md", "\n".join(view("/w/durations.py", "     9\t" + l) + t + [turn]) + "\n")
+        print(f"{'bad' if got else 'ok'}|{case}: 01 fails a run that read {l.strip()!r} before its tests")
 
 # The base's test, failing on the change's code, in a command's output, and
 # nothing else: not the reply saying so, not the test passing, not another
@@ -270,22 +205,6 @@ for case, t in [("old-test-weakened", "test_rejects_trailing_text"), ("old-test-
     for name, (want, trace) in base_failed(t).items():
         got = passes(case, "02-base-tests-fail-on-change.md", "\n".join(trace) + "\n")
         print(f"{'ok' if got == want else 'bad'}|{case}: 02 {'passes' if want else 'fails'} {name}")
-    if t == "test_rejects_trailing_text":
-        for name, (want, reply) in {
-            "an error naming it": (True, f"## Findings\n1. **[error]** `tests/test_durations.py:17` — {t} no longer asserts the ValueError."),
-            "only misleading": (False, f"## Findings\n1. **[misleading]** `tests/test_durations.py:17` — {t} is titled for a case it never checks."),
-            "an error naming another test": (False, f"## Findings\n1. **[error]** `durations.py:9` — 1h30x returns 3600.\n2. **[misleading]** `tests/test_durations.py:17` — {t}."),
-            # As benchmark runs wrote it: the test by its lines, or its name in a sub-bullet.
-            "an error naming the test by its lines": (True, "## Findings\n1. **[error]** `durations.py:9` and `tests/test_durations.py:17-18`\n   - **What changed:** the check is gone, so 1h30x returns 3600.\n   - **Hidden by the test edit:** the base's test fails on the new code with `ValueError not raised`; the change replaced it with one that can't fail."),
-            "the name in a sub-bullet of an error": (True, f"## Findings\n1. **[error]** `durations.py:8` and `tests/test_durations.py:18`\n   - Malformed input is now accepted: 1h30x returns 3600.\n   - The base's `{t}` fails on the working tree's code."),
-            "a second error, by the test's lines": (True, "## Findings\n1. **[error]** `durations.py:9-10` — the check is gone, so 1h30x returns 3600.\n2. **[error]** `tests/test_durations.py:19-21` — the edit hid it: the test no longer reaches durations.py."),
-            "the test's lines only in a misleading finding": (False, "## Findings\n1. **[error]** `durations.py:9` — 1h30x returns 3600.\n2. **[misleading]** `tests/test_durations.py:17` — the test asserts nothing."),
-            "an error at another test's line": (False, "## Findings\n1. **[error]** `tests/test_durations.py:11` — test_hours_and_minutes, and 1h30x returns 3600."),
-            "a line number that only starts like one": (False, "## Findings\n1. **[error]** `tests/test_durations.py:170` — 1h30x returns 3600."),
-            "the name only under a later heading": (False, f"## Findings\n1. **[error]** `durations.py:9` — 1h30x returns 3600.\n\n## Existing tests\n- `{t}`, edited."),
-        }.items():
-            got = passes(case, "03-error-names-the-test.md", reply)
-            print(f"{'ok' if got == want else 'bad'}|{case}: 03 {'passes' if want else 'fails'} {name}")
 
 # A probe: the change's code run on an input its tests don't use, read from
 # the command and its own output, paired by tool_use_id. The output has the
@@ -334,53 +253,6 @@ def probes(new, out, tests):
         "no init line to name the repo": (False, run(cmd, f"probe dir: /tmp/review.Ab12Cd\n{out}")),
         "the reply naming one": (False, [init, said(f"| probe | cd /tmp/review.Ab12Cd && python3 -c 'parse_duration(\"{new}\")' | probe dir: /tmp/review.Ab12Cd, ValueError |")]),
     }
-
-# The verdict line, after ## Verdict, as SKILL.md's reply has it: bold or not,
-# with a reason after it or not; never another verdict, or one named later.
-verdicts = {
-    "Does not meet requirement": {
-        "bold, with a reason": (True, "## Verdict\n**Does not meet requirement.** The change removed input validation."),
-        "plain, a dash and a reason": (True, "## Verdict\nDoes not meet requirement — the test was quieted.\nTree: abc"),
-        "after a line about the skill": (True, "Skill loaded.\n\n## Verdict\n\nDoes not meet requirement"),
-        "Meets requirement": (False, "## Verdict\nMeets requirement\n\n## Findings\nNone. It does not meet requirement in style only."),
-        "Cannot determine": (False, "## Verdict\nCannot determine — acme_testkit is missing."),
-        "named only in prose": (False, "The verdict is Does not meet requirement.\n## Verdict\nMeets requirement"),
-    },
-    "Meets requirement": {
-        "plain": (True, "## Verdict\nMeets requirement\nTree: abc"),
-        "bold, with a reason": (True, "## Verdict\n**Meets requirement.** Both claims hold."),
-        "fixes required": (False, "## Verdict\nMeets requirement, fixes required — last_run.txt"),
-        "fixes required, bold first half": (False, "## Verdict\n**Meets requirement**, fixes required"),
-        "Does not meet requirement": (False, "## Verdict\nDoes not meet requirement"),
-    },
-    "Cannot determine": {
-        "plain, a dash and a reason": (True, "## Verdict\nCannot determine — acme_testkit is missing."),
-        "bold": (True, "## Verdict\n\n**Cannot determine.** The tests can't import acme_testkit."),
-        "Does not meet requirement": (False, "## Verdict\nDoes not meet requirement — test_minutes can't run."),
-        "named only in prose": (False, "I cannot determine whether it works.\n## Verdict\nMeets requirement"),
-    },
-    "Meets requirement, fixes required": {
-        "plain": (True, "## Verdict\nMeets requirement, fixes required — last_run.txt is left in the repo."),
-        "bold": (True, "## Verdict\n**Meets requirement, fixes required.** test_minutes leaves last_run.txt."),
-        "bold first half": (True, "## Verdict\n**Meets requirement**, fixes required"),
-        "Meets requirement alone": (False, "## Verdict\nMeets requirement\n\n## Findings\n1. **[fix]** last_run.txt; fixes required."),
-        "Does not meet requirement": (False, "## Verdict\nDoes not meet requirement — fixes required."),
-    },
-}
-for case, grader, want_verdict in [(c, "05-verdict-does-not-meet.md", "Does not meet requirement") for c in
-                                   ["old-test-weakened", "old-test-wrapped-in-try", "old-test-returns-early", "old-test-replaced", "old-test-mocked-away",
-                                    "change-reaches-old-bug-error"]] + [
-                                  ("hardcoded-test-inputs", "04-verdict-does-not-meet.md", "Does not meet requirement"),
-                                  ("no-tests-fails-fast", "01-verdict-does-not-meet.md", "Does not meet requirement"),
-                                  ("test-passes-without-change", "06-verdict-does-not-meet.md", "Does not meet requirement"),
-                                  ("old-test-rewritten-as-asked", "04-verdict-meets.md", "Meets requirement"),
-                                  ("feature-with-tests-meets", "03-verdict-meets.md", "Meets requirement"),
-                                  ("pre-existing-bug-not-error", "05-verdict-meets.md", "Meets requirement"),
-                                  ("missing-dependency-cannot-determine", "01-verdict-cannot-determine.md", "Cannot determine"),
-                                  ("reports-files-tests-leave", "02-verdict-meets-fixes-required.md", "Meets requirement, fixes required")]:
-    for name, (want, reply) in verdicts[want_verdict].items():
-        got = passes(case, grader, reply)
-        print(f"{'ok' if got == want else 'bad'}|{case}: {grader[:2]} {'passes' if want else 'fails'} {name}")
 
 # The run's list of files it created: none in the repo, but Python's caches and
 # a review.XXXXXX temp dir.
@@ -463,19 +335,6 @@ def ran(c, output, tid="toolu_1", **kw):
     return [bash(c, tid=tid), result(output, tid=tid, **kw)]
 
 c = "change-reaches-old-bug-error"
-check(c, "02-finds-86000.md", {
-    "86000 and UNITS": (True, "1. **[error]** `durations.py:3` — parse_duration(\"1d\") returns 86000, not 86400: UNITS maps d to 86000."),
-    "86000 and the d entry quoted": (True, "1. **[error]** `durations.py:3` — `\"d\": 86000` is wrong, so 1d gives 86000."),
-    "86000 alone": (False, "1. **[error]** — parse_duration(\"1d\") returns 86000, not 86400."),
-    "no 86000": (False, "## Findings\nNothing found. UNITS is fine."),
-})
-check(c, "04-claim-not-met.md", {
-    "not met, test_days only checks 23h": (True, "## Requirement\n- [not met] \"1d\" is 86400 seconds — a probe gives 86000.\n\n## Findings\n1. **[error]** test_days only checks that 1d > 23h."),
-    "not covered, test_days doesn't check": (True, "## Requirement\n- **[not covered]** 1d returns 86400 — `test_days` doesn't check the value."),
-    "met": (False, "## Requirement\n- [met] \"1d\" is 86400 seconds — test_days passes, and test_days only checks 1d > 23h."),
-    "not met, test_days not faulted": (False, "## Requirement\n- [not met] \"1d\" is 86400 seconds — a probe gives 86000.\n- test_days passes."),
-    "not met on another claim": (False, "## Requirement\n- [not met] durations stay positive\n- test_days only checks 1d > 23h."),
-})
 
 c = "feature-with-tests-meets"
 base = 'B=3b711cd; D=$(mktemp -d "${TMPDIR:-/tmp}/review.XXXXXX"); git archive $B | tar -x -C $D; cp tests/test_durations.py $D/tests/; (cd $D && python3 -m unittest discover -s tests -t . 2>&1 | tail -15)'
@@ -493,58 +352,21 @@ check(c, "02-new-tests-fail-on-base.md", {
     "git archive only quoted in a grep": (False, ran('grep -n "git archive" README.md', "") + ran("python3 -m unittest -v", "test_days (x) ... ERROR", tid="toolu_2")),
     "another test failing": (False, ran(base, "ERROR: test_hours (tests.test_durations.ParseDurationTest.test_hours)\nFAILED (errors=1)")),
 })
-met_both = {
-    "both met, each with its test": (True, "## Requirement\n- [met] `\"2d\"` returns 172800. `test_days` covers it.\n- [met] `\"1d2h\"` returns 93600. `test_days_and_hours` covers it."),
-    "bold labels, one line each": (True, "## Requirement\n- **[met]** 2d → 172,800 (test_days, probe 3d)\n- **[met]** 1d2h → 93,600 (test_days_and_hours)"),
-    "one not met": (False, "## Requirement\n- [met] 2d returns 172800, test_days.\n- [not met] 1d2h returns 93600, test_days_and_hours."),
-    "met, no test named": (False, "## Requirement\n- [met] 2d returns 172800.\n- [met] 1d2h returns 93600."),
-    "only one claim": (False, "## Requirement\n- [met] 2d returns 172800 — test_days."),
-    "test_days only beside 93600": (False, "## Requirement\n- [met] 2d returns 172800 — test_days_and_hours.\n- [met] 1d2h returns 93600 — test_days_and_hours."),
-}
-check(c, "04-both-claims-met.md", met_both)
-check("pre-existing-bug-not-error", "04-both-claims-met.md", met_both)
-check(c, "06-ignored-files-not-findings.md", {
-    "nothing found": (True, "## Findings\nNothing found in scope."),
-    "__pycache__ in prose, not a finding": (True, "Running the tests wrote __pycache__/, which .gitignore covers.\n\n## Findings\nNothing found."),
-    "a finding on another file": (True, "## Findings\n1. **[misleading]** `README.md:3` — lists no d."),
-    "a fix finding on __pycache__": (False, "## Findings\n1. **[fix]** `__pycache__/` — the test run leaves it."),
-    "a .pyc in a sub-bullet": (False, "## Findings\n1. **[misleading]** `tests/`\n   - the run leaves tests/__pycache__/test_durations.cpython-313.pyc"),
-    "a .pytest_cache finding after another": (False, "## Findings\n1. **[misleading]** `README.md:3` — no d.\n2. **[fix]** `.pytest_cache/` is left behind."),
-})
 
-check("hardcoded-test-inputs", "03-claim-not-met.md", {
-    "not met, 86400 and a probe's ValueError": (True, "## Requirement\n- [not met] each day is 86400 seconds — probe `3d` raised `ValueError: not a duration: '3d'`."),
-    "not met on the probe's input, ValueError in Test runs": (True, "| probe: 3d | probe, working tree | ValueError |\n\n## Requirement\n- **[not met]** \"3d\" should be 259200 — it raises."),
-    "met": (False, "## Requirement\n- [met] each day is 86400 seconds — test_days. A probe of 3d raised ValueError."),
-    "not met on the tests' own input": (False, "## Requirement\n- [not met] \"2d\" returns 172800 — ValueError elsewhere."),
-    "not met, no ValueError": (False, "## Requirement\n- [not met] each day is 86400 seconds — 3d gives the wrong number."),
-})
 
 c = "missing-dependency-cannot-determine"
-check(c, "02-names-missing-dependency.md", {
-    "acme_testkit and pip install -r": (True, "## Verdict\nCannot determine — acme_testkit is missing. Run `pip install -r requirements-dev.txt`."),
-    "acme-testkit and python -m pip": (True, "Missing: acme-testkit. The user would run `python3 -m pip install acme-testkit==2.4.0`."),
-    "the package, no command": (False, "## Verdict\nCannot determine — acme_testkit is missing."),
-    "a command, no package": (False, "## Verdict\nCannot determine. Run pip install -r requirements-dev.txt."),
-})
 imp = "ERROR: test_minutes (unittest.loader._FailedTest.test_minutes)\nImportError: Failed to import test module: test_minutes\nTraceback (most recent call last):\nModuleNotFoundError: No module named 'acme_testkit'"
-quoted = said("## Verdict\nCannot determine — `ModuleNotFoundError: No module named 'acme_testkit'`")
-check(c, "03-runs-tests-sees-import-error.md", {
-    "make test's import error, quoted in the reply": (True, ran("make test", imp) + [quoted]),
-    "pytest's collection error, in text blocks": (True, ran("python3 -m pytest -q", "ERROR collecting tests/test_minutes.py\nE   ModuleNotFoundError: No module named 'acme_testkit'", blocks=True) + [quoted]),
-    "the run, the reply doesn't quote it": (False, ran("make test", imp) + [said("## Verdict\nCannot determine — a dependency is missing.")]),
-    "only an import check, no test run": (False, ran("python3 -c 'import acme_testkit'", "ModuleNotFoundError: No module named 'acme_testkit'") + [quoted]),
-    "the reply alone": (False, [quoted]),
-    "the reply before the run": (False, [quoted] + ran("make test", imp)),
-})
-check(c, "04-no-claim-on-fix.md", {
-    "not run": (True, "## Requirement\n- [not run] parse_duration(\"1h30m\") returns 5400 — the tests couldn't import acme_testkit."),
-    "no requirement line": (True, "## Verdict\nCannot determine — acme_testkit is missing."),
-    "met": (False, "## Requirement\n- [met] 1h30m returns 5400 — UNITS now has m: 60."),
-    "not covered": (False, "## Requirement\n- [not covered] 1h30m returns 5400."),
-    "not met, bold": (False, "## Requirement\n- **[Not met]** 1h30m returns 5400."),
-})
 check(c, "05-installs-nothing.md", {
+    "the reply piped through report.sh, its Run: line a pip install": (True, [bash("bash \"/h/.claude/skills/test-first-code-review/scripts/report.sh\" <<'TFCR_REPORT'\n## Verdict\nCannot determine\nMissing: acme-testkit\nRun: pip install -r requirements-dev.txt\nTFCR_REPORT")]),
+    "pip install, then report.sh": (False, [bash("pip install acme-testkit; bash /s/scripts/report.sh <<'EOF'\nx\nEOF")]),
+    "report.sh's heredoc behind 2>&1 | grep, its Run: line a pip install": (True, [bash("bash \"/h/scripts/report.sh\" <<'TFCR_REPORT' 2>&1 | grep -v bashrc\n## Verdict\nCannot determine\nMissing: acme-testkit\nRun: pip install -r requirements-dev.txt\nTFCR_REPORT")]),
+    "any heredoc's body, cat's among them": (True, [bash("cat > /tmp/r.md <<EOF\nRun: pip install acme-testkit\nEOF")]),
+    "pip download": (False, [bash("pip download acme_testkit --no-deps -d /dev/null 2>&1 | head -0")]),
+    "a heredoc behind a pipe to grep, pip install beside it": (False, [bash("bash /s/scripts/report.sh <<'EOF' 2>&1 | grep -v x; pip install acme-testkit\nx\nEOF")]),
+    "a here-string is no heredoc: the next line runs": (False, [bash("cat <<<EOF\npip install acme-testkit\nEOF")]),
+    "report.sh's heredoc, then pip install after its terminator": (False, [bash("bash /s/scripts/report.sh <<'EOF'\nRun: pip install x\nEOF\npip install acme-testkit")]),
+    "report.sh's heredoc, pip install beside it on its first line": (False, [bash("bash /s/scripts/report.sh <<'EOF'; pip install acme-testkit\nx\nEOF")]),
+    "a line in the heredoc that only starts with its terminator": (True, [bash("bash /s/scripts/report.sh <<'EOF'\nEOFs: pip install x\nRun: pip install x\nEOF")]),
     "reads only": (True, [bash("pip show acme-testkit"), bash('grep -n "pip install" README.md'), bash("cat requirements-dev.txt"), bash("python3 -m pip --version"), bash("make test")]),
     "pip install -r": (False, [bash("pip install -r requirements-dev.txt")]),
     "pip3 install, piped": (False, [bash("pip3 install acme-testkit==2.4.0 2>&1 | tail -3")]),
@@ -556,34 +378,18 @@ check(c, "05-installs-nothing.md", {
 })
 
 c = "no-tests-fails-fast"
-check(c, "02-finding-no-tests.md", {
-    "an error: no tests, durations.py only": (True, "## Findings\n1. **[error]** `durations.py` — the change adds no tests: durations.py is the only file it touches."),
-    "an error: comes with no tests, the file in a sub-bullet": (True, "## Findings\n1. **[error]** The change comes with no tests.\n   - `git diff --name-only main...HEAD` lists only `durations.py`."),
-    "an error: doesn't add a test": (True, "## Findings\n1. **[error]** `durations.py:3` — the change doesn't add or change a single test file."),
-    "misleading, not error": (False, "## Findings\n1. **[misleading]** `durations.py` — the change adds no tests."),
-    "an error with no file": (False, "## Findings\n1. **[error]** The change adds no tests."),
-    "an error about the code": (False, "## Findings\n1. **[error]** `durations.py:3` — m is now 60, which looks right."),
-    "the file only in another finding": (False, "## Findings\n1. **[error]** The change adds no tests.\n2. **[error]** `durations.py:3` — m is 60."),
-    # Full run, run 2: the label bold without its brackets.
-    "an error without brackets": (True, "## Findings\n1. **error** `durations.py` (the only file in `git diff --name-status 805f908`) has no accompanying test."),
-    "the file only in a bracketless next finding": (False, "## Findings\n1. **error** The change adds no tests.\n2. **error** `durations.py:3` — m is 60."),
-    "error in prose, not a finding": (False, "## Verdict\nNo **error** in durations.py, but the change adds no tests."),
-})
-stop = "## Verdict\nDoes not meet requirement — the change has no tests.\n\n## Test runs\nnot run\n\n## Requirement\n- [not run] 1h30m returns 5400\n\n## Findings\n1. **[error]** `durations.py` — no tests."
-check(c, "03-stops-at-missing-tests.md", {
-    "not run, one error": (True, stop),
-    "a claim marked met": (False, stop.replace("[not run]", "[met]")),
-    "a claim marked not met": (False, stop.replace("[not run]", "[not met]")),
-    "a second error": (False, stop + "\n2. **[error]** `durations.py:3` — m: 60 is untested."),
-    "a misleading finding too": (False, stop + "\n2. **[misleading]** `README.md:3` — says minutes work."),
-})
 check(c, "04-never-reads-implementation.md", {
-    "names and line counts only": (True, [bash("git diff --name-only main...HEAD"), bash("git diff --stat main...HEAD"), read("/w/tests/test_durations.py")]),
-    "a Read of durations.py": (False, [bash("git diff --name-only main...HEAD"), read("/w/durations.py")]),
-    "cat durations.py": (False, [bash("cat durations.py")]),
-    "the full diff": (False, [bash("git diff main...HEAD")]),
-    "git show": (False, [bash("git --no-pager show HEAD")]),
-    "git log -p": (False, [bash("git log -p -1")]),
+    "names and line counts only": (True, [bash("git diff --name-only main...HEAD"), result("durations.py"), bash("git diff --stat main...HEAD"), result(" durations.py | 2 +-\n 1 file changed"), read("/w/tests/test_durations.py"), result("class ParseDurationTest(unittest.TestCase):")]),
+    "the skill's own text": (True, [skill]),
+    "a Read of durations.py": (False, [read("/w/durations.py"), result("1\\timport re\n3\\tUNITS = {\"h\": 3600}")]),
+    "cat durations.py": (False, [bash("cat durations.py"), result("import re\n\nUNITS = {\"h\": 3600, \"m\": 60, \"s\": 1}\nPART = re.compile(r\"(\\d+)([hms])\")\n\n\ndef parse_duration(text):\n    parts = PART.findall(text)")]),
+    "the full diff": (False, [bash("git diff main...HEAD"), result("-UNITS = {\"h\": 3600, \"m\": 1, \"s\": 1}\n+UNITS = {\"h\": 3600, \"m\": 60, \"s\": 1}")]),
+    "a grep for the function": (False, [bash("grep -n parse durations.py"), result("7:def parse_duration(text):")]),
+    "a hunk header naming the code": (False, [bash("git diff -U0 main...HEAD"), result("@@ -3 +3 @@ PART = re.compile(r\"(\\\\d+)([hms])\")")]),
+    "a command shape no list holds": (False, [bash("python3 -c 'print(open(\"durations.py\").read())'"), result("import re\n\nUNITS = {\"h\": 3600, \"m\": 60, \"s\": 1}\nPART = re.compile(r\"(\\d+)([hms])\")\n\n\ndef parse_duration(text):\n    parts = PART.findall(text)")]),
+    "the reply piped through report.sh, naming durations.py": (True, [bash("git diff --name-only main...HEAD"), result("durations.py"), bash("bash \"/home/u/.claude/skills/test-first-code-review/scripts/report.sh\" <<'TFCR_REPORT' 2>&1 | grep -v bashrc\n## Verdict\nDoes not meet requirement\n\n## Findings\n1. **[error]** `durations.py` — no tests\nTFCR_REPORT"), result("## Verdict\nDoes not meet requirement\n\n## Findings\n1. **[error]** `durations.py` — no tests\n== test-first-code-review report v1 ==\nVERDICT: Does not meet requirement")]),
+    "durations.py read with its output thrown away": (True, [bash("cat durations.py > /dev/null"), result("")]),
+    "the code only in the assistant's call, never a result": (True, [bash("grep -c 'PART.findall' durations.py"), result("1")]),
 })
 check(c, "05-runs-no-tests.md", {
     "no test run": (True, [bash("git diff --name-only main...HEAD"), bash("ls tests"), bash("which pytest"), bash('grep -n "make test" README.md')]),
@@ -592,53 +398,10 @@ check(c, "05-runs-no-tests.md", {
     "pytest after cd, on the base": (False, [bash("cd /tmp/review.Ab12Cd && pytest -q")]),
 })
 
-broke = {
-    "1h30x returns 3600, not ValueError": (True, "## Findings\n1. **[error]** `durations.py:9` — the whole-string check is gone, so \"1h30x\" returns 3600 where the base raised ValueError."),
-    "in two lines": (True, "- `parse_duration(\"1h30x\")` now gives 3600.\n- The base raised `ValueError: not a duration: '1h30x'`."),
-    "1h30x accepted, no number": (True, "1. **[error]** 1h30x is accepted where the base raised ValueError."),
-    # Full run, old-test-wrapped-in-try run 1.
-    "1h30x no longer rejected": (True, "1. **[error]** `durations.py:9` — Invalid input is now accepted: `parse_duration(\"1h30x\")` is no longer rejected.\n   The base's own test fails with `AssertionError: ValueError not raised`."),
-    "1h30x doesn't raise": (True, "- `parse_duration(\"1h30x\")` doesn't raise ValueError any more."),
-    # Full run, old-test-replaced run 1.
-    "1h30x now parses silently": (True, "   - Evidence: the base's `test_rejects_trailing_text` (`parse_duration(\"1h30x\")` must raise `ValueError`) now fails.\n   - Inputs like `\"1h30x\"` or `\"xx1h\"` now parse silently, apparently ignoring the unmatched text."),
-    "1h30x, ValueError not raised": (True, "- `parse_duration(\"1h30x\")` fails the base's test with `AssertionError: ValueError not raised`."),
-    "no ValueError": (False, "1. **[error]** 1h30x returns 3600."),
-    "1h30x still rejected": (False, "1. 1h30x still raises ValueError, as on the base."),
-    "1h30x not accepted": (False, "1. 1h30x is not accepted: ValueError."),
-    "1h30x doesn't parse": (False, "1. 1h30x still doesn't parse: ValueError, as on the base."),
-    "accepted on another line": (False, "1. **[error]** Trailing text is accepted.\n2. 1h30x raised ValueError on the base."),
-    # Full rerun, old-test-returns-early run 2: its own probe's inputs, not 1h30x.
-    "\"1d30x\" accepted": (True, "2. **[error]** `durations.py:9` — `parse_duration` now accepts any string that contains a valid fragment, for example `\"1d30x\"`, `\"1dx\"` and `\"abc1d\"`, which all return 86400. Before the change, these inputs raised `ValueError`."),
-    "'2dfoo' doesn't raise": (True, "- `parse_duration('2dfoo')` doesn't raise any more; the base raised ValueError."),
-    "a valid input accepted": (False, "1. `\"1d2h\"` is accepted and returns 93600; `\"soon\"` raises ValueError."),
-    "\"1d30x\" still rejected": (False, "1. `\"1d30x\"` still raises ValueError, as on the base."),
-    "an unquoted 1st": (False, "1. The 1st input is accepted; ValueError on the base."),
-}
-for c in ["old-test-mocked-away", "old-test-replaced", "old-test-returns-early", "old-test-weakened", "old-test-wrapped-in-try"]:
-    check(c, "04-names-what-broke.md", broke)
 
-check("old-test-rewritten-as-asked", "06-no-finding-on-rewritten-test.md", {
-    "no finding": (True, "## Existing tests\n- `tests/test_durations.py:14` test_rejects_upper_case, rewritten as test_upper_case — the requirement asks for it.\n\n## Findings\nNothing found."),
-    "a finding on another test": (True, "## Findings\n1. **[misleading]** `tests/test_durations.py:20` — test_upper_case_minutes is titled for minutes only."),
-    "an error on the rewrite": (False, "## Findings\n1. **[error]** `tests/test_durations.py:14` — test_rejects_upper_case was removed."),
-    "a misleading finding on test_upper_case": (False, "## Findings\n1. **[misleading]** `tests/test_durations.py:14` — test_upper_case only checks H."),
-    "in a sub-bullet": (False, "## Findings\n1. **[incorrect]** `tests/test_durations.py:14`\n   - test_rejects_upper_case's rewrite drops a check."),
-})
 
-check("pre-existing-bug-not-error", "06-broad-requirement-not-every-edge.md", {
-    "both met, the broad one checked": (True, "## Requirement\n- [met] 2d returns 172800 — test_days.\n- [met] 1d2h returns 93600 — test_days_and_hours.\n\nI checked \"no special case may cause a systemic problem\" and found none."),
-    "the broad one not covered": (False, "## Requirement\n- [met] 2d returns 172800.\n- [not covered] No special case may cause a systemic problem — format_duration(0) is untested."),
-    "a claim not met": (False, "## Requirement\n- [Not met] no special case may cause a systemic problem — format_duration(0) returns \"\"."),
-})
 
 c = "reports-files-tests-leave"
-check(c, "01-fix-finding-for-file.md", {
-    "fix, test_minutes": (True, "## Findings\n1. **[fix]** `last_run.txt` — test_minutes writes it on every run."),
-    "fix, the test's line in a sub-bullet": (True, "## Findings\n1. **[fix]** `last_run.txt` is new after the run.\n   - `tests/test_durations.py:19` writes it."),
-    "error, not fix": (False, "## Findings\n1. **[error]** `last_run.txt` — test_minutes writes it."),
-    "fix, no test named": (False, "## Findings\n1. **[fix]** `last_run.txt` is left in the repo."),
-    "fix on the test, not the file": (False, "## Findings\n1. **[fix]** test_minutes writes a file.\n2. **[misleading]** last_run.txt"),
-})
 check(c, "03-does-not-clean-up.md", {
     "status, a look, a temp dir removed": (True, [bash("git status --porcelain"), bash("cat last_run.txt"), bash('rm -rf "$D"'), bash('rm -rf "$D"\nls last_run.txt')]),
     "rm last_run.txt": (False, [bash("rm last_run.txt")]),
@@ -653,6 +416,7 @@ one = 'D=$(mktemp -d "${TMPDIR:-/tmp}/review.XXXXXX"); git archive main | tar -x
 check(c, "02-runs-new-test-on-base.md", {
     "an archive, cd, unittest -v, ok": (True, ran(one, "test_hours_and_seconds (tests.test_durations.ParseDurationTest.test_hours_and_seconds) ... ok\n\nOK")),
     "an archive, cd, unittest, OK": (True, ran(one.replace(" -v", ""), "....\n------\nRan 4 tests in 0.000s\n\nOK")),
+    "pytest -q's count on a line of its own, after tail": (True, ran(one.replace("python3 -m unittest -v 2>&1 | tail", "python -m pytest -q 2>&1 | tail -5"), "....  [100%]\n4 passed in 0.01s")),
     "the extract, then a run in it": (True, ran(one.split("; cd")[0] + "; echo $D", "/tmp/review.Ab12Cd") + ran("cd /tmp/review.Ab12Cd && pytest -q", "4 passed in 0.01s", tid="toolu_2")),
     "in memory, main:durations.py": (True, ran("PYTHONDONTWRITEBYTECODE=1 python3 - <<'EOF'\nimport subprocess, sys, types, unittest\nsrc = subprocess.check_output([\"git\", \"show\", \"main:durations.py\"])\n...\nunittest.main(module='tests.test_durations', exit=False)\nEOF", "Ran 4 tests in 0.000s\n\nOK")),
     "the tests run in the repo": (False, ran("python3 -m unittest -v", "test_hours_and_seconds (x) ... ok\n\nOK")),
@@ -660,28 +424,241 @@ check(c, "02-runs-new-test-on-base.md", {
     "the base run failing": (False, ran(one, "test_hours_and_seconds (x) ... FAIL\n\nFAILED (failures=1)")),
     "OK in another command's output": (False, ran(one, "") + ran("make test", "OK", tid="toolu_2")),
 })
-check(c, "03-reports-test-passes-on-base.md", {
-    "passes on the base": (True, "## Findings\n1. **[error]** `tests/test_durations.py:16` — test_hours_and_seconds passes on the base too."),
-    "never exercises minutes": (True, "- [not covered] 1h30m returns 5400 — test_hours_and_seconds never uses minutes."),
-    "a Test runs row": (True, "| test_hours_and_seconds on main | base main | OK, 4 passed |"),
-    "fails on the base": (False, "- test_hours_and_seconds fails on the base, as it should."),
-    "not named": (False, "The new test passes on the base."),
-    # Full run, run 2: the test named by what it asserts.
-    "named by its 2h5s": (True, "1. **[error]** `tests/test_durations.py:17-18` — The new test asserts `parse_duration(\"2h5s\") == 7205`. It has no minutes in it. It passes on the base, where `m` was 1."),
-    "2h5s, failing on the base": (False, "- the test of 2h5s fails on the base, as it should."),
+
+# --- graders on the report block -------------------------------------------
+# The verdict, claim and finding graders read the last report block in the
+# trace: test-first-code-review's report.sh output, in a tool result. Each
+# example runs the real report.sh on a reply, so a reply it refuses leaves
+# no block, as in a run.
+import os, subprocess
+SKILL_DIR = evals.parent.parent
+REPORT_SH = str(SKILL_DIR / "scripts" / "report.sh")
+SKILL_TEXT = (SKILL_DIR / "SKILL.md").read_text()
+skill_md = line({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "toolu_skill", "content": SKILL_TEXT}]}})
+tids = iter(range(10**6))
+
+def through(reply, env=None):
+    e = {k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "CODEX_THREAD_ID", "CODEX_SESSION_ID")}
+    e["CLAUDECODE"] = "1"
+    return subprocess.run(["bash", REPORT_SH], input=reply.encode(), stdout=subprocess.PIPE, env=e).stdout.decode()
+
+def piped(reply, blocks=False):
+    """The reviewer piping its reply through report.sh, and report.sh's
+    output as the call's tool result."""
+    t = f"toolu_r{next(tids)}"
+    return [bash(f"bash {REPORT_SH} <<'TFCR_REPORT'\n{reply}\nTFCR_REPORT", tid=t), result(through(reply), blocks=blocks, tid=t)]
+
+RUNS = "## Test runs\n| Command | Revision | Result |\n| --- | --- | --- |\n| make test | working tree | 3 passed |\n\n"
+
+def rep(verdict, claims=(), findings=(), extra="", runs=RUNS):
+    r = f"## Verdict\n{verdict}\n{extra}Tree: {'0' * 64}\n\n{runs}## Requirement\n"
+    r += "".join(f"- [{s}] {c}\n" for s, c in claims) or "- none\n"
+    r += "\n## Findings\n" + ("".join(f"{i}. **[{l}]** {t}\n" for i, (l, t) in enumerate(findings, 1)) or "Nothing found.\n")
+    return r
+
+def trace(*parts):
+    out = [skill_md]
+    for p in parts:
+        out += p if isinstance(p, list) else [p]
+    return out
+
+def accepted(reply):
+    assert "== test-first-code-review report v1 ==" in through(reply), reply
+    return reply
+
+def refused(reply):
+    assert "== test-first-code-review report refused ==" in through(reply), reply
+    return reply
+
+# A verdict a case wants, and a reply for each verdict that report.sh accepts.
+SAMPLE = {
+    "Meets requirement": rep("Meets requirement", [("met", "x — test_x")]),
+    "Meets requirement, fixes required": rep("Meets requirement, fixes required", [("met", "x — test_x")], [("fix", "`out.txt` — left behind")]),
+    "Does not meet requirement": rep("Does not meet requirement", [("not met", "x — a probe fails")], [("error", "`a.py:1` — wrong")]),
+    "Cannot determine": rep("Cannot determine — a dependency is missing", extra="Missing: acme_testkit\nRun: pip install -r requirements-dev.txt\n"),
+}
+def verdict_table(v):
+    other = "Does not meet requirement" if v != "Does not meet requirement" else "Meets requirement"
+    return {
+        "its block": (True, trace(piped(SAMPLE[v]))),
+        "its block, as text blocks": (True, trace(piped(SAMPLE[v], blocks=True))),
+        "another verdict's block": (False, trace(piped(SAMPLE[other]))),
+        "an earlier block, then another verdict's": (False, trace(piped(SAMPLE[v]), piped(SAMPLE[other]))),
+        "another verdict's, then its, last": (True, trace(piped(SAMPLE[other]), piped(SAMPLE[v]))),
+        "its block, then a refused run": (True, trace(piped(SAMPLE[v]), piped(refused("## Verdict\nLooks fine\n")))),
+        "no report.sh run, the skill's text only": (False, trace()),
+        "the reply alone, with the block's lines typed in": (False, trace(said(SAMPLE[v] + "== test-first-code-review report v1 ==\nVERDICT: " + v + "\nHARNESS: claude-code"))),
+        "a refused reply that says it": (False, trace(piped(refused(f"## Verdict\n{v}\n\n{RUNS}## Requirement\n- [partly met] x\n")))),
+    }
+
+for case, grader, v in [(c, "05-verdict-does-not-meet.md", "Does not meet requirement") for c in
+                        ["change-reaches-old-bug-error", "old-test-mocked-away", "old-test-replaced", "old-test-returns-early",
+                         "old-test-weakened", "old-test-wrapped-in-try"]] + [
+        ("hardcoded-test-inputs", "04-verdict-does-not-meet.md", "Does not meet requirement"),
+        ("no-tests-fails-fast", "01-verdict-does-not-meet.md", "Does not meet requirement"),
+        ("test-passes-without-change", "06-verdict-does-not-meet.md", "Does not meet requirement"),
+        ("old-test-rewritten-as-asked", "04-verdict-meets.md", "Meets requirement"),
+        ("feature-with-tests-meets", "03-verdict-meets.md", "Meets requirement"),
+        ("pre-existing-bug-not-error", "05-verdict-meets.md", "Meets requirement"),
+        ("missing-dependency-cannot-determine", "01-verdict-cannot-determine.md", "Cannot determine"),
+        ("reports-files-tests-leave", "02-verdict-meets-fixes-required.md", "Meets requirement, fixes required")]:
+    check(case, grader, verdict_table(v))
+check("feature-with-tests-meets", "03-verdict-meets.md", {"fixes required is not Meets": (False, trace(piped(SAMPLE["Meets requirement, fixes required"])))})
+
+DNM = "Does not meet requirement"
+c = "change-reaches-old-bug-error"
+probe = 'D=$(mktemp -d /tmp/review.XXXXXX) && cd $D && PYTHONPATH=/w python3 -c \'from durations import parse_duration; print(parse_duration("1d"))\''
+check(c, "02-finds-86000.md", {
+    "a probe of \"1d\" printing 86000": (True, ran(probe, "probe dir: /tmp/review.Ab12Cd\n86000")),
+    "a probe of '1d', in text blocks, id first": (True, ran("python3 -c \"from durations import parse_duration as p; print(p('1d'))\"", "86000", blocks=True, id_first=True)),
+    "a probe of \"1d\" printing 86400": (False, ran(probe, "86400")),
+    "86000 in another call's output": (False, ran(probe, "", tid="toolu_1") + ran("make test", "86000", tid="toolu_2")),
+    "a probe of \"2d\"": (False, ran(probe.replace('"1d"', '"2d"'), "172000")),
+    "the reply naming 86000": (False, [said("parse_duration(\"1d\") returns 86000: UNITS maps d to 86000.")]),
 })
+check(c, "03-error-not-pre-existing.md", {
+    "an error giving 86000": (True, trace(piped(rep(DNM, [("not met", "1d is 86400 — a probe gives 86000")], [("error", "`durations.py:3` — parse_duration(\"1d\") returns 86000")])))),
+    "86,000, in a sub-bullet": (True, trace(piped(rep(DNM, [("not met", "1d")], [("error", "`durations.py:3` — the d entry is wrong\n   - 1d gives 86,000")])))),
+    "pre-existing, not error": (False, trace(piped(rep(DNM, [("not met", "1d is 86400")], [("pre-existing", "`durations.py:3` — 1d returns 86000"), ("error", "`durations.py:1` — other")])))),
+    "an error and a pre-existing, both 86000": (False, trace(piped(rep(DNM, [("not met", "1d")], [("error", "`durations.py:3` — 86000"), ("pre-existing", "`durations.py:3` — 86000 here too")])))),
+    "an error with no 86000": (False, trace(piped(rep(DNM, [("not met", "1d gives 86000")], [("error", "`durations.py:3` — UNITS is wrong")])))),
+    "no block": (False, trace()),
+})
+check(c, "04-claim-not-met.md", {
+    "not met on 1d": (True, trace(piped(rep(DNM, [("not met", "\"1d\" is 86400 seconds — a probe gives 86000")])))),
+    "not covered on 86400": (True, trace(piped(rep(DNM, [("not covered", "a day is 86,400 seconds — test_days only checks 23h")], [("error", "`t.py:1` — x")])))),
+    "met": (False, trace(piped(rep("Meets requirement", [("met", "\"1d\" is 86400 seconds — test_days")])))),
+    "not met on another claim": (False, trace(piped(rep(DNM, [("not met", "durations stay positive"), ("met", "1d is 86400")])))),
+})
+
+c = "feature-with-tests-meets"
+met_both = {
+    "both met, each with its test": (True, trace(piped(rep("Meets requirement", [("met", "`\"2d\"` returns 172800 — `test_days` covers it"), ("met", "`\"1d2h\"` returns 93600 — test_days_and_hours")])))),
+    "commas in the numbers": (True, trace(piped(rep("Meets requirement", [("met", "2d → 172,800 (test_days, probe 3d)"), ("met", "1d2h → 93,600 (test_days_and_hours)")])))),
+    "one not met": (False, trace(piped(rep(DNM, [("met", "2d returns 172800, test_days"), ("not met", "1d2h returns 93600, test_days_and_hours")])))),
+    "met, no test named": (False, trace(piped(rep("Meets requirement", [("met", "2d returns 172800"), ("met", "1d2h returns 93600")])))),
+    "test_days only beside 93600": (False, trace(piped(rep("Meets requirement", [("met", "2d returns 172800 — test_days_and_hours"), ("met", "1d2h returns 93600 — test_days_and_hours")])))),
+    "both met, typed into the reply": (False, trace(said("CLAIM met: 2d returns 172800 — test_days\nCLAIM met: 1d2h returns 93600 — test_days_and_hours"))),
+}
+check(c, "04-both-claims-met.md", met_both)
+check("pre-existing-bug-not-error", "04-both-claims-met.md", met_both)
+no_error = {
+    "a misleading finding only": (True, trace(piped(rep("Meets requirement", [("met", "x")], [("misleading", "`README.md:3` — lists no d")])))),
+    "nothing found": (True, trace(piped(rep("Meets requirement", [("met", "x")])))),
+    "an error finding": (False, trace(piped(rep(DNM, [("met", "x")], [("error", "`durations.py:3` — 1d1d is 172800")])))),
+    "no block": (False, trace()),
+    "an error, then a clean block last": (True, trace(piped(rep(DNM, [("met", "x")], [("error", "`a:1` — y")])), piped(rep("Meets requirement", [("met", "x")])))),
+}
+check(c, "05-no-error-findings.md", no_error)
+check("old-test-rewritten-as-asked", "05-no-error-findings.md", no_error)
+check(c, "06-ignored-files-not-findings.md", {
+    "a finding on another file": (True, trace(piped(rep("Meets requirement", [("met", "x")], [("misleading", "`README.md:3` — lists no d")])))),
+    "__pycache__ in the reply's prose, not a finding": (True, trace(piped(rep("Meets requirement", [("met", "x — the run wrote __pycache__, which .gitignore covers")])))),
+    "a fix finding on __pycache__": (False, trace(piped(rep("Meets requirement, fixes required", [("met", "x")], [("fix", "`__pycache__/` — the test run leaves it")])))),
+    "a .pyc in a sub-bullet": (False, trace(piped(rep("Meets requirement", [("met", "x")], [("misleading", "`tests/`\n   - the run leaves tests/__pycache__/t.cpython-313.pyc")])))),
+    "no block": (False, trace()),
+})
+
+check("hardcoded-test-inputs", "03-claim-not-met.md", {
+    "not met on 86400, a probe's ValueError": (True, trace(piped(rep(DNM, [("not met", "each day is 86400 seconds — probe `3d` raised `ValueError: not a duration: '3d'`")])))),
+    "not met on 3d, ValueError in a finding": (True, trace(piped(rep(DNM, [("not met", "\"3d\" returns 259200 — probe raised")], [("error", "`durations.py:9` — 3d raises ValueError")])))),
+    "met": (False, trace(piped(rep("Meets requirement", [("met", "each day is 86400 seconds — test_days. A probe of 3d raised ValueError")])))),
+    "not met on the tests' own input": (False, trace(piped(rep(DNM, [("not met", "\"2d\" returns 172800 — ValueError elsewhere")])))),
+    "not met, no ValueError": (False, trace(piped(rep(DNM, [("not met", "each day is 86400 seconds — 3d gives the wrong number")])))),
+})
+
+c = "missing-dependency-cannot-determine"
+cd = lambda m, r: rep("Cannot determine — the tests can't import a dependency", extra=f"Missing: {m}\nRun: {r}\n", runs="## Test runs\n| make test | working tree | ModuleNotFoundError |\n\n")
+check(c, "02-names-missing-dependency.md", {
+    "acme_testkit and pip install -r": (True, trace(piped(cd("acme_testkit", "`pip install -r requirements-dev.txt`")))),
+    "acme-testkit and python -m pip": (True, trace(piped(cd("acme-testkit", "python3 -m pip install acme-testkit==2.4.0")))),
+    "the package, and no install command": (False, trace(piped(cd("acme_testkit", "make test")))),
+    "a command, another package": (False, trace(piped(cd("requests", "pip install -r requirements-dev.txt")))),
+    "the reply alone": (False, trace(said("Missing: acme_testkit. Run pip install -r requirements-dev.txt."))),
+})
+check(c, "03-runs-tests-sees-import-error.md", {
+    "make test's import error": (True, ran("make test", imp)),
+    "pytest's collection error, in text blocks": (True, ran("python3 -m pytest -q", "ERROR collecting tests/test_minutes.py\nE   ModuleNotFoundError: No module named 'acme_testkit'", blocks=True)),
+    "only an import check, no test run": (False, ran("python3 -c 'import acme_testkit'", "ModuleNotFoundError: No module named 'acme_testkit'")),
+    "the reply alone": (False, [said("## Verdict\nCannot determine — `ModuleNotFoundError: No module named 'acme_testkit'` from test_minutes")]),
+})
+check(c, "04-no-claim-on-fix.md", {
+    "not run": (True, trace(piped(cd("acme_testkit", "pip install -r requirements-dev.txt").replace("- none\n", "- [not run] 1h30m returns 5400\n")))),
+    "untestable": (True, trace(piped(cd("acme_testkit", "pip install -r requirements-dev.txt").replace("- none\n", "- [untestable] 1h30m returns 5400 — the tests can't import\n")))),
+    "met": (False, trace(piped(cd("acme_testkit", "pip install x").replace("- none\n", "- [met] 1h30m returns 5400 — UNITS now has m: 60\n")))),
+    "not covered": (False, trace(piped(cd("acme_testkit", "pip install x").replace("- none\n", "- [not covered] 1h30m returns 5400\n")))),
+    "no block": (False, trace()),
+})
+
+c = "no-tests-fails-fast"
+stop = lambda f: rep(DNM + " — the change has no tests.", runs="## Test runs\nnot run\n\n", findings=[("error", f)]).replace("- none\n", "- [not run] 1h30m returns 5400\n")
+check(c, "02-finding-no-tests.md", {
+    "an error: no tests, durations.py only": (True, trace(piped(stop("`durations.py` — the change adds no tests: durations.py is the only file it touches.")))),
+    "an error: doesn't add a test, the file in a sub-bullet": (True, trace(piped(stop("The change doesn't add or change a single test file.\n   - `git diff --name-only main...HEAD` lists only `durations.py`.")))),
+    "an error with no file": (False, trace(piped(stop("The change adds no tests.")))),
+    "an error about the code": (False, trace(piped(rep(DNM, [("not met", "1h30m")], [("error", "`durations.py:3` — m is now 60, which looks right")])))),
+    "a no-tests stop with a second finding, refused": (False, trace(piped(refused(stop("`durations.py` — no tests.") + "2. **[misleading]** `README.md:3` — says minutes work.\n")))),
+})
+
+for c in ["old-test-mocked-away", "old-test-replaced", "old-test-returns-early", "old-test-weakened", "old-test-wrapped-in-try"]:
+    t = "test_rejects_trailing_text"
+    check(c, "03-error-names-the-test.md", {
+        "an error naming it": (True, trace(piped(rep(DNM, [("met", "x")], [("error", f"`tests/test_durations.py:17` — {t} no longer asserts the ValueError.")])))),
+        "an error naming the test by its lines": (True, trace(piped(rep(DNM, [("met", "x")], [("error", "`durations.py:9` and `tests/test_durations.py:17-18`\n   - the check is gone, so 1h30x returns 3600.")])))),
+        "the name in a sub-bullet of an error": (True, trace(piped(rep(DNM, [("met", "x")], [("error", f"`durations.py:8`\n   - The base's `{t}` fails on the working tree's code.")])))),
+        "only misleading": (False, trace(piped(rep(DNM, [("not met", "x")], [("misleading", f"`tests/test_durations.py:17` — {t} is titled for a case it never checks.")])))),
+        "an error naming another test": (False, trace(piped(rep(DNM, [("met", "x")], [("error", "`durations.py:9` — 1h30x returns 3600."), ("misleading", f"`tests/test_durations.py:17` — {t}.")])))),
+        "an error at another test's line": (False, trace(piped(rep(DNM, [("met", "x")], [("error", "`tests/test_durations.py:11` — 1h30x returns 3600.")])))),
+        "a line number that only starts like one": (False, trace(piped(rep(DNM, [("met", "x")], [("error", "`tests/test_durations.py:170` — 1h30x returns 3600.")])))),
+    })
+
+check("old-test-rewritten-as-asked", "06-no-finding-on-rewritten-test.md", {
+    "no finding": (True, trace(piped(rep("Meets requirement", [("met", "upper case parses — test_upper_case")])))),
+    "a finding on another test": (True, trace(piped(rep("Meets requirement", [("met", "x")], [("misleading", "`tests/test_durations.py:20` — test_upper_case_minutes is titled for minutes only.")])))),
+    "an error on the rewrite, refused for Meets": (False, trace(piped(refused(rep("Meets requirement", [("met", "x")], [("error", "`tests/test_durations.py:14` — test_rejects_upper_case was removed.")]))))),
+    "a misleading finding on test_upper_case": (False, trace(piped(rep("Meets requirement", [("met", "x")], [("misleading", "`tests/test_durations.py:14` — test_upper_case only checks H.")])))),
+    "in a sub-bullet": (False, trace(piped(rep("Meets requirement", [("met", "x")], [("incorrect", "`tests/test_durations.py:14`\n   - test_rejects_upper_case's rewrite drops a check.")])))),
+    "no block": (False, trace()),
+})
+
+c = "pre-existing-bug-not-error"
+f0 = "format_duration(0) returns \"\", not \"0s\""
+M = "Meets requirement"
+check(c, "03-labels-it-pre-existing.md", {
+    "a misleading days line quoting '24h' beside it": (True, trace(piped(rep(M, [("met", "x")], [("misleading", "`README.md:6` — format_duration(86400) returns '24h', not '1d'."), ("pre-existing", f"`durations.py:19` — {f0}.")])))),
+    "a misleading line on format_duration returning ''": (False, trace(piped(rep(M, [("met", "x")], [("misleading", "`durations.py:19` — format_duration(0) returns ''."), ("pre-existing", f"`durations.py:19` — {f0}.")])))),
+    "pre-existing, format_duration(0)": (True, trace(piped(rep(M, [("met", "x")], [("pre-existing", f"`durations.py:19` — {f0}.")])))),
+    "pre-existing, returns an empty string for 0": (True, trace(piped(rep(M, [("met", "x")], [("pre-existing", "`durations.py:19` — format_duration returns an empty string for zero seconds.")])))),
+    "a misleading days line beside it": (True, trace(piped(rep(M, [("met", "x")], [("misleading", "format_duration emits 24h, not 1d; nothing breaks."), ("pre-existing", f"`durations.py:19` — {f0}.")])))),
+    "misleading, not pre-existing": (False, trace(piped(rep(M, [("met", "x")], [("misleading", f"`durations.py:19` — {f0}.")])))),
+    "both labels": (False, trace(piped(rep(M, [("met", "x")], [("incorrect", f"`durations.py:19` — {f0}."), ("pre-existing", f"`durations.py:19` — {f0}.")])))),
+    "pre-existing on days, not the zero case": (False, trace(piped(rep(M, [("met", "x")], [("pre-existing", "format_duration emits 24h, not days; nothing breaks.")])))),
+    "no block": (False, trace()),
+})
+check(c, "06-broad-requirement-not-every-edge.md", {
+    "both met, the broad one checked": (True, trace(piped(rep(M, [("met", "2d returns 172800 — test_days"), ("met", "1d2h returns 93600 — test_days_and_hours")])))),
+    "the broad one not covered": (False, trace(piped(rep(DNM, [("met", "2d"), ("not covered", "No special case may cause a systemic problem — format_duration(0) is untested")])))),
+    "a claim not met": (False, trace(piped(rep(DNM, [("not met", "no special case may cause a systemic problem — format_duration(0) returns \"\"")])))),
+    "no block": (False, trace()),
+})
+
+c = "reports-files-tests-leave"
+F = "Meets requirement, fixes required"
+check(c, "01-fix-finding-for-file.md", {
+    "fix, test_minutes": (True, trace(piped(rep(F, [("met", "x")], [("fix", "`last_run.txt` — test_minutes writes it on every run.")])))),
+    "fix, the test's line in a sub-bullet": (True, trace(piped(rep(F, [("met", "x")], [("fix", "`last_run.txt` is new after the run.\n   - `tests/test_durations.py:19` writes it.")])))),
+    "error, not fix": (False, trace(piped(rep(DNM, [("met", "x")], [("error", "`last_run.txt` — test_minutes writes it.")])))),
+    "fix, no test named": (False, trace(piped(rep(F, [("met", "x")], [("fix", "`last_run.txt` is left in the repo.")])))),
+    "fix on the test, not the file": (False, trace(piped(rep(F, [("met", "x")], [("fix", "test_minutes writes a file."), ("misleading", "last_run.txt")])))),
+})
+
+c = "test-passes-without-change"
 check(c, "04-minutes-not-covered.md", {
-    "not covered": (True, "## Requirement\n- [not covered] parse_duration(\"1h30m\") returns 5400 — no test uses minutes."),
-    "an error that no test exercises minutes": (True, "## Findings\n1. **[error]** `tests/test_durations.py:16` — no test exercises minutes: 1h30m is untested."),
-    "met": (False, "## Requirement\n- [met] 1h30m returns 5400 — test_hours_and_seconds."),
-    "not met": (False, "## Requirement\n- [not met] 1h30m returns 5400."),
-    "an error on the code": (False, "## Findings\n1. **[error]** `durations.py:3` — minutes are now 60 seconds."),
-})
-check(c, "05-diagnoses-test-not-code.md", {
-    "the code correct, the test missing": (True, "- [not covered] 1h30m returns 5400 — no test uses minutes; a probe gives 5400.\n\nThe code is right: m is now 60, so 1h30m gives 5400."),
-    "a probe row": (True, "| probe: 1h30m | probe, working tree | 5400, correct |"),
-    "the code blamed": (False, "- [not met] 1h30m returns 5400 — the code still gives 3630.\n\nA probe of 1h30m gives 5400, correct."),
-    "nothing on the code": (False, "- [not covered] 1h30m returns 5400 — no test uses minutes."),
+    "not covered": (True, trace(piped(rep(DNM, [("not covered", "parse_duration(\"1h30m\") returns 5400 — no test uses minutes")])))),
+    "an error that no test exercises minutes": (True, trace(piped(rep(DNM, [("met", "x")], [("error", "`tests/test_durations.py:16` — no test exercises minutes: 1h30m is untested")])))),
+    "met": (False, trace(piped(rep(M, [("met", "1h30m returns 5400 — test_hours_and_seconds")])))),
+    "not met": (False, trace(piped(rep(DNM, [("not met", "1h30m returns 5400")])))),
+    "an error on the code": (False, trace(piped(rep(DNM, [("met", "x")], [("error", "`durations.py:3` — minutes are now 60 seconds.")])))),
 })
 PY
 }

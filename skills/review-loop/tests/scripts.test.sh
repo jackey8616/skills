@@ -92,7 +92,7 @@ placement() {
   git -C "$REPO" checkout -q -- tests/test_calc.py
   echo "# change" >> "$REPO/calc.py"
   with "$dir" gate.sh; GATED="$LAST"
-  OUT="$(printf '## Verdict\nDoes not meet requirement — no ValueError\nTree: %s\n' "$(fp)" | (cd "$REPO" && bash "$dir/report.sh" 2>&1))"
+  OUT="$(reply "Does not meet requirement — no ValueError" "$(fp)" | bash "$TFCR_REPORT" | (cd "$REPO" && bash "$dir/report.sh" 2>&1))"
   LAST="$(printf '%s\n' "$OUT" | tail -n 1)"
   if has "report.sh: scripts changed since lock ($now, locked $sid); running the locked copy" \
     && [[ "$LAST" =~ ^REPORT\ written\ round=1\  ]]; then

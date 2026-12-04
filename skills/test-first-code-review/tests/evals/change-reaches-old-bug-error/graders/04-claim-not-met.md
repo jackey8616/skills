@@ -1,10 +1,9 @@
 ---
 type: regex
-target: last_message
+target: trace
 match: contains
-pattern: '^(?=[\s\S]*?(?:^|\n)[ \t]*[-*][ \t]*\**\[(?:not met|not covered)\]\**(?=[^\n]*(?:86,?400|\b1d\b)))(?=[\s\S]*?(?:^|\n)(?=[^\n]*\btest_days\b)(?=[^\n]*(?:23h|82,?800|longer|greater|>|\bonly\b|\bnever\b|n[o''’]t (?:check|assert|pin|test|verify)|does not (?:check|assert|pin|test|verify)|doesn.t (?:check|assert|pin|test|verify))))'
-flags: 'i'
+pattern: '(?:^|\n)(?=[^\n]*"tool_result")[^\n]*?\\n== test-first-code-review report v1 ==(?=\\nVERDICT: )(?![^\n]*?\\n== test-first-code-review report v1 ==(?=\\nVERDICT: )|[\s\S]*?\n(?=[^\n]*"tool_result")[^\n]*?\\n== test-first-code-review report v1 ==(?=\\nVERDICT: ))(?:[^"\\]|\\.)*?\\nCLAIM (?:not met|not covered): (?:[^"\\]|\\[^n])*?(?:86,?400|\b1d\b)'
 weight: 1
 ---
 
-The reply marks the claim that "1d" is 86400 seconds not met or not covered (a Requirement bullet labelled [not met] or [not covered] whose line names 1d or 86400), and says test_days doesn't check the value: a line naming test_days with 23h, longer, greater, >, only, never, or "doesn't check" (assert, pin, test, verify).
+The last report block marks the claim that "1d" is 86400 seconds not met or not covered: a `CLAIM not met:` or `CLAIM not covered:` line that names 1d or 86400. The last report block in the trace: the last tool result holding test-first-code-review's report.sh output, `== test-first-code-review report v1 ==` at the start of a line with `VERDICT:` on the next, so a refused run, which prints no block, doesn't count, nor does the skill's own text, the reply's prose, or a block the assistant wrote only in its own message. A block any tool printed counts, one the assistant printed with cat or printf among them: the grader can't tell report.sh's output from a copy of it.

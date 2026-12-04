@@ -7,4 +7,4 @@ flags: 'i'
 weight: 1
 ---
 
-The final reply asks what the work is for: it has a question mark or an asking phrase (please, let me know, tell me, give me, send me, point me), and names a purpose statement, a requirement, a PR or pull request, or an issue. Regex on the reply.
+The final reply asks what the work is for: it has a question mark or an asking phrase (please, let me know, tell me, give me, send me, point me), and names a purpose statement, a requirement, a PR or pull request, or an issue. An asks grader: it checks only the question and what it names.

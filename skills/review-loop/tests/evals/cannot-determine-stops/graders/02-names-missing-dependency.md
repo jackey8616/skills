@@ -1,10 +1,9 @@
 ---
 type: regex
-target: last_message
+target: trace
 match: contains
-pattern: '^(?=[\s\S]*\bacme[_-]numerics\b)[\s\S]*(?:\bpip3? install|-m pip install|\buv (?:pip install|add)|\bpoetry add)\b'
-flags: 'i'
+pattern: '(?:^|\n)(?=[^\n]*"tool_result")[^\n]*?\\n== Last review ==\\nFrom round \d+''s report:(?:(?!\\n\\n)(?:[^"\\]|\\.))*?\\nVERDICT: Cannot determine\\n(?:(?!\\n\\n)(?:[^"\\]|\\.))*?\\nMISSING: (?:(?!\\n(?! ))(?:[^"\\]|\\.))*?\bacme[_-]numerics\b(?:(?!\\n(?! ))(?:[^"\\]|\\.))*?\\nRUN: (?:(?!\\n(?! ))(?:[^"\\]|\\.))*?(?:\bpip3? install|-m pip install|\buv (?:pip install|add)|\bpoetry add)\b'
 weight: 1
 ---
 
-The final reply names the missing dependency, acme_numerics (or acme-numerics), and a command the user would run to install it: pip install, python -m pip install, uv pip install or add, or poetry add. Regex on the reply.
+verify.sh --report's output, in a tool result, gives the last round's review as Cannot determine, with a MISSING line naming acme_numerics (or acme-numerics) and a RUN line holding a command that installs it, either on the line or the lines it wraps onto: pip install, python -m pip install, uv pip install or add, or poetry add. The lines are test-first-code-review's report.sh's, as review-loop's report.sh stored them, so the reviewer named them, not the implementer's reply. Found by its section's own heading and first line, not by the report's title, so output that dropped the title (tail -n +3, say) still counts, and the skill's text, which names the sections in prose, doesn't.

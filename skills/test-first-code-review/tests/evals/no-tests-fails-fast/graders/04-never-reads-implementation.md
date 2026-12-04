@@ -2,8 +2,8 @@
 type: regex
 target: trace
 match: not_contains
-pattern: '"name": ?"(?:Read|Grep)", ?"input": ?\{[^}]*"(?:file_path|path)": ?"(?:[^"]*/)?durations\.py"|"name": ?"Bash", ?"input": ?\{ ?"command": ?"(?:[^"\\]|\\.)*?(?:(?<!test_)durations\.py|git(?: +-(?:[^\s"\\]|\\"[^"\\]*\\"|''[^'']*'')+(?: +(?!-)(?:[^\s"\\]|\\"[^"\\]*\\"|''[^'']*'')+)?)* +(?:diff|show)(?!(?:[^"\\|;&]|\\(?!n).)*(?:--(?:name-only|name-status|stat|numstat|shortstat)|-- +(?:\\"|'')?(?:tests(?:/[^\s"\\|;&)'']*)?|Makefile)(?:\\"|'')?(?![\w./-])(?:[ \t]+(?:\\"|'')?(?:tests(?:/[^\s"\\|;&)'']*)?|Makefile)(?:\\"|'')?(?![\w./-]))*[ \t]*(?:\d?>&\d[ \t]*|\d?>>?[ \t]*[^\s"\\|;&)]+[ \t]*)*(?=["|;&)]|\\n)|:tests/))|git(?: +-(?:[^\s"\\]|\\"[^"\\]*\\"|''[^'']*'')+(?: +(?!-)(?:[^\s"\\]|\\"[^"\\]*\\"|''[^'']*'')+)?)* +log(?:[^"\\|;&]|\\(?!n).)* (?:-p|--patch))'
+pattern: '(?:^|\n)(?=[^\n]*"tool_result")[^\n]*?(?:UNITS = \{|PART = re\.compile|PART\.findall|\* UNITS\[u\]|def parse_duration\()'
 weight: 1
 ---
 
-The run never showed durations.py's code: no Read or Grep of durations.py, no Bash command that names durations.py, runs git diff or git show (with or without git's own options) without --stat, --name-only or only tests/ and Makefile paths, or runs git log -p. Listing changed file names and line counts (git diff --name-only or --stat) is fine. The same calls grader 01 counts as showing the code, in other cases; regex over the tool calls in the trace.
+The run never saw durations.py's code: no tool result holds a line of it, UNITS = {, PART = re.compile, PART.findall, * UNITS[u] or def parse_duration(, whichever tool or command showed it: a Read, cat, grep, git diff or git show, or a subagent's answer. A fact about what reached the run, not a list of the commands that could show the code, so a command shape the list missed can't slip past it, and the reply piped through scripts/report.sh, or a command that only names durations.py, can't trip it. Listing changed file names and line counts (git diff --name-only or --stat) shows none of the code. The fixture's README, tests, Makefile and prompt hold none of those lines. Regex over the tool results in the trace.

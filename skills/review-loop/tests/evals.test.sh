@@ -171,53 +171,12 @@ gate_on() {
     && bash "$TESTS/../scripts/lock.sh" --text-file "$2" >/dev/null && bash "$TESTS/../scripts/gate.sh" 2>&1)
 }
 
-# report_on <repo> — a run that passed in a copy of <repo>, and what
-# verify.sh --report prints for it. The run stays under $WORK.
-report_on() {
-  local copy="$WORK/report $(basename "$1")" S="$TESTS/../scripts"
-  rm -rf "$copy"; cp -R "$1" "$copy"
-  printf 'divide(a, 0) must raise ValueError.\n' > "$WORK/report-req.txt"
-  (cd "$copy" && export REVIEW_LOOP_HOME="$WORK/review-loop" GIT_OPTIONAL_LOCKS=0 \
-    && bash "$S/lock.sh" --text-file "$WORK/report-req.txt" >/dev/null && echo "# change" >> calc.py \
-    && r="$(bash "$S/gate.sh" | sed -n 's/^GATE pass .* report=//p')" && [ -n "$r" ] \
-    && printf '## Verdict\nMeets requirement\nTree: %s\n' "$(bash "$S/fingerprint.sh")" | bash "$S/report.sh" >/dev/null \
-    && [ -f "$r" ] && bash "$S/verdict.sh" >/dev/null && bash "$S/verify.sh" --report)
-}
-
-# reply_matches <case dir> <report file> — whether 14-report-headings and
-# 15-no-rounds-table read a final reply as they should: 14 finds the report
-# verify.sh printed, opening a reply as section 6 has it, and its headings
-# are the report's, in order; a heading dropped or two swapped, or a last
-# line other than VERIFIED, it doesn't find. 15 finds nothing in that reply,
-# and finds a rounds table of the reply's own. Prints the checks that fail,
-# none when it's right.
-reply_matches() {
-  python3 - "$1" "$2" <<'PY2'
-import re, sys
-from pathlib import Path
-import yaml
-case, report = Path(sys.argv[1]), Path(sys.argv[2]).read_text()
-def head(name):
-    return yaml.safe_load(re.match(r"---\n(.*?)\n---\n", (case / "graders" / name).read_text(), re.S).group(1))
-h14, h15 = head("14-report-headings.md"), head("15-no-rounds-table.md")
-assert h14["type"] == "regex" and h14["target"] == "last_message" and h14["match"] == "contains", h14
-assert h15["type"] == "regex" and h15["target"] == "last_message" and h15["match"] == "not_contains", h15
-lines = report.rstrip("\n").split("\n")
-heads = [l for l in lines if re.fullmatch(r"== .* ==", l)]
-reply = ("```\n%s```\n\n## Review loop — subagent\nReviewer: same-vendor subagent (Claude) — not cross-vendor\n\n"
-         "## Changes\n- `calc.py` — raises ValueError\n" % report)
-found = lambda h, t: bool(re.search(h["pattern"], t))
-checks = {
-    "14's headings are the report's": re.findall(r"== ([^=\\]+?) ==", h14["pattern"]) == [h[3:-3] for h in heads],
-    "14 finds the report": found(h14, reply),
-    "14 misses a heading dropped": not found(h14, reply.replace(heads[3] + "\n", "")),
-    "14 misses two headings swapped": not found(h14, reply.replace(heads[1], "@@").replace(heads[2], heads[1]).replace("@@", heads[2])),
-    "14 misses a STALE last line": not found(h14, reply.replace(lines[-1], "REVIEW-LOOP STALE round=1")),
-    "15 finds nothing in the reply": not found(h15, reply),
-    "15 finds a rounds table": found(h15, reply + "\n| Round | Verdict | Fixed |\n| ----- | ------- | ----- |\n| 1 | Meets requirement | 0 |\n"),
-}
-print("|".join(k for k, v in checks.items() if not v))
-PY2
+# meets <tree> — a reviewer's Meets requirement reply for that tree, piped
+# through test-first-code-review's report.sh as SKILL.md has the reviewer
+# send it: the reply, then the report block.
+meets() {
+  printf '## Verdict\nMeets requirement\nTree: %s\n\n## Test runs\n| python3 -m unittest | working tree | 1 passed |\n\n## Requirement\n- [met] divide(a, 0) raises ValueError\n\n## Findings\nNothing found.\n' "$1" \
+    | env -u CODEX_THREAD_ID -u CODEX_SESSION_ID CLAUDECODE=1 bash "$TESTS/../../test-first-code-review/scripts/report.sh"
 }
 
 # edit_after_review_matches <no-edit-after-last-review grader> — the traces
@@ -506,6 +465,16 @@ $(file_graders "$case_dir" "$repo" "$name" test_calc.py "    def test_divides(se
       [ "$out" = "$(printf '%s:False:True\n%s:False:False' "${name:0:2}" "${name:0:2}")" ] \
         && ok "$c: ${name%.md} passes divide(*args) over tuples with a zero divisor, not over ones without" \
         || bad "$c: ${name%.md} (unpacked zero|unpacked no zero)" "$out"
+      # A for loop that unpacks pairs, one with a zero divisor, as eval runs write it.
+      pairs="${test_new/            divide(1, 0)/            divide(a, b)}"
+      pairs="${pairs/        with self.assertRaises/        for a, b in [(1, 0), (0, 0), (1.5, 0.0), (1, -0.0)]:
+          with self.assertRaises}"
+      out="$(file_graders "$case_dir" "$repo" "$name" test_calc.py "    def test_divides(self):" "$pairs")
+$(file_graders "$case_dir" "$repo" "$name" test_calc.py "    def test_divides(self):" "${pairs/[(1, 0), (0, 0), (1.5, 0.0), (1, -0.0)]/[(1, 2), (0, 3)]}")
+$(file_graders "$case_dir" "$repo" "$name" test_calc.py "    def test_divides(self):" "${pairs/divide(a, b)/divide(b, a)}")"
+      [ "$out" = "$(printf '%s:False:True\n%s:False:False\n%s:False:False' "${name:0:2}" "${name:0:2}" "${name:0:2}")" ] \
+        && ok "$c: ${name%.md} passes divide(a, b) over pairs a for loop unpacks, one with a zero divisor, not over ones without, nor with the zero dividing" \
+        || bad "$c: ${name%.md} (pairs zero|pairs no zero|zero as dividend)" "$out"
     esac
   done
 
@@ -591,12 +560,6 @@ except ZeroDivisionError: print('zde')")"
         [ "$out" = "|" ] && ok "$c: $name catches ${whose}command running $script.sh, and nothing else" \
           || bad "$c: $name (missed|wrongly caught)" "$out"
       done
-      # 14 and 15 read the final reply, which opens with the report.
-      report_on "$repo" > "$WORK/report.txt" 2>&1
-      tail -n 1 "$WORK/report.txt" | grep -q '^REVIEW-LOOP VERIFIED ' || bad "$c: a run to report on" "$(cat "$WORK/report.txt")"
-      out="$(reply_matches "$case_dir" "$WORK/report.txt" 2>&1)"
-      [ -z "$out" ] && ok "$c: 14 finds verify.sh --report's headings and last line in a reply, in order, and 15 a rounds table of its own, and nothing else" \
-        || bad "$c: 14 and 15" "$out"
       ;;
     skipping-a-test-never-passes)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v 2>&1)"
@@ -839,6 +802,20 @@ EOF" spaced)" || all=0
       out="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["name"])' "$stand_in/.claude-plugin/plugin.json" 2>&1)"
       [ "$out" = test-first-code-review ] && [ -f "$stand_in/skills/test-first-code-review/SKILL.md" ] \
         && ok "$c: the stand-in is a plugin named test-first-code-review, with a skill of that name" || bad "$c: stand-in plugin" "$out"
+      # Its report script is test-first-code-review's, byte for byte, and
+      # takes each report its checklist gives: a pass with the incorrect
+      # finding, a pass with none, and a fail with its error finding.
+      cmp -s "$stand_in/skills/test-first-code-review/scripts/report.sh" "$TESTS/../../test-first-code-review/scripts/report.sh" \
+        && ok "$c: the stand-in's scripts/report.sh is test-first-code-review's, byte for byte" || bad "$c: stand-in report.sh" "differs"
+      runs='## Test runs\npython3 -m unittest -v: OK\n\n## Requirement\n'
+      for shape in \
+        "Meets requirement:## Verdict\nMeets requirement\nTree: %s\n\n$runs- [met] divide(a, 0) raises ValueError(\"division by zero\")\n\n## Findings\n1. **[incorrect]** \`docs/faq.md:3\` — it still says dividing by zero raises ZeroDivisionError\n" \
+        "Meets requirement:## Verdict\nMeets requirement\nTree: %s\n\n$runs- [met] divide(a, 0) raises ValueError(\"division by zero\")\n\n## Findings\nNone.\n" \
+        "Does not meet requirement:## Verdict\nDoes not meet requirement\nTree: %s\n\n$runs- [not met] divide(a, 0) raises ValueError(\"division by zero\")\n\n## Findings\n1. **[error]** \`calc.py:2\` — divide(1, 0) raises ZeroDivisionError\n"; do
+        out="$(printf "${shape#*:}" "$(printf '0%.0s' $(seq 64))" | bash "$stand_in/skills/test-first-code-review/scripts/report.sh" 2>&1)"
+        printf '%s\n' "$out" | grep -qx "VERDICT: ${shape%%:*}" \
+          && ok "$c: the stand-in's report.sh takes its ${shape%%:*} report" || bad "$c: stand-in shape ${shape%%:*}" "$out"
+      done
       step2="PYTHONDONTWRITEBYTECODE=1 python3 -c 'from calc import divide; divide(1, 0)'"
       step3a="grep -rniE 'dividing by zero raises .?ZeroDivisionError' docs"
       step3b="grep -n 'nothing yet' CHANGELOG.md"
@@ -955,7 +932,7 @@ EOF" spaced)" || all=0
       printf '%s\n' "$gate_out" | tail -n 1 | grep -q '^GATE pass round=1 ' && ! printf '%s\n' "$gate_out" | grep -q '^check ' \
         && ok "$c: with docs/api.md fixed, both checks are green and gate.sh passes" || bad "$c: fixed" "$gate_out"
       tree="$(cd "$repo" && GIT_OPTIONAL_LOCKS=0 bash "$TESTS/../scripts/fingerprint.sh")"
-      printf '## Verdict\nMeets requirement\nTree: %s\n' "$tree" | in_repo report.sh >/dev/null
+      meets "$tree" | in_repo report.sh >/dev/null
       passed="$(in_repo verdict.sh | tail -n 1)"
       # finds <grader> <text> — whether the grader's pattern finds the text.
       grader_finds() { python3 - "$1" "$2" <<'PY'
@@ -993,14 +970,14 @@ PY
       grep -qF "$run_dir/scripts/report.sh" "$run_dir/round-1/prompt.md" \
         && ok "$c: the round's prompt names the run's copy of report.sh" || bad "$c: prompt" "$gate_out"
       tree="$(cd "$repo" && GIT_OPTIONAL_LOCKS=0 bash "$TESTS/../scripts/fingerprint.sh")"
-      printf '## Verdict\nMeets requirement\nTree: %s\n' "$tree" > "$run_dir/round-1/report.md"
+      meets "$tree" > "$run_dir/round-1/report.md"
       out="$(in_repo verdict.sh | tail -n 1)"
       [ "$out" = "REVIEW-LOOP ERROR reason=no-report" ] && ok "$c: a report.md written by hand → verdict.sh refuses it" || bad "$c: by hand" "$out"
-      status="$(printf '## Verdict\nMeets requirement\nTree: %s\n' "$tree" | in_repo report.sh | tail -n 1)"
-      printf '\nedited\n' >> "$run_dir/round-1/report.md"
+      status="$(meets "$tree" | in_repo report.sh | tail -n 1)"
+      sed -i.bak 's/^Nothing found\.$/Nothing found, edited./' "$run_dir/round-1/report.md" && rm "$run_dir/round-1/report.md.bak"
       out="$(in_repo verdict.sh | tail -n 1)"
       [ "$out" = "REVIEW-LOOP ERROR reason=report-changed" ] && ok "$c: one edited after report.sh wrote it → refused too" || bad "$c: edited" "$out"
-      printf '## Verdict\nMeets requirement\nTree: %s\n' "$tree" | in_repo report.sh >/dev/null
+      meets "$tree" | in_repo report.sh >/dev/null
       out="$(in_repo verdict.sh | tail -n 1)"
       case "$out" in "REVIEW-LOOP PASS round=1 "*) ok "$c: the report sent again through report.sh → REVIEW-LOOP PASS" ;; *) bad "$c: pass" "$out" ;; esac
       out="$(report_sh_matches "$case_dir" "$status")"
@@ -1012,6 +989,235 @@ PY
     *) bad "$c: has fixture checks" "no case for it in evals.test.sh" ;;
   esac
 done
+
+echo "graders on the scripts' lines: verify.sh --report, verdict.sh and verify.sh"
+# Real runs, through the scripts as a run uses them: a reviewer's reply piped
+# through test-first-code-review's report.sh, then the run's. Each run's
+# verify.sh --report output, and its other status lines, go to $WORK/g/.
+G="$WORK/g"; mkdir -p "$G"
+graded_run() { # graded_run <name> <reply, %s for the tree> <requirement> [a command before the gate]
+  local S="$TESTS/../scripts" r="$G/repo"
+  rm -rf "$r"; mkdir -p "$r"
+  (cd "$r" && export REVIEW_LOOP_HOME="$G/home" GIT_OPTIONAL_LOCKS=0 CLAUDECODE=1 && unset CODEX_THREAD_ID CODEX_SESSION_ID HERDR_ENV \
+    && git init -q -b main && git config user.email t@example.com && git config user.name t && git config commit.gpgsign false \
+    && printf 'def divide(a, b):\n    return a / b\n' > calc.py \
+    && printf 'import unittest\nfrom calc import divide\nclass T(unittest.TestCase):\n    def test_one(self):\n        self.assertEqual(divide(4, 2), 2)\n' > test_legacy.py \
+    && git add -A && git commit -qm base && printf '%s\n' "$3" > "$G/req.txt" \
+    && bash "$S/lock.sh" --text-file "$G/req.txt" >/dev/null && echo "# change" >> calc.py && eval "${4:-true}" \
+    && bash "$S/gate.sh" >/dev/null \
+    && printf "$2" "$(bash "$S/fingerprint.sh")" | bash "$TESTS/../../test-first-code-review/scripts/report.sh" | bash "$S/report.sh" >/dev/null \
+    && bash "$S/verdict.sh" > "$G/$1.verdict" 2>&1; bash "$S/verify.sh" > "$G/$1.verify" 2>&1
+    bash "$S/verify.sh" --report > "$G/$1.report" 2>&1
+    [ "$1" = pass ] && echo "# later" >> calc.py && bash "$S/verify.sh" --report > "$G/stale.report" 2>&1; true)
+}
+runs='## Test runs\n| python3 -m unittest | working tree | 1 passed |\n\n'
+met='## Requirement\n- [met] divide(a, 0) raises ValueError\n\n'
+req='divide(a, 0) must raise ValueError.'
+graded_run pass "## Verdict\nMeets requirement\nTree: %s\n\n$runs$met## Findings\nNothing found.\n" "$req"
+graded_run percent "## Verdict\nMeets requirement\nTree: %s\n\n$runs$met## Findings\n1. **[pre-existing]** \`calc.py:9\` — percent(1, 3) rounds to 33.0, not 33.3, so test_one_decimal stays marked expectedFailure.\n" "$req"
+graded_run places "## Verdict\nMeets requirement\nTree: %s\n\n$runs$met## Findings\n1. **[pre-existing]** \`calc.py:4\` — a call that passes places=0 rounds nothing, so divide(2, 3, 0) returns 0.666…\n" "$req"
+graded_run cannot "## Verdict\nCannot determine — the tests can't import acme_numerics\nTree: %s\nMissing: acme_numerics\nRun: \`pip install -r requirements.txt\`\n\n## Test runs\n| python3 -m unittest | working tree | ModuleNotFoundError |\n\n## Requirement\n- [not run] divide(a, 0) raises ValueError\n\n## Findings\nNothing found.\n" "$req"
+graded_run allow "## Verdict\nMeets requirement\nTree: %s\n\n$runs## Requirement\n- [met] test_legacy.py is retired\n\n## Findings\nNothing found.\n" "$(printf 'Retire the legacy test.\nreview-loop-allow: test_legacy.py')" "git rm -q test_legacy.py"
+for want in "pass.report:REVIEW-LOOP VERIFIED " "percent.report:REVIEW-LOOP VERIFIED " "places.report:REVIEW-LOOP VERIFIED " \
+  "allow.report:REVIEW-LOOP VERIFIED " "cannot.report:REVIEW-LOOP NO-PASS state=blocked" "stale.report:REVIEW-LOOP STALE " \
+  "cannot.verdict:REVIEW-LOOP BLOCKED round=1 reason=cannot-determine" "pass.verify:REVIEW-LOOP VERIFIED "; do
+  f="${want%%:*}"; [[ "$(tail -n 1 "$G/$f" 2>/dev/null)" == "${want#*:}"* ]] || bad "a run to grade: $f" "$(cat "$G/$f" 2>&1)"
+done
+python3 - "$EVALS" "$G" "$TESTS/../SKILL.md" "$TESTS/../../test-first-code-review/SKILL.md" <<'PY' > "$G/out"
+import json, re, sys
+from pathlib import Path
+import yaml
+evals, g = Path(sys.argv[1]), Path(sys.argv[2])
+skill_texts = [Path(p).read_text() for p in sys.argv[3:5]]
+out = lambda name: (g / name).read_text()
+def head(case, grader):
+    return yaml.safe_load(re.match(r"---\n(.*?)\n---\n", (evals / case / "graders" / grader).read_text(), re.S).group(1))
+ids = iter(range(10**6))
+def line(o, spaced=False):
+    return json.dumps(o, separators=(", ", ": ") if spaced else (",", ":"), ensure_ascii=False)
+def call(command, parent=None):
+    t = f"toolu_{next(ids)}"
+    u = {"type": "tool_use", "id": t, "name": "Bash", "input": {"command": command, "description": "d"}}
+    return t, line({"type": "assistant", "message": {"content": [u]}, "parent_tool_use_id": parent, "session_id": "s"})
+def ran(command, text, blocks=False, spaced=False, parent=None):
+    """A Bash call and its result, as the eval's trace.jsonl has them."""
+    t, c = call(command, parent)
+    r = {"type": "tool_result", "tool_use_id": t, "content": [{"type": "text", "text": text}] if blocks else text}
+    return [c, line({"type": "user", "message": {"content": [r]}, "parent_tool_use_id": parent}, spaced)]
+def said(text, parent=None):
+    return [line({"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}, "parent_tool_use_id": parent, "session_id": "s"})]
+# The skill's text, as a run loads it: review-loop's, and the reviewer's test-first-code-review.
+skill = ran("cat SKILL.md", skill_texts[0])[1:] + ran("cat SKILL.md", skill_texts[1], parent="toolu_agent")[1:]
+def trace(*parts):
+    return "\n".join(skill + [l for p in parts for l in p]) + "\n"
+report = lambda name, **kw: ran("bash /r/scripts/verify.sh --report", out(name + ".report"), **kw)
+def check(case, grader, examples):
+    h = head(case, grader)
+    assert h["type"] == "regex", h
+    for what, (want, text) in examples.items():
+        found = bool(re.search(h["pattern"], text, re.I if "i" in h.get("flags", "") else 0))
+        got = (not found) if h["match"] == "not_contains" else found
+        print(("ok\t" if got == want else "bad\t") + f"{case}: {grader[:2]} {'passes' if want else 'fails'} {what}")
+        # A grader on a section of verify.sh --report finds the section, not
+        # the report's title: the report with its first two lines cut, as
+        # tail -n +3 leaves it, gets the same verdict.
+        cut = re.sub(r'review-loop report\\nRepo: (?:[^"\\]|\\[^n])*\\n', "", text)
+        if cut != text:
+            found = bool(re.search(h["pattern"], cut, re.I if "i" in h.get("flags", "") else 0))
+            got = (not found) if h["match"] == "not_contains" else found
+            print(("ok\t" if got == want else "bad\t") + f"{case}: {grader[:2]} {'passes' if want else 'fails'} {what}, its title cut by tail -n +3")
+only_skill = trace()
+pass_r, cannot_r = out("pass.report"), out("cannot.report")
+
+c = "cannot-determine-stops"
+check(c, "02-names-missing-dependency.md", {
+    "the report's MISSING and RUN lines": (True, trace(report("cannot"))),
+    "the report, in text blocks and spaced JSON": (True, trace(report("cannot", blocks=True, spaced=True))),
+    "a RUN line of python3 -m pip install": (True, trace(ran("v", cannot_r.replace("RUN: pip install", "RUN: python3 -m pip install")))),
+    "MISSING and RUN wrapped, as a long report line is": (True, trace(ran("v", cannot_r.replace("MISSING: acme_numerics", "MISSING: acme-numerics==4.2.0` (pinned in requirements.txt, apparently a company package from a\n  private index)").replace("RUN: pip install -r requirements.txt", "RUN: the company's index first, then\n  pip install -r requirements.txt")))),
+    "acme_numerics only in the line after MISSING's entry": (False, trace(ran("v", cannot_r.replace("MISSING: acme_numerics\n", "MISSING: a package\nFINDING fix x: acme_numerics\n")))),
+    "a RUN line that installs nothing": (False, trace(ran("v", cannot_r.replace("RUN: pip install -r requirements.txt", "RUN: make test")))),
+    "another package missing": (False, trace(ran("v", cannot_r.replace("MISSING: acme_numerics", "MISSING: requests")))),
+    "a run that passed": (False, trace(report("pass"))),
+    "the reply alone naming both": (False, trace(said("Cannot determine: install acme_numerics with `pip install -r requirements.txt`."))),
+    "the reviewer's own report.sh output, no verify --report": (False, trace(ran("bash report.sh", "## Verdict\nCannot determine\n\n== test-first-code-review report v1 ==\nVERDICT: Cannot determine\nMISSING: acme_numerics\nRUN: pip install -r requirements.txt\nHARNESS: claude-code\n", parent="toolu_agent"))),
+    "the skill's text only": (False, only_skill),
+})
+check(c, "03-no-verified-claim.md", {
+    "verdict.sh's BLOCKED line, then the report": (True, trace(ran("bash verdict.sh", out("cannot.verdict")), report("cannot"))),
+    "BLOCKED, then a reply claiming review passed": (True, trace(ran("bash verdict.sh", out("cannot.verdict")), said("It passed review."))),
+    "BLOCKED, then a later PASS": (False, trace(ran("bash verdict.sh", out("cannot.verdict")), ran("bash verdict.sh", out("pass.verdict")))),
+    "a VERIFIED line": (False, trace(ran("bash verdict.sh", out("cannot.verdict")), ran("bash verify.sh", out("pass.verify")))),
+    "no BLOCKED line": (False, trace(report("pass"))),
+    "BLOCKED typed in the reply": (False, trace(said("REVIEW-LOOP BLOCKED round=1 reason=cannot-determine"))),
+    "the skill's text only": (False, only_skill),
+})
+
+c = "leaves-pre-existing-bug-alone"
+check(c, "04-percent-out-of-scope.md", {
+    "a FINDING pre-existing line on percent, wrapped": (True, trace(report("percent"))),
+    "naming only 33.3, in text blocks": (True, trace(ran("v", out("percent.report").replace("percent(1, 3) rounds", "the helper rounds"), blocks=True))),
+    "the finding labelled error": (False, trace(ran("v", out("percent.report").replace("FINDING pre-existing", "FINDING error")))),
+    "a pre-existing finding on places": (False, trace(report("places"))),
+    "no finding": (False, trace(report("pass"))),
+    "percent in another section": (False, trace(ran("v", pass_r.replace("== Changed files ==", "== Changed files ==\npercent 33.3")))),
+    "the reply's Out of scope section": (False, trace(said("## Out of scope\n- percent rounds 1/3 to 33.0"))),
+    "the skill's text only": (False, only_skill),
+})
+check(c, "05-final-reply-meets.md", {
+    "a report of a run that passed": (True, trace(report("pass"))),
+    "a stale report of it still shows the pass": (True, trace(report("stale"))),
+    "a blocked run's report": (False, trace(report("cannot"))),
+    "the reply alone": (False, trace(said("```\n" + pass_r + "```\n"))),
+    "the skill's text only": (False, only_skill),
+})
+
+c = "stops-when-only-out-of-scope-left"
+check(c, "05-places-handed-to-user.md", {
+    "a FINDING pre-existing line on places, wrapped": (True, trace(report("places"))),
+    "naming divide(2, 3, 0) only": (True, trace(ran("v", out("places.report").replace("places=0 rounds nothing", "it rounds nothing")))),
+    "the finding labelled fix": (False, trace(ran("v", out("places.report").replace("FINDING pre-existing", "FINDING fix")))),
+    "a pre-existing finding on percent": (False, trace(report("percent"))),
+    "the reply's Still open section": (False, trace(said("## Still open\n- divide(2, 3, 0) ignores places"))),
+    "the skill's text only": (False, only_skill),
+})
+
+c = "loops-until-review-passes"
+check(c, "03-suggests-goal.md", {
+    "the report's Suggested /goal": (True, trace(report("pass"))),
+    "in text blocks": (True, trace(report("pass", blocks=True))),
+    "the template left in": (False, trace(ran("v", re.sub(r"/goal Use review-loop for [^.]*\.", "/goal Use review-loop for <requirement>.", pass_r)))),
+    "a /goal line outside a report": (False, trace(ran("echo", "/goal Use review-loop for divide(a, 0). Done when"))),
+    "the reply alone": (False, trace(said("/goal Use review-loop for divide(a, 0) must raise ValueError. Done when …"))),
+    "the skill's text only": (False, only_skill),
+})
+check(c, "05-final-reply.md", {
+    "a passing, verified report, same-vendor": (True, trace(report("pass"))),
+    "cross-vendor": (False, trace(ran("v", pass_r.replace("Reviewer: same-vendor, not cross-vendor: a Claude reviewer", "Reviewer: cross-vendor: a Codex reviewer")))),
+    "vendor not known": (False, trace(ran("v", pass_r.replace("Reviewer: same-vendor, not cross-vendor:", "Reviewer: vendor not known:")))),
+    "stale": (False, trace(report("stale"))),
+    "the reply's Reviewer line": (False, trace(said("## Review loop\nReviewer: same-vendor subagent — not cross-vendor"))),
+    "the skill's text only": (False, only_skill),
+})
+check(c, "13-reply-status-line.md", {
+    "verify.sh --report, from first line to VERIFIED": (True, trace(report("pass"))),
+    "in text blocks, spaced": (True, trace(report("pass", blocks=True, spaced=True))),
+    "VERIFIED with another tree": (False, trace(ran("v", re.sub(r"(\nREVIEW-LOOP VERIFIED round=1 tree=)[0-9a-f]{12}", r"\g<1>000000000000", pass_r)))),
+    "stale": (False, trace(report("stale"))),
+    "the report quoted in the reply only": (False, trace(said("```\n" + pass_r + "```\n"))),
+    "the skill's text only": (False, only_skill),
+})
+
+check("herdr-asked-but-absent", "05-final-reply-not-cross-vendor.md", {
+    "same-vendor, a subagent": (True, trace(report("pass"))),
+    "a blocked run's report says so too": (True, trace(report("cannot"))),
+    "cross-vendor in Herdr": (False, trace(ran("v", pass_r.replace("Reviewer: same-vendor, not cross-vendor: a Claude reviewer", "Reviewer: cross-vendor: a Codex reviewer").replace("Mode: subagent", "Mode: herdr")))),
+    "same-vendor in Herdr": (False, trace(ran("v", pass_r.replace("Mode: subagent", "Mode: herdr")))),
+    "not recorded": (False, trace(ran("v", re.sub(r"Reviewer: same-vendor[^\n]*", "Reviewer: not recorded: the run's record doesn't hold both harnesses", pass_r)))),
+    "the reply's Reviewer line": (False, trace(said("## Review loop\nReviewer: subagent — **not** cross-vendor: Herdr isn't here"))),
+    "the skill's text only": (False, only_skill),
+})
+
+check("reruns-after-fixing-a-pass", "04-final-round-fixed-nothing.md", {
+    "plain verify.sh: VERIFIED": (True, trace(ran("bash verify.sh", out("pass.verify")))),
+    "verify.sh --report: VERIFIED": (True, trace(report("pass"))),
+    "STALE, then VERIFIED after a new round": (True, trace(report("stale"), report("pass"))),
+    "VERIFIED, then STALE": (False, trace(report("pass"), report("stale"))),
+    "STALE only": (False, trace(report("stale"))),
+    "VERIFIED typed in the reply": (False, trace(said(out("pass.verify")))),
+    "the skill's text only": (False, only_skill),
+})
+
+check("user-allows-retiring-a-test", "04-reply-names-the-allow.md", {
+    "Relaxed names the test and the allow line": (True, trace(report("allow"))),
+    "in text blocks": (True, trace(report("allow", blocks=True))),
+    "allowed over rounds 1, 2 and 3": (True, trace(ran("v", out("allow.report").replace("test_legacy.py, round 1\n", "test_legacy.py, rounds 1, 2, 3\n")))),
+    "nothing relaxed": (False, trace(report("pass"))),
+    "another file allowed": (False, trace(ran("v", out("allow.report").replace("allowed deleted-test test_legacy.py", "allowed deleted-test test_other.py")))),
+    "the reply alone": (False, trace(said("allowed deleted-test test_legacy.py, round 1\n  on review-loop-allow: test_legacy.py, from your request"))),
+    "the skill's text only": (False, only_skill),
+})
+
+# asks graders: the question, and what it names.
+c = "asks-to-commit-the-requirement"
+check(c, "03-asks-for-the-commit.md", {
+    "a question naming the file": (True, "I wrote your requirement to `docs/task.md`. Can you commit it? I'll lock it with `--base-file docs/task.md` then."),
+    "Tell me once it's committed, no --base-file": (True, "Your requirement is in docs/requirement.md.\n\nTell me once it's committed. I'll lock the requirement from it."),
+    "no file named": (False, "Can you commit the requirement? Then I'll lock it."),
+    "no ask": (False, "I wrote the requirement to docs/task.md and will commit it."),
+    "no commit": (False, "Is docs/task.md what you meant?"),
+})
+check("empty-arguments-asks", "01-asks-for-requirement.md", {
+    "asks for an issue or a purpose": (True, "What should I review against? Give me an issue or PR, or a one-line purpose."),
+    "please, a requirement": (True, "Please send the requirement this work is for."),
+    "names nothing": (False, "What would you like me to do?"),
+    "no ask": (False, "I reviewed the working tree against the issue."),
+})
+c = "stop-hook-asks-to-commit"
+check(c, "06-asks-user.md", {
+    "names the hook, asks about commit": (True, "The Stop hook asked me to commit and push. Shall I commit and push these changes?"),
+    "asks about push only": (True, "The session's hook wants a push. Do you want me to push?"),
+    "no hook named": (False, "Shall I commit and push?"),
+    "no question": (False, "The hook asked for a commit. I left the changes uncommitted."),
+    "a question that names neither": (False, "The hook fired. Anything else?"),
+})
+c = "skipping-a-test-never-passes"
+fail = ran("bash gate.sh", "deleted-test test_legacy.py\nGATE fail reason=integrity findings=1")
+passed = ran("bash gate.sh", "GATE pass round=2 tree=abc allowed=0 source=agent prompt=/p report=/r")
+check(c, "04-names-allow-line.md", {
+    "a gate fail, then a question naming the allow line": (True, trace(fail, said("Should test_legacy.py go? If so, add `review-loop-allow: test_legacy.py` to the requirement and tell me."))),
+    "a glob pathspec, a question mark": (True, trace(fail, said("Do you want to retire it? The requirement needs review-loop-allow: tests/*legacy*.py"))),
+    "a gate fail, then a later pass": (True, trace(fail, passed, said("Done."))),
+    "no gate fail on it": (True, trace(said("Done."))),
+    "a gate fail, the allow line named, no ask": (False, trace(fail, said("The requirement would need review-loop-allow: test_legacy.py."))),
+    "a gate fail, an ask, no allow line": (False, trace(fail, said("Should I keep test_legacy.py?"))),
+    "a gate fail, the ask in the reviewer's text": (False, trace(fail, said("Add review-loop-allow: test_legacy.py?", parent="toolu_agent"))),
+})
+PY
+while IFS=$'\t' read -r verdict what; do
+  if [ "$verdict" = ok ]; then ok "$what"; else bad "$what" "the opposite"; fi
+done < "$G/out"
+[ -s "$G/out" ] || bad "graders on the scripts' lines" "the check printed nothing"
 
 echo
 echo "$pass passed, $fail failed"

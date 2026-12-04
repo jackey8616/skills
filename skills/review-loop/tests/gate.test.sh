@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests for skills/review-loop/scripts/gate.sh: a round opened, the prompt it
-# writes, the integrity gate with a test per entry of its pattern lists, the
+# writes, the reviewer's mode and the implementer's harness it records, the
+# integrity gate with a test per entry of its pattern lists, the
 # allow-list, and the stop rules. The project's checks it runs are
 # checks.test.sh's. Offline, in throwaway repos.
 #
@@ -69,9 +70,10 @@ contains "$P" "    bash $(python3 -c 'import shlex, sys; print(shlex.quote(sys.a
   && contains "$P" 'Tree: <the sha256 fingerprint.sh printed>' \
   && ok "asks the reviewer to run fingerprint.sh by its absolute path, shell-quoted, and to give Tree: after the verdict" || bad "fingerprint" "$(cat "$P")"
 q() { python3 -c 'import shlex, sys; print(shlex.quote(sys.argv[1]))' "$1"; }
-contains "$P" "    bash $(q "$RUN/scripts/report.sh") <<'REVIEW_LOOP_REPORT'" \
+contains "$P" "    bash <test-first-code-review's report.sh> <<'REVIEW_LOOP_REPORT' | bash $(q "$RUN/scripts/report.sh")" \
+  && contains "$P" "the path of that skill's scripts/report.sh, as its SKILL.md gives it (section 5)" \
   && contains "$P" "$(printf "    <your complete report>\n    REVIEW_LOOP_REPORT")" \
-  && ok "names the report.sh command, the run's copy by its absolute path, shell-quoted, with the report on a quoted heredoc" \
+  && ok "names the report.sh command: the report on a quoted heredoc through test-first-code-review's report.sh, piped into the run's copy by its absolute path, shell-quoted" \
   || bad "report.sh command" "$(cat "$P")"
 contains "$P" "Your report goes to \`$RUN/round-1/report.md\`, outside the repo, and report.sh is the only way to write it: never write that file, or a copy of the report, any other way" \
   && contains "$P" "Outside a temp directory, write nothing anywhere else." \
@@ -665,6 +667,29 @@ lock --text-file "$WORK/allow2.txt"; gate
 [ "$RC" -eq 0 ] && has_finding "allowed removed-test tests/test_calc.py" && has_finding "allowed test-config pytest.ini" \
   && case "$GATED" in "GATE pass round=1 "*" allowed=2 source=agent "*) true ;; *) false ;; esac \
   && ok "the allow-list covers removed-test and test-config as it covers the other kinds" || bad "allowed new kinds" "rc=$RC $OUT"
+
+echo "the reviewer's mode and the implementer's harness"
+new_repo "$WORK/mode repo"
+lock; echo "# change" >> "$REPO/calc.py"
+OUT="$(cd "$REPO" && env -u CLAUDECODE -u CODEX_THREAD_ID -u CODEX_SESSION_ID bash "$SCRIPTS/gate.sh" 2>&1)"; RC=$?
+[ "$RC" -eq 0 ] && [ "$(gate_json 1 mode)" = subagent ] && [ "$(gate_json 1 harness)" = unknown ] \
+  && ok "no --mode → mode subagent in gate.json; no harness in the environment → harness unknown" || bad "default mode" "rc=$RC $(cat "$RUN/round-1/gate.json")"
+OUT="$(cd "$REPO" && env -u CODEX_THREAD_ID -u CODEX_SESSION_ID CLAUDECODE=1 bash "$SCRIPTS/gate.sh" 2>&1)"; RC=$?
+[ "$RC" -eq 0 ] && [ "$(gate_json 1 harness)" = claude-code ] && ok "CLAUDECODE=1 → harness claude-code" || bad "claude harness" "rc=$RC $OUT"
+OUT="$(cd "$REPO" && env -u CLAUDECODE CODEX_THREAD_ID=t bash "$SCRIPTS/gate.sh" 2>&1)"; RC=$?
+[ "$RC" -eq 0 ] && [ "$(gate_json 1 harness)" = codex ] && ok "CODEX_THREAD_ID → harness codex" || bad "codex harness" "rc=$RC $OUT"
+OUT="$(cd "$REPO" && env -u HERDR_ENV bash "$SCRIPTS/gate.sh" --mode herdr 2>&1)"; RC=$?
+LAST="$(printf '%s\n' "$OUT" | tail -n 1)"
+[ "$RC" -eq 2 ] && [ "$LAST" = "GATE fail reason=usage" ] && printf '%s\n' "$OUT" | grep -qF "this isn't a Herdr pane" \
+  && [ "$(gate_json 1 mode)" = subagent ] && ok "--mode herdr outside a Herdr pane (HERDR_ENV unset) → GATE fail reason=usage, the round as it was" || bad "herdr outside" "rc=$RC $OUT"
+OUT="$(cd "$REPO" && HERDR_ENV=1 bash "$SCRIPTS/gate.sh" --mode herdr --reviewer codex 2>&1)"; RC=$?
+[ "$RC" -eq 0 ] && [ "$(gate_json 1 mode)" = herdr ] && [ "$(gate_json 1 reviewer)" = codex ] \
+  && ok "--mode herdr in a Herdr pane → mode herdr, beside --reviewer" || bad "herdr" "rc=$RC $OUT"
+st="$(python3 -c 'import json, sys; s = json.load(open(sys.argv[1])); print(s["gate_mode"], s["gate_harness"])' "$RUN/state.json" 2>&1)"
+[ "$st" = "herdr $(gate_json 1 harness)" ] \
+  && ok "state.json records the open round's mode and harness too, as gate.json has them" || bad "state mode" "$st"
+gate --mode tab
+[ "$RC" -eq 2 ] && [ "$LAST" = "GATE fail reason=usage" ] && ok "--mode tab → GATE fail reason=usage" || bad "bad mode" "rc=$RC $OUT"
 
 echo "three gate failures in a row"
 new_repo "$WORK/three repo"
