@@ -8,6 +8,8 @@
 const WASM = { url: "https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/sql-wasm.wasm", integrity: "sha384-6ZuuATBQILaZsPJlJK3qnWdqkbq+uewAZt7SZG+qToG8hZJu8u88xg2ipZi99uOA" };
 const REPO = "https://github.com/jackey8616/skills";
 const SVG = "http://www.w3.org/2000/svg";
+// Below this width the case detail sits under the cases table; the same as style.css.
+const STACKED = "(max-width: 1100px)";
 
 const $ = (id) => document.getElementById(id);
 const pct = (v) => (v == null ? "–" : Math.round(v * 100) + "%");
@@ -88,7 +90,7 @@ function skillChart(periods, points, base) {
   if (periods.length) {
     for (const [i, p] of [[0, periods[0]], [periods.length - 1, periods[periods.length - 1]]]) {
       const t = svgEl("text", { x: x(i), y: H - 4, "text-anchor": periods.length === 1 ? "middle" : i === 0 ? "start" : "end" });
-      t.textContent = shortDate(p.started_at);
+      t.textContent = axisLabel(p);
       svg.append(t);
       if (periods.length === 1) break;
     }
@@ -226,27 +228,86 @@ function runsText(r) {
   return `${r.passes}/${r.runs} runs all passed${r.errors ? `, ${r.errors} errored` : ""}`;
 }
 
-function drawCases(db, periods, skill) {
+// A grader description's hard-wrapped lines joined; blank lines stay paragraph breaks.
+const unwrap = (s) => s.replace(/([^\n])\n(?!\n)/g, "$1 ");
+
+// The first sentence of a description: up to the first full stop, question or
+// exclamation mark followed by a space and a capital, a quote or a backtick, or by
+// the end, skipping "e.g." and "i.e."; else its first paragraph.
+function firstSentence(text) {
+  const para = unwrap(text).trim().split(/\n\s*\n/)[0];
+  const re = /[.!?](?=\s+[A-Z`"'(\[]|\s*$)/g;
+  let m;
+  while ((m = re.exec(para))) {
+    const before = para.slice(0, m.index + 1);
+    if (/\b(e\.g|i\.e|etc|vs)\.$/i.test(before)) continue;
+    return before;
+  }
+  return para;
+}
+
+// The period before `p` among `cols` in which `has(period)` holds.
+function previousOf(cols, p, has) {
+  for (let i = cols.indexOf(p) - 1; i >= 0; i--) if (has(cols[i])) return cols[i];
+  return null;
+}
+
+const hasBaseline = (p) => p.ablation === "with-without";
+
+// The period the 2x2s show for `shown`: it, if run with a baseline, else the
+// latest before it that was; null when none was.
+function baselineFor(cols, shown) {
+  return [...cols.slice(0, cols.indexOf(shown) + 1)].reverse().find(hasBaseline) || null;
+}
+
+// The period shown among a skill's `cols`: the picked one if the skill has it,
+// else the skill's latest.
+function shownPeriod(cols, pickedId) {
+  return cols.find((p) => p.id === pickedId) || cols[cols.length - 1] || null;
+}
+
+// A case's change in score from its previous period with a result, or null.
+// cell: Map "<period id>\0<case>" -> result row.
+function caseChange(cols, shown, c, cell) {
+  const key = (p) => p.id + "\u0000" + c;
+  const r = cell.get(key(shown));
+  const prev = previousOf(cols, shown, (p) => cell.has(key(p)));
+  const pr = prev && cell.get(key(prev));
+  if (!r || !pr || r.score == null || pr.score == null) return null;
+  return { d: r.score - pr.score, prev };
+}
+
+// The x-axis label of a period on a skill's chart.
+const axisLabel = (p) => `#${p.id}`;
+
+function changeSpan(d, prev) {
+  const s = el("span", { class: "delta" + deltaClass(d), title: `change from ${periodLabel(prev)}` }, signed(d));
+  return s;
+}
+
+// cols: the skill's periods, oldest first; shown: the one picked.
+function drawCases(db, skill, cols, shown) {
   const res = rows(db, "SELECT * FROM results WHERE skill = ? ORDER BY case_name", [skill]);
-  const cases = [...new Set(res.map((r) => r.case_name))].sort();
   const cell = new Map(res.map((r) => [r.period_id + "\u0000" + r.case_name, r]));
-  const cols = periods.filter((p) => res.some((r) => r.period_id === p.id));
+  const cases = res.filter((r) => r.period_id === shown.id).map((r) => r.case_name).sort();
   let graders = [];
   try {
     graders = rows(db, "SELECT * FROM graders WHERE skill = ? ORDER BY position", [skill]);
   } catch (e) {
     // A database written before graders were recorded has no such table.
   }
+  // The period whose baseline the 2x2s show: the picked one, else the latest
+  // run with a baseline before it.
+  const base = baselineFor(cols, shown);
+  const withBase = shown.ablation === "with-without";
 
   const table = $("cases");
   table.replaceChildren();
   const head = el("tr");
-  head.append(el("th", { scope: "col" }, "Case"));
-  for (const p of cols) {
-    const th = el("th", { scope: "col", class: "num", title: `${p.model}, ${p.started_at}` }, periodLabel(p));
-    if (p.partial) th.append(" ", el("span", { class: "tag" }, "partial"));
-    head.append(th);
-  }
+  head.append(el("th", { scope: "col" }, "Case"), el("th", { scope: "col", class: "num" }, "Score"),
+    el("th", { scope: "col", class: "num", title: "Change in score from the case's previous period" }, "Change"),
+    el("th", { scope: "col", class: "num", title: "Runs that passed every grader" }, "Runs all passed"));
+  if (withBase) head.append(el("th", { scope: "col", class: "num" }, "Without the skill"));
   table.appendChild(el("thead")).append(head);
   const body = table.appendChild(el("tbody"));
   const trs = new Map();
@@ -255,27 +316,30 @@ function drawCases(db, periods, skill) {
     drawCase(c);
   };
   for (const c of cases) {
+    const r = cell.get(shown.id + "\u0000" + c);
     const tr = el("tr", { class: "case", tabindex: "0", "aria-selected": "false" });
     tr.append(el("th", { scope: "row" }, c));
-    for (const p of cols) {
-      const r = cell.get(p.id + "\u0000" + c);
-      const td = el("td", { class: "cell" });
-      if (r) {
-        td.append(pct(r.score), el("br"), el("span", { class: "runs" }, runsText(r)));
-        if (r.score_without != null) {
-          td.append(el("br"), el("span", { class: "runs" }, `without the skill ${pct(r.score_without)}, `),
-            el("span", { class: "delta" + deltaClass(r.score - r.score_without) }, signed(r.score - r.score_without)));
-        }
+    tr.append(el("td", { class: "cell" }, pct(r.score)));
+    const ch = el("td", { class: "cell" });
+    const change = caseChange(cols, shown, c, cell);
+    if (change) ch.append(changeSpan(change.d, change.prev));
+    else { ch.textContent = "–"; ch.title = "no earlier result"; }
+    tr.append(ch);
+    tr.append(el("td", { class: "cell" }, `${r.passes}/${r.runs}${r.errors ? `, ${r.errors} errored` : ""}`));
+    if (withBase) {
+      const w = el("td", { class: "cell" });
+      if (r.score_without != null) {
+        w.append(`${pct(r.score_without)}, `, el("span", { class: "delta" + deltaClass(r.score - r.score_without), title: "with the skill minus without it" }, signed(r.score - r.score_without)));
+        w.title = `${r.passes_without}/${r.runs_without} runs all passed without the skill`;
       } else {
-        td.textContent = "–";
-        td.title = "no result in this period";
+        w.textContent = "–";
       }
-      tr.append(td);
+      tr.append(w);
     }
     tr.addEventListener("click", () => {
       select(c);
-      // Stacked on a narrow screen, the details sit below the table.
-      if (matchMedia("(max-width: 760px)").matches) $("case-detail").scrollIntoView({ behavior: "smooth", block: "start" });
+      // Stacked, the details sit below the table.
+      if (matchMedia(STACKED).matches) $("case-detail").scrollIntoView({ behavior: "smooth", block: "start" });
     });
     tr.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(c); }
@@ -288,112 +352,114 @@ function drawCases(db, periods, skill) {
     trs.set(c, tr);
     body.append(tr);
   }
-  const mean = el("tr");
-  mean.append(el("th", { scope: "row" }, "Skill pass rate"));
-  for (const p of cols) {
+  const meanOf = (p) => {
     const s = res.filter((r) => r.period_id === p.id && r.score != null);
-    mean.append(el("td", { class: "cell" }, s.length ? pct(s.reduce((a, r) => a + r.score, 0) / s.length) : "–"));
-  }
+    return s.length ? s.reduce((a, r) => a + r.score, 0) / s.length : null;
+  };
+  const mean = el("tr");
+  const m = meanOf(shown);
+  mean.append(el("th", { scope: "row" }, "Skill pass rate"), el("td", { class: "cell" }, pct(m)));
+  const mc = el("td", { class: "cell" });
+  const prevPeriod = previousOf(cols, shown, (p) => meanOf(p) != null);
+  if (prevPeriod && m != null) mc.append(changeSpan(m - meanOf(prevPeriod), prevPeriod));
+  else mc.textContent = "–";
+  mean.append(mc, el("td"));
+  if (withBase) mean.append(el("td"));
   body.append(mean);
 
-  const latestBase = [...cols].reverse().find((p) => p.ablation === "with-without");
   const effectBox = $("effect");
   effectBox.replaceChildren();
-  if (latestBase) {
-    const m = effectMatrix(graders.filter((g) => g.period_id === latestBase.id),
-      `Every grader of ${skill}'s cases, ${periodLabel(latestBase)}`);
-    if (m) effectBox.append(m);
-  } else {
+  if (base) {
+    const mtx = effectMatrix(graders.filter((g) => g.period_id === base.id),
+      `Every grader of ${skill}'s cases, ${periodLabel(base)}${base === shown ? "" : ", the latest period up to the one shown run with a baseline"}`);
+    if (mtx) effectBox.append(mtx);
+  } else if (!cols.some(hasBaseline)) {
     effectBox.append(el("p", { class: "note" }, "No period of this skill was run with a baseline, so there is nothing to compare yet. " +
       "Run one with python3 bench/bench.py period --model <id> --ablation with-without."));
+  } else {
+    effectBox.append(el("p", { class: "note" }, `No period of this skill up to ${periodLabel(shown)} was run with a baseline. Pick a later period to compare.`));
   }
 
   function drawCase(c) {
     const panel = $("case-detail");
     panel.replaceChildren();
-    const latest = cols[cols.length - 1];
     const caseDir = `skills/${skill}/tests/evals/${c}`;
     const h = el("div", { class: "detail-head" });
     h.append(el("h3", {}, c));
-    if (latest) h.append(el("a", { href: `${REPO}/tree/${latest.commit_sha}/${caseDir}`, title: `${caseDir} at ${latest.commit_sha.slice(0, 12)}` }, "case source"));
+    h.append(el("a", { href: `${REPO}/tree/${shown.commit_sha}/${caseDir}`, title: `${caseDir} at ${shown.commit_sha.slice(0, 12)}` }, "case source"));
     panel.append(h);
-    const mine = graders.filter((g) => g.case_name === c);
+    const r = cell.get(shown.id + "\u0000" + c);
+    const change = caseChange(cols, shown, c, cell);
     const summary = el("dl", { class: "summary" });
-    for (const p of cols) {
-      const r = cell.get(p.id + "\u0000" + c);
-      summary.append(el("dt", {}, periodLabel(p)));
-      summary.append(el("dd", {}, r ? `${pct(r.score)} score, ${runsText(r)}` +
-        (r.score_without != null ? `; without the skill ${pct(r.score_without)}, ${r.passes_without}/${r.runs_without} runs all passed` : "") : "no result"));
-    }
+    summary.append(el("dt", {}, periodLabel(shown)));
+    const dd = el("dd", {}, `${pct(r.score)} score, ${runsText(r)}` +
+      (r.score_without != null ? `; without the skill ${pct(r.score_without)}, ${r.passes_without}/${r.runs_without} runs all passed` : ""));
+    if (change) dd.append("; ", changeSpan(change.d, change.prev), ` from ${periodLabel(change.prev)}`);
+    summary.append(dd);
     panel.append(summary);
+    const mine = graders.filter((g) => g.case_name === c && g.period_id === shown.id).sort((x, y) => x.position - y.position);
     if (!mine.length) {
-      panel.append(el("p", { class: "note" }, "No grader results recorded for this case."));
+      panel.append(el("p", { class: "note" }, "No grader results recorded for this case in this period."));
       return;
     }
-    // A grader's own fields come from its latest row: the case may have changed it since.
-    const byName = new Map();
-    for (const p of cols) for (const g of mine) if (g.period_id === p.id) byName.set(g.grader, g);
-    const names = [...byName.values()].sort((x, y) => x.position - y.position).map((g) => g.grader);
-    const gcell = new Map(mine.map((g) => [g.period_id + "\u0000" + g.grader, g]));
     const t = el("table", { class: "graders" });
     const hr = el("tr");
-    hr.append(el("th", { scope: "col" }, "Grader"));
-    for (const p of cols) hr.append(el("th", { scope: "col", class: "num" }, periodLabel(p)));
+    hr.append(el("th", { scope: "col" }, "Grader"), el("th", { scope: "col", class: "num" }, "Runs passed"));
     t.appendChild(el("thead")).append(hr);
     const tb = t.appendChild(el("tbody"));
-    for (const n of names) {
-      const def = byName.get(n);
+    for (const g of mine) {
       const tr = el("tr");
       const th = el("th", { scope: "row", class: "grader" });
       const line = el("div", { class: "gname" });
-      line.append(el("span", {}, n), " ", el("span", { class: "tag" }, TYPE_LABEL[def.type] || def.type || "grader"));
-      if (def.weight != null && def.weight !== 1) line.append(" ", el("span", { class: "tag" }, `weight ${def.weight}`));
-      const src = cols.length ? gcell.get(latest.id + "\u0000" + n) && latest : null;
-      if (src) line.append(" ", el("a", { href: `${REPO}/blob/${src.commit_sha}/${caseDir}/graders/${n}.md`, class: "src" }, "source"));
+      line.append(el("span", {}, g.grader), " ", el("span", { class: "tag" }, TYPE_LABEL[g.type] || g.type || "grader"));
+      if (g.weight != null && g.weight !== 1) line.append(" ", el("span", { class: "tag" }, `weight ${g.weight}`));
+      line.append(" ", el("a", { href: `${REPO}/blob/${shown.commit_sha}/${caseDir}/graders/${g.grader}.md`, class: "src" }, "source"));
       th.append(line);
-      // Hard-wrapped lines join; blank lines stay paragraph breaks.
-      if (def.description) th.append(el("p", { class: "gdesc" }, def.description.replace(/([^\n])\n(?!\n)/g, "$1 ")));
-      const check = describeCheck(def);
-      if (check) th.append(check);
-      tr.append(th);
-      for (const p of cols) {
-        const g = gcell.get(p.id + "\u0000" + n);
-        const td = el("td", { class: "cell" });
-        if (g) {
-          const count = el("div", { class: g.passes < g.runs ? "missed" : "" }, `${g.passes}/${g.runs} runs`);
-          td.append(count);
-          if (g.runs_without != null) {
-            const e = effectOf(g);
-            td.append(el("div", { class: "without" }, `without ${g.passes_without}/${g.runs_without}`),
-              el("span", { class: `effect ${e.key}`, title: e.title }, e.label));
-          }
-          if (g.votes) {
-            const v = el("div", { class: "votes", title: "The LLM judge's votes, P pass or F fail, for each run in order" });
-            v.append("votes ");
-            g.votes.split(" ").forEach((w, i) => {
-              if (i) v.append(" ");
-              const ok = (w.match(/P/g) || []).length > w.length / 2;
-              v.append(el("span", { class: "vote" + (ok ? "" : " fail") }, w));
-            });
-            td.append(v);
-          }
-        } else {
-          td.textContent = "–";
-        }
-        tr.append(td);
+      const check = describeCheck(g);
+      if (g.description) {
+        const full = unwrap(g.description).trim();
+        const first = firstSentence(g.description);
+        th.append(el("p", { class: "gdesc" }, first));
+        const fold = el("details", { class: "gmore" });
+        fold.append(el("summary", {}, "more"));
+        if (full !== first) fold.append(el("p", { class: "gdesc" }, full));
+        if (check) fold.append(check);
+        if (fold.children.length > 1) th.append(fold);
+      } else if (check) {
+        th.append(check);
       }
+      tr.append(th);
+      const td = el("td", { class: "cell" });
+      td.append(el("div", { class: g.passes < g.runs ? "missed" : "" }, `${g.passes}/${g.runs} runs`));
+      if (g.runs_without != null) {
+        const e = effectOf(g);
+        td.append(el("div", { class: "without" }, `without ${g.passes_without}/${g.runs_without}`),
+          el("span", { class: `effect ${e.key}`, title: e.title }, e.label));
+      }
+      if (g.votes) {
+        const v = el("div", { class: "votes", title: "The LLM judge's votes, P pass or F fail, for each run in order" });
+        v.append("votes ");
+        g.votes.split(" ").forEach((w, i) => {
+          if (i) v.append(" ");
+          const ok = (w.match(/P/g) || []).length > w.length / 2;
+          v.append(el("span", { class: "vote" + (ok ? "" : " fail") }, w));
+        });
+        td.append(v);
+      }
+      tr.append(td);
       tb.append(tr);
     }
     panel.append(el("p", { class: "note" }, "How many of the period's runs passed each grader; bold, it missed in at least one run. An LLM judge votes several times a run and the majority decides." +
       (mine.some((g) => g.runs_without != null) ? " In a period run with a baseline, the runs without the skill are below, and what the skill did to the grader." : "")));
-    const effect = effectMatrix(mine.filter((g) => latestBase && g.period_id === latestBase.id), `This case's graders, ${latestBase ? periodLabel(latestBase) : ""}`);
-    if (effect) panel.append(effect);
+    if (base) {
+      const effect = effectMatrix(graders.filter((g) => g.case_name === c && g.period_id === base.id), `This case's graders, ${periodLabel(base)}`);
+      if (effect) panel.append(effect);
+    }
     panel.appendChild(el("div", { class: "scroll" })).append(t);
   }
 
-  // Open the case that lost the most in the latest period, else the first.
-  const last = cols[cols.length - 1];
-  const worst = last ? cases.map((c) => cell.get(last.id + "\u0000" + c)).filter(Boolean).sort((x, y) => (x.score ?? 1) - (y.score ?? 1))[0] : null;
+  // Open the case with the lowest score in the period shown, else the first.
+  const worst = cases.map((c) => cell.get(shown.id + "\u0000" + c)).sort((x, y) => (x.score ?? 1) - (y.score ?? 1))[0];
   if (cases.length) select(worst ? worst.case_name : cases[0]);
   else $("case-detail").replaceChildren();
 }
@@ -462,20 +528,45 @@ async function main() {
     `from ${shortDate(periods[0].started_at)} to ${shortDate(periods[periods.length - 1].started_at)}.`;
 
   const select = $("skill-pick");
+  const periodSelect = $("period-pick");
+  const idsBySkill = new Map();
+  for (const r of rows(db, "SELECT DISTINCT skill, period_id FROM results")) {
+    if (!idsBySkill.has(r.skill)) idsBySkill.set(r.skill, new Set());
+    idsBySkill.get(r.skill).add(r.period_id);
+  }
+  // The skill shown, and the period picked; a picked period stays picked when
+  // switching to a skill that has it.
+  let skill = null;
+  let picked = null;
+  const draw = () => {
+    const ids = idsBySkill.get(skill) || new Set();
+    const cols = periods.filter((p) => ids.has(p.id));
+    if (!cols.length) return;
+    const shown = shownPeriod(cols, picked);
+    picked = shown.id;
+    periodSelect.replaceChildren(...[...cols].reverse().map((p) =>
+      el("option", { value: String(p.id) }, periodLabel(p) + (p.id === cols[cols.length - 1].id ? " (latest)" : "") + (p.partial ? ", partial" : ""))));
+    periodSelect.value = String(shown.id);
+    drawCases(db, skill, cols, shown);
+  };
   const pick = (s) => {
+    skill = s;
     select.value = s;
     for (const c of document.querySelectorAll(".card")) c.setAttribute("aria-pressed", String(c.dataset.skill === s));
-    drawCases(db, periods, s);
+    draw();
     const h = "#" + encodeURIComponent(s);
     if (location.hash !== h) history.replaceState(null, "", h);
   };
   const skills = drawSkills(db, periods, (s) => { pick(s); $("cases-section").scrollIntoView({ behavior: "smooth" }); });
   select.replaceChildren(...skills.map((s) => el("option", { value: s }, s)));
   select.addEventListener("change", () => pick(select.value));
+  periodSelect.addEventListener("change", () => { picked = Number(periodSelect.value); draw(); });
   $("skills-section").hidden = false;
   $("cases-section").hidden = false;
   const want = decodeURIComponent(location.hash.slice(1));
   pick(skills.includes(want) ? want : skills[0]);
 }
 
-main();
+// In a browser, draw the page; under node, export the pure functions for site/app.test.js.
+if (typeof document !== "undefined") main();
+else if (typeof module !== "undefined") module.exports = { firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel };
