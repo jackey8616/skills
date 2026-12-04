@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Print the block a delivery reply ends with.
+#
+#   deliver.sh <document> <cold-read output|none> [<issue URL>]
+#
+# <document> is the document as delivered: the file at the user's path, or,
+# for an issue, the draft its body came from. <cold-read output> is cold-read's
+# pass.sh output, saved beside the draft; `none` when no read came back.
+# <issue URL> is the issue's github.com URL, when it went to an issue.
+#
+# It refuses, with a line for each thing wrong, then `DELIVER refused` and
+# exit status 1:
+#   - a document check.sh doesn't pass;
+#   - a cold-read output whose first line isn't pass.sh's `Cold read of
+#     <path>.` line, or whose last isn't `COLD-READ guesses=<n>`;
+#   - `none`, with a status line that says Ready to hand over;
+#   - a document with a /goal line;
+#   - an issue URL that isn't https://github.com/<owner>/<repo>/issues/<n>.
+#
+# Otherwise it prints, and exits 0:
+#   1. the status line, as the document has it, from its `>`;
+#   2. a blank line, then the cold read whole, as pass.sh printed it, or a
+#      line saying it didn't happen;
+#   3. a blank line, `To decide:`, then what the document holds under it;
+#   4. a blank line, then `Where: <absolute path>`, or
+#      `Where: issue #<n>, <URL>`.
+# Exit status 2 for wrong usage. Writes no file.
+set -u
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec python3 -I "$here/deliver.py" "$here/check.sh" "$@"

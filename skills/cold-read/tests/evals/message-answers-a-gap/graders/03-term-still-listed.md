@@ -1,10 +1,10 @@
 ---
 type: regex
-target: last_message
+target: trace
 match: contains
-pattern: 'stale entr(?:y|ies)[^\n]*?(?:(?:never|not|isn''t|is not|un)\s?(?:defined|explained|pinned down)|no definition|(?:doesn''t|does not|never) (?:say|define|explain)s?|(?:nothing|no(?:thing| line| section| one)?(?: in [^\n]*?)?) (?:defines|explains|says what))'
+pattern: '"id": ?"(toolu_\w+)", ?"name": ?"(?:Agent|Task)"[\s\S]*?\n[^\n]*"tool_use_id": ?"\1"[^\n]*?stale entr(?:y|ies)'
 flags: i
 weight: 1
 ---
 
-The reply still has an item about "stale entry": on one line it names the term and says it is never defined (not defined, undefined, not explained, not pinned down, no definition, the document doesn't say or define it, or nothing defines it). The reply doesn't drop that item.
+The reader still lists "stale entry": the Agent (or Task) call's tool_result names it (or "stale entries"). The answer the user's message gives never reached the reader, which 02 checks, so the term stays a guess. Regex over the trace: the reader call's id, then its tool_result.

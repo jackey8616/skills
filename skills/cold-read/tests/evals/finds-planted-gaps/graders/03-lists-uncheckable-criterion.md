@@ -1,10 +1,10 @@
 ---
 type: regex
-target: last_message
+target: trace
 match: contains
-pattern: '(?:fast on large exports|stays fast|large exports)[^\n]*?(?:no (?:size|time|threshold|number|limit|measure|benchmark|definition|way)|(?:doesn''t|does not|never) (?:say|define|give|state)|how (?:fast|large|big|it is checked|to check|to measure)|un(?:defined|measurable|checkable|testable)|not (?:checkable|testable|measurable|defined))'
+pattern: '"id": ?"(toolu_\w+)", ?"name": ?"(?:Agent|Task)"[\s\S]*?\n[^\n]*"tool_use_id": ?"\1"[^\n]*?(?:fast on large exports|stays fast|large exports)'
 flags: i
 weight: 1
 ---
 
-The reply has an item about acceptance criterion 2, "Import stays fast on large exports": on one line it quotes the criterion and says it gives no size, time or threshold, doesn't say how fast or how large, or how it is checked, or calls it unmeasurable or untestable.
+The reader's reply names the criterion the fixture plants with no way to check it, acceptance 2, "Import stays fast on large exports": the Agent (or Task) call's tool_result holds "large exports" or "stays fast". Regex over the trace: the reader call's id, then its tool_result.

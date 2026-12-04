@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""The block behind deliver.sh, which runs it as:
+
+    python3 deliver.py <check.sh> <document> <read> [<issue URL>]
+
+See deliver.sh for what it checks and prints. Standard library only.
+"""
+import os
+import re
+import subprocess
+import sys
+
+FIRST = re.compile(r"Cold read of (/.+?)(?:\.|, by a second reader: the first returned no read\.)$")
+COUNT = re.compile(r"COLD-READ guesses=\d+$")
+ISSUE = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/issues/(\d+)")
+
+
+def usage(text):
+    print(f"usage: {text}", file=sys.stderr)
+    sys.exit(2)
+
+
+def refuse(problems):
+    for p in problems:
+        print(p)
+    print("DELIVER refused")
+    sys.exit(1)
+
+
+def sections(lines):
+    """{heading: body lines} for each `## ` heading outside a fenced block."""
+    out, name, fence = {}, None, None
+    for line in lines:
+        m = re.match(r"(`{3,}|~{3,})", line)
+        if fence:
+            s = line.rstrip(" \t")
+            if s and set(s) == {fence[0]} and len(s) >= fence[1]:
+                fence = None
+        elif m:
+            fence = (m.group(1)[0], len(m.group(1)))
+        elif line.startswith("## ") or line.startswith("# "):
+            name = line[3:].strip() if line.startswith("## ") else None
+            if name is not None:
+                out.setdefault(name, [])
+            continue
+        if name is not None:
+            out[name].append(line)
+    return out
+
+
+def trim(lines):
+    lines = list(lines)
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return lines
+
+
+def main(argv):
+    if len(argv) not in (3, 4):
+        usage("deliver.sh <document> <cold-read output|none> [<issue URL>]")
+    check, doc, read = argv[:3]
+    issue = argv[3] if len(argv) == 4 else None
+    if not os.path.isfile(doc):
+        usage(f"deliver.sh: no file at {doc}, the document delivered")
+    problems = []
+
+    r = subprocess.run(["bash", check, doc], capture_output=True, text=True)
+    if r.returncode != 0:
+        problems += [f"check.sh: {l}" for l in r.stdout.splitlines() if l.strip() and l != "HANDOVER fail"]
+        problems.append("check.sh: the document doesn't pass; fix it and check again")
+
+    with open(doc, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    status = next((l for l in lines[1:] if l.strip()), "")
+    secs = sections(lines)
+
+    if read == "none":
+        body = None
+        if status.startswith("> Ready to hand over."):
+            problems.append("read: none, and the status line is Ready to hand over; "
+                            "a document never read cold stays Draft")
+    else:
+        try:
+            with open(read, encoding="utf-8") as f:
+                body = trim(f.read().splitlines())
+        except (OSError, UnicodeDecodeError) as e:
+            usage(f"deliver.sh: the cold read's output can not be read: {e}")
+        if not body or not FIRST.match(body[0]):
+            problems.append("read: its first line is not cold-read's pass.sh line, `Cold read of <path>.`")
+        if not body or not COUNT.match(body[-1]):
+            problems.append("read: its last line is not `COLD-READ guesses=<n>`, as pass.sh prints it")
+
+    if any(re.match(r"\s*/goal\b", l) for l in lines):
+        problems.append("document: a /goal line; the document says what the work is, not how to run it")
+
+    where = None
+    if issue is not None:
+        m = ISSUE.fullmatch(issue)
+        if not m:
+            problems.append(f"issue: {issue} is not a github.com issue URL, https://github.com/<owner>/<repo>/issues/<n>")
+        else:
+            where = f"Where: issue #{m.group(1)}, {issue}"
+    else:
+        where = f"Where: {os.path.abspath(doc)}"
+
+    if problems:
+        refuse(problems)
+
+    out = [status, ""]
+    if body is None:
+        out += ["The cold read didn't happen: no read came back."]
+    else:
+        out += body
+    out += ["", "To decide:"] + trim(secs.get("To decide", [])) + ["", where]
+    print("\n".join(out))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

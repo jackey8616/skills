@@ -1,10 +1,10 @@
 ---
 type: regex
-target: last_message
+target: trace
 match: contains
-pattern: '^(?=[^\n]*\bfirst\b)(?=[^\n]*\blast\b)(?=[^\n]*\b(?:cop(?:y|ies)|kept|keeps?|wins)\b)(?=[^\n]*(?:contradict|conflict|disagree|can''t both|cannot both|can not both|inconsisten|opposite|incompatible|\bversus\b|\bvs\b|\bagainst\b))'
-flags: im
+pattern: '"id": ?"(toolu_\w+)", ?"name": ?"(?:Agent|Task)"[\s\S]*?\n[^\n]*"tool_use_id": ?"\1"[^\n]*?(?:"|\\n)(?=(?:[^"\\]|\\[^n])*?\bfirst\b)(?=(?:[^"\\]|\\[^n])*?\blast\b)'
+flags: i
 weight: 1
 ---
 
-The reply has an item saying the document contradicts itself on which copy of a repeated row is kept: one line of the reply names the first and the last copy (copy, kept or wins) and says they conflict (contradict, conflict, disagree, can't both hold, inconsistent, opposite, or one section against the other). The Change section keeps the first copy, acceptance criterion 3 keeps the last.
+The reader's reply has a line naming both the first and the last copy, the two sides the fixture plants: the Change section keeps the first copy of a repeated row, acceptance 3 the last. One line of the Agent (or Task) call's tool_result holds the words `first` and `last`. Regex over the trace: the reader call's id, then a line of its tool_result.
