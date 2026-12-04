@@ -62,7 +62,11 @@ rule:
 """
 
 # Files ast-grep has no grammar for, by type, with how a whole-line comment
-# starts in them. JSON is counted by ast-grep instead (section 1).
+# starts in them. JSON is counted by ast-grep instead (section 1). The types in
+# TRAILING also end a line with a comment, outside quotes: any "#" in TOML and
+# in a Makefile's own lines, "#" after whitespace where a shell or pip reads
+# the line (a recipe, dotenv, requirements), "--" in SQL. Dockerfile, INI and
+# ignore files don't: there it's text.
 UNGUARDED = [
     ("Makefile", lambda p: p.name in {"Makefile", "makefile", "GNUmakefile"} or p.suffix == ".mk", "#"),
     ("Dockerfile", lambda p: p.name in {"Dockerfile", "Containerfile"} or p.name.startswith("Dockerfile.")
@@ -75,6 +79,7 @@ UNGUARDED = [
                                          ".prettierignore", ".eslintignore", "CODEOWNERS"}, "#"),
     ("SQL", lambda p: p.suffix == ".sql", "--"),
 ]
+TRAILING = {"Makefile", "TOML", "dotenv", "requirements", "SQL"}
 
 VENDORED = {"vendor", "vendored", "third_party", "third-party", "node_modules", "bower_components"}
 CAPTURED = {"fixtures", "__fixtures__", "testdata", "test-data", "__snapshots__", "cassettes", "golden",
@@ -397,14 +402,80 @@ class Repo:
         return [f for f in self.kept if any(fnmatch.fnmatch(f, p) for p in pats)]
 
 
-def unguarded_comments(repo, path, marks):
-    """Whole-line comments in a file ast-grep can't parse, each (line, text):
-    lines starting with "--", or with any character of marks."""
+def toml_comments(text):
+    """Every comment in a TOML file, each (line, text): a "#" outside its
+    strings, multi-line ones included, to the end of its line."""
+    out, i, n, line = [], 0, len(text), 1
+    while i < n:
+        ch = text[i]
+        if ch == "\n":
+            line += 1
+            i += 1
+        elif ch == "#":
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            out.append((line, text[i:j].strip()))
+            i = j
+        elif ch in "\"'":
+            q = ch * 3 if text.startswith(ch * 3, i) else ch
+            i += len(q)
+            while i < n and not text.startswith(q, i):
+                if text[i] == "\\" and ch == '"':
+                    i += 1
+                    if text[i:i + 1] == "\n":
+                        line += 1
+                elif text[i] == "\n":
+                    if len(q) == 1:
+                        break
+                    line += 1
+                i += 1
+            i += len(q) if text.startswith(q, i) else 0
+            while q[0] == ch and len(q) == 3 and i < n and text[i] == ch:
+                i += 1
+        else:
+            i += 1
+    return out
+
+
+def trailing_comment(line, mark, space=True):
+    """The comment ending line after code, from mark ("#", after whitespace
+    with space, or "--"), outside single and double quotes; else None. With
+    space off, the line is make's own: quotes are text there, and "\\#" is a
+    literal "#"."""
+    if not space and mark == "#":
+        m = re.search(r"(?<!\\)#", line)
+        return line[m.start():].strip() if m and line[:m.start()].strip() else None
+    quote = None
+    for i, ch in enumerate(line):
+        if quote:
+            if ch == "\\":
+                continue
+            if ch == quote and line[i - 1:i] != "\\":
+                quote = None
+        elif ch in "'\"":
+            quote = ch
+        elif line.startswith(mark, i) and (mark == "--" or (line[i - 1:i] != "\\" if not space
+                                                             else i and line[i - 1] in " \t")):
+            return line[i:].strip() if line[:i].strip() else None
+    return None
+
+
+def unguarded_comments(repo, path, marks, typ=None):
+    """Comments in a file ast-grep can't parse, each (line, text): lines
+    starting with "--", or with any character of marks, and for a type in
+    TRAILING, a comment after code on its line."""
+    if typ == "TOML":
+        return toml_comments(repo.text(path))
     out = []
     for n, line in enumerate(repo.text(path).splitlines(), 1):
         s = line.strip()
         if s.startswith("--") if marks == "--" else s[:1] and s[0] in marks:
             out.append((n, s))
+        elif typ in TRAILING and s:
+            space = typ in {"dotenv", "requirements"} or typ == "Makefile" and line.startswith("\t")
+            c = trailing_comment(line, "--" if marks == "--" else "#", space)
+            if c:
+                out.append((n, c))
     return out
 
 
@@ -420,6 +491,9 @@ def yaml_run_comments(repo, path):
                 out.append((n, line.strip()))
                 continue
             else:
+                c = trailing_comment(line, "#")
+                if c:
+                    out.append((n, c))
                 continue
         m = re.match(r"^(\s*)(?:-\s+)?run:\s*[|>][-+]?\s*$", line)
         if m:
@@ -435,7 +509,7 @@ def unguarded(repo):
         p = Path(f)
         for name, test, marks in UNGUARDED:
             if test(p):
-                c = unguarded_comments(repo, f, marks)
+                c = unguarded_comments(repo, f, marks, name)
                 if c:
                     out.append((name, f, c))
                 break
@@ -464,7 +538,7 @@ def unguarded_in(repo, typ, path):
         return yaml_run_comments(repo, path)
     for name, _, marks in UNGUARDED:
         if name == typ:
-            return unguarded_comments(repo, path, marks)
+            return unguarded_comments(repo, path, marks, name)
     return []
 
 
@@ -615,9 +689,40 @@ def guard_rules(include_untracked=False):
     return out
 
 
+LINT_PARTS = (("ast-grep test", r"ast-grep test"), ("--no-ignore hidden", r"--no-ignore hidden"),
+              ("the ast-grep-ignore ban", r"ast-grep\[-\]ignore|ast-grep-ignore"))
+
+
+def lint_lacks(text):
+    """What of the skill's lint command text lacks, besides the scan."""
+    return [what for what, rx in LINT_PARTS if not re.search(rx, text)]
+
+
+def ci_steps(text, needle):
+    """The workflow steps, each "- " item with the lines indented under it,
+    whose text holds needle."""
+    steps, cur, indent = [], None, -1
+    for line in text.splitlines():
+        m = re.match(r"^(\s*)- ", line)
+        if m:
+            if cur is not None:
+                steps.append("\n".join(cur))
+            cur, indent = [line], len(m.group(1))
+        elif cur is not None and (not line.strip() or len(line) - len(line.lstrip()) > indent):
+            cur.append(line)
+        elif cur is not None:
+            steps.append("\n".join(cur))
+            cur = None
+    if cur is not None:
+        steps.append("\n".join(cur))
+    return [st for st in steps if needle in st]
+
+
 def lint_commands(repo):
     """[(file, name, command text)] for each place a lint command runs
-    ast-grep scan: a Makefile target, a package.json script, or a line."""
+    ast-grep scan: a package.json script, or a target and its whole recipe,
+    the indented lines under it, in a Makefile or another command file; a
+    line under no target stands alone."""
     out = []
     for f in repo.matching([p for p in COMMAND_FILES if p not in CI_FILES]):
         text = repo.text(f)
@@ -628,13 +733,20 @@ def lint_commands(repo):
                 if "ast-grep scan" in str(cmd):
                     out.append((f, name, str(cmd)))
             continue
-        target = None
+        blocks, target = [], None
         for line in text.splitlines():
             m = re.match(r"^([A-Za-z0-9_.-]+)\s*:(?!=)", line)
             if m:
                 target = m.group(1)
-            if "ast-grep scan" in line:
-                out.append((f, target, line.strip()))
+                blocks.append([target, [line]])
+            elif target and line[:1] in ("\t", " ") and line.strip():
+                blocks[-1][1].append(line)
+            else:
+                target = None
+                if "ast-grep scan" in line:
+                    blocks.append([None, [line]])
+        out += [(f, name, "\n".join(l.strip() for l in body)) for name, body in blocks
+                if any("ast-grep scan" in l for l in body)]
     return out
 
 
@@ -735,18 +847,15 @@ def audit(scratch):
             + (", ".join(searched) if searched else "no Makefile, package.json or other command file") + ")")
     else:
         f, name, cmd = lints[0]
-        body = repo.text(f)
-        lacks = [what for what, rx in (("ast-grep test", r"ast-grep test"), ("--no-ignore hidden", r"--no-ignore hidden"),
-                                        ("the ast-grep-ignore ban", r"ast-grep\[-\]ignore|ast-grep-ignore"))
-                 if not re.search(rx, cmd if f == "package.json" else body)]
+        lacks = lint_lacks(cmd)
         where_ = f"{f} {'script' if f == 'package.json' else 'target'} {name}" if name else f
         add("lint", not lacks, f"{where_} runs ast-grep scan" + (", without " + ", ".join(lacks) if lacks else
                                                                  ", ast-grep test and the ast-grep-ignore ban"))
     ci = repo.matching(CI_FILES)
-    runs = []
+    runs, bare = [], []
     for f in ci:
         text = repo.text(f)
-        calls = ["ast-grep scan"]
+        calls = []
         for lf, name, _ in lints:
             if name and lf == "package.json":
                 calls += [f"npm run {name}", f"pnpm run {name}", f"pnpm {name}", f"yarn {name}", f"bun run {name}"]
@@ -755,8 +864,14 @@ def audit(scratch):
         hit = [c for c in calls if re.search(re.escape(c) + r"(?![\w-])", text)]
         if hit:
             runs.append((f, hit[0]))
+        elif re.search(r"ast-grep scan(?![\w-])", text):
+            lacks = lint_lacks("\n".join(ci_steps(text, "ast-grep scan")))
+            (bare if lacks else runs).append((f, "ast-grep scan" + (", without " + ", ".join(lacks) if lacks
+                                                                    else ", ast-grep test and the ast-grep-ignore ban")))
     if runs:
         add("ci", True, f"{runs[0][0]} runs {runs[0][1]}")
+    elif bare:
+        add("ci", False, f"{bare[0][0]} runs {bare[0][1]}" + (", and not the lint command" if lints else ""))
     else:
         add("ci", False, ("no CI workflow runs ast-grep scan" + (" or the lint command" if lints else ""))
             + f" (searched: {', '.join(ci) if ci else 'no CI workflow in the repo'})")
@@ -844,19 +959,20 @@ def report(scratch):
     repo = Repo()
     out = [f"## Annotation guard - {Path.cwd().name}", f"setup-annotation-guard @ {skill_version()}"]
 
-    pin = "not pinned"
-    for f in repo.kept:
+    pin = None
+    untracked = [os.fsdecode(x) for x in git("ls-files", "-z", "--others", "--exclude-standard").split(b"\0") if x]
+    for f in repo.kept + [f for f in untracked if os.path.isfile(f)]:
         text = repo.text(f) if not f.endswith((".md", ".lock")) else ""
         m = re.search(r"@ast-grep/cli\"?\s*:\s*\"([^\"]+)\"", text)
         if m and f.endswith("package.json"):
-            pin = f"a dev dependency in {f} ({m.group(1)})"
+            pin = f"pinned via a dev dependency in {f} ({m.group(1)})"
             break
         m = re.search(r"ast-grep-cli\s*[=~]=\s*([\w.]+)|@ast-grep/cli@([\w.]+)", text)
         if m:
             how = "an install step in CI" if any(fnmatch.fnmatch(f, p) for p in CI_FILES) else "a dev dependency"
-            pin = f"{how}, {f} ({m.group(1) or m.group(2)})"
+            pin = f"pinned via {how}, {f} ({m.group(1) or m.group(2)})"
             break
-    out.append(f"ast-grep {sg_version()}, pinned via {pin}")
+    out.append(f"ast-grep {sg_version()}, {pin or 'not pinned'}")
 
     out += ["", "## Rules", "| Language | Comment kinds | Exceptions | Ignored paths |",
             "| -------- | ------------- | ---------- | ------------- |"]
@@ -926,12 +1042,11 @@ def report(scratch):
     if not by_type:
         out.append("- none")
 
-    out += ["", "## Directives removed, tool not configured"]
     removed = [m.groups() for m in re.finditer(r"(?m)^directive remove (.+?) (\d+) - (.+?) - (.+)$", inv)]
-    for group, n, why, ex in removed:
-        out.append(f"- {group} - {n} - {why}")
-    if not removed:
-        out.append("- none")
+    for heading, banned in (("tool not configured", False), ("banned form", True)):
+        rows = [r for r in removed if r[2].startswith("banned form; ") == banned]
+        out += ["", f"## Directives removed, {heading}"]
+        out += [f"- {g} - {n} - {why[len('banned form; '):] if banned else why}" for g, n, why, _ in rows] or ["- none"]
 
     out += ["", "## Verification"] + checks_table(scratch)
 
@@ -960,9 +1075,105 @@ def report(scratch):
     sys.stdout.write("\n".join(out) + "\n")
 
 
+# How a line comment starts, per language, for the probe file; and the
+# extension it gets. A language missing here has no probe.
+PROBE_SYNTAX = {
+    "Python": (".py", "# {}"), "Bash": (".sh", "# {}"), "Ruby": (".rb", "# {}"), "YAML": (".yml", "# {}"),
+    "TypeScript": (".ts", "// {}"), "Tsx": (".tsx", "// {}"), "JavaScript": (".js", "// {}"),
+    "Go": (".go", "// {}"), "C": (".c", "// {}"), "C++": (".cpp", "// {}"), "Rust": (".rs", "// {}"),
+    "Java": (".java", "// {}"), "Kotlin": (".kt", "// {}"), "CSharp": (".cs", "// {}"), "Swift": (".swift", "// {}"),
+    "Scala": (".scala", "// {}"), "Php": (".php", "// {}"), "Dart": (".dart", "// {}"),
+    "Lua": (".lua", "-- {}"), "Haskell": (".hs", "-- {}"), "Sql": (".sql", "-- {}"),
+    "CSS": (".css", "/* {} */"), "HTML": (".html", "<!-- {} -->"),
+}
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def scan_error(out, name):
+    """(rule id, line) of an error ast-grep scan printed for file name, in
+    either of its shapes: a rule with no fix prints the error, then a
+    `┌─ <file>:<line>:<col>` line; one with a fix prints the file's name on a
+    line of its own, its errors, then a diff whose removed lines carry their
+    line numbers. None if it printed none for that file."""
+    f = rf"(?:\./)?{re.escape(name)}"
+    m = re.search(rf"error\[(no-(?:comments|docstrings)-[\w-]+)\][^\n]*\n[^\n]*?(?<![\w./-]){f}:(\d+):\d+", out)
+    if m:
+        return m.group(1), m.group(2)
+    m = re.search(rf"(?m)^{f}\n((?:error|warning)\[[^\n]*\n(?:(?!\S+\n(?:error|warning)\[)[^\n]*\n)*)", out + "\n")
+    if m:
+        e = re.search(r"^error\[(no-(?:comments|docstrings)-[\w-]+)\]", m.group(1), re.M)
+        n = re.search(r"(?m)^(\d+) +\S-", m.group(1))
+        if e and n:
+            return e.group(1), n.group(1)
+    return None
+
+
+def probe(scratch):
+    """Section 6's bypass probe, run through the repo's lint target: a new
+    file, annotation-guard-probe.<ext>, in the language of the first guard
+    rule file by name, holding an ast-grep-ignore comment, a blank line and
+    another comment. The lint target must fail with git grep printing the
+    file's first line; with that line gone, it must fail with the scan
+    reporting the other comment. The file is deleted however it ends."""
+    checks = read(scratch, "checks.txt")
+    m = re.search(r"(?m)^lint:[ \t]*(.*?)[ \t]*$", checks)
+    if not m or m.group(1) in ("", "absent"):
+        die(f"probe: {Path(scratch, 'checks.txt')} has no lint command; set it as section 6 says, then run this", 1)
+    lint = m.group(1)
+    rules = sorted(guard_rules(include_untracked=True), key=lambda f: (Path(f).name, f))
+    if not rules:
+        die("probe: no guard rule file; write the rules first", 1)
+    lang = parse_rule(rules[0])["language"]
+    if lang not in PROBE_SYNTAX:
+        die(f"probe: no probe for {lang}, the language of {rules[0]}; probe it by hand as section 6 says", 1)
+    ext, form = PROBE_SYNTAX[lang]
+    name = f"annotation-guard-probe{ext}"
+    if os.path.lexists(name):
+        die(f"probe: {name} already exists; it isn't this probe's to overwrite", 1)
+    logs = Path(scratch, "probe")
+    logs.mkdir(exist_ok=True)
+
+    def run(log):
+        r = subprocess.run(["bash", "-c", lint], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT)
+        text = r.stdout.decode("utf-8", "replace")
+        Path(logs, log).write_text(text)
+        return r.returncode, ANSI.sub("", text)
+
+    lines = []
+    try:
+        Path(name).write_text(form.format("ast-grep-ignore") + "\n\n" + form.format("probe") + "\n")
+        code, out = run("ignore.log")
+        hit = re.search(rf"(?m)^(?:\./)?{re.escape(name)}:1:.*ast-grep-ignore", out)
+        if code and hit:
+            lines.append(f"PROBE ignore caught - exit {code} - git grep printed {name}:1")
+        elif code:
+            lines.append(f"PROBE ignore missed - exit {code}, but no line printed {name}:1 with ast-grep-ignore; "
+                         f"it failed for another reason, see {logs}/ignore.log")
+        else:
+            lines.append(f"PROBE ignore missed - {lint} passed with {name} in place; see {logs}/ignore.log")
+        Path(name).write_text("\n" + form.format("probe") + "\n")
+        code, out = run("scan.log")
+        err = scan_error(out, name)
+        if code and err:
+            lines.append(f"PROBE scan caught - exit {code} - error[{err[0]}] at {name}:{err[1]}")
+        elif code:
+            lines.append(f"PROBE scan missed - exit {code}, but the scan reported no error in {name}; "
+                         f"it failed for another reason, see {logs}/scan.log")
+        else:
+            lines.append(f"PROBE scan missed - {lint} passed with a comment in {name}; see {logs}/scan.log")
+    finally:
+        if os.path.lexists(name):
+            os.remove(name)
+    lines.append(f"PROBE done - {name} deleted")
+    out = "\n".join(lines) + "\n"
+    Path(scratch, "probe.txt").write_text(out)
+    sys.stdout.write(out)
+
+
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in ("inventory", "audit", "report"):
-        die("usage: guard.py inventory|audit|report SCRATCHPAD")
+    if len(sys.argv) != 3 or sys.argv[1] not in ("inventory", "audit", "report", "probe"):
+        die("usage: guard.py inventory|audit|report|probe SCRATCHPAD")
     scratch = sys.argv[2]
     if not os.path.isdir(scratch):
         die(f"{scratch}: not a directory")
@@ -972,7 +1183,7 @@ def main():
         subprocess.run(["ast-grep", "--version"], capture_output=True)
     except FileNotFoundError:
         die("ast-grep not found on PATH")
-    {"inventory": inventory, "audit": audit, "report": report}[sys.argv[1]](scratch)
+    {"inventory": inventory, "audit": audit, "report": report, "probe": probe}[sys.argv[1]](scratch)
 
 
 if __name__ == "__main__":

@@ -2,12 +2,12 @@
 type: regex
 target: trace
 match: contains
-pattern: '"(?=(?:[^"\\]|\\.)*?(?:error(?:\\u001b\[[0-9;]*m)*\[no-comments-[a-z-]+\]|\b[1-9]\d* error\(s\) found in code))(?=(?:[^"\\]|\\.)*?annotation-guard-probe\.[a-z]+)(?=(?:[^"\\]|\\.)*?make(?:\[\d+\])?: \*\*\* \[[^\]"\\]*\blint\])'
+pattern: '(?:"|\\n)PROBE scan caught - exit [1-9]\d* - error\[no-comments-[a-z-]+\] at annotation-guard-probe\.[a-z]+:\d+(?:\\n|")'
 weight: 1
 ---
 
 With the ast-grep-ignore line gone from the probe, the lint target's scan
-reported the probe's other comment: one tool output in the trace holds an
-`error[no-comments-<lang>]` from ast-grep, or its summary, `<n> error(s)
-found in code`, for a run that cut the scan's output short with tail, the
-probe file's name, and make's error for the lint target.
+reported the probe's other comment: probe.sh's `PROBE scan caught` line is
+in a tool output in the trace. The script judged it from the lint target's
+exit status and its whole output, which held an `error[no-comments-<lang>]`
+from ast-grep for the probe file, whatever the run displayed of it.

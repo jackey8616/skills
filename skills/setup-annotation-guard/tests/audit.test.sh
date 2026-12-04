@@ -101,7 +101,16 @@ missing "lint without --no-ignore hidden" \
   "lint missing - Makefile target lint runs ast-grep scan, without --no-ignore hidden" \
   "sed -i 's/ --no-ignore hidden//' Makefile"
 missing "no lint command" "lint missing - no lint command runs ast-grep scan (searched: Makefile)" \
-  "sed -i '/^lint:/,\$d' Makefile; sed -i 's/make lint/ast-grep scan/' .github/workflows/ci.yml"
+  "cmd=\$(sed -n 's/^\t//p' Makefile | grep 'ast-grep scan'); sed -i '/^lint:/,\$d' Makefile; python3 -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,\"w\").write(s.replace(\"run: make lint\", \"run: \" + sys.argv[2]))' .github/workflows/ci.yml \"\$cmd\""
+missing "CI running a bare scan" \
+  "ci missing - .github/workflows/ci.yml runs ast-grep scan, without ast-grep test, --no-ignore hidden, the ast-grep-ignore ban, and not the lint command" \
+  "sed -i 's/make lint/ast-grep scan/' .github/workflows/ci.yml"
+missing "CI running a bare scan, with ast-grep test in another job" \
+  "ci missing - .github/workflows/ci.yml runs ast-grep scan, without ast-grep test, --no-ignore hidden, the ast-grep-ignore ban, and not the lint command" \
+  "sed -i 's/make lint/ast-grep scan/' .github/workflows/ci.yml; printf '  other:\n    runs-on: ubuntu-latest\n    steps:\n      - run: ast-grep test --no-ignore hidden ast-grep-ignore\n' >> .github/workflows/ci.yml"
+missing "the ban in another target" \
+  "lint missing - Makefile target lint runs ast-grep scan, without the ast-grep-ignore ban" \
+  "ban=\$(sed -n 's/.* && \(! {.*\)/\1/p' Makefile); sed -i 's/ && ! {.*//' Makefile; printf '\nban:\n\t%s\n' \"\$ban\" >> Makefile"
 missing "CI not running lint" \
   "ci missing - no CI workflow runs ast-grep scan or the lint command (searched: .github/workflows/ci.yml)" \
   "sed -i '/make lint/d' .github/workflows/ci.yml"

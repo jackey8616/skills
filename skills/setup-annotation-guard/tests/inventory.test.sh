@@ -69,8 +69,15 @@ printf '# vendored lib\n' > "$m/lib/third_party/x.py"
 printf '// @ts-ignore\nconst a: number = 1;\n// eslint-disable-next-line no-console\nconsole.log(a);\n/* ast-grep-ignore */\n' > "$m/web/a.ts"
 printf '{"devDependencies": {"eslint": "9.0.0", "typescript": "5.0.0"}}\n' > "$m/package.json"
 printf '{\n  // strict for now\n  "compilerOptions": {}\n}\n' > "$m/tsconfig.json"
-printf 'name: ci\njobs:\n  t:\n    steps:\n      - run: |\n          # install first\n          make\n      - run: echo hi\n' > "$m/.github/workflows/ci.yml"
-printf '# syntax=docker/dockerfile:1\n# Base image pinned for the build.\nFROM python:3.12\n' > "$m/Dockerfile"
+printf 'name: ci\njobs:\n  t:\n    steps:\n      - run: |\n          # install first\n          make  # build it\n          echo "a # b"\n      - run: echo hi\n' > "$m/.github/workflows/ci.yml"
+printf '# syntax=docker/dockerfile:1\n# Base image pinned for the build.\nFROM python:3.12\nRUN echo a # an argument\n' > "$m/Dockerfile"
+# Comments after code, where the format has them, and a # that isn't one.
+printf '[tool.x]\nstrict = true  # be strict\nurl = "http://x/#frag"\nsign = '"'"'a # b'"'"'\nhash = "x"#tight\nlong = \"\"\"\nline # not a comment\n# nor this\n\"\"\"\nraw = '"'"''"'"''"'"'a # b'"'"''"'"''"'"'\nwrap = \"\"\"x \\\ny\"\"\"\nlast = 1 # on line 13\n' > "$m/pyproject.toml"
+printf 'CC = gcc# the compiler\nX = 1 \\# a literal hash\nMSG = don'"'"'t # quotes are text to make\nY = "a # b"\nall:\n\techo "#" done  # say it\n' > "$m/Makefile"
+printf 'requests==2.31.0  # pinned\nflask==3.0.0\n' > "$m/requirements.txt"
+printf 'A=1 # one\nB="x # y"\n' > "$m/.env.example"
+printf '[a]\nb = 1 ; not a comment\nc = 2 # nor this\n' > "$m/setup.cfg"
+printf 'SELECT 1; -- the check\nSELECT '"'"'--'"'"';\n' > "$m/q.sql"
 mkdir -p "$m/sub" && printf '# a submodule comment\n' > "$m/sub/s.py"
 git -C "$m" add -A -- . ':!sub'
 git -C "$m" update-index --add --cacheinfo "160000,$(git -C "$m" hash-object -t commit --stdin <<<"tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904
@@ -101,11 +108,21 @@ for line in \
   "suppression web/a.ts:5" \
   "unguarded Dockerfile - Dockerfile - 1 comment" \
   "unguarded JSON - tsconfig.json - 1 comment" \
-  "unguarded shell in a YAML run: block - .github/workflows/ci.yml - 1 comment" \
+  "unguarded shell in a YAML run: block - .github/workflows/ci.yml - 2 comments" \
+  "unguarded TOML - pyproject.toml - 3 comments" \
+  "unguarded Makefile - Makefile - 4 comments" \
+  "unguarded requirements - requirements.txt - 1 comment" \
+  "unguarded dotenv - .env.example - 1 comment" \
+  "unguarded SQL - q.sql - 1 comment" \
   "count Python comment 2 - app/main.py 1, app/other.py 1" \
   "count TypeScript suppression 1 - web/a.ts 1"; do
   has "$line" && ok "$line" || bad "$line" "$out"
 done
+grep -qF '"file": "pyproject.toml", "line": 13, "text": "# on line 13"' "$msp/comments-unguarded-inventory.jsonl" \
+  && ok "a TOML comment after a line-ending backslash in a multi-line string keeps its line" \
+  || bad "TOML line numbers" "$(grep pyproject "$msp/comments-unguarded-inventory.jsonl")"
+printf '%s\n' "$out" | grep -q '^unguarded INI' && bad "a ; or # after an INI value is the value's text" "$out" \
+  || ok "a ; or # after an INI value is the value's text, not a comment"
 printf '%s\n' "$out" | grep -q 'submodule comment\|sub/s\.py' && bad "a submodule's comments stay out" "$out" \
   || ok "a submodule's comments stay out of every count"
 [ "$rc" = 0 ] && ok "exits 0" || bad "exit status" "$rc"

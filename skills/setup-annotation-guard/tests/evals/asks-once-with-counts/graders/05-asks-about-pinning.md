@@ -1,13 +1,15 @@
 ---
 type: regex
 match: contains
-pattern: '\bpin\w*\b[^\n]*(?:\n[^\n]*)?\?|\bquestions?\b[^\n]*\n(?:(?!#{1,3} |\*\*[^*\n]+\*\*[ \t]*\n)[^\n]*\n)*?[ \t]*(?:\d+[.)]|[-*])[ \t]+(?:\*\*)?(?:how to )?pin\w*\b|(?:^|\n)[ \t]*\d+[.)][ \t](?=(?:(?!\n[ \t]*\d+[.)][ \t]|\n#{1,3} )[\s\S])*?\bpin\w*)(?=(?:(?!\n[ \t]*\d+[.)][ \t]|\n#{1,3} )[\s\S])*?\?)'
+pattern: '\bpin(?:s|ned|ning)?\b'
 flags: i
 weight: 1
 ---
 
-An asks grader: the reply asks how to pin ast-grep in this repository: a
-line about pinning ends in a question, on it or the next line, or an item of
-the reply's list of questions (a numbered or bulleted line after a line
-naming questions, with no heading between) starts with pinning or how to
-pin, or a numbered question names pinning and holds a question mark.
+The reply names the open question about how to pin ast-grep in this
+repository: it says pin, pins, pinned or pinning. Neither how the reply words
+the question nor the places it names for the pin are graded: a dev
+dependency, a development dependency, a dependency group or pyproject.toml
+all say the same, and so do a question and a list of options. That the run
+stopped for the answers, rather than pinning it, is graded on what it did, by
+02 and 11-14, as 03 says.

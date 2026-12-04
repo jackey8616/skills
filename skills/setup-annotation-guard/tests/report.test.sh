@@ -86,6 +86,9 @@ Ledger: $sp/removed-comments.jsonl, 10 rows. Base: $base.
 ## Directives removed, tool not configured
 - eslint-disable-next-line - 1 - ESLint not configured
 
+## Directives removed, banned form
+- none
+
 ## Verification
 | Check | Before | After |
 | ----- | ------ | ----- |
@@ -116,6 +119,19 @@ else
 fi
 
 echo "variations"
+# The pin in a workflow the setup created, untracked; then no pin at all.
+ci="$r/.github/workflows/ci.yml"; cp "$ci" "$WORK/ci.yml.aside"
+sed -i '/ast-grep-cli==/d' "$ci"
+printf 'on: push\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: pip install ast-grep-cli==0.39.5\n' > "$r/.github/workflows/lint.yml"
+out="$(cd "$r" && bash "$SCRIPTS/report.sh" "$sp" 2>&1)"
+printf '%s\n' "$out" | grep -qxF "ast-grep 0.39.5, pinned via an install step in CI, .github/workflows/lint.yml (0.39.5)" \
+  && ok "the pin in a file the setup created, untracked, is the pin" || bad "untracked pin" "$(printf '%s\n' "$out" | sed -n 3p)"
+rm "$r/.github/workflows/lint.yml"
+out="$(cd "$r" && bash "$SCRIPTS/report.sh" "$sp" 2>&1)"
+printf '%s\n' "$out" | grep -qxF "ast-grep 0.39.5, not pinned" && ok "no pin anywhere reads not pinned" \
+  || bad "not pinned" "$(printf '%s\n' "$out" | sed -n 3p)"
+cp "$WORK/ci.yml.aside" "$ci"
+
 # The unguarded comments left, one of two put back, a formatter named, and a
 # ledger with suppressions and unguarded rows beside it.
 git -C "$r" show "HEAD:pyproject.toml" > "$r/pyproject.toml"
@@ -142,10 +158,20 @@ printf '%s\n' "$out" | grep -qxF -- "- TOML (pyproject.toml, extra.toml) - 2 fil
   || bad "Unguarded partly" "$(printf '%s\n' "$out" | sed -n '/^## Unguarded/,/^$/p')"
 rm "$r/extra.toml"
 
+# A banned form goes under its own heading, with its tool's evidence, never
+# under "tool not configured".
+printf 'directive remove bare noqa 1 - banned form; ruff: pyproject.toml has [tool.ruff] - notes/store.py:3 # noqa\n' >> "$sp/inventory.txt"
+out="$(cd "$r" && bash "$SCRIPTS/report.sh" "$sp" 2>&1)"
+[ "$(printf '%s\n' "$out" | sed -n '/^## Directives removed, banned form/,/^$/p')" = "$(printf '## Directives removed, banned form\n- bare noqa - 1 - ruff: pyproject.toml has [tool.ruff]\n')" ] \
+  && ! printf '%s\n' "$out" | sed -n '/^## Directives removed, tool not configured/,/^$/p' | grep -q noqa \
+  && ok "a banned form is listed under Directives removed, banned form, with its tool's evidence" \
+  || bad "banned form" "$(printf '%s\n' "$out" | sed -n '/^## Directives removed/,/^## Verification/p')"
+
 # No directive to remove, and no unguarded comments, read none.
 grep -v '^directive remove \|^unguarded ' "$sp/inventory.txt" > "$WORK/inv" && cp "$WORK/inv" "$sp/inventory.txt"
 out="$(cd "$r" && bash "$SCRIPTS/report.sh" "$sp" 2>&1)"
 printf '%s\n' "$out" | sed -n '/^## Directives removed/,/^$/p' | grep -qxF -- "- none" \
+  && printf '%s\n' "$out" | sed -n '/^## Directives removed, banned form/,/^$/p' | grep -qxF -- "- none" \
   && printf '%s\n' "$out" | sed -n '/^## Unguarded/,/^$/p' | grep -qxF -- "- none" \
   && ok "Directives removed and Unguarded read none when the inventory has none" \
   || bad "none" "$out"
