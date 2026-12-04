@@ -185,7 +185,7 @@ check "the period's fields" '[ "$(q "$REPO/site/bench.db" "select model, claude_
 check "runs, passes and scores from the --json" '[ "$(q "$REPO/site/bench.db" "select runs, passes, round(score, 4) from results where case_name=\"two\"")" = "3|1|0.6667" ]'
 check "one eval per skill with evals, gamma left out" '[ "$(wc -l < "$CALLS")" -eq 2 ] && ! grep -q gamma "$CALLS"'
 check "each eval run from the repo root against skills/" '! grep -v "^cwd=$REPO args=plugin eval skills --eval-dir " "$CALLS"'
-check "with the period's flags" 'while read -r l; do for f in "--model claude-test-9" "--runs 3" "--ablation none" "--scaffold" "--trust-plugin" "--no-publish" "--allow-tools Bash Write Edit"; do [[ "$l" == *"$f"* ]] || exit 1; done; done < "$CALLS"'
+check "with the period's flags" 'while read -r l; do for f in "--model claude-test-9" "--runs 3" "--ablation none" "--scaffold" "--trust-plugin" "--no-publish" "--allow-tools Bash Write Edit" "--concurrency 4"; do [[ "$l" == *"$f"* ]] || exit 1; done; done < "$CALLS"'
 check "its --json under TMPDIR" 'grep -q -- "--json $TMPD/bench-" "$CALLS"'
 
 echo "period: a second period, with the database uncommitted"
@@ -202,6 +202,17 @@ check "with the cases that ran" '[ "$(q "$REPO/site/bench.db" "select count(*) f
 check "names the case with no result" '[[ "$out" == *"no result for beta/three"* ]]'
 out="$(FAKE_SHORT=one run_period y)"; rc=$?
 check "a case short of its runs is partial too" '[ "$(q "$REPO/site/bench.db" "select partial from periods where id=4")" = 1 ] && [[ "$out" == *"alpha/one: 2 of 3 runs"* ]]'
+
+echo "period: --concurrency"
+: > "$CALLS"
+out="$(cd "$REPO" && echo y | PATH="$FAKE:$PATH" TMPDIR="$TMPD" python3 bench/bench.py period --model m --concurrency 2 2>&1)"; rc=$?
+check "passed to each eval as its --concurrency" '[ $rc -eq 0 ] && [ "$(grep -c -- "--concurrency 2 " "$CALLS")" = 2 ]'
+check "said in the question" '[[ "$out" == *"2 at once"* ]]'
+for n in 0 9; do
+  : > "$CALLS"; before="$(periods)"
+  out="$(cd "$REPO" && echo y | PATH="$FAKE:$PATH" TMPDIR="$TMPD" python3 bench/bench.py period --model m --concurrency $n 2>&1)"; rc=$?
+  check "--concurrency $n refused, nothing run or written" '[ $rc -ne 0 ] && [ ! -s "$CALLS" ] && [ "$(periods)" = "$before" ] && [[ "$out" == *"1 to 8"* ]]'
+done
 
 echo "site: sql.js pinned, with SRI"
 check "index.html loads sql.js from a pinned version with an integrity hash" \

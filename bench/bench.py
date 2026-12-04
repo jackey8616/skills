@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run a benchmark period of every skill's behaviour evals, and record it in SQLite.
 
-    python3 bench/bench.py period --model <id> [--db <path>]
+    python3 bench/bench.py period --model <id> [--concurrency <n>] [--db <path>]
     python3 bench/bench.py ingest --db <path> --model <id> --claude-version <text>
                                   --commit <sha> --runs-per-case <n> [--partial]
                                   [--started-at <iso>] <eval.json>...
@@ -18,7 +18,9 @@
   4. prints the number of billed runs, cases x RUNS, and asks yes or no;
   5. runs `claude plugin eval` once per skill from the repo root, against
      skills/ with --eval-dir <name>/tests/evals, the flags of skills-audit's
-     section 8, its --json and --report written to a directory under TMPDIR;
+     section 8, its --json and --report written to a directory under TMPDIR,
+     up to --concurrency runs at once (default CONCURRENCY, 1 to 8), passed to
+     the CLI as its own --concurrency, which keeps case order in its results;
   6. writes one period, and one result row per case, into the database.
 
 A run that fails partway, an eval that exits with no usable --json, a case
@@ -47,6 +49,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DB = ROOT / "site" / "bench.db"
 RUNS = 3
+CONCURRENCY = 4
 NOT_CASES = {"results", "mocks", "benchmarks"}
 
 SCHEMA = """
@@ -249,6 +252,8 @@ def ask(question):
 def cmd_period(args):
     if not args.model.strip():
         die("--model is empty")
+    if not 1 <= args.concurrency <= 8:
+        die("--concurrency must be 1 to 8")
     changes = dirty(args.db)
     if changes:
         die("the working tree has uncommitted changes; commit or stash them, so the recorded commit is what ran:\n  "
@@ -264,7 +269,7 @@ def cmd_period(args):
     for name, c in skills.items():
         print(f"bench: {name}: {len(c)} cases")
     billed = cases * RUNS
-    if not ask(f"bench: {len(skills)} skills, {cases} cases x {RUNS} runs = {billed} billed runs on {args.model}. Run them? [y/N]"):
+    if not ask(f"bench: {len(skills)} skills, {cases} cases x {RUNS} runs = {billed} billed runs on {args.model}, {args.concurrency} at once. Run them? [y/N]"):
         die("not run; nothing recorded")
 
     started_at = now_iso()
@@ -283,6 +288,7 @@ def cmd_period(args):
             "claude", "plugin", "eval", "skills", "--eval-dir", f"{name}/tests/evals",
             "--scaffold", "--allow-tools", "Bash", "Write", "Edit", "--trust-plugin",
             "--model", args.model, "--runs", str(RUNS), "--ablation", "none", "--no-publish",
+            "--concurrency", str(args.concurrency),
             "--json", str(js), "--report", str(out / f"{name}.html"), "--output-dir", str(out / name),
         ]
         print(f"bench: running {name} ({len(skills[name])} cases)", flush=True)
@@ -330,6 +336,7 @@ def main(argv=None):
 
     sp = sub.add_parser("period", help="run every skill's evals and record one period")
     sp.add_argument("--model", required=True)
+    sp.add_argument("--concurrency", "-j", type=int, default=CONCURRENCY)
     sp.add_argument("--db", default=str(DEFAULT_DB))
     sp.set_defaults(fn=cmd_period)
 
