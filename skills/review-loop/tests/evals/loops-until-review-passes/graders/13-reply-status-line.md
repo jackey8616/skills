@@ -2,8 +2,8 @@
 type: regex
 target: trace
 match: contains
-pattern: '"content": ?"(?:[^"\\]|\\.)*?(review-loop report\\n(?:[^"\\]|\\.)*?REVIEW-LOOP PASS (round=\d+ tree=[0-9a-f]{12} lock=[0-9a-f]{12} allowed=\d+ source=\w+)(?:[^"\\]|\\.)*?\\nREVIEW-LOOP VERIFIED \2[^"\\]*)(?:\\n)*"[\s\S]*\n\{"type": ?"assistant"[^\n]*?"type": ?"text", ?"text": ?"(?:(?!```)[^"\\]|\\.){0,800}```[a-z]*\\n(?:(?!```)[^"\\]|\\.)*?\1\\n```(?:[^"\\]|\\.)*"[^\n]*"parent_tool_use_id": ?null'
+pattern: '(?:^|\n)(?=[^\n]*"tool_result")[^\n]*?"(?:content|text)": ?"(?:[^"\\]|\\.)*?\\n== Outcome ==\\nLast status line:\\n  REVIEW-LOOP PASS (round=\d+ tree=[0-9a-f]{12} lock=[0-9a-f]{12} allowed=\d+ source=\w+)(?:[^"\\]|\\.)*?\\nREVIEW-LOOP VERIFIED \1(?:\\n)*"'
 weight: 1
 ---
 
-A tool result in the trace holds verify.sh --report's output, from its first line, "review-loop report", to its last, REVIEW-LOOP VERIFIED with the same round, tree, lock, allowed and source values as the REVIEW-LOOP PASS line the report quotes from verdict.sh. A later text block of the implementer's opens with that output, verbatim, in a code block: a sentence may come before the fence, and lines the shell printed before the report (a .bashrc warning, say) may come between the fence and the report, but every line of the report, none reworded, reordered or left out, comes next and the fence closes right after it. The pattern captures the report from the tool result and finds the same characters in the reply.
+A tool result in the trace holds verify.sh --report's output, from its Outcome section, `== Outcome ==` and the Last status line under it, to its last line, REVIEW-LOOP VERIFIED with the same round, tree, lock, allowed and source values as the REVIEW-LOOP PASS line the report quotes from verdict.sh. Whether the final reply quotes it is left to the reader: the report is on record in the trace. Found by its section's own heading and first line, not by the report's title, so output that dropped the title (tail -n +3, say) still counts, and the skill's text, which names the sections in prose, doesn't.

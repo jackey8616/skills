@@ -2045,9 +2045,13 @@ def build_prompt(run, n, reviewer, notes, base, findings=(), gone_tests=(), resu
         "Your report goes to `%s`, outside the repo, and report.sh is the only way to write it: never write that file, "
         "or a copy of the report, any other way, and don't give the report in your final message. When your review "
         "is done, run this from the repo's root, in one shell command, with your complete report in place of the "
-        "middle line:\n\n    %s <<'REVIEW_LOOP_REPORT'\n    <your complete report>\n    REVIEW_LOOP_REPORT\n\n"
+        "middle line, and in place of `<test-first-code-review's report.sh>` the path of that skill's "
+        "scripts/report.sh, as its SKILL.md gives it (section 5): your report goes through it first, which adds its "
+        "report block, and this run's report.sh reads that block:\n\n"
+        "    bash <test-first-code-review's report.sh> <<'REVIEW_LOOP_REPORT' | %s\n"
+        "    <your complete report>\n    REVIEW_LOOP_REPORT\n\n"
         "report.sh checks the report's shape and writes it, and its last line is one status line. If it refuses "
-        "the report, fix what it names and run it again: until the implementer records this round, a report you "
+        "the report, test-first-code-review's report.sh among the reasons, look again at what it names and run it again: until the implementer records this round, a report you "
         "send again replaces the one before. Your final message is that status line alone, exactly as report.sh "
         "printed it, whether it wrote the report or refused it. Outside a temp directory, write nothing anywhere "
         "else." % (run.round_file(n, "report.md"), report_command(run)),
@@ -2089,6 +2093,17 @@ def fingerprint_command():
     return cmd if gp in (None, "git") else "REVIEW_LOOP_GIT=%s %s" % (shlex.quote(gp), cmd)
 
 
+def env_harness():
+    """The harness these scripts run under, from the environment, as
+    test-first-code-review's report.sh reads its HARNESS: Claude Code sets
+    CLAUDECODE=1 in the commands it runs; for Codex it reads CODEX_THREAD_ID
+    or CODEX_SESSION_ID, the names Codex's source gives its commands, not yet
+    checked in a running Codex; neither, or both, is unknown."""
+    claude = os.environ.get("CLAUDECODE") == "1"
+    codex = bool(os.environ.get("CODEX_THREAD_ID") or os.environ.get("CODEX_SESSION_ID"))
+    return "claude-code" if claude and not codex else "codex" if codex and not claude else "unknown"
+
+
 def stop(run, reason, *before, word="STOPPED"):
     """End the run from the gate, STOPPED or BLOCKED. round= is the last
     round reviewed: a round gated but not reviewed yet closes unreviewed."""
@@ -2107,11 +2122,18 @@ def cmd_gate(argv):
     if "--check" in argv:
         at = argv.index("--check")
         return cmd_check(argv[:at] + argv[at + 1:])
-    usage = "gate.sh [--reviewer claude|codex] [--notes <file>]"
-    args = parse_args(argv, ("--reviewer", "--notes"), usage, "GATE fail reason=usage")
+    usage = "gate.sh [--reviewer claude|codex] [--mode subagent|herdr] [--notes <file>]"
+    args = parse_args(argv, ("--reviewer", "--mode", "--notes"), usage, "GATE fail reason=usage")
     reviewer = args.get("--reviewer", "claude")
-    if reviewer not in ("claude", "codex"):
+    mode = args.get("--mode", "subagent")
+    if reviewer not in ("claude", "codex") or mode not in ("subagent", "herdr"):
         raise Exit(2, "usage: " + usage, "GATE fail reason=usage")
+    # Herdr mode only inside a Herdr pane, as detect.sh finds one: Herdr
+    # sets HERDR_ENV=1 there.
+    if mode == "herdr" and os.environ.get("HERDR_ENV") != "1":
+        raise Exit(2, "gate.sh: --mode herdr, and this isn't a Herdr pane: HERDR_ENV isn't 1, so detect.sh "
+                   "prints standalone here", "GATE fail reason=usage")
+    harness = env_harness()
     notes = None
     if "--notes" in args:
         try:
@@ -2131,7 +2153,9 @@ def cmd_gate(argv):
     limit = check_timeout() if any(c["command"] != "absent" for c in checks) else None
     # The tree before the checks: for the reprint and the no-change rule.
     fp = fingerprint(top)
-    asked = sha256_bytes(s2b(reviewer + "\0" + (notes if notes is not None else "\0none")))
+    asked = sha256_bytes(s2b(reviewer + "\0" + (notes if notes is not None else "\0none")
+                             + ("" if mode == "subagent" else "\0mode=" + mode)
+                             + ("" if harness == "unknown" else "\0harness=" + harness)))
     if (st["open"] and st.get("gate_tree") == fp and st.get("gate_args") == asked
             and os.path.isfile(run.round_file(st["round"], "prompt.md"))):
         raise Exit(0, st["gate_line"])
@@ -2167,7 +2191,7 @@ def cmd_gate(argv):
             replaces the one it does write. verify.sh --report reads them."""
             st.setdefault("gate_fails", []).append({
                 "round": n, "reason": kind, "findings": count, "lines": list(lines), "tree": tree_now,
-                "time": when, "scripts": dir_scripts_id(HERE), "called": CALLED})
+                "time": when, "mode": mode, "harness": harness, "scripts": dir_scripts_id(HERE), "called": CALLED})
 
         def fail(kind, count, tree_now, when):
             failed(kind, count, tree_now, when)
@@ -2206,7 +2230,8 @@ def cmd_gate(argv):
         head = git(["rev-parse", "--verify", "--quiet", "HEAD"], top, check=False)
         record = {
             "round": n, "time": now(), "head": b2s(head).strip() if head else None, "tree": tree,
-            "base": base, "lock": lk["lock"], "reviewer": reviewer, "scripts": dir_scripts_id(HERE), "called": CALLED,
+            "base": base, "lock": lk["lock"], "reviewer": reviewer, "mode": mode, "harness": harness,
+            "scripts": dir_scripts_id(HERE), "called": CALLED,
             "changed": [{"status": s, "from": o, "path": p} if o else {"status": s, "path": p} for s, o, p in changes]
             + [{"status": "untracked", "path": p} for p in untracked],
             "findings": findings, "gone_tests": gone_tests}
@@ -2238,7 +2263,8 @@ def cmd_gate(argv):
         line = "GATE pass round=%d tree=%s allowed=%d source=%s%s prompt=%s report=%s" % (
             n, tree[:12], sum(1 for f in findings if f["allowed"]), lk["source"], api_note(lk),
             run.round_file(n, "prompt.md"), run.round_file(n, "report.md"))
-        st.update({"round": n, "open": True, "gate_failures": 0, "gate_tree": tree, "gate_args": asked, "gate_line": line})
+        st.update({"round": n, "open": True, "gate_failures": 0, "gate_tree": tree, "gate_args": asked, "gate_line": line,
+                   "gate_mode": mode, "gate_harness": harness})
         run.save()
         raise Exit(0, *(lines + [line]))
     except OSError:
@@ -2377,46 +2403,104 @@ def cmd_check(argv):
 
 # --- verdict ------------------------------------------------------------
 
-SHAPE = "a `## Verdict` line, then a line starting with exactly one of the four verdicts, then a `Tree: <sha256>` line"
+SHAPE = ("the reviewer's reply, with a `Tree: <sha256>` line, piped through test-first-code-review's "
+         "scripts/report.sh, whose report block (`== test-first-code-review report v1 ==` and its lines) ends it")
+# The report block test-first-code-review's report.sh prints after the reply:
+# that skill owns the format, and this is the one place review-loop reads it.
+BLOCK_RE = re.compile(r"== test-first-code-review report (\S+) ==")
+BLOCK_REFUSED = "== test-first-code-review report refused =="
+BLOCK_VERSION = "v1"
+BLOCK_LINE = re.compile(r"(VERDICT|CLAIM (?:met|not met|not covered|untestable)|MISSING|RUN|HARNESS): (.*)")
+FINDING_LINE = re.compile(r"FINDING (error|fix|misleading|incorrect|pre-existing)(?: (.+?))?: (.*)")
+HARNESSES = ("claude-code", "codex", "unknown")
+TREE_RE = re.compile(r"\s*Tree:\s*`?([0-9a-f]{64})`?\s*")
+
+
+def read_block(lines):
+    """(block, None) for the v1 report block that ends lines, else (None,
+    what's wrong). block: verdict, outcome, claims, findings, missing, run,
+    harness, and lines, the block's lines as printed."""
+    if any(l.rstrip("\r") == BLOCK_REFUSED for l in lines):
+        why = next((l.rstrip("\r") for l in lines if l.startswith("REFUSED:")), "REFUSED: (no reason given)")
+        return None, "test-first-code-review's report.sh refused the reply: %s" % one_line(why, 300)
+    at = max((i for i, l in enumerate(lines) if BLOCK_RE.fullmatch(l.rstrip("\r"))), default=None)
+    if at is None:
+        return None, "no test-first-code-review report block: the reply wasn't piped through its scripts/report.sh"
+    version = BLOCK_RE.fullmatch(lines[at].rstrip("\r")).group(1)
+    if version != BLOCK_VERSION:
+        return None, "a test-first-code-review report block of version %s, which these scripts don't know" % one_line(version, 40)
+    b = {"claims": [], "findings": [], "lines": [lines[at].rstrip("\r")]}
+    body = [l.rstrip("\r") for l in lines[at + 1:]]
+    while body and not body[-1].strip():
+        body.pop()
+    for l in body:
+        f = FINDING_LINE.fullmatch(l)
+        m = BLOCK_LINE.fullmatch(l)
+        if not f and not m:
+            return None, "a line in the report block that isn't one of its own: %s" % one_line(l, 120)
+        b["lines"].append(l)
+        if f:
+            b["findings"].append({"label": f.group(1), "where": f.group(2), "text": f.group(3)})
+            continue
+        key, value = m.group(1), m.group(2)
+        if key.startswith("CLAIM "):
+            b["claims"].append({"status": key[6:], "claim": value})
+        elif key.lower() in b:
+            return None, "two %s lines in the report block" % key
+        else:
+            b[key.lower()] = value
+    verdict = b.get("verdict")
+    outcome = dict(VERDICTS).get(verdict)
+    if outcome is None:
+        return None, "the report block's VERDICT line isn't one of the four verdicts: %s" % one_line(told(verdict), 120)
+    if b.get("harness") not in HARNESSES:
+        return None, "the report block has no HARNESS line of %s" % ", ".join(HARNESSES)
+    b.update({"verdict": verdict, "outcome": outcome})
+    return b, None
 
 
 def read_report(text):
-    """((verdict, outcome, tree), None) for a report in the shape the prompt
-    asks for, else (None, what's wrong with it)."""
+    """((verdict, outcome, tree, block), None) for a report in the shape the
+    prompt asks for: a reply with a Tree: line, then test-first-code-review's
+    report block, which gives the verdict. Else (None, what's wrong)."""
+    lines = text.split("\n")
+    block, problem = read_block(lines)
+    if block is None:
+        return None, problem
+    at = max(i for i, l in enumerate(lines) if BLOCK_RE.fullmatch(l.rstrip("\r")))
+    tree = next((m.group(1) for m in (TREE_RE.fullmatch(l) for l in lines[:at]) if m), None)
+    if not tree:
+        return None, "no `Tree: <sha256>` line in the reply, with the 64 hex digits fingerprint.sh printed"
+    return (block["verdict"], block["outcome"], tree, block), None
+
+
+def read_legacy_report(text):
+    """(verdict, outcome, tree) for a report from before the report block: a
+    `## Verdict` line, the verdict on the next non-empty line, and a Tree:
+    line after it. Only for reading a run recorded before: report.sh no
+    longer writes one."""
     lines = text.split("\n")
     at = next((i for i, l in enumerate(lines) if l.rstrip("\r \t") == "## Verdict"), None)
+    at = next((i for i in range(at + 1, len(lines)) if lines[i].strip()), None) if at is not None else None
     if at is None:
-        return None, "no `## Verdict` line"
-    at = next((i for i in range(at + 1, len(lines)) if lines[i].strip()), None)
-    if at is None:
-        return None, "nothing after `## Verdict`: the next line must start with one of the four verdicts"
-    # Emphasis anywhere in the line goes first, so a bold first half, as in
-    # "**Meets requirement**, fixes required", can't end the match early.
+        return None
     said = re.sub(r"[*_]", "", lines[at]).strip()
-    # The verdict, then nothing, a full stop, or its reason after a dash, a
-    # colon, or a full stop and a space. Anything else between the verdict
-    # and its reason ("Meets requirement (fixes required)", the template
-    # pasted unedited), or a reason after a full stop that starts with
-    # another verdict's words ("Meets requirement. Fixes required: one"),
-    # makes the line no verdict. Past that, the reason may say what it likes.
-    found = None
-    for verdict, outcome in VERDICTS:
-        if said.startswith(verdict) and VERDICT_END.match(said[len(verdict):]):
-            found = (verdict, outcome)
-            break
-    if found is None:
-        return None, ("the line after `## Verdict` doesn't start with exactly one of the four verdicts, then nothing, "
-                      "or its reason after a dash, a colon or a full stop: %s" % one_line(lines[at], 120))
-    tree = next((m.group(1) for m in (re.fullmatch(r"\s*Tree:\s*`?([0-9a-f]{64})`?\s*", l) for l in lines[at + 1:]) if m), None)
-    if not tree:
-        return None, "no `Tree: <sha256>` line after the verdict, with the 64 hex digits fingerprint.sh printed"
-    return (found[0], found[1], tree), None
+    found = next(((v, o) for v, o in VERDICTS if said.startswith(v) and VERDICT_END.match(said[len(v):])), None)
+    tree = next((m.group(1) for m in (TREE_RE.fullmatch(l) for l in lines[at + 1:]) if m), None)
+    return (found[0], found[1], tree) if found and tree else None
 
 
 def parse_report(text):
-    """(verdict, outcome, tree), or None if the report isn't in the shape the
-    prompt asks for."""
-    return read_report(text)[0]
+    """(verdict, outcome, tree, block or None), or None if the report is in
+    neither shape: a report block's, or, in a run recorded before it, the old
+    one."""
+    parsed, _ = read_report(text)
+    if parsed:
+        return parsed
+    if any(BLOCK_RE.fullmatch(l.rstrip("\r")) or l.rstrip("\r") == BLOCK_REFUSED for l in text.split("\n")):
+        return None
+    legacy = read_legacy_report(text)
+    return legacy + (None,) if legacy else None
 
 
 def round_records(n, gate):
@@ -2456,9 +2540,10 @@ def cmd_verdict(argv):
             data = f.read()
     except OSError:
         raise Exit(1, "verdict.sh: no report at %s" % path, run.line("REVIEW-LOOP ERROR reason=no-report"))
-    parsed = parse_report(b2s(data))
+    parsed, problem = read_report(b2s(data))
     if parsed is None:
-        raise Exit(1, "verdict.sh: %s needs %s" % (path, SHAPE), run.line("REVIEW-LOOP ERROR reason=bad-report"))
+        raise Exit(1, "verdict.sh: %s has %s; it needs %s" % (path, problem, SHAPE),
+                   run.line("REVIEW-LOOP ERROR reason=bad-report"))
     # Only report.sh writes a report, and it records the hash of what it
     # wrote: a report.md it never wrote, or one changed since, isn't read.
     wrote = st.get("report") if isinstance(st.get("report"), dict) else {}
@@ -2468,10 +2553,11 @@ def cmd_verdict(argv):
     if sha256_bytes(data) != wrote["sha256"]:
         raise Exit(1, "verdict.sh: %s changed since report.sh wrote it; a report is replaced through report.sh only" % path,
                    run.line("REVIEW-LOOP ERROR reason=report-changed"))
-    verdict, outcome, tree = parsed
+    verdict, outcome, tree, block = parsed
     now_fp = fingerprint(top)
     record = {"verdict": verdict, "tree": gate["tree"], "report_tree": tree, "tree_after": now_fp,
-              "report_sha256": wrote["sha256"], "scripts": dir_scripts_id(HERE), "called": CALLED}
+              "report_sha256": wrote["sha256"], "mode": gate.get("mode"), "harness": gate.get("harness"),
+              "reviewer_harness": block["harness"], "scripts": dir_scripts_id(HERE), "called": CALLED}
     if tree != gate["tree"] or now_fp != gate["tree"]:
         outcome = "STOPPED"
         line = run.line("REVIEW-LOOP STOPPED round=%d reason=tree-changed" % n)
@@ -2523,7 +2609,7 @@ def cmd_report(argv):
     path = run.round_file(n, "report.md")
     parsed, problem = read_report(b2s(data))
     if parsed is None:
-        raise Exit(1, "report.sh: wrote nothing: the report needs %s, and has %s" % (SHAPE, problem),
+        raise Exit(1, "report.sh: wrote nothing: the report has %s; it needs %s" % (problem, SHAPE),
                    run.line("REPORT refused reason=bad-report round=%d" % n))
     try:
         write_bytes(path, data)
@@ -2585,8 +2671,9 @@ def verify_run(run, top):
 # The report's headings, in the order it prints them, each as "== <name> ==".
 # They're an interface: tests and the reply's graders match them, so they're
 # set here and nowhere else.
-REPORT_SECTIONS = ("Outcome", "Requirement", "Base and tree", "Scripts", "Rounds", "Relaxed",
-                   "Flagged for the reviewer", "Checks", "Not shown by this record", "Changed files", "Re-check")
+REPORT_SECTIONS = ("Outcome", "Requirement", "Base and tree", "Scripts", "Rounds", "Last review", "Reviewer", "Relaxed",
+                   "Flagged for the reviewer", "Checks", "Not shown by this record", "Changed files", "Re-check",
+                   "Suggested /goal")
 # What the report prints for a fact the run's files don't hold, as a run
 # from before the report, or before the change that records it, doesn't.
 NOT_RECORDED = "not recorded"
@@ -2953,6 +3040,89 @@ def rounds_section(r):
     return out
 
 
+def last_reviewed(r):
+    """(n, its verdict record, its report block or None, whether report.md
+    read) for the last round with a verdict, or (None, {}, None, False)."""
+    if not r.verdicts:
+        return None, {}, None, False
+    n = max(r.verdicts)
+    try:
+        with open(r.run.round_file(n, "report.md"), "rb") as f:
+            parsed = parse_report(b2s(f.read()))
+    except OSError:
+        parsed = None
+    return n, r.verdicts[n], parsed[3] if parsed else None, parsed is not None
+
+
+def last_review_section(r):
+    """The last reviewed round's report block, as test-first-code-review's
+    report.sh printed it: its VERDICT, every FINDING, pre-existing ones
+    included, and MISSING and RUN."""
+    n, v, block, read = last_reviewed(r)
+    if n is None:
+        return ["none yet: no round has a verdict"]
+    out = ["From round %d's report:" % n]
+    if block is None:
+        out.append("VERDICT: %s" % told(v.get("verdict")))
+        why = "a report from before the report block" if read else "round %d's report.md doesn't read" % n
+        return out + pack(words("FINDING, MISSING and RUN lines: %s: %s" % (NOT_RECORDED, why)))
+    for line in block["lines"]:
+        if line.startswith(("VERDICT: ", "FINDING ", "MISSING: ", "RUN: ")):
+            out += pack(words(line))
+        if line.startswith("VERDICT: ") and not block["findings"]:
+            out.append("FINDING lines: none")
+    return out
+
+
+VENDORS = {"claude-code": "Claude", "codex": "Codex"}
+
+
+def reviewer_section(r):
+    """Same vendor or cross vendor, from the reviewer's harness, as
+    test-first-code-review's report.sh read it, and the implementer's, as
+    gate.sh read it, in the last reviewed round."""
+    n, v, block, _ = last_reviewed(r)
+    if n is None:
+        return ["none yet: no round has a verdict"]
+    g = as_dict(r.gates.get(n))
+    mode = v.get("mode") or g.get("mode")
+    mine = v.get("harness") or g.get("harness")
+    theirs = v.get("reviewer_harness") or (block or {}).get("harness")
+    if VENDORS.get(mine) and VENDORS.get(theirs):
+        said = ("same-vendor, not cross-vendor" if VENDORS[mine] == VENDORS[theirs] else "cross-vendor") + (
+            ": a %s reviewer for a %s implementer" % (VENDORS[theirs], VENDORS[mine]))
+    elif mine is None or theirs is None:
+        said = "%s: the run's record doesn't hold both harnesses" % NOT_RECORDED
+    else:
+        said = "vendor not known: a harness is unknown"
+    return ["Reviewer: %s" % said, "Mode: %s, round %d" % (told(mode), n),
+            "Reviewer's harness: %s, as test-first-code-review's report.sh read it" % told(theirs),
+            "Implementer's harness: %s, as gate.sh read it" % told(mine)]
+
+
+def goal_section(r):
+    """The /goal line SKILL.md suggests, filled in from the lock, for a
+    conversation that set none."""
+    kind = r.req.get("kind")
+    if kind in ("issue", "pr"):
+        what = r.req.get("from")
+    elif kind == "base":
+        what = r.req.get("path")
+    else:
+        try:
+            with open(r.run.file("requirement.md"), "rb") as f:
+                what = next((l.strip() for l in b2s(f.read()).split("\n") if l.strip()), None)
+        except OSError:
+            what = None
+    if not isinstance(what, str) or not what:
+        return ["/goal: %s: the lock names no requirement" % NOT_RECORDED]
+    return prose("For the user's next task, when no /goal was set for this one, filled in from the lock:") + [
+        "/goal Use review-loop for %s. Done when the last review-loop status" % what.rstrip(". "),
+        "line in this conversation, printed after the last edit to the working tree,",
+        "starts with REVIEW-LOOP PASS, REVIEW-LOOP VERIFIED, REVIEW-LOOP BLOCKED,",
+        "REVIEW-LOOP STOPPED, or REVIEW-LOOP NO-PASS state=blocked or state=stopped."]
+
+
 def allow_origin(r):
     """Where the lock's allow lines came from, as chunks for pack()."""
     src, req = r.lock.get("source"), r.req
@@ -3124,8 +3294,8 @@ def recheck_section(r):
 
 
 REPORT_BUILDERS = (outcome_section, requirement_section, base_and_tree_section, scripts_section, rounds_section,
-                   relaxed_section, flagged_section, checks_section_report, not_shown_section, changed_section,
-                   recheck_section)
+                   last_review_section, reviewer_section, relaxed_section, flagged_section, checks_section_report,
+                   not_shown_section, changed_section, recheck_section, goal_section)
 
 
 def report(run, top, verified):

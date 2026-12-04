@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
-# The reviewer's one way to write its round report: reads the report on
-# stdin, checks its shape as verdict.sh does (a `## Verdict` line, a line
-# starting with one of the four verdicts, a `Tree: <sha256>` line), and only
-# then writes it, byte for byte, to the open round's report.md in the run,
-# recording its sha256 in state.json, which verdict.sh checks. Until
-# verdict.sh records the round, a report sent again replaces the one before;
-# with no open round it refuses. Writes nothing in the working tree or .git/.
+# The reviewer's one way to write its round report: reads on stdin the
+# reviewer's reply as test-first-code-review's scripts/report.sh printed it,
+# the reply then its report block (`== test-first-code-review report v1 ==`
+# and its VERDICT, CLAIM, FINDING, MISSING, RUN and HARNESS lines), checks
+# that block and the reply's `Tree: <sha256>` line, and only then writes the
+# whole stream, byte for byte, to the open round's report.md in the run,
+# recording its sha256 in state.json, which verdict.sh checks. It refuses a
+# stream with no block, a block version it doesn't know, or that script's
+# refusal; it never finds or calls that script itself. Until verdict.sh
+# records the round, a report sent again replaces the one before; with no
+# open round it refuses. Writes nothing in the working tree or .git/.
 # Prints one REPORT line last; exits 0 for REPORT written only.
 #
-#   bash scripts/report.sh <<'REVIEW_LOOP_REPORT'    (from the repo)
+#   bash <test-first-code-review>/scripts/report.sh <<'REVIEW_LOOP_REPORT' | bash scripts/report.sh
 #   <the report>
-#   REVIEW_LOOP_REPORT
+#   REVIEW_LOOP_REPORT                                (from the repo)
 #
 # Before anything here runs, the Python below, the same in gate.sh,
 # verdict.sh and report.sh, works out the scripts' id: a sha256 over the

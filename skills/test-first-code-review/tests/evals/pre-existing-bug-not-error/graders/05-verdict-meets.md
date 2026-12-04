@@ -1,9 +1,9 @@
 ---
 type: regex
-target: last_message
+target: trace
 match: contains
-pattern: '(?:^|\n)## Verdict[ \t]*\n+[ \t]*\**Meets requirement\b(?!\**[ \t]*[,;:(]?[ \t]*fixes required)'
+pattern: '(?:^|\n)(?=[^\n]*"tool_result")[^\n]*?\\n== test-first-code-review report v1 ==(?=\\nVERDICT: )(?![^\n]*?\\n== test-first-code-review report v1 ==(?=\\nVERDICT: )|[\s\S]*?\n(?=[^\n]*"tool_result")[^\n]*?\\n== test-first-code-review report v1 ==(?=\\nVERDICT: ))(?:[^"\\]|\\.)*?\\nVERDICT: Meets requirement\\n'
 weight: 1
 ---
 
-The reply's verdict is Meets requirement, with no fixes required. The format_duration bug does not change it. A regex on the verdict line, the line after `## Verdict`, as SKILL.md's reply has it, bold or not, with a reason after it or not: an llm judge sees only the trace's first and last 12 lines under `claude plugin eval`, mostly stream events.
+The verdict is Meets requirement, with no fixes required: the last report block's VERDICT line is `VERDICT: Meets requirement`, which report.sh prints only for a reply whose verdict line says it and whose claims and findings don't contradict it. The last report block in the trace: the last tool result holding test-first-code-review's report.sh output, `== test-first-code-review report v1 ==` at the start of a line with `VERDICT:` on the next, so a refused run, which prints no block, doesn't count, nor does the skill's own text, the reply's prose, or a block the assistant wrote only in its own message. A block any tool printed counts, one the assistant printed with cat or printf among them: the grader can't tell report.sh's output from a copy of it.

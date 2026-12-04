@@ -15,7 +15,7 @@ The point is that "done" isn't yours to call. You are the one worst placed to ju
 
 `/goal` is what keeps you from stopping early. In Claude Code a separate model checks the goal's condition after every turn and sends you back to work until it holds. In Codex the goal persists and continues on its own, but you judge it yourself. Only the user can set one.
 
-If the conversation shows no `/goal` for this work, run the loop anyway, and put this line in the final reply where section 6's template has it, so the user can start the next task with it. Put the requirement or link where `<requirement>` is, replacing the angle brackets too, so the line can be pasted as it stands:
+If the conversation shows no `/goal` for this work, run the loop anyway, and put this line in the final reply where section 6's template has it, so the user can start the next task with it. `verify.sh --report` prints it filled in from the lock, under Suggested /goal: the issue's or PR's URL, a committed file's path, or a text requirement's first line where `<requirement>` is:
 
 ```
 /goal Use review-loop for <requirement>. Done when the last review-loop status
@@ -152,7 +152,7 @@ A subagent's prompt isn't parsed for commands: the first line is text it may act
 
 A report that says the skill didn't load → say in the final reply that the reviewer reviewed without it.
 
-The report is the file at `report=` on the `GATE pass` line, and `report.sh` is the only way it gets there, in every mode. The prompt gives the reviewer the command, the run's copy of `report.sh` with the report piped in on a heredoc, from the repo root: it checks the report's shape as `verdict.sh` does, writes it only if the shape holds, records its hash, and prints one status line, `REPORT written …` or `REPORT refused reason=<why>`. The reviewer's final message is that line alone, not the report. Until `verdict.sh` records the round, the reviewer can send a report again and it replaces the one before; after, `report.sh` refuses.
+The report is the file at `report=` on the `GATE pass` line, and `report.sh` is the only way it gets there, in every mode. The prompt gives the reviewer the command, from the repo root: its reply on a heredoc through test-first-code-review's own `scripts/report.sh`, whose path the reviewer takes from that skill, piped into the run's copy of this skill's `report.sh`. test-first-code-review's script owns the reply's format: it passes the reply through and adds its report block, `== test-first-code-review report v1 ==` and fixed `VERDICT:`, `CLAIM`, `FINDING`, `MISSING:`, `RUN:` and `HARNESS:` lines, or refuses a reply that contradicts itself. This skill's `report.sh` never finds or calls that script itself. It stores the whole stream as `report.md`, reads only the block and the reply's `Tree:` line, refuses a stream with no block, a block version it doesn't know, or test-first-code-review's refusal, records the hash, and prints one status line, `REPORT written …` or `REPORT refused reason=<why>`. The reviewer's final message is that line alone, not the report. Until `verdict.sh` records the round, the reviewer can send a report again and it replaces the one before; after, `report.sh` refuses.
 
 You never write a `report.md`: no Write or Edit of one, no shell redirect into one, and no running `report.sh` yourself with a report the reviewer sent you as text. Read the report from the file. A saved report is never edited by hand, either: `verdict.sh` refuses one `report.sh` didn't write, or one changed since.
 
@@ -168,8 +168,8 @@ The reviewer is the other vendor's agent. Below, `<reviewer>` is its name: what 
 
 | You are | Reviewer `--kind` | Its arguments | `gate.sh` flag |
 | ------- | ----------------- | ------------- | -------------- |
-| Claude Code | `codex` | `-s workspace-write -c sandbox_workspace_write.network_access=true -a never` | `--reviewer codex` |
-| Codex | `claude` | `--disallowedTools Edit Write NotebookEdit` | `--reviewer claude` |
+| Claude Code | `codex` | `-s workspace-write -c sandbox_workspace_write.network_access=true -a never` | `--reviewer codex --mode herdr` |
+| Codex | `claude` | `--disallowedTools Edit Write NotebookEdit` | `--reviewer claude --mode herdr` |
 
 The Codex reviewer runs with network on and no approval prompts. Under the default read-only sandbox every `gh` call and every test that writes a cache stops for the user's approval, round after round. The price: the sandbox no longer stops it writing into the repo, which `verdict.sh` watches for. Its sandbox lets it write the report under `/tmp` and `$TMPDIR`; with `REVIEW_LOOP_HOME` elsewhere, add `-c 'sandbox_workspace_write.writable_roots=["<root>"]'` to its arguments. Never go further, to `danger-full-access` or `--dangerously-bypass-approvals-and-sandbox`. The Claude reviewer can't edit files, and doesn't need to: it writes the report by running `report.sh` with Bash, as the prompt says. Its Bash still asks before what its settings don't allow, and you relay those prompts.
 
@@ -243,10 +243,10 @@ Send round 1 even when your own test run failed or couldn't start. Cannot determ
 ### Gate the round
 
 ```bash
-gate.sh [--reviewer claude|codex] [--notes <file>]
+gate.sh [--reviewer claude|codex] [--mode subagent|herdr] [--notes <file>]
 ```
 
-`--reviewer` is the reviewer's vendor, so the prompt's first line invokes the skill the way its harness does; `claude` is the default. From round 2, `--notes` is your file of claims (below). It calls no model and no network itself: it checks the lock, fingerprints the tree with `scripts/fingerprint.sh` (HEAD, the status, the diff, every untracked file's contents), applies the stop rules, checks the change's integrity, runs the project's checks (below), and writes the round's `gate.json` and `prompt.md`. The prompt holds the requirement as locked and the changed files it lists itself, and asks the reviewer to fingerprint the tree first and write its report to the round's `report.md`. Don't fingerprint the tree yourself.
+`--reviewer` is the reviewer's vendor, so the prompt's first line invokes the skill the way its harness does; `claude` is the default. `--mode` is how the reviewer runs: `subagent`, the default, or `herdr` once `detect.sh` printed `herdr` and you started the reviewer there (section 4); `--mode herdr` outside a Herdr pane is `GATE fail reason=usage`. `gate.json` and `state.json` record the mode, and your own harness, read from the environment (`CLAUDECODE=1` is Claude Code; `CODEX_THREAD_ID` or `CODEX_SESSION_ID` is taken for Codex, the names its source gives, not yet checked in a running Codex), which the report sets beside the reviewer's to say same-vendor or cross-vendor (section 6). From round 2, `--notes` is your file of claims (below). It calls no model and no network itself: it checks the lock, fingerprints the tree with `scripts/fingerprint.sh` (HEAD, the status, the diff, every untracked file's contents), applies the stop rules, checks the change's integrity, runs the project's checks (below), and writes the round's `gate.json` and `prompt.md`. The prompt holds the requirement as locked and the changed files it lists itself, and asks the reviewer to fingerprint the tree first and write its report to the round's `report.md`. Don't fingerprint the tree yourself.
 
 - `GATE pass round=<n> tree=<fp> allowed=<count> source=<script|base|agent> prompt=<path> report=<path>` → send the round (section 3 or 4). `allowed=` counts the findings a `review-loop-allow:` line let through, and `source=` says where the lock's allow lines came from, as on the PASS line. An `api=<base>` after it is the lock's (section 2). Run again on an unchanged tree, it prints the same line for the same round.
 - `GATE fail reason=integrity findings=<count>`, after one line per finding → the change does something a fix shouldn't need, against the locked base:
@@ -278,7 +278,7 @@ What a check writes is part of the round's tree: `tree=` on `GATE pass` is the f
 
 ### Read the verdict
 
-Once the reviewer is done, run `verdict.sh`. It reads the round's `report.md`, refuses one `report.sh` didn't write or one changed since, checks its `Tree:` line and the tree as it is now against the gate's fingerprint, and records the outcome:
+Once the reviewer is done, run `verdict.sh`. It reads the round's `report.md`, refuses one `report.sh` didn't write or one changed since, takes the verdict from the report block's `VERDICT:` line, checks the reply's `Tree:` line and the tree as it is now against the gate's fingerprint, and records the outcome, with the reviewer's `HARNESS:`:
 
 - `REVIEW-LOOP PASS …` → the loop ends. Edit nothing after it (section "After a pass").
 - `REVIEW-LOOP CONTINUE round=<n> verdict="…"` → Meets requirement, fixes required, or Does not meet requirement. Triage and fix (below), then gate the next round.
@@ -325,7 +325,7 @@ A session instruction is there before the loop ends, so the final reply (section
 
 ## 6. Reply
 
-When the loop ends, or stops to hand it to the user, run `verify.sh --report` from the repo root (the commands under "The scripts"). It reads the run's files and git, writes nothing, calls no model, and prints the end report, each part under a fixed `== <name> ==` heading, `none` under one with nothing to say: Outcome, Requirement, Base and tree, Scripts, Rounds, Relaxed, Flagged for the reviewer, Checks, Not shown by this record, Changed files, Re-check. Its last line, and its exit status, are `verify.sh`'s own: `REVIEW-LOOP VERIFIED …` after a pass, else `STALE`, `TAMPERED <path>` or `NO-PASS state=<state>`.
+When the loop ends, or stops to hand it to the user, run `verify.sh --report` from the repo root (the commands under "The scripts"). It reads the run's files and git, writes nothing, calls no model, and prints the end report, each part under a fixed `== <name> ==` heading, `none` under one with nothing to say: Outcome, Requirement, Base and tree, Scripts, Rounds, Last review, Reviewer, Relaxed, Flagged for the reviewer, Checks, Not shown by this record, Changed files, Re-check, Suggested /goal. Last review is the last reviewed round's `VERDICT:`, `FINDING` lines, pre-existing ones among them, and `MISSING:` and `RUN:`, from the report block. Reviewer says same-vendor or cross-vendor, from the reviewer's `HARNESS:` and yours. Suggested /goal is section "Run it under /goal"'s line, filled in from the lock. Its last line, and its exit status, are `verify.sh`'s own: `REVIEW-LOOP VERIFIED …` after a pass, else `STALE`, `TAMPERED <path>` or `NO-PASS state=<state>`.
 
 The reply opens with that output, verbatim, from its first line to its last, in a code block. Relaxed is everything the gate let through and why, and Not shown by this record is what the record can't vouch for: the user reads both before the commit that is theirs. Don't build a rounds table, list what the gate allowed, or retell the outcome yourself; the report has them from the record. A reply that paraphrases the report, trims it, or leaves it out is a deviation. After it comes only what a script can't know:
 
@@ -335,7 +335,7 @@ The reply opens with that output, verbatim, from its first line to its last, in 
 ```
 
 ## Review loop — <subagent or Herdr>
-Reviewer: <same-vendor subagent (Claude or Codex) — not cross-vendor | <vendor> in Herdr — cross-vendor>
+<a cross-vendor review asked for and not had (no Herdr, or no other vendor's CLI) → say so, one line; the report's Reviewer section says which vendor reviewed>
 <a reviewer that reviewed without the skill: say so, one line>
 <an allowed finding under the report's Relaxed, with source=agent → where the user wrote its allow line, quoted: their message, or the issue or PR body you copied>
 
@@ -357,7 +357,7 @@ The commit is yours to make. Before it, you can run these yourself, from the rep
   bash <path to>/verify.sh --report
   <the gate.sh --check command under the report's Re-check, as it printed it>
 
-<no /goal set for this work → the suggested /goal line, filled in>
+<no /goal set for this work → the report's Suggested /goal lines, as it printed them>
 <Herdr mode → the reviewer's tab id, and that it's still running>
 ````
 
