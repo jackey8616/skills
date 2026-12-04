@@ -33,6 +33,15 @@ leak_patterns: []            # extra regexes that would mean a run saw the PR
 
 ## Filling it in
 
+Write the file as a draft first, from git and `gh`, before asking the user anything: every field below but `prompt` and `plain_prompt`, which stay `TODO` until the user gives the words:
+
+```yaml
+prompt: TODO
+plain_prompt: TODO           # only when the prompt will start with a slash command
+```
+
+`replay.py run --runs 0` checks a draft. Any run past that is refused while either is still `TODO`. `replay.py plan` counts a draft.
+
 **base and head.** For a merged PR:
 
 ```bash
