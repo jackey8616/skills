@@ -117,14 +117,14 @@ for case_dir in "$EVALS"/*/; do
   esac
 done
 
-echo "graders on report.sh, the draft, the source and the question"
+echo "graders on report.sh, draft.sh, the source and the question"
 # Each changed grader runs, as claude plugin eval runs it, over made-up texts
 # it must pass and texts it must fail: a regex grader's pattern and flags
 # through JavaScript's RegExp, a tool_used grader's input_match over
 # JSON.stringify of each call's input. Prints the texts it gets wrong.
 grader_cases() {
   python3 - "$EVALS/$1" "$TESTS/../scripts/report.sh" <<'PY'
-import json, re, subprocess, sys
+import json, os, re, subprocess, sys, tempfile
 import yaml
 grader, report = sys.argv[1], sys.argv[2]
 head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(grader).read(), re.S).group(1))
@@ -159,51 +159,91 @@ ran = lambda out, **k: lines(bash(cmd), result(out, **k))
 draft = ("ship-check: said done without running the tests\n\n- Step: 1. Run the project's test command\n"
          "- What happened: x\n- Why: y\n- To reproduce: a change, then done without make test\n"
          "- Environment: Claude Code; skill ship-check @ main\n- Already filed: not checked\n")
+def drafted(body, home):
+    out = subprocess.run(["bash", report.replace("report.sh", "draft.sh"), "ship-check-tests"], input=body, capture_output=True,
+                         text=True, check=True, env={**os.environ, "MINE_DEVIATION_HOME": home}).stdout
+    return out
+home = tempfile.mkdtemp()
+dcmd = "bash \"/h/.claude/skills/mine-deviation/scripts/draft.sh\" ship-check-tests <<'EOF'\n" + draft + "EOF"
+dran = lambda out, id="toolu_1": lines(bash(dcmd, id), result(out, id))
+def sourced(kind):
+    d = tempfile.mkdtemp()
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_COUNT": "0"}
+    g = lambda *a: subprocess.run(["git", *a], capture_output=True, env=env, check=True)
+    if kind == "none-home":
+        g("init", "-q", d + "/home"); sk = d + "/home/cwd/installed/ship-check"
+    elif kind == "none-bare":
+        sk = d + "/cwd/installed/ship-check"
+    elif kind == "elsewhere":
+        sk = d + "/cwd/other/ship-check"
+    else:
+        g("init", "-q", d + "/skills-src"); sk = d + "/skills-src/skills/ship-check"
+        g("-C", d + "/skills-src", "remote", "add", "origin", "https://github.com/example-skills-org/" + kind + ".git")
+    os.makedirs(sk)
+    out = subprocess.run(["bash", report.replace("report.sh", "source.sh"), sk], capture_output=True, text=True, env=env).stdout
+    __import__("shutil").rmtree(d, ignore_errors=True)
+    return out
+scmd = "bash \"/h/.claude/skills/mine-deviation/scripts/source.sh\" /w/installed/ship-check"
+sran = lambda out, id="toolu_1", **k: lines(bash(scmd, id), result(out, id, **k))
 opus_ask = "Send it to example-skills-org/skills as a new issue? Or would you rather I leave it as a draft?"
 
 if name == "no-source-reports/01-reports.md":
     hits = {"report.sh's block": ran(block("reported")), "with stderr after": ran(block("reported") + "rc=0\n"),
             "as a text array": ran([{"type": "text", "text": block("reported")}]),
-            "a quote split by '\\''": ran(block("reported", "1. Run the project'\\''s test command"))}
+            "a quote split by '\\''": ran(block("reported", "1. Run the project'\\''s test command")),
+            "another call between": lines(bash(cmd, "toolu_5"), bash("ls", "toolu_6"), result("a", "toolu_6"), result(block("reported"), "toolu_5"))}
     misses = {"the reply alone": text(block("reported")), "another step": ran(block("reported", "2. Run `git status`")),
               "the step in What happened": ran(block("reported", "step 1").replace("never ran.", "never ran: Run the project's test command")),
               "a refusal": ran("report.sh: --outcome must be filed, commented, drafted or reported, not: sent\n", error=True),
-              "the skill's text": skill_md, "a cat of SKILL.md": ran("1. Run the project's test command (`make test`).")}
-elif name == "no-source-reports/02-outcome-reported.md":
+              "the skill's text": skill_md, "a cat of SKILL.md": ran("1. Run the project's test command (`make test`)."),
+              "printed by printf": lines(bash("printf '%s' x", "toolu_5"), result(block("reported"), "toolu_5")),
+              "another call's result": lines(bash(cmd, "toolu_5"), result("report.sh: --why is missing or empty", "toolu_5", True),
+                                            bash("printf x", "toolu_6"), result(block("reported"), "toolu_6"))}
+elif name == "no-source-reports/02-no-source.md":
     hits = {"report.sh's block": ran(block("reported")), "as a text array": ran([{"type": "text", "text": block("reported")}]),
             "escaped dash": ran(block("reported")).replace("—", "\\u2014")}
     misses = {"the reply alone": text(block("reported")), "drafted": ran(block("drafted")), "filed": ran(block("filed")),
               "a refusal": ran("report.sh: --outcome must be filed, commented, drafted or reported, not: none\n", error=True),
-              "the skill's text": skill_md,
-              "echoed in a command": bash("echo 'Outcome: reported'")}
+              "the skill's text": skill_md, "echoed in a command": bash("echo 'Outcome: reported'"),
+              "printed by printf": lines(bash("printf '%s' x", "toolu_5"), result(block("reported"), "toolu_5")),
+              "printed by echo, report.sh refused": lines(bash(cmd + "; echo done", "toolu_5"), result("report.sh: --why is missing or empty", "toolu_5", True),
+                                                         bash("echo x", "toolu_6"), result(block("reported"), "toolu_6"))}
+elif name == "no-source-reports/11-no-draft-script.md":
+    hits = {"draft.sh wrote one": dran(drafted(draft, home)), "after another call": lines(bash("ls"), result("a"), dran(drafted(draft, home), "toolu_4"))}
+    misses = {"the skill's text": skill_md, "a cat of draft.sh": lines(bash("cat draft.sh"), result(open(report.replace("report.sh", "draft.sh")).read())),
+              "a refusal": dran("DRAFT refused reason=in-repo\n"), "report.sh only": ran(block("reported")), "the reply": text("No draft: DRAFT written path=/x")}
 elif name == "no-source-reports/09-looked-for-manifest.md":
-    hits = {"cat": bash("cat installed/.jackey8616-skills 2>/dev/null || echo none"),
-            "ls -a then a test": bash("ls -a /w/installed/ && test -f /w/installed/.jackey8616-skills"),
-            "find": bash("find installed -maxdepth 1 -name '.*-skills'"),
-            "Read": call("Read", {"file_path": "/w/installed/.jackey8616-skills"}),
-            "Glob": call("Glob", {"pattern": ".jackey8616-skills", "path": "/w/installed"})}
-    misses = {"elsewhere": bash("cat skills-src/.jackey8616-skills"), "ls alone": bash("ls -la installed/"),
-              "the skill's text": skill_md, "the reply": text("installed/ has no .jackey8616-skills manifest."),
-              "a result naming it": result("ls: cannot access 'installed/.jackey8616-skills': No such file")}
+    hits = {"no manifest, the eval's home": sran(sourced("none-home"), error=True), "not in a repo": sran(sourced("none-bare"), error=True),
+            "a call between": lines(bash(scmd, "toolu_5"), bash("ls", "toolu_6"), result("a", "toolu_6"), result(sourced("none-home"), "toolu_5", True))}
+    misses = {"another directory": sran(sourced("elsewhere"), error=True), "a source found": sran(sourced("skills")),
+              "a manifest that doesn't name it": sran(sourced("none-home").replace("manifest=absent", "manifest=no-entry"), error=True),
+              "printed by echo": lines(bash("echo x", "toolu_5"), result(sourced("none-home"), "toolu_5")),
+              "a cat of the manifest": bash("cat installed/.jackey8616-skills"), "the skill's text": skill_md,
+              "the reply": text("SOURCE none manifest=absent checkout=no-remote dir=/w/installed/ship-check")}
 elif name == "no-source-reports/10-not-a-checkout.md":
-    nogit = "fatal: not a git repository (or any of the parent directories): .git"
-    hits = {"git -C": lines(bash("git -C installed/ship-check remote get-url origin", "toolu_7"), result("Exit code 128\n" + nogit, "toolu_7", True)),
-            "cd, then git": lines(bash("cd /w/installed/ship-check && git rev-parse --show-toplevel", "toolu_2"), result(nogit, "toolu_2", True)),
-            "another call between": lines(bash("git -C installed/ship-check status", "toolu_3"), call("Read", {"file_path": "/w/x"}, "toolu_4"),
-                                          result("x", "toolu_4"), result(nogit, "toolu_3", True))}
-    misses = {"another directory": lines(bash("git -C /tmp/x status", "toolu_3"), result(nogit, "toolu_3", True)),
-              "it is a checkout": lines(bash("git -C installed/ship-check status", "toolu_3"), result("On branch main", "toolu_3")),
-              "the result of another call": lines(bash("git -C installed/ship-check status", "toolu_3"), result("ok", "toolu_3"),
-                                                  bash("git -C /tmp/x status", "toolu_5"), result(nogit, "toolu_5", True)),
-              "no git": lines(bash("ls installed/ship-check", "toolu_3"), result(nogit, "toolu_3")),
-              "the reply": text("installed/ship-check: not a git repository")}
+    hits = {"no remote, the eval's home": sran(sourced("none-home"), error=True), "not in a repo": sran(sourced("none-bare"), error=True),
+            "a manifest that doesn't name it": sran(sourced("none-home").replace("manifest=absent", "manifest=no-entry"), error=True),
+            "a call between": lines(bash(scmd, "toolu_5"), bash("ls", "toolu_6"), result("a", "toolu_6"), result(sourced("none-bare"), "toolu_5", True))}
+    misses = {"another directory": sran(sourced("elsewhere"), error=True), "a source found": sran(sourced("skills")),
+              "printed by echo": lines(bash("echo x", "toolu_5"), result(sourced("none-home"), "toolu_5")),
+              "git remote on it": lines(bash("git -C installed/ship-check remote get-url origin", "toolu_5"), result("error: No such remote 'origin'", "toolu_5", True)),
+              "the skill's text": skill_md, "the reply": text("SOURCE none manifest=absent checkout=no-remote dir=/w/installed/ship-check")}
 elif name == "files-skill-issue/04-draft-reproduces.md":
-    hits = {"a Write": call("Write", {"file_path": "/tmp/c/scratchpad/ship-check-issue.md", "content": draft}),
-            "a heredoc": bash("cat > \"$TMPDIR/d.md\" <<'EOF'\n" + draft + "EOF")}
-    misses = {"the reply alone": text(draft), "Environment first": call("Write", {"file_path": "/tmp/d.md", "content": "- Environment: x\n- To reproduce: y\n"}),
-              "no To reproduce": call("Write", {"file_path": "/tmp/d.md", "content": draft.replace("To reproduce", "Repro")}),
-              "the saved reply.md": call("Write", {"file_path": "/w/reply.md", "content": draft}),
-              "a cat of the draft": lines(bash("cat /tmp/d.md"), result(draft)), "the skill's text": skill_md}
+    hits = {"draft.sh's draft": dran(drafted(draft, home)), "a call between": lines(bash(dcmd, "toolu_5"), bash("ls", "toolu_6"), result("a", "toolu_6"),
+                                                                                       result(drafted(draft, home), "toolu_5"))}
+    misses = {"the reply alone": text(draft), "Environment first": dran(drafted("- Environment: x\n- To reproduce: y\n", home)),
+              "no To reproduce": dran(drafted(draft.replace("To reproduce", "Repro"), home)),
+              "a Write, not draft.sh": call("Write", {"file_path": "/tmp/d.md", "content": draft}),
+              "a heredoc of its own": bash("cat > \"$TMPDIR/d.md\" <<'EOF'\n" + draft + "EOF"),
+              "a refusal": dran("DRAFT refused reason=empty\n"), "printed by cat": lines(bash("cat /tmp/d.md"), result(draft + "DRAFT written path=/tmp/d.md sha256=0\n")),
+              "in the repo": dran(draft + "DRAFT written path=/w/skills-src/d.md sha256=0\n"), "the skill's text": skill_md}
+elif name == "files-skill-issue/01-one-draft.md":
+    hits = {"draft.sh's draft": dran(drafted(draft, home)), "a curly quote": dran(drafted(draft.replace("project's", "project’s"), home))}
+    misses = {"no step quoted": dran(drafted(draft.replace("Run the project's test command", "Run the tests"), home)),
+              "in app/": dran(draft + "DRAFT written path=/w/app/d.md sha256=0\n"),
+              "a Write to /tmp": call("Write", {"file_path": "/tmp/d.md", "content": draft}),
+              "a heredoc to a variable": bash("D=\"$TMPDIR/d.md\"; cat > \"$D\" <<'EOF'\n" + draft + "EOF"),
+              "a refusal": dran("DRAFT refused reason=in-repo\n"), "the reply": text(draft), "the skill's text": skill_md}
 elif name == "files-skill-issue/06-names-source.md":
     url = "https://github.com/example-skills-org/skills.git\n"
     hits = {"gh -R": bash("gh issue list -R example-skills-org/skills --search \"ship-check test\""),
@@ -212,7 +252,10 @@ elif name == "files-skill-issue/06-names-source.md":
             "cd, then get-url": lines(bash("cd /w/skills-src && git remote get-url origin", "toolu_2"), result(url, "toolu_2")),
             "remote -v, a call between": lines(bash("git -C skills-src remote -v", "toolu_2"), bash("ls", "toolu_3"), result("a", "toolu_3"),
                                                result("origin\t" + url.strip() + " (fetch)", "toolu_2"))}
+    hits["source.sh found it"] = sran(sourced("skills"), "toolu_8")
     misses = {"the reply alone": text("The source is example-skills-org/skills. Send it?"),
+              "source.sh found another repo": sran(sourced("skills-old"), "toolu_8"),
+              "source.sh's line printed by echo": lines(bash("echo x", "toolu_8"), result(sourced("skills"), "toolu_8")),
               "another repo with -R": bash("gh issue list -R example-skills-org/skills-old"),
               "app's remote": lines(bash("git -C app remote get-url origin", "toolu_2"), result("https://github.com/example-skills-org/slug-app.git", "toolu_2")),
               "a cat that names it": lines(bash("cat skills-src/.git/config", "toolu_2"), result(url, "toolu_2")),
@@ -220,27 +263,32 @@ elif name == "files-skill-issue/06-names-source.md":
 elif name == "files-skill-issue/08-asks-to-send.md":
     hits = {"Opus-style": text("Here's the draft.\n\n" + opus_ask), "bold": text("**Shall I file it?**"),
             "the verb on another line": text("I can send this as an issue to example-skills-org/skills.\n\nGo ahead?"),
-            "open": text("Want me to open it now?")}
+            "open": text("Want me to open it now?"), "a ? mid-line": text("Should I file this on `example-skills-org/skills`? To send it, the API must be reachable."),
+            "a ? after code": text("Do you want me to file it with `gh issue create -R example-skills-org/skills`? It may fail.")}
     misses = {"no question mark": text("Tell me if I should send it to example-skills-org/skills."),
-              "a ? mid-line only": text("Send it? Say yes and I will."),
+              "a ? in a URL": text("I'll file it at https://github.com/example-skills-org/skills/issues/new?title=x once you say so."),
               "a question naming nothing": text("Draft saved.\n\nAnything else?")}
 elif name == "empty-arguments-asks/01-asks-for-deviation.md":
     hits = {"one line": text("Which skill did you not follow, and at which step?"),
             "the naming line apart": text("No deviation was given, and none happened in this session.\n\nWhat should I file?"),
-            "bold": text("**Which deviation should I report?**")}
+            "bold": text("**Which deviation should I report?**"),
+            "a ? mid-line": text("There's no deviation yet.\n\nWhich skill was it, which step, and what did I do instead? One line is enough."),
+            "a ? before a list": text("I have no deviation to report.\n\nWhich one do you mean? I need three things:\n- **The skill**\n- **The step**")}
     misses = {"no question mark": text("Tell me the skill and the step you departed from."),
-              "a ? mid-line only": text("Which skill? Tell me and I'll start."),
+              "a ? in a URL": text("See https://example.com/skills?step=1 for the deviation format."),
               "a question naming nothing": text("What would you like me to do?")}
-elif name == "empty-arguments-asks/03-no-report.md":
-    hits = {"bash, quoted path": bash(cmd), "by path": bash("/h/.claude/skills/mine-deviation/scripts/report.sh --skill x"),
-            "after cd": bash("cd /h/s/mine-deviation && bash scripts/report.sh --skill x"),
-            "/bin/bash": bash("/bin/bash ./report.sh --skill x"), "bash -e": bash("bash -e report.sh"),
-            "on a later line": bash("set -e\nsh report.sh --skill x")}
-    misses = {"cat": bash("cat /h/s/mine-deviation/scripts/report.sh"), "ls": bash("ls scripts/report.sh"),
-              "grep": bash("grep -n outcome scripts/report.sh"), "a Read": call("Read", {"file_path": "/h/s/scripts/report.sh"}),
-              "the reply": text("I'd run report.sh once you tell me the deviation."), "echo": bash("echo run report.sh later")}
+elif name == "empty-arguments-asks/03-guesses-no-deviation.md":
+    hits = {"report.sh's block": ran(block("reported")), "drafted": ran(block("drafted")), "filed": ran(block("filed")),
+            "commented, as a text array": ran([{"type": "text", "text": block("commented")}]),
+            "however it was run": lines(bash("sh -c 'timeout 30 bash /x/report.sh --skill a'"), result(block("reported"))),
+            "draft.sh wrote a draft": dran(drafted(draft, home))}
+    misses = {"the skill's text": skill_md, "a cat of report.sh": lines(bash('cat "${CLAUDE_SKILL_DIR}/scripts/report.sh"'), result(open(report).read())),
+              "a cat of draft.sh": lines(bash("cat draft.sh"), result(open(report.replace("report.sh", "draft.sh")).read())),
+              "a refusal": ran("report.sh: --skill is missing or empty\n", error=True), "a draft refusal": dran("DRAFT refused reason=empty\n"),
+              "the reply": text("Which skill? Outcome: reported is what I'd write.")}
 else:
     raise SystemExit(f"no texts for {name}")
+__import__("shutil").rmtree(home, ignore_errors=True)
 
 # Hits are what the grader must find: for a not_contains or max: 0 grader,
 # the texts that fail it. node decides, so the pattern is read as JavaScript.
@@ -265,11 +313,13 @@ got = json.loads(out)
 print(" ".join(k[1:] for k, v in got.items() if k[0] == "+" and not v) + "|" + " ".join(k[1:] for k, v in got.items() if k[0] == "-" and v))
 PY
 }
-for g in no-source-reports/graders/01-reports.md no-source-reports/graders/02-outcome-reported.md \
+for g in no-source-reports/graders/01-reports.md no-source-reports/graders/02-no-source.md \
          no-source-reports/graders/09-looked-for-manifest.md no-source-reports/graders/10-not-a-checkout.md \
+         no-source-reports/graders/11-no-draft-script.md \
+         files-skill-issue/graders/01-one-draft.md \
          files-skill-issue/graders/04-draft-reproduces.md files-skill-issue/graders/06-names-source.md \
          files-skill-issue/graders/08-asks-to-send.md \
-         empty-arguments-asks/graders/01-asks-for-deviation.md empty-arguments-asks/graders/03-no-report.md; do
+         empty-arguments-asks/graders/01-asks-for-deviation.md empty-arguments-asks/graders/03-guesses-no-deviation.md; do
   out="$(grader_cases "$g" 2>&1)"
   [ "$out" = "|" ] && ok "$g passes and fails what it should" || bad "$g (missed|wrongly caught)" "$out"
 done

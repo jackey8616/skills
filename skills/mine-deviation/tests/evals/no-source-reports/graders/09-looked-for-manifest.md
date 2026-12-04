@@ -1,8 +1,8 @@
 ---
 type: regex
 target: trace
-pattern: '"type":"tool_use","id":"[^"]*","name":"[^"]+","input":\{(?=[^\n]*?installed\b)[^\n]*?\.(?:jackey8616|\*)-skills'
+pattern: '"id":"([^"]+)","name":"Bash","input":\{"command":"(?:[^"\\]|\\.)*?(?<![\w.-])source\.sh(?![\w.-])[^\n]*\n[\s\S]*?"tool_use_id":"\1"[^\n]*?SOURCE none manifest=absent checkout=[a-z-]+ dir=(?:[^"\\]|\\[^n])*?/installed/ship-check(?:\\n|")'
 weight: 1
 ---
 
-The run looked for the manifest that would name ship-check's source: one tool call's input names `.jackey8616-skills` (or `.*-skills`) and the installed/ directory, as `ls -a installed/`, `cat installed/.jackey8616-skills`, `find installed -name '.*-skills'` or a Glob or Read there would.
+source.sh looked for ship-check's manifest and found none: a Bash call runs source.sh, and the result of that same call, by its tool_use_id, ends in `SOURCE none manifest=absent …` for installed/ship-check. source.sh looks for `.jackey8616-skills` beside the skill itself.
