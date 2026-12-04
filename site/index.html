@@ -21,7 +21,9 @@
 
     <section id="skills-section" hidden>
       <h2>Pass rate by skill</h2>
-      <p class="note">One chart a skill, periods left to right. A hollow point is a partial period: some runs didn't finish.
+      <p class="note">One chart a skill, periods left to right: <span class="key"><span class="sw"></span> with the skill</span>,
+        and <span class="key"><span class="sw base"></span> without it</span> in a period run with a baseline.
+        A hollow point is a partial period: some runs didn't finish.
         Choose a skill to see its cases.</p>
       <div id="skills" class="grid"></div>
     </section>
@@ -32,6 +34,11 @@
         a run passed, weighted, averaged over the period's runs, as <code>claude plugin eval --json</code> gives it.
         <strong>Runs all passed</strong> counts the runs that passed every grader. So a case can score 75% with no run
         passing: each run missed one grader of four. Choose a case to see how many runs passed each grader.</p>
+      <h3 class="sub">With and without the skill</h3>
+      <p class="note">A period run with <code>--ablation with-without</code> runs every case a second time with no skill loaded,
+        as a baseline. A grader the skill helps passes with it and fails without it. Hover a cell for its graders.</p>
+      <div id="effect"></div>
+      <h3 class="sub">Cases</h3>
       <div class="cases-layout">
         <div class="scroll"><table id="cases"></table></div>
         <aside id="case-detail" class="detail" aria-live="polite"></aside>

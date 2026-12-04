@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Run a benchmark period of every skill's behaviour evals, and record it in SQLite.
 
-    python3 bench/bench.py period --model <id> [--concurrency <n>] [--db <path>]
+    python3 bench/bench.py period --model <id> [--concurrency <n>] [--ablation none|with-without]
+                                  [--db <path>]
     python3 bench/bench.py ingest --db <path> --model <id> --claude-version <text>
                                   --commit <sha> --runs-per-case <n> [--partial]
                                   [--started-at <iso>] <eval.json>...
@@ -15,12 +16,16 @@
      TMPDIR that is set and lies outside /tmp, /var/tmp and the repo;
   3. finds every skill with evals: skills/<name>/tests/evals/, its cases the
      directories there other than results, mocks and benchmarks;
-  4. prints the number of billed runs, cases x RUNS, and asks yes or no;
+  4. prints the number of billed runs, cases x RUNS, twice that with
+     --ablation with-without, and asks yes or no;
   5. runs `claude plugin eval` once per skill from the repo root, against
      skills/ with --eval-dir <name>/tests/evals, the flags of skills-audit's
      section 8, its --json and --report written to a directory under TMPDIR,
      up to --concurrency runs at once (default CONCURRENCY, 1 to 8), passed to
-     the CLI as its own --concurrency, which keeps case order in its results;
+     the CLI as its own --concurrency, which keeps case order in its results,
+     and --ablation: none, the default, runs each case with its skill only;
+     with-without runs it a second time without, the baseline, and the
+     database keeps both arms;
   6. writes one period, one result row per case, and one row per grader of
      each case, with how many runs it passed in, into the database.
 
@@ -63,7 +68,8 @@ CREATE TABLE IF NOT EXISTS periods (
   runs_per_case INTEGER NOT NULL,
   partial INTEGER NOT NULL DEFAULT 0,
   cost_usd REAL,
-  duration_seconds REAL
+  duration_seconds REAL,
+  ablation TEXT NOT NULL DEFAULT 'none'
 );
 CREATE TABLE IF NOT EXISTS results (
   period_id INTEGER NOT NULL REFERENCES periods(id),
@@ -73,6 +79,10 @@ CREATE TABLE IF NOT EXISTS results (
   passes INTEGER NOT NULL,
   errors INTEGER NOT NULL,
   score REAL,
+  runs_without INTEGER,
+  passes_without INTEGER,
+  errors_without INTEGER,
+  score_without REAL,
   PRIMARY KEY (period_id, skill, case_name)
 );
 CREATE TABLE IF NOT EXISTS graders (
@@ -88,11 +98,23 @@ CREATE TABLE IF NOT EXISTS graders (
   config TEXT,
   description TEXT,
   votes TEXT,
+  with_only INTEGER,
+  runs_without INTEGER,
+  passes_without INTEGER,
+  votes_without TEXT,
   PRIMARY KEY (period_id, skill, case_name, grader)
 );
 """
-# Columns added to graders after it was first written, for older databases.
-GRADER_COLUMNS = ("type", "config", "description", "votes")
+# Columns added after a table was first written, for older databases.
+ADDED_COLUMNS = {
+    "periods": (("ablation", "TEXT NOT NULL DEFAULT 'none'"),),
+    "results": (("runs_without", "INTEGER"), ("passes_without", "INTEGER"), ("errors_without", "INTEGER"),
+                ("score_without", "REAL")),
+    "graders": (("type", "TEXT"), ("config", "TEXT"), ("description", "TEXT"), ("votes", "TEXT"),
+                ("with_only", "INTEGER"), ("runs_without", "INTEGER"), ("passes_without", "INTEGER"),
+                ("votes_without", "TEXT")),
+}
+ABLATIONS = ("none", "with-without")
 
 
 def die(msg, code=1):
@@ -109,10 +131,11 @@ def connect(db):
     db.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(db)
     con.executescript(SCHEMA)
-    have = {r[1] for r in con.execute("PRAGMA table_info(graders)")}
-    for col in GRADER_COLUMNS:
-        if col not in have:
-            con.execute(f"ALTER TABLE graders ADD COLUMN {col} TEXT")
+    for table, cols in ADDED_COLUMNS.items():
+        have = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
+        for col, decl in cols:
+            if col not in have:
+                con.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
     con.commit()
     return con
 
@@ -150,26 +173,51 @@ def grader_description(commit, case_dir, grader):
     return text.strip() or None
 
 
-def read_eval_json(path, skill=None, commit=None):
-    """Read one `claude plugin eval --json` file.
+def tally_graders(runs):
+    """{grader: [position, weight, runs, passes, with_only]} and its votes, for one arm's runs."""
+    seen, votes = {}, {}
+    for i, run in enumerate(runs):
+        for g in run.get("graders") or []:
+            gname = g.get("name")
+            if not gname or g.get("scored") is False:
+                continue
+            if gname not in seen:
+                w = g.get("weight")
+                seen[gname] = [len(seen), float(w) if isinstance(w, (int, float)) else 1.0, 0, 0, int(g.get("withOnly") is True)]
+            seen[gname][2] += 1
+            seen[gname][3] += g.get("passed") is True
+            jv = g.get("judgeVotes")
+            if isinstance(jv, list) and jv:
+                votes.setdefault(gname, ["-"] * len(runs))[i] = "".join("P" if v is True else "F" for v in jv)
+    return seen, {k: " ".join(v) for k, v in votes.items()}
 
-    Returns (rows, meta): a row per case, (skill, case, runs, passes, errors,
-    score), and the file's partial flag, cost, duration and graders: a row
-    per grader of each case, (skill, case, grader, position, weight, runs,
-    passes, type, config, description, votes), counting the runs that scored
-    it and the runs it passed in. type and config are the grader's own, as
-    the case defines it; description its file's prose at the commit; votes an
-    LLM judge's, P or F each, a word per run in run order, `-` for a run
-    with none. No grader's explanation or evidence is kept: either can
-    quote a run's output. A case's skill is
-    the first part of its `dir`, else the skill the eval was run for.
+
+def read_eval_json(path, skill=None, commit=None):
+    """Read one `claude plugin eval --json` file, run with --ablation none or with-without.
+
+    Returns (rows, meta). A row per case: (skill, case, runs, passes, errors,
+    score, runs_without, passes_without, errors_without, score_without), the
+    last four None under --ablation none. meta: the file's ablation, partial
+    flag, cost, duration and graders: a row per grader of each case, (skill,
+    case, grader, position, weight, runs, passes, type, config, description,
+    votes, with_only, runs_without, passes_without, votes_without), counting
+    the runs that scored it and the runs it passed in, in each arm. type and
+    config are the grader's own, as the case defines it; description its
+    file's prose at the commit; votes an LLM judge's, P or F each, a word per
+    run in run order, `-` for a run with none; with_only 1 for a grader the
+    CLI counts, under with-without, as a sign the skill fired rather than in
+    the score. No grader's explanation or evidence is kept: either can quote
+    a run's output. A case's skill is the first part of its `dir`, else the
+    skill the eval was run for.
     """
     data = json.loads(Path(path).read_text())
     if not isinstance(data, dict) or not isinstance(data.get("cases"), list):
         raise ValueError(f"{path}: no cases list; not a `claude plugin eval --json` file")
     ablation = (data.get("suite") or {}).get("ablation")
-    if ablation != "none":
-        raise ValueError(f"{path}: ablation is {ablation!r}; a period runs with --ablation none")
+    if ablation not in ABLATIONS:
+        raise ValueError(f"{path}: ablation is {ablation!r}; a period runs with --ablation none or with-without")
+    baseline = ablation == "with-without"
+    num = lambda v: float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
     rows, graders = [], []
     for case in data["cases"]:
         name = case.get("name")
@@ -179,42 +227,36 @@ def read_eval_json(path, skill=None, commit=None):
         case_skill = parts[0] if len(parts) > 1 and parts[0] else skill
         if not case_skill:
             raise ValueError(f"{path}: case {name} names no skill in its dir")
-        runs = (case.get("arms") or {}).get("with") or []
-        score = (case.get("aggregates") or {}).get("score")
+        arms = case.get("arms") or {}
+        agg = case.get("aggregates") or {}
+        runs = arms.get("with") or []
+        without = arms.get("without") or []
+        count = lambda rs: (len(rs), sum(1 for r in rs if r.get("passed") is True), sum(1 for r in rs if r.get("error")))
         rows.append((
-            case_skill,
-            name,
-            len(runs),
-            sum(1 for r in runs if r.get("passed") is True),
-            sum(1 for r in runs if r.get("error")),
-            float(score) if isinstance(score, (int, float)) else None,
+            case_skill, name, *count(runs), num(agg.get("score")),
+            *(count(without) + (num(agg.get("scoreWithout")),) if baseline else (None,) * 4),
         ))
         defs = {g.get("name"): g for g in case.get("graders") or [] if isinstance(g, dict)}
-        seen, votes = {}, {}
-        for i, run in enumerate(runs):
-            for g in run.get("graders") or []:
-                gname = g.get("name")
-                if not gname or g.get("scored") is False:
-                    continue
-                if gname not in seen:
-                    w = g.get("weight")
-                    seen[gname] = [len(seen), float(w) if isinstance(w, (int, float)) else 1.0, 0, 0]
-                seen[gname][2] += 1
-                seen[gname][3] += g.get("passed") is True
-                jv = g.get("judgeVotes")
-                if isinstance(jv, list) and jv:
-                    votes.setdefault(gname, ["-"] * len(runs))[i] = "".join("P" if v is True else "F" for v in jv)
-        for gname, v in seen.items():
+        seen, votes = tally_graders(runs)
+        seen_w, votes_w = tally_graders(without) if baseline else ({}, {})
+        for gname in list(seen) + [n for n in seen_w if n not in seen]:
             d = defs.get(gname) or {}
             config = d.get("config")
+            v = seen.get(gname) or [len(seen) + list(seen_w).index(gname), seen_w[gname][1], 0, 0, seen_w[gname][4]]
+            w = seen_w.get(gname)
             graders.append((
-                case_skill, name, gname, *v,
+                case_skill, name, gname, v[0], v[1], v[2], v[3],
                 d.get("type"),
                 json.dumps(config, sort_keys=True) if isinstance(config, dict) else None,
                 grader_description(commit, case.get("dir"), gname),
-                " ".join(votes[gname]) if gname in votes else None,
+                votes.get(gname),
+                v[4] if baseline else None,
+                (w[2] if w else 0) if baseline else None,
+                (w[3] if w else 0) if baseline else None,
+                votes_w.get(gname),
             ))
     meta = {
+        "ablation": ablation,
         "partial": bool(data.get("partial")),
         "cost": data.get("costUsd") if isinstance(data.get("costUsd"), (int, float)) else 0,
         "duration": data.get("durationSeconds") if isinstance(data.get("durationSeconds"), (int, float)) else 0,
@@ -223,7 +265,7 @@ def read_eval_json(path, skill=None, commit=None):
     return rows, meta
 
 
-def write_period(db, *, started_at, model, claude_version, commit, runs_per_case, partial, rows, cost, duration, graders=()):
+def write_period(db, *, started_at, model, claude_version, commit, runs_per_case, partial, rows, cost, duration, graders=(), ablation="none"):
     for field, value in (("model", model), ("claude version", claude_version), ("commit", commit), ("date", started_at)):
         if not str(value).strip():
             raise ValueError(f"the period's {field} is empty")
@@ -233,18 +275,20 @@ def write_period(db, *, started_at, model, claude_version, commit, runs_per_case
     try:
         with con:
             cur = con.execute(
-                "INSERT INTO periods (started_at, model, claude_version, commit_sha, runs_per_case, partial, cost_usd, duration_seconds)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (started_at, model, claude_version, commit, runs_per_case, int(partial), cost, duration),
+                "INSERT INTO periods (started_at, model, claude_version, commit_sha, runs_per_case, partial, cost_usd,"
+                " duration_seconds, ablation) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (started_at, model, claude_version, commit, runs_per_case, int(partial), cost, duration, ablation),
             )
             pid = cur.lastrowid
             con.executemany(
-                "INSERT INTO results (period_id, skill, case_name, runs, passes, errors, score) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO results (period_id, skill, case_name, runs, passes, errors, score, runs_without,"
+                " passes_without, errors_without, score_without) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [(pid, *r) for r in rows],
             )
             con.executemany(
-                "INSERT INTO graders (period_id, skill, case_name, grader, position, weight, runs, passes,"
-                " type, config, description, votes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO graders (period_id, skill, case_name, grader, position, weight, runs, passes, type,"
+                " config, description, votes, with_only, runs_without, passes_without, votes_without)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [(pid, *g) for g in graders],
             )
     finally:
@@ -256,9 +300,10 @@ def ingest_files(files, skills_for=None, strict=False, commit=None):
     """Rows and totals from several --json files.
 
     A file that can't be read stops `ingest` (strict) before anything is
-    written; in a period it makes the period partial.
+    written; in a period it makes the period partial. So does a file run
+    with another ablation than the first: one period has one.
     """
-    rows, graders, partial, cost, duration = [], [], False, 0.0, 0.0
+    rows, graders, partial, cost, duration, ablation = [], [], False, 0.0, 0.0, None
     for f in files:
         try:
             r, meta = read_eval_json(f, (skills_for or {}).get(str(f)), commit)
@@ -268,12 +313,28 @@ def ingest_files(files, skills_for=None, strict=False, commit=None):
             print(f"bench: {e}", file=sys.stderr)
             partial = True
             continue
+        if ablation is None:
+            ablation = meta["ablation"]
+        elif meta["ablation"] != ablation:
+            msg = f"{f}: ablation is {meta['ablation']!r}, the period's {ablation!r}"
+            if strict:
+                die(f"{msg}; nothing recorded")
+            print(f"bench: {msg}", file=sys.stderr)
+            partial = True
+            continue
         rows += r
         graders += meta["graders"]
         partial = partial or meta["partial"]
         cost += meta["cost"]
         duration += meta["duration"]
-    return rows, graders, partial, cost, duration
+    return rows, graders, partial, cost, duration, ablation or "none"
+
+
+def short_runs(row, runs):
+    """Whether a result row has fewer runs than asked for, or an error, in either arm."""
+    with_short = row[2] < runs or row[4]
+    without_short = row[6] is not None and (row[6] < runs or row[8])
+    return bool(with_short or without_short)
 
 
 def cmd_init(args):
@@ -282,13 +343,13 @@ def cmd_init(args):
 
 
 def cmd_ingest(args):
-    rows, graders, partial, cost, duration = ingest_files(args.json, strict=True, commit=args.commit)
-    partial = partial or args.partial or any(r[2] < args.runs_per_case or r[4] for r in rows)
+    rows, graders, partial, cost, duration, ablation = ingest_files(args.json, strict=True, commit=args.commit)
+    partial = partial or args.partial or any(short_runs(r, args.runs_per_case) for r in rows)
     try:
         pid = write_period(
             args.db, started_at=args.started_at or now_iso(), model=args.model,
             claude_version=args.claude_version, commit=args.commit, runs_per_case=args.runs_per_case,
-            partial=partial, rows=rows, cost=cost, duration=duration, graders=graders,
+            partial=partial, rows=rows, cost=cost, duration=duration, graders=graders, ablation=ablation,
         )
     except (ValueError, sqlite3.Error) as e:
         die(str(e))
@@ -349,8 +410,10 @@ def cmd_period(args):
         die("no skill under skills/ has eval cases")
     for name, c in skills.items():
         print(f"bench: {name}: {len(c)} cases")
-    billed = cases * RUNS
-    if not ask(f"bench: {len(skills)} skills, {cases} cases x {RUNS} runs = {billed} billed runs on {args.model}, {args.concurrency} at once. Run them? [y/N]"):
+    arms = 2 if args.ablation == "with-without" else 1
+    billed = cases * RUNS * arms
+    per = f"{RUNS} runs" + (" x 2 arms, with and without the skill" if arms == 2 else "")
+    if not ask(f"bench: {len(skills)} skills, {cases} cases x {per} = {billed} billed runs on {args.model}, {args.concurrency} at once. Run them? [y/N]"):
         die("not run; nothing recorded")
 
     started_at = now_iso()
@@ -368,7 +431,7 @@ def cmd_period(args):
         cmd = [
             "claude", "plugin", "eval", "skills", "--eval-dir", f"{name}/tests/evals",
             "--scaffold", "--allow-tools", "Bash", "Write", "Edit", "--trust-plugin",
-            "--model", args.model, "--runs", str(RUNS), "--ablation", "none", "--no-publish",
+            "--model", args.model, "--runs", str(RUNS), "--ablation", args.ablation, "--no-publish",
             "--concurrency", str(args.concurrency),
             "--json", str(js), "--report", str(out / f"{name}.html"), "--output-dir", str(out / name),
         ]
@@ -389,20 +452,25 @@ def cmd_period(args):
         files.append(js)
         skills_for[str(js)] = name
 
-    rows, graders, partial, cost, duration = ingest_files(files, skills_for, commit=commit)
+    rows, graders, partial, cost, duration, ablation = ingest_files(files, skills_for, commit=commit)
+    if ablation != args.ablation:
+        print(f"bench: the evals ran with --ablation {ablation}, not {args.ablation}", file=sys.stderr)
+        partial = True
     got = {(r[0], r[1]) for r in rows}
     expected = {(s, c) for s, cs in skills.items() for c in cs}
     missing = sorted(expected - got)
     for s, c in missing:
         print(f"bench: no result for {s}/{c}", file=sys.stderr)
-    short = [r for r in rows if r[2] < RUNS or r[4]]
+    short = [r for r in rows if short_runs(r, RUNS)]
     for r in short:
-        print(f"bench: {r[0]}/{r[1]}: {r[2]} of {RUNS} runs, {r[4]} with an error", file=sys.stderr)
+        print(f"bench: {r[0]}/{r[1]}: {r[2]} of {RUNS} runs, {r[4]} with an error"
+              + (f"; without the skill {r[6]} of {RUNS}, {r[8]} with an error" if r[6] is not None else ""), file=sys.stderr)
     partial = partial or failed or bool(missing) or bool(short)
     try:
         pid = write_period(
             args.db, started_at=started_at, model=args.model, claude_version=claude_version, commit=commit,
             runs_per_case=RUNS, partial=partial, rows=rows, cost=cost, duration=duration, graders=graders,
+            ablation=ablation,
         )
     except (ValueError, sqlite3.Error) as e:
         die(str(e))
@@ -418,6 +486,8 @@ def main(argv=None):
     sp = sub.add_parser("period", help="run every skill's evals and record one period")
     sp.add_argument("--model", required=True)
     sp.add_argument("--concurrency", "-j", type=int, default=CONCURRENCY)
+    sp.add_argument("--ablation", choices=ABLATIONS, default="none",
+                    help="with-without also runs every case without the skill, for a baseline: twice the runs")
     sp.add_argument("--db", default=str(DEFAULT_DB))
     sp.set_defaults(fn=cmd_period)
 
