@@ -21,7 +21,7 @@
 
     <section id="skills-section" hidden>
       <h2>Pass rate by skill</h2>
-      <p class="note">One chart a skill, periods left to right: <span class="key"><span class="sw"></span> with the skill</span>,
+      <p class="note">One chart a skill, periods left to right, numbered as in the table of periods: <span class="key"><span class="sw"></span> with the skill</span>,
         and <span class="key"><span class="sw base"></span> without it</span> in a period run with a baseline.
         A hollow point is a partial period: some runs didn't finish.
         Choose a skill to see its cases.</p>
@@ -29,14 +29,17 @@
     </section>
 
     <section id="cases-section" hidden>
-      <h2>Cases: <select id="skill-pick" aria-label="Skill"></select></h2>
+      <h2>Cases: <select id="skill-pick" aria-label="Skill"></select> in <select id="period-pick" aria-label="Period"></select></h2>
       <p class="note">A case has several graders, each a check on one run. Its <strong>score</strong> is the share of its graders
         a run passed, weighted, averaged over the period's runs, as <code>claude plugin eval --json</code> gives it.
         <strong>Runs all passed</strong> counts the runs that passed every grader. So a case can score 75% with no run
-        passing: each run missed one grader of four. Choose a case to see how many runs passed each grader.</p>
+        passing: each run missed one grader of four. The tables show one period, the latest unless you pick another;
+        <strong>Change</strong> is the case's score against its previous period. Choose a case to see how many runs passed
+        each grader.</p>
       <h3 class="sub">With and without the skill</h3>
       <p class="note">A period run with <code>--ablation with-without</code> runs every case a second time with no skill loaded,
-        as a baseline. A grader the skill helps passes with it and fails without it. Hover a cell for its graders.</p>
+        as a baseline. A grader the skill helps passes with it and fails without it. Hover a cell for its graders.
+        The 2×2s show the period picked, or the latest run with a baseline before it.</p>
       <div id="effect"></div>
       <h3 class="sub">Cases</h3>
       <div class="cases-layout">
