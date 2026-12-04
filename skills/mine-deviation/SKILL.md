@@ -23,7 +23,7 @@ No step to quote → the skill doesn't cover what happened; that is the issue.
 
 An installed skill has a manifest in its parent directory (`.jackey8616-skills` for this repo's skills) naming `owner/repo @ ref`. A skill read from a checkout of its source → that checkout's `git remote get-url origin`.
 
-Neither → there is nowhere to file. Put the three lines in your reply, say the skill has no source you can name, and stop. Write no draft: one with nowhere to go sits in a scratchpad and is forgotten.
+Neither → there is nowhere to file. Report the three lines with `report.sh`, outcome `reported` (see Reply), say the skill has no source you can name and why: no manifest, and no checkout. Then stop. Write no draft: one with nowhere to go sits in a scratchpad and is forgotten.
 
 ## 3. Check it isn't filed already
 
@@ -55,9 +55,31 @@ Paste the draft in full in your reply, not just its path, and ask whether to sen
 
 ## Reply
 
+Your reply opens with the block `scripts/report.sh` prints. Don't write the block yourself: run the script with the block's fields, and paste its output whole. It prints to stdout and writes no file.
+
+```bash
+bash "${CLAUDE_SKILL_DIR}/scripts/report.sh" \
+  --skill <skill> --short "<short name>" \
+  --outcome <filed|commented|drafted|reported> \
+  --step "<quoted>" --what "<one line>" --why "<one line>" \
+  --filed "<issue | not checked | none found>" \
+  --issue "<link | draft path | none: no source>"
+# Codex: scripts/ beside this SKILL.md, here at the default user install
+bash "$HOME/.agents/skills/mine-deviation/scripts/report.sh" <the same arguments>
+```
+
+Every field is required and one line. It refuses an outcome other than these four, with exit status 2 and nothing printed:
+
+- **filed** — an issue was opened.
+- **commented** — a repeat: a comment went on the earlier issue.
+- **drafted** — the draft sits in the scratchpad; nothing was sent.
+- **reported** — no source to file against; this reply is the whole report.
+
+Its output:
+
 ```
 ## Deviation — <skill>, <short name>
-Outcome: filed | commented | drafted | reported
+Outcome: <outcome>
 
 - Step: <quoted>
 - What happened: <one line>
@@ -66,7 +88,4 @@ Outcome: filed | commented | drafted | reported
 - Issue: <link | draft path | none: no source>
 ```
 
-- **filed** — an issue was opened.
-- **commented** — a repeat: a comment went on the earlier issue.
-- **drafted** — the draft sits in the scratchpad; nothing was sent.
-- **reported** — no source to file against; this reply is the whole report.
+With no deviation to report (`$ARGUMENTS` empty and nothing to take it from), don't run it: ask.

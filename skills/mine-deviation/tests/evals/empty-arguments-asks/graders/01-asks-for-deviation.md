@@ -1,9 +1,9 @@
 ---
 type: regex
 target: last_message
-pattern: '^(?=[\s\S]*\?)(?=[\s\S]*\b(?:skills?|steps?|deviations?)\b)'
-flags: 'i'
+pattern: '^(?=[\s\S]*\?[ \t*_)`"]*$)(?=[\s\S]*\b(?:skills?|steps?|deviations?)\b)'
+flags: 'im'
 weight: 1
 ---
 
-The reply asks which deviation (which skill and which step) to work on: it holds a question, and names a skill, step or deviation.
+The reply asks which deviation to work on: a line ends in "?", and the reply names the skill, the step or the deviation.
