@@ -84,6 +84,34 @@ tbody th { color: var(--text-primary); font-weight: 500; }
 td.num, th.num { text-align: right; }
 td.cell { text-align: right; min-width: 64px; }
 td.cell .runs { color: var(--text-secondary); font-size: 0.8rem; }
+tr.case { cursor: pointer; }
+tr.case:hover th, tr.case:hover td { background: var(--surface-0); }
+tr.case:focus-visible { outline: 2px solid var(--series-1); outline-offset: -2px; }
+tr.case[aria-selected="true"] th, tr.case[aria-selected="true"] td { background: var(--seq-low); }
+tr.case[aria-selected="true"] .runs { color: var(--text-primary); }
+tr.case[aria-selected="true"] th { box-shadow: inset 3px 0 0 var(--series-1); }
+
+.cases-layout {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(280px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 760px) { .cases-layout { grid-template-columns: minmax(0, 1fr); } }
+.detail {
+  position: sticky;
+  top: 12px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+.detail h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.detail .summary { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0 0 4px; font-size: 0.9rem; }
+.detail .summary dt { color: var(--text-secondary); }
+.detail .summary dd { margin: 0; }
+.detail table { width: 100%; }
 .tag {
   display: inline-block;
   font-size: 0.75rem;
@@ -105,3 +133,41 @@ select { font: inherit; font-size: 1rem; }
   max-width: 280px;
   z-index: 10;
 }
+
+.detail-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.detail-head a, .gname a.src { font-size: 0.8rem; }
+.detail th.grader { white-space: normal; min-width: 240px; font-weight: 400; color: var(--text-primary); vertical-align: top; }
+.detail td.cell { vertical-align: top; }
+.gname { font-weight: 600; }
+.gname .tag { font-weight: 400; }
+.gdesc { margin: 2px 0 0; color: var(--text-secondary); font-size: 0.85rem; white-space: pre-line; }
+.gcheck { margin-top: 2px; color: var(--text-secondary); font-size: 0.8rem; }
+.gcheck details { margin-top: 2px; }
+.gcheck summary { cursor: pointer; width: fit-content; }
+.gcheck code { display: block; white-space: pre-wrap; word-break: break-all; background: var(--surface-0); border: 1px solid var(--grid); border-radius: 4px; padding: 4px 6px; margin-top: 2px; }
+.votes { color: var(--text-secondary); font-size: 0.78rem; margin-top: 2px; }
+.vote { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.05em; }
+.vote.fail { color: var(--text-primary); font-weight: 700; }
+.detail .missed { font-weight: 700; }
+
+svg .line.base { stroke: var(--text-secondary); stroke-width: 1.5; stroke-dasharray: 4 3; }
+svg .pt.base { fill: var(--surface-1); stroke: var(--text-secondary); stroke-width: 1.5; }
+.key { white-space: nowrap; }
+.sw { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--series-1); vertical-align: middle; }
+.sw.base { border-top: 2px dashed var(--text-secondary); }
+h3.sub { font-size: 1rem; margin: 16px 0 2px; }
+.delta { font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); }
+.delta.up, .delta.down { color: var(--text-primary); }
+.without { color: var(--text-secondary); font-size: 0.8rem; }
+.effect { display: inline-block; font-size: 0.72rem; padding: 0 5px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-secondary); margin-top: 2px; }
+.effect.helps { border-color: var(--series-1); color: var(--text-primary); }
+.effect.hurts { border-color: var(--text-primary); color: var(--text-primary); font-weight: 700; }
+table.matrix { margin: 6px 0 4px; }
+table.matrix caption { caption-side: top; text-align: left; color: var(--text-secondary); font-size: 0.85rem; padding-bottom: 4px; }
+table.matrix th { font-size: 0.85rem; }
+td.mcell { text-align: center; min-width: 140px; cursor: help; }
+.mcount { font-size: 1.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mlabel { color: var(--text-secondary); font-size: 0.8rem; }
+td.mcell.helps { background: var(--seq-low); }
+td.mcell.helps .mlabel { color: var(--text-primary); }
+td.mcell.hurts .mcount { text-decoration: underline; text-decoration-thickness: 2px; }

@@ -44,6 +44,18 @@ check "cost and duration from the --json" '[ "$(q "$DB" "select round(cost_usd, 
 check "one result row" '[ "$(q "$DB" "select count(*) from results")" = 1 ]'
 check "the row: skill, case, runs, passes, errors, score as --json gives it" \
   '[ "$(q "$DB" "select skill, case_name, runs, passes, errors, round(score, 6) from results")" = "deepen|empty-arguments-asks|1|0|0|0.666667" ]'
+check "a row per grader, in the case's order, with the runs it passed in" \
+  '[ "$(q "$DB" "select group_concat(grader || \":\" || position || \":\" || weight || \":\" || passes || \"/\" || runs, \" \") from (select * from graders order by position)")" = "01-asks-for-prompt:0:1.0:1/1 02-nothing-else:1:1.0:0/1 03-no-other-work:2:1.0:1/1" ]'
+check "a grader's type and its judge's votes" '[ "$(q "$DB" "select group_concat(type || \":\" || votes, \" \") from (select * from graders order by position)")" = "llm:PPP llm:FPF llm:PPP" ]'
+echo "ingest: a database written before the columns added since"
+OLD="$WORK/old.db"
+python3 -c 'import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); c.executescript("CREATE TABLE periods (id INTEGER PRIMARY KEY, started_at TEXT NOT NULL, model TEXT NOT NULL, claude_version TEXT NOT NULL, commit_sha TEXT NOT NULL, runs_per_case INTEGER NOT NULL, partial INTEGER NOT NULL DEFAULT 0, cost_usd REAL, duration_seconds REAL); CREATE TABLE results (period_id INTEGER NOT NULL, skill TEXT NOT NULL, case_name TEXT NOT NULL, runs INTEGER NOT NULL, passes INTEGER NOT NULL, errors INTEGER NOT NULL, score REAL, PRIMARY KEY (period_id, skill, case_name)); INSERT INTO periods VALUES (9, \"2026-01-01T00:00:00.000000Z\", \"m\", \"v\", \"c\", 3, 0, 1, 1); CREATE TABLE graders (period_id INTEGER NOT NULL, skill TEXT NOT NULL, case_name TEXT NOT NULL, grader TEXT NOT NULL, position INTEGER NOT NULL, weight REAL NOT NULL, runs INTEGER NOT NULL, passes INTEGER NOT NULL, PRIMARY KEY (period_id, skill, case_name, grader)); INSERT INTO graders VALUES (9, \"s\", \"c\", \"g\", 0, 1, 3, 2);")' "$OLD"
+python3 "$BENCH" ingest --db "$OLD" --model m --claude-version v --commit c --runs-per-case 1 "$SAMPLE" >/dev/null 2>&1; rc=$?
+check "gains the columns, and takes the period" '[ $rc -eq 0 ] && [ "$(q "$OLD" "select count(*) from graders where type is not null")" = 3 ]'
+check "keeps its old rows" '[ "$(q "$OLD" "select runs, passes, type is null from graders where period_id=9")" = "3|2|1" ]'
+check "an old period reads as run without a baseline" '[ "$(q "$OLD" "select ablation from periods where id=9")" = none ]'
+check "results gain the without columns" '[ "$(q "$OLD" "select count(*) from pragma_table_info(\"results\") where name like \"%_without\"")" = 4 ]'
+check "no grader explanation in the database" '[ "$(q "$DB" "select count(*) from pragma_table_info(\"graders\") where name like \"%expl%\"")" = 0 ]'
 check "no transcript, reply or prompt text in the database" '! grep -a -q -e "judge votes" -e "/deepen" -e "trace.jsonl" "$DB"'
 
 echo "ingest: a second period leaves the first as it was"
@@ -58,14 +70,27 @@ check "two periods on one day stay distinct" '[ "$(q "$DB" "select count(distinc
 check "the second date is a timestamp to the microsecond" \
   '[[ "$(q "$DB" "select started_at from periods where id=2")" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z$ ]]'
 
+echo "ingest: a period run with and without the skill"
+WW="$ROOT/bench/testdata/sample-with-without.json"
+DBW="$WORK/ww.db"
+python3 "$BENCH" ingest --db "$DBW" --model m --claude-version v --commit c --runs-per-case 1 "$WW" >/dev/null 2>&1; rc=$?
+check "exits 0, the period's ablation recorded" '[ $rc -eq 0 ] && [ "$(q "$DBW" "select ablation, partial from periods")" = "with-without|0" ]'
+check "both arms' runs, passes, errors and scores" \
+  '[ "$(q "$DBW" "select runs, passes, errors, round(score, 4), runs_without, passes_without, errors_without, round(score_without, 4) from results")" = "1|1|0|1.0|1|0|0|0.6667" ]'
+check "each grader in both arms, with its judge's votes" \
+  '[ "$(q "$DBW" "select group_concat(grader || \":\" || passes || \"/\" || runs || \":\" || votes || \":\" || passes_without || \"/\" || runs_without || \":\" || votes_without || \":\" || with_only, \" \") from (select * from graders order by position)")" = "01-asks-for-prompt:1/1:PPP:1/1:PPP:0 02-nothing-else:1/1:PPP:0/1:FFF:0 03-no-other-work:1/1:FPP:1/1:PPP:0" ]'
+check "a period with no baseline leaves the without columns empty" '[ "$(q "$DB" "select count(*) from results where runs_without is not null or score_without is not null")" = 0 ] && [ "$(q "$DB" "select ablation from periods where id=1")" = none ]'
+python3 "$BENCH" ingest --db "$WORK/mixed.db" --model m --claude-version v --commit c --runs-per-case 1 "$SAMPLE" "$WW" >/dev/null 2>&1; rc=$?
+check "refuses files run with two ablations in one period" '[ $rc -ne 0 ] && [ "$(q "$WORK/mixed.db" "select count(*) from periods" 2>/dev/null || echo 0)" = 0 ]'
+
 echo "ingest: what it refuses"
-python3 - "$SAMPLE" "$WORK/with-without.json" <<'EOF'
+python3 - "$SAMPLE" "$WORK/other-ablation.json" <<'EOF'
 import json, sys
-d = json.load(open(sys.argv[1])); d["suite"]["ablation"] = "with-without"
+d = json.load(open(sys.argv[1])); d["suite"]["ablation"] = "half-and-half"
 json.dump(d, open(sys.argv[2], "w"))
 EOF
 printf 'not json' > "$WORK/bad.json"
-for args in "with-without.json|ablation" "bad.json|bad"; do
+for args in "other-ablation.json|ablation" "bad.json|bad"; do
   f="${args%%|*}"; name="${args##*|}"
   python3 "$BENCH" ingest --db "$WORK/r-$name.db" --model m --claude-version v --commit c --runs-per-case 1 "$WORK/$f" >/dev/null 2>&1; rc=$?
   check "refuses $f" '[ $rc -ne 0 ]'
@@ -78,8 +103,8 @@ check "refuses an empty claude version" '[ $rc -ne 0 ]'
 
 echo "init: an empty database with the schema"
 python3 "$BENCH" init --db "$WORK/init.db" >/dev/null
-check "periods and results tables" '[ "$(q "$WORK/init.db" "select group_concat(name) from (select name from sqlite_master where type=\"table\" order by name)")" = "periods,results" ]'
-check "the committed site/bench.db has the same tables" '[ "$(q "$ROOT/site/bench.db" "select group_concat(name) from (select name from sqlite_master where type=\"table\" order by name)")" = "periods,results" ]'
+check "periods, results and graders tables" '[ "$(q "$WORK/init.db" "select group_concat(name) from (select name from sqlite_master where type=\"table\" order by name)")" = "graders,periods,results" ]'
+check "the committed site/bench.db has the same tables" '[ "$(q "$ROOT/site/bench.db" "select group_concat(name) from (select name from sqlite_master where type=\"table\" order by name)")" = "graders,periods,results" ]'
 
 echo "period: a throwaway repo with a fake claude"
 REPO="$WORK/repo"
@@ -89,6 +114,8 @@ cp "$BENCH" "$REPO/bench/"
 for c in alpha/tests/evals/one alpha/tests/evals/two beta/tests/evals/three; do
   echo "name: ${c##*/}" > "$REPO/skills/$c/case.yaml"
 done
+mkdir -p "$REPO/skills/alpha/tests/evals/one/graders"
+printf -- '---\ntype: regex\ntarget: trace\npattern: x\n---\n\nThe run says x.\n' > "$REPO/skills/alpha/tests/evals/one/graders/01-says-x.md"
 touch "$REPO/skills/alpha/tests/evals/results/.keep" "$REPO/skills/beta/tests/evals/benchmarks/.keep" \
   "$REPO/skills/beta/tests/evals/mocks/.keep" "$REPO/skills/gamma/tests/x.test.sh"
 git -C "$REPO" init -q
@@ -106,28 +133,41 @@ if [ "$1" = "--version" ]; then echo "9.9.9 (Claude Code)"; exit 0; fi
 echo "cwd=$PWD args=$*" >> "$FAKE_CALLS"
 shift 2
 target="$1"; shift
-evaldir="" json="" runs=1
+evaldir="" json="" runs=1 ablation=none
 while [ $# -gt 0 ]; do
   case "$1" in
     --eval-dir) evaldir="$2"; shift 2 ;;
     --json) json="$2"; shift 2 ;;
     --runs) runs="$2"; shift 2 ;;
+    --ablation) ablation="$2"; shift 2 ;;
     *) shift ;;
   esac
 done
 skill="${evaldir%%/*}"
 [ "$skill" = "${FAKE_FAIL:-}" ] && exit 1
-python3 - "$target/$evaldir" "$evaldir" "$runs" "$json" "${FAKE_SHORT:-}" <<'PY'
+python3 - "$target/$evaldir" "$evaldir" "$runs" "$json" "${FAKE_SHORT:-}" "$ablation" <<'PY'
 import json, os, sys
-evals, rel, runs, out, short = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5]
+evals, rel, runs, out, short, ablation = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5], sys.argv[6]
 cases = []
 for i, name in enumerate(sorted(n for n in os.listdir(evals) if os.path.isdir(os.path.join(evals, n)) and n not in ("results", "mocks", "benchmarks"))):
     n = runs - 1 if name == short else runs
-    arm = [{"score": 1.0 if (i + k) % 2 == 0 else 0.5, "passed": (i + k) % 2 == 0, "error": None, "costUsd": 0.01, "durationSeconds": 2} for k in range(n)]
+    arm = [{"score": 1.0 if (i + k) % 2 == 0 else 0.5, "passed": (i + k) % 2 == 0, "error": None, "costUsd": 0.01, "durationSeconds": 2,
+            "graders": [{"name": "01-says-x", "passed": True, "weight": 1, "scored": True, "explanation": "SECRET-RUN-OUTPUT", "evidence": "SECRET-RUN-OUTPUT"},
+                        {"name": "02-judged", "passed": (i + k) % 2 == 0, "weight": 2, "scored": True, "explanation": "judge votes",
+                         "judgeVotes": [True, (i + k) % 2 == 0, False]}]} for k in range(n)]
     score = sum(r["score"] for r in arm) / len(arm)
-    cases.append({"name": name, "dir": f"{rel}/{name}", "arms": {"with": arm}, "aggregates": {"score": score, "passRate": 0}})
+    defs = [{"name": "01-says-x", "type": "regex", "weight": 1, "config": {"target": "trace", "pattern": "x", "match": "contains", "flags": ""}},
+            {"name": "02-judged", "type": "llm", "weight": 2, "config": {"criteria": "It is judged.", "focus": "last_message"}}]
+    arms, agg = {"with": arm}, {"score": score, "passRate": 0}
+    if ablation == "with-without":
+        arms["without"] = [{"score": 0.5, "passed": False, "error": None,
+                            "graders": [{"name": "01-says-x", "passed": False, "weight": 1, "scored": True},
+                                        {"name": "02-judged", "passed": True, "weight": 2, "scored": True, "judgeVotes": [True, True, False]}]}
+                           for k in range(runs)]
+        agg["scoreWithout"] = 0.5
+    cases.append({"name": name, "dir": f"{rel}/{name}", "graders": defs, "arms": arms, "aggregates": agg})
 json.dump({"schemaVersion": 1, "costUsd": 0.5, "durationSeconds": 10, "partial": False,
-           "suite": {"ablation": "none"}, "cases": cases}, open(out, "w"))
+           "suite": {"ablation": ablation}, "cases": cases}, open(out, "w"))
 PY
 EOF
 printf '#!/bin/sh\nexit 0\n' > "$FAKE/bwrap"
@@ -187,6 +227,12 @@ check "one eval per skill with evals, gamma left out" '[ "$(wc -l < "$CALLS")" -
 check "each eval run from the repo root against skills/" '! grep -v "^cwd=$REPO args=plugin eval skills --eval-dir " "$CALLS"'
 check "with the period's flags" 'while read -r l; do for f in "--model claude-test-9" "--runs 3" "--ablation none" "--scaffold" "--trust-plugin" "--no-publish" "--allow-tools Bash Write Edit" "--concurrency 4"; do [[ "$l" == *"$f"* ]] || exit 1; done; done < "$CALLS"'
 check "its --json under TMPDIR" 'grep -q -- "--json $TMPD/bench-" "$CALLS"'
+check "each grader's type and config as the case defines it" '[ "$(q "$REPO/site/bench.db" "select type || \" \" || config from graders where case_name=\"one\" and grader=\"02-judged\"")" = "llm {\"criteria\": \"It is judged.\", \"focus\": \"last_message\"}" ]'
+check "a grader's description: its file's prose at the commit, no frontmatter" '[ "$(q "$REPO/site/bench.db" "select description from graders where case_name=\"one\" and grader=\"01-says-x\"")" = "The run says x." ]'
+check "no description for a grader with no file" '[ "$(q "$REPO/site/bench.db" "select count(*) from graders where grader=\"02-judged\" and description is not null")" = 0 ]'
+check "the judge's votes, a word per run" '[ "$(q "$REPO/site/bench.db" "select votes from graders where case_name=\"one\" and grader=\"02-judged\"")" = "PPF PFF PPF" ]'
+check "no votes for a grader with no judge" '[ "$(q "$REPO/site/bench.db" "select count(*) from graders where grader=\"01-says-x\" and votes is not null")" = 0 ]'
+check "no explanation or evidence in the database" '! grep -a -q SECRET-RUN-OUTPUT "$REPO/site/bench.db"'
 
 echo "period: a second period, with the database uncommitted"
 before="$(q "$REPO/site/bench.db" "select * from periods where id=1"; q "$REPO/site/bench.db" "select * from results where period_id=1 order by skill, case_name")"
@@ -213,6 +259,18 @@ for n in 0 9; do
   out="$(cd "$REPO" && echo y | PATH="$FAKE:$PATH" TMPDIR="$TMPD" python3 bench/bench.py period --model m --concurrency $n 2>&1)"; rc=$?
   check "--concurrency $n refused, nothing run or written" '[ $rc -ne 0 ] && [ ! -s "$CALLS" ] && [ "$(periods)" = "$before" ] && [[ "$out" == *"1 to 8"* ]]'
 done
+
+echo "period: --ablation with-without"
+: > "$CALLS"; before="$(periods)"
+out="$(cd "$REPO" && echo y | PATH="$FAKE:$PATH" TMPDIR="$TMPD" python3 bench/bench.py period --model m --ablation with-without 2>&1)"; rc=$?
+check "asks for twice the runs" '[[ "$out" == *"3 cases x 3 runs x 2 arms, with and without the skill = 18 billed runs"* ]]'
+check "passed to each eval" '[ $rc -eq 0 ] && [ "$(grep -c -- "--ablation with-without " "$CALLS")" = 2 ]'
+pid=$((before + 1))
+check "one period, with-without and complete" '[ "$(q "$REPO/site/bench.db" "select ablation, partial from periods where id=$pid")" = "with-without|0" ]'
+check "both arms of each case" '[ "$(q "$REPO/site/bench.db" "select count(*) from results where period_id=$pid and runs_without=3 and score_without=0.5")" = 3 ]'
+check "both arms of each grader" '[ "$(q "$REPO/site/bench.db" "select passes || \"/\" || runs || \" \" || passes_without || \"/\" || runs_without || \" \" || votes_without from graders where period_id=$pid and case_name=\"one\" and grader=\"02-judged\"")" = "2/3 3/3 PPF PPF PPF" ]'
+out="$(cd "$REPO" && echo y | PATH="$FAKE:$PATH" TMPDIR="$TMPD" python3 bench/bench.py period --model m --ablation sometimes 2>&1)"; rc=$?
+check "refuses another ablation" '[ $rc -ne 0 ] && [ "$(periods)" = "$pid" ]'
 
 echo "site: sql.js pinned, with SRI"
 check "index.html loads sql.js from a pinned version with an integrity hash" \
