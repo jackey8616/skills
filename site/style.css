@@ -84,21 +84,35 @@ tbody th { color: var(--text-primary); font-weight: 500; }
 td.num, th.num { text-align: right; }
 td.cell { text-align: right; min-width: 64px; }
 td.cell .runs { color: var(--text-secondary); font-size: 0.8rem; }
-.toggle {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  text-align: left;
+tr.case { cursor: pointer; }
+tr.case:hover th, tr.case:hover td { background: var(--surface-0); }
+tr.case:focus-visible { outline: 2px solid var(--series-1); outline-offset: -2px; }
+tr.case[aria-selected="true"] th, tr.case[aria-selected="true"] td { background: var(--seq-low); }
+tr.case[aria-selected="true"] .runs { color: var(--text-primary); }
+tr.case[aria-selected="true"] th { box-shadow: inset 3px 0 0 var(--series-1); }
+
+.cases-layout {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(280px, 1fr);
+  gap: 16px;
+  align-items: start;
 }
-.toggle:hover, .toggle:focus-visible { color: var(--series-1); }
-.toggle .chev { display: inline-block; width: 1.1em; color: var(--text-secondary); transition: transform 0.15s; }
-.toggle[aria-expanded="true"] .chev { transform: rotate(90deg); }
-tr.grader th, tr.grader td { font-size: 0.82rem; padding-top: 3px; padding-bottom: 3px; background: var(--surface-0); }
-tbody tr.grader th { padding-left: 26px; font-weight: 400; color: var(--text-secondary); }
-tr.grader td.missed { color: var(--text-primary); font-weight: 600; }
+@media (max-width: 760px) { .cases-layout { grid-template-columns: minmax(0, 1fr); } }
+.detail {
+  position: sticky;
+  top: 12px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+.detail h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.detail .summary { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0 0 4px; font-size: 0.9rem; }
+.detail .summary dt { color: var(--text-secondary); }
+.detail .summary dd { margin: 0; }
+.detail table { width: 100%; }
+.detail td.missed { font-weight: 700; }
 .tag {
   display: inline-block;
   font-size: 0.75rem;

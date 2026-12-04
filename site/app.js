@@ -124,11 +124,22 @@ function drawSkills(db, periods, pick) {
   return skills;
 }
 
+function runsText(r) {
+  return `${r.passes}/${r.runs} runs all passed${r.errors ? `, ${r.errors} errored` : ""}`;
+}
+
 function drawCases(db, periods, skill) {
   const res = rows(db, "SELECT period_id, case_name, runs, passes, errors, score FROM results WHERE skill = ? ORDER BY case_name", [skill]);
   const cases = [...new Set(res.map((r) => r.case_name))].sort();
   const cell = new Map(res.map((r) => [r.period_id + "\u0000" + r.case_name, r]));
   const cols = periods.filter((p) => res.some((r) => r.period_id === p.id));
+  let graders = [];
+  try {
+    graders = rows(db, "SELECT period_id, case_name, grader, position, weight, runs, passes FROM graders WHERE skill = ? ORDER BY position", [skill]);
+  } catch (e) {
+    // A database written before graders were recorded has no such table.
+  }
+
   const table = $("cases");
   table.replaceChildren();
   const head = el("tr");
@@ -140,63 +151,40 @@ function drawCases(db, periods, skill) {
   }
   table.appendChild(el("thead")).append(head);
   const body = table.appendChild(el("tbody"));
-  let graders = [];
-  try {
-    graders = rows(db, "SELECT period_id, case_name, grader, position, weight, runs, passes FROM graders WHERE skill = ? ORDER BY position", [skill]);
-  } catch (e) {
-    // A database written before graders were recorded has no such table.
-  }
+  const trs = new Map();
+  const select = (c) => {
+    for (const [name, tr] of trs) tr.setAttribute("aria-selected", String(name === c));
+    drawCase(c);
+  };
   for (const c of cases) {
-    const mine = graders.filter((g) => g.case_name === c);
-    const names = [...new Map(mine.map((g) => [g.grader, g.position])).entries()].sort((a, b) => a[1] - b[1]).map((e) => e[0]);
-    const gcell = new Map(mine.map((g) => [g.period_id + "\u0000" + g.grader, g]));
-    const tr = el("tr", { class: "case" });
-    const th = el("th", { scope: "row" });
-    const subRows = [];
-    if (names.length) {
-      const btn = el("button", { type: "button", class: "toggle", "aria-expanded": "false" });
-      btn.append(el("span", { class: "chev", "aria-hidden": "true" }, "\u25B8"), c);
-      btn.addEventListener("click", () => {
-        const open = btn.getAttribute("aria-expanded") !== "true";
-        btn.setAttribute("aria-expanded", String(open));
-        for (const r of subRows) r.hidden = !open;
-      });
-      th.append(btn);
-    } else {
-      th.textContent = c;
-    }
-    tr.append(th);
+    const tr = el("tr", { class: "case", tabindex: "0", "aria-selected": "false" });
+    tr.append(el("th", { scope: "row" }, c));
     for (const p of cols) {
       const r = cell.get(p.id + "\u0000" + c);
       const td = el("td", { class: "cell" });
       if (r) {
-        td.append(pct(r.score), el("br"), el("span", { class: "runs" }, `${r.passes}/${r.runs} runs all passed${r.errors ? `, ${r.errors} errored` : ""}`));
+        td.append(pct(r.score), el("br"), el("span", { class: "runs" }, runsText(r)));
       } else {
-        td.textContent = "\u2013";
+        td.textContent = "–";
         td.title = "no result in this period";
       }
       tr.append(td);
     }
-    body.append(tr);
-    for (const n of names) {
-      const gr = el("tr", { class: "grader" });
-      gr.hidden = true;
-      gr.append(el("th", { scope: "row" }, n));
-      for (const p of cols) {
-        const g = gcell.get(p.id + "\u0000" + n);
-        const td = el("td", { class: "cell" });
-        if (g) {
-          td.textContent = `${g.passes}/${g.runs} runs`;
-          if (g.passes < g.runs) td.classList.add("missed");
-          if (g.weight !== 1) td.title = `weight ${g.weight}`;
-        } else {
-          td.textContent = "\u2013";
-        }
-        gr.append(td);
+    tr.addEventListener("click", () => {
+      select(c);
+      // Stacked on a narrow screen, the details sit below the table.
+      if (matchMedia("(max-width: 760px)").matches) $("case-detail").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    tr.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(c); }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const i = cases.indexOf(c) + (e.key === "ArrowDown" ? 1 : -1);
+        if (i >= 0 && i < cases.length) { trs.get(cases[i]).focus(); select(cases[i]); }
       }
-      subRows.push(gr);
-      body.append(gr);
-    }
+    });
+    trs.set(c, tr);
+    body.append(tr);
   }
   const mean = el("tr");
   mean.append(el("th", { scope: "row" }, "Skill pass rate"));
@@ -205,6 +193,57 @@ function drawCases(db, periods, skill) {
     mean.append(el("td", { class: "cell" }, s.length ? pct(s.reduce((a, r) => a + r.score, 0) / s.length) : "–"));
   }
   body.append(mean);
+
+  function drawCase(c) {
+    const panel = $("case-detail");
+    panel.replaceChildren();
+    panel.append(el("h3", {}, c));
+    const mine = graders.filter((g) => g.case_name === c);
+    const summary = el("dl", { class: "summary" });
+    for (const p of cols) {
+      const r = cell.get(p.id + "\u0000" + c);
+      summary.append(el("dt", {}, periodLabel(p)));
+      summary.append(el("dd", {}, r ? `${pct(r.score)} score, ${runsText(r)}` : "no result"));
+    }
+    panel.append(summary);
+    if (!mine.length) {
+      panel.append(el("p", { class: "note" }, "No grader results recorded for this case."));
+      return;
+    }
+    const names = [...new Map(mine.map((g) => [g.grader, g.position])).entries()].sort((a, b) => a[1] - b[1]).map((e) => e[0]);
+    const gcell = new Map(mine.map((g) => [g.period_id + "\u0000" + g.grader, g]));
+    const t = el("table", { class: "graders" });
+    const h = el("tr");
+    h.append(el("th", { scope: "col" }, "Grader"));
+    for (const p of cols) h.append(el("th", { scope: "col", class: "num" }, periodLabel(p)));
+    t.appendChild(el("thead")).append(h);
+    const tb = t.appendChild(el("tbody"));
+    for (const n of names) {
+      const tr = el("tr");
+      tr.append(el("th", { scope: "row" }, n));
+      for (const p of cols) {
+        const g = gcell.get(p.id + "\u0000" + n);
+        const td = el("td", { class: "cell" });
+        if (g) {
+          td.textContent = `${g.passes}/${g.runs} runs`;
+          if (g.passes < g.runs) td.classList.add("missed");
+          if (g.weight !== 1) td.title = `weight ${g.weight}`;
+        } else {
+          td.textContent = "–";
+        }
+        tr.append(td);
+      }
+      tb.append(tr);
+    }
+    panel.append(el("p", { class: "note" }, "How many of the period's runs passed each grader. Bold: missed in at least one run."));
+    panel.appendChild(el("div", { class: "scroll" })).append(t);
+  }
+
+  // Open the case that lost the most in the latest period, else the first.
+  const last = cols[cols.length - 1];
+  const worst = last ? cases.map((c) => cell.get(last.id + "\u0000" + c)).filter(Boolean).sort((x, y) => (x.score ?? 1) - (y.score ?? 1))[0] : null;
+  if (cases.length) select(worst ? worst.case_name : cases[0]);
+  else $("case-detail").replaceChildren();
 }
 
 function drawPeriods(db) {

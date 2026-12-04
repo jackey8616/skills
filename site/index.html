@@ -31,8 +31,11 @@
       <p class="note">A case has several graders, each a check on one run. Its <strong>score</strong> is the share of its graders
         a run passed, weighted, averaged over the period's runs, as <code>claude plugin eval --json</code> gives it.
         <strong>Runs all passed</strong> counts the runs that passed every grader. So a case can score 75% with no run
-        passing: each run missed one grader of four. Open a case to see how many runs passed each grader.</p>
-      <div class="scroll"><table id="cases"></table></div>
+        passing: each run missed one grader of four. Choose a case to see how many runs passed each grader.</p>
+      <div class="cases-layout">
+        <div class="scroll"><table id="cases"></table></div>
+        <aside id="case-detail" class="detail" aria-live="polite"></aside>
+      </div>
     </section>
 
     <section id="periods-section" hidden>
