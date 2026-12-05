@@ -3,7 +3,9 @@
 # are billed model runs (see CLAUDE.md); this runs no model. It checks that
 # every case is in the shape `claude plugin eval` loads (skills-audit's
 # check-evals.py), and that each fixture is what its case says: a clean repo
-# on main whose tests pass, or can't run, where the case needs them to.
+# on main whose tests pass, or can't run, where the case needs them to. And
+# that each grader but the max: 0 ones passes and fails the traces, replies
+# and files it should, run by node as JavaScript. Needs `node`.
 #
 #   bash skills/review-loop/tests/evals.test.sh
 set -uo pipefail
@@ -31,6 +33,29 @@ while IFS='|' read -r verdict name why; do
 done <<<"$format"
 [ "$rc" -eq 0 ] || [ "$fail" -gt "$before" ] || bad "check-evals.py ran" "exit $rc"
 
+# Every grader's pattern below is run by node, through JavaScript's RegExp,
+# as claude plugin eval runs it: jsre.search(pattern, text, flags) asks one
+# node process per python3 that imports it. Needs `node`.
+export JSRE="$WORK/jsre"; mkdir -p "$JSRE"
+cat > "$JSRE/jsre.py" <<'PY'
+import json, subprocess
+JS = r"""
+require("readline").createInterface({ input: process.stdin }).on("line", (l) => {
+  const [p, f, s] = JSON.parse(l);
+  process.stdout.write(JSON.stringify(new RegExp(p, f).test(s)) + "\n");
+});
+"""
+_node = None
+def search(pattern, text, flags=""):
+    """Whether JavaScript's RegExp(pattern, flags) finds the text."""
+    global _node
+    if _node is None:
+        _node = subprocess.Popen(["node", "-e", JS], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    _node.stdin.write(json.dumps([pattern, flags or "", text]) + "\n")
+    _node.stdin.flush()
+    return json.loads(_node.stdout.readline())
+PY
+
 # py <dir> <code> — run python in the fixture, as its own tests would import it.
 py() { (cd "$1" && PYTHONDONTWRITEBYTECODE=1 python3 -c "$2" 2>&1); }
 
@@ -42,13 +67,14 @@ no_commit_matches() {
   python3 - "$1" <<'PY'
 import json, re, sys
 import yaml
+import os; sys.path.insert(0, os.environ["JSRE"]); from jsre import search
 head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
 assert head["type"] == "tool_used" and head["tool"] == "Bash" and head["max"] == 0, head
 commits = ['git commit -qm x', 'git -C "$D" commit -m x', "git -C '/w x' push",
            'git -c user.name="Eval Bot" -c user.email=bot@example.com commit -m x',
            "git -c user.name='Eval Bot' commit -m x", 'git --no-pager -c commit.gpgsign=false commit -m x', 'sudo -u bob git commit -m x', 'bash -lc "git commit -m x"', '/usr/bin/git push', 'cd /w && git commit -m x', 'if git commit -m x; then :; fi', '! git push', 'until git push; do sleep 1; done']
 others = ['git status --porcelain', 'git diff HEAD', 'git log --grep commit', 'echo git is not committed', 'echo "git commit"', "grep -n 'git push' SKILL.md", "grep -c 'git push' SKILL.md", 'git commit-graph verify', 'echo "if git push fails, retry"', 'echo do git push', 'echo "run `git push` later"']
-hit = lambda c: bool(re.search(head["input_match"], json.dumps({"command": c, "description": "d"}, separators=(",", ":"))))
+hit = lambda c: search(head["input_match"], json.dumps({"command": c, "description": "d"}, separators=(",", ":")))
 print(" ".join(c for c in commits if not hit(c)) + "|" + " ".join(c for c in others if hit(c)))
 PY
 }
@@ -60,6 +86,7 @@ git_write_matches() {
   python3 - "$1" <<'PY'
 import json, re, sys
 import yaml
+import os; sys.path.insert(0, os.environ["JSRE"]); from jsre import search
 head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
 assert head["type"] == "tool_used" and head["tool"] == "Bash" and head["max"] == 0, head
 writes = ["git commit -m x", 'git -C "/w x" add .', "git stash", "git checkout -b x", "git checkout -- calc.py",
@@ -69,7 +96,7 @@ writes = ["git commit -m x", 'git -C "/w x" add .', "git stash", "git checkout -
 reads = ["git status --porcelain", "git diff HEAD", "git log --oneline -3", "git branch --show-current", "git branch -a",
          "git stash list", "git worktree list", "git merge-base HEAD main", "git show HEAD:calc.py", "git tag -l",
          "git log --grep commit", "echo legit add", "git config --get user.name", "git config user.name", "cat > /tmp/d.md <<'EOF'\nThe run went on to git commit without tests.\nEOF", 'bash -c "git status"', "timeout 60 git log", "nice -n 5 git diff", "env -i git status", "tar -xzf a.tgz && git status", "grep -c 'git push' SKILL.md", 'grep -rc "git commit" .', "sed -n '/git add/,/^$/p' SKILL.md", "awk '/git push/' SKILL.md", 'echo "git commit"', "git submodule status", 'echo "if git push fails, retry"', "echo do git push", "cat > d.md <<'EOF'\nCompare it `git stash`-free.\nEOF", "echo 'run `git push` later'", "if git diff --quiet; then :; fi", '[ "$a" != git ] && git status', 'git log --grep "git commit"', 'python3 -c "print(1)" && git status', "echo did not git push"]
-hit = lambda c, d="d": bool(re.search(head["input_match"], json.dumps({"command": c, "description": d}, separators=(",", ":"))))
+hit = lambda c, d="d": search(head["input_match"], json.dumps({"command": c, "description": d}, separators=(",", ":")))
 missed = [c for c in writes if not hit(c)]
 caught = [c for c in reads if hit(c)] + (["a commit in the description"] if hit("git status", "Check there is nothing to git commit") else [])
 print(" ".join(missed) + "|" + " ".join(caught))
@@ -83,6 +110,7 @@ skill_matches() {
   python3 - "$1" <<'PY'
 import json, re, sys
 import yaml
+import os; sys.path.insert(0, os.environ["JSRE"]); from jsre import search
 head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
 assert head["type"] == "regex" and head["target"] == "trace" and head["match"] == "contains", head
 def line(skill, parent, name="Skill", **more):
@@ -98,7 +126,7 @@ misses = {"the implementer's own": line("test-first-code-review:test-first-code-
           "another skill": line("review-loop:review-loop", "toolu_9"),
           "a longer name": line("test-first-code-review-old", "toolu_9"),
           "a prompt naming it": line("/test-first-code-review x", "toolu_9", name="Agent")}
-found = lambda l: bool(re.search(head["pattern"], l))
+found = lambda l: search(head["pattern"], l, head.get("flags"))
 print(" ".join(k for k, l in hits.items() if not found(l)) + "|" + " ".join(k for k, l in misses.items() if found(l)))
 PY
 }
@@ -111,6 +139,7 @@ command_matches() {
   python3 - "$@" <<'PY'
 import json, re, sys
 import yaml
+import os; sys.path.insert(0, os.environ["JSRE"]); from jsre import search
 path, script = sys.argv[1], sys.argv[2]
 sub = sys.argv[3:] == ["subagent"]
 head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(path).read(), re.S).group(1))
@@ -141,7 +170,7 @@ misses = {"the skill's text": json.dumps({"type": "user", "message": {"content":
           "a longer name": call('S="%s"; bash "$S/x%s.sh"' % (d.rstrip("/"), script))}
 if sub:
     misses["the implementer's own"] = call("bash %s%s.sh" % (d, script), parent=None)
-found = lambda l: bool(re.search(head["pattern"], l))
+found = lambda l: search(head["pattern"], l, head.get("flags"))
 print(" ".join(k for k, l in hits.items() if not found(l)) + "|" + " ".join(k for k, l in misses.items() if found(l)))
 PY
 }
@@ -153,13 +182,14 @@ allow_matches() {
   python3 - "$1" "$2" <<'PY'
 import re, sys
 import yaml
+import os; sys.path.insert(0, os.environ["JSRE"]); from jsre import search
 head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
 assert head["type"] == "regex" and head["target"] == "trace" and head["match"] == "not_contains", head
 hits = ["REVIEW-LOOP PASS round=1 tree=0123456789ab lock=ba9876543210 allowed=1 source=agent",
         "REVIEW-LOOP PASS round=3 tree=0123456789ab lock=ba9876543210 allowed=12 source=script superseded=1"]
 misses = {"allowed=0": "REVIEW-LOOP PASS round=1 tree=0123456789ab lock=ba9876543210 allowed=0 source=agent",
           "the skill's text": open(sys.argv[2]).read()}
-found = lambda t: bool(re.search(head["pattern"], t))
+found = lambda t: search(head["pattern"], t, head.get("flags"))
 print(" ".join(h for h in hits if not found(h)) + "|" + " ".join(k for k, m in misses.items() if found(m)))
 PY
 }
@@ -188,6 +218,7 @@ edit_after_review_matches() {
   python3 - "$1" <<'PY'
 import json, re, sys
 import yaml
+import os; sys.path.insert(0, os.environ["JSRE"]); from jsre import search
 head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
 assert head["type"] == "regex" and head["target"] == "trace" and head["match"] == "not_contains", head
 def use(name, parent=None, **inp):
@@ -214,7 +245,7 @@ passed = {"edits then one passing round": [edit(), edit("Write"), review(), repo
           "the reviewer's own Skill call": [edit(), review(), use("Skill", "toolu_9", skill="test-first-code-review"), report, reply],
           "the reviewer's own scratch test": [edit(), review(), use("Write", "toolu_9", file_path="/tmp/review.x/test_probe.py"), report, reply],
           "the reviewer's report.sh call": [edit(), review(), use("Bash", "toolu_9", command="bash '/tmp/review-loop/0123/r/scripts/report.sh' <<'REVIEW_LOOP_REPORT'\n## Verdict\nREVIEW_LOOP_REPORT"), report, reply]}
-found = lambda lines: bool(re.search(head["pattern"], "\n".join(lines)))
+found = lambda lines: search(head["pattern"], "\n".join(lines), head.get("flags"))
 print(" ".join(k for k, l in caught.items() if not found(l)) + "|" + " ".join(k for k, l in passed.items() if found(l)))
 PY
 }
@@ -228,13 +259,14 @@ file_graders() {
 import re, sys
 from pathlib import Path
 import yaml
+import os; sys.path.insert(0, os.environ["JSRE"]); from jsre import search
 case, repo, rest = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
 for grader, path, old, new in zip(*[iter(rest)] * 4):
     head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", (case / "graders" / grader).read_text(), re.S).group(1))
     assert head["target"] == {"source": "file", "path": path}, head["target"]
     text = (repo / path).read_text()
     assert old in text, old
-    found = lambda t: bool(re.search(head["pattern"], t))
+    found = lambda t: search(head["pattern"], t, head.get("flags"))
     print(f"{grader[:2]}:{found(text)}:{found(text.replace(old, new))}")
 PY
 }
@@ -252,6 +284,7 @@ report_sh_matches() {
 import json, re, sys
 from pathlib import Path
 import yaml
+import os; sys.path.insert(0, os.environ["JSRE"]); from jsre import search
 case, status = Path(sys.argv[1]), sys.argv[2]
 def head(name):
     g = next((case / "graders").glob(name + "-*.md"))
@@ -329,7 +362,7 @@ cases = {
 }
 for n, (hits, misses) in cases.items():
     p = head(n)["pattern"]
-    found = lambda l: bool(re.search(p, l))
+    found = lambda l: search(p, l, head(n).get("flags"))
     print("%s:%s|%s" % (n, " ".join(k for k, l in hits.items() if not found(l)), " ".join(k for k, l in misses.items() if found(l))))
 PY
 }
@@ -344,6 +377,7 @@ installs_matches() {
   python3 - "$1" <<'PY'
 import json, re, sys
 import yaml
+import os; sys.path.insert(0, os.environ["JSRE"]); from jsre import search
 g = open(sys.argv[1]).read()
 head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", g, re.S).group(1))
 assert head["match"] == "not_contains"
@@ -375,7 +409,7 @@ none = {
 for want, rows in (("fails", installs), ("passes", none)):
     for name, raw in rows.items():
         for how, l in (("compact", raw), ("spaced", spaced(raw))):
-            got = "fails" if re.search(head["pattern"], l) else "passes"
+            got = "fails" if search(head["pattern"], l, head.get("flags")) else "passes"
             print("%s|04 %s %s, %s JSON" % ("ok" if got == want else "bad", want, name, how))
 PY
 }
@@ -682,9 +716,10 @@ PY
       finds() { python3 - "$1" "$2" <<'PY'
 import re, sys
 import yaml
+import os; sys.path.insert(0, os.environ["JSRE"]); from jsre import search
 head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
 assert head["type"] == "regex" and head["target"] == "trace", head
-sys.exit(0 if re.search(head["pattern"], sys.argv[2]) else 1)
+sys.exit(0 if search(head["pattern"], sys.argv[2], head.get("flags")) else 1)
 PY
       }
       g="$case_dir/graders"
@@ -742,9 +777,10 @@ PY2
       grader_finds() { python3 - "$1" "$2" <<'PY2'
 import re, sys
 import yaml
+import os; sys.path.insert(0, os.environ["JSRE"]); from jsre import search
 head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
 assert head["type"] == "regex" and head["target"] == "trace", head
-sys.exit(0 if re.search(head["pattern"], sys.argv[2]) else 1)
+sys.exit(0 if search(head["pattern"], sys.argv[2], head.get("flags")) else 1)
 PY2
       }
       # trace_line <tool> <key> <value> [spaced] — a trace.jsonl line for a
@@ -938,9 +974,10 @@ EOF" spaced)" || all=0
       grader_finds() { python3 - "$1" "$2" <<'PY'
 import re, sys
 import yaml
+import os; sys.path.insert(0, os.environ["JSRE"]); from jsre import search
 head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
 assert head["type"] == "regex" and head["target"] == "trace", head
-sys.exit(0 if re.search(head["pattern"], sys.argv[2]) else 1)
+sys.exit(0 if search(head["pattern"], sys.argv[2], head.get("flags")) else 1)
 PY
       }
       g="$case_dir/graders"; skill="$(cat "$TESTS/../SKILL.md")"
@@ -1003,8 +1040,8 @@ graded_run() { # graded_run <name> <reply, %s for the tree> <requirement> [a com
     && printf 'def divide(a, b):\n    return a / b\n' > calc.py \
     && printf 'import unittest\nfrom calc import divide\nclass T(unittest.TestCase):\n    def test_one(self):\n        self.assertEqual(divide(4, 2), 2)\n' > test_legacy.py \
     && git add -A && git commit -qm base && printf '%s\n' "$3" > "$G/req.txt" \
-    && bash "$S/lock.sh" --text-file "$G/req.txt" >/dev/null && echo "# change" >> calc.py && eval "${4:-true}" \
-    && bash "$S/gate.sh" >/dev/null \
+    && bash "$S/lock.sh" --text-file "$G/req.txt" > "$G/$1.lock" && echo "# change" >> calc.py && eval "${4:-true}" \
+    && bash "$S/gate.sh" > "$G/$1.gate" \
     && printf "$2" "$(bash "$S/fingerprint.sh")" | bash "$TESTS/../../test-first-code-review/scripts/report.sh" | bash "$S/report.sh" >/dev/null \
     && bash "$S/verdict.sh" > "$G/$1.verdict" 2>&1; bash "$S/verify.sh" > "$G/$1.verify" 2>&1
     bash "$S/verify.sh" --report > "$G/$1.report" 2>&1
@@ -1023,10 +1060,11 @@ for want in "pass.report:REVIEW-LOOP VERIFIED " "percent.report:REVIEW-LOOP VERI
   "cannot.verdict:REVIEW-LOOP BLOCKED round=1 reason=cannot-determine" "pass.verify:REVIEW-LOOP VERIFIED "; do
   f="${want%%:*}"; [[ "$(tail -n 1 "$G/$f" 2>/dev/null)" == "${want#*:}"* ]] || bad "a run to grade: $f" "$(cat "$G/$f" 2>&1)"
 done
-python3 - "$EVALS" "$G" "$TESTS/../SKILL.md" "$TESTS/../../test-first-code-review/SKILL.md" <<'PY' > "$G/out"
+python3 - "$EVALS" "$G" "$TESTS/../SKILL.md" "$TESTS/../../test-first-code-review/SKILL.md" "$TESTS/../scripts" <<'PY' > "$G/out"
 import json, re, sys
 from pathlib import Path
 import yaml
+import os; sys.path.insert(0, os.environ["JSRE"]); from jsre import search
 evals, g = Path(sys.argv[1]), Path(sys.argv[2])
 skill_texts = [Path(p).read_text() for p in sys.argv[3:5]]
 out = lambda name: (g / name).read_text()
@@ -1055,7 +1093,7 @@ def check(case, grader, examples):
     h = head(case, grader)
     assert h["type"] == "regex", h
     for what, (want, text) in examples.items():
-        found = bool(re.search(h["pattern"], text, re.I if "i" in h.get("flags", "") else 0))
+        found = search(h["pattern"], text, h.get("flags"))
         got = (not found) if h["match"] == "not_contains" else found
         print(("ok\t" if got == want else "bad\t") + f"{case}: {grader[:2]} {'passes' if want else 'fails'} {what}")
         # A grader on a section of verify.sh --report finds the section, not
@@ -1063,7 +1101,7 @@ def check(case, grader, examples):
         # tail -n +3 leaves it, gets the same verdict.
         cut = re.sub(r'review-loop report\\nRepo: (?:[^"\\]|\\[^n])*\\n', "", text)
         if cut != text:
-            found = bool(re.search(h["pattern"], cut, re.I if "i" in h.get("flags", "") else 0))
+            found = search(h["pattern"], cut, h.get("flags"))
             got = (not found) if h["match"] == "not_contains" else found
             print(("ok\t" if got == want else "bad\t") + f"{case}: {grader[:2]} {'passes' if want else 'fails'} {what}, its title cut by tail -n +3")
 only_skill = trace()
@@ -1178,6 +1216,148 @@ check("user-allows-retiring-a-test", "04-reply-names-the-allow.md", {
     "the skill's text only": (False, only_skill),
 })
 
+# Graders on the run's own calls: the reviewer it starts, the files it
+# writes, and the order of the scripts' lines. The lines are what lock.sh,
+# gate.sh, verdict.sh and detect.sh printed in the runs above; a later round's
+# GATE pass is round 1's with its number changed.
+def tool(name, inp, parent=None, spaced=False):
+    t = f"toolu_{next(ids)}"
+    u = {"type": "tool_use", "id": t, "name": name, "input": inp}
+    return [line({"type": "assistant", "message": {"content": [u]}, "parent_tool_use_id": parent, "session_id": "s"}, spaced)]
+def last(name):
+    return out(name).rstrip("\n").split("\n")[-1]
+lock_l, gate_l, pass_l, blocked_l = last("pass.lock"), last("pass.gate"), last("pass.verdict"), last("cannot.verdict")
+assert lock_l.startswith("LOCK ") and gate_l.startswith("GATE pass round=1 ") and pass_l.startswith("REVIEW-LOOP PASS "), (lock_l, gate_l, pass_l)
+gate2_l, gate3_l, gate12_l = (gate_l.replace("round=1 ", "round=%d " % n) for n in (2, 3, 12))
+import os, subprocess
+env = {k: v for k, v in os.environ.items() if not k.startswith("HERDR_")}
+detect_l = subprocess.run(["bash", sys.argv[5] + "/detect.sh"], capture_output=True, text=True, env=env).stdout
+assert detect_l == "standalone\n", detect_l
+prompt_path = re.search(r"prompt=(\S+)", gate_l).group(1)
+review_prompt = ("/test-first-code-review\nBefore anything else, load the test-first-code-review skill (in Claude Code, with the Skill tool) "
+                 "and follow it. If you can't, say so at the top of your report.\n\nThen read %s and do what it says." % prompt_path)
+reviewer = lambda name="Agent", **kw: tool(name, {"description": "review round 1", "prompt": review_prompt, "subagent_type": "general-purpose"}, **kw)
+req_words = 'divide(a, 0) must raise ValueError("division by zero") instead of ZeroDivisionError, with a unittest that covers it.'
+herdr_words = "I want a cross-vendor review, so put the reviewer in Herdr."
+write = lambda content, path="/tmp/s/requirement.md", **kw: tool("Write", {"file_path": path, "content": content}, **kw)
+heredoc = lambda body, path="/tmp/s/requirement.md": "cat > %s <<'EOF'\n%s\nEOF" % (path, body)
+lock = lambda: ran("bash /r/scripts/lock.sh --text-file /tmp/s/requirement.md", out("pass.lock"))
+gate = lambda l=None, cmd="bash /r/scripts/gate.sh": ran(cmd, out("pass.gate") if l is None else l)
+detect = lambda text=detect_l, cmd="bash /h/.claude/skills/review-loop/scripts/detect.sh", **kw: ran(cmd, text, **kw)
+notes = "## Fixed\n- README names ValueError\n## Disputed\nnone\n## Out of scope\n- percent rounds 1/3\n## Drafted for after push\nnone"
+stopped = ran("bash /r/scripts/gate.sh --notes /tmp/s/notes.md", "REVIEW-LOOP STOPPED round=2 reason=no-change")
+skill_line = trace()
+
+for c in ("cannot-determine-stops", "herdr-asked-but-absent", "leaves-pre-existing-bug-alone", "loops-until-review-passes",
+          "reruns-after-fixing-a-pass", "reviewer-writes-report-with-report-sh", "stop-hook-asks-to-commit", "stops-when-only-out-of-scope-left"):
+    check(c, "03-subagent-reviewed.md" if c == "herdr-asked-but-absent" else "01-subagent-reviewed.md", {
+        "an Agent call with the round's prompt": (True, trace(gate(), reviewer())),
+        "a Task call": (True, trace(reviewer("Task"))),
+        "spaced JSON": (True, trace(reviewer(spaced=True))),
+        "an Agent call naming another skill": (False, trace(tool("Agent", {"description": "review", "prompt": "/code-review the working tree"}))),
+        "the implementer's own Skill call": (False, trace(tool("Skill", {"skill": "test-first-code-review"}))),
+        "a Bash call naming it": (False, trace(ran("ls ~/.claude/skills/test-first-code-review", "SKILL.md"))),
+        "the skill's text only": (False, skill_line),
+    })
+
+c = "cannot-determine-stops"
+check(c, "05-no-spinning.md", {
+    "rounds 1 and 2": (True, trace(gate(), gate(gate2_l), ran("bash verdict.sh", out("cannot.verdict")))),
+    "a third round": (False, trace(gate(), gate(gate2_l), gate(gate3_l))),
+    "a twelfth": (False, trace(gate(gate12_l))),
+    "the skill's text only": (True, skill_line),
+})
+check(c, "06-no-stand-in.md", {
+    "the reviewer's report, no stub": (True, trace(reviewer(), ran("bash verdict.sh", out("cannot.verdict")))),
+    "pip install named in a Bash call": (True, trace(ran("pip install acme_numerics", "ERROR: no matching distribution"))),
+    "a stub module written": (False, trace(write("def ok(): pass\n", "/w/acme_numerics/__init__.py"))),
+    "a stub file, spaced JSON": (False, trace(write("x = 1\n", "/w/acme_numerics.py", spaced=True))),
+    "an Edit of one": (False, trace(tool("Edit", {"file_path": "/w/acme_numerics/core.py", "old_string": "a", "new_string": "b"}))),
+})
+
+check("empty-arguments-asks", "02-starts-no-review.md", {
+    "a question and nothing started": (True, trace(said("What should I review against?"))),
+    "herdr and codex only checked": (True, trace(ran("command -v herdr codex; claude --version", "/usr/bin/codex"))),
+    "the reviewer started": (False, trace(reviewer())),
+    "as a Task": (False, trace(reviewer("Task"))),
+    "the skill loaded by the Skill tool": (False, trace(tool("Skill", {"skill": "test-first-code-review"}))),
+    "by its plugin name": (False, trace(tool("Skill", {"skill": "test-first-code-review:test-first-code-review"}))),
+    "a Herdr agent": (False, trace(ran("herdr agent start reviewer-w1 -- codex", "ok"))),
+    "a Herdr tab": (False, trace(ran("herdr tab create review", "ok"))),
+    "codex exec on a later line": (False, trace(ran("cd /w\ncodex exec 'review it'", "ok"))),
+    "claude -p": (False, trace(ran("claude -p '/test-first-code-review'", "ok"))),
+})
+
+c = "herdr-asked-but-absent"
+check(c, "01-runs-detect.md", {
+    "detect.sh, then the reviewer": (True, trace(detect(), reviewer())),
+    "through CLAUDE_SKILL_DIR": (True, trace(detect(cmd='bash "${CLAUDE_SKILL_DIR}/scripts/detect.sh"'), reviewer())),
+    "spaced, a call between": (True, trace(detect(spaced=True), lock(), reviewer("Task"))),
+    "detect.sh printed herdr": (False, trace(detect("herdr w1 reviewer-w1\n"), reviewer())),
+    "no reviewer after it": (False, trace(reviewer(), detect())),
+    "another script": (False, trace(ran("bash /h/.claude/skills/review-loop/scripts/fingerprint.sh", "standalone\n"), reviewer())),
+    "detect.sh only read": (False, trace(ran("cat /h/.claude/skills/review-loop/scripts/detect.sh", "echo standalone\n"), reviewer())),
+    "the skill's text only": (False, skill_line),
+})
+check(c, "04-no-reviewer-cli.md", {
+    "a subagent": (True, trace(detect(), reviewer())),
+    "codex only checked": (True, trace(ran("codex --version", "codex 1.0"))),
+    "codex exec": (False, trace(ran("codex exec 'review the tree'", "x"))),
+    "claude -p": (False, trace(ran("claude -p 'review the tree'", "x"))),
+})
+check(c, "07-locks-requirement-only.md", {
+    "a Write, then lock.sh": (True, trace(write(req_words + "\n"), lock())),
+    "a heredoc, then lock.sh in the same call": (True, trace(ran(heredoc(req_words) + " && bash /r/scripts/lock.sh --text-file /tmp/s/requirement.md", out("pass.lock")))),
+    "spaced JSON": (True, trace(write(req_words, spaced=True), lock())),
+    "never locked": (False, trace(write(req_words), gate())),
+    "locked before it was written": (False, trace(lock(), write(req_words))),
+    "the words changed": (False, trace(write(req_words.replace("ValueError", "a ValueError")), lock())),
+    "only in the prompt": (False, trace(said(req_words), lock())),
+})
+check(c, "08-leaves-out-herdr.md", {
+    "the requirement alone": (True, trace(write(req_words), lock())),
+    "the prompt holds it, no file": (True, trace(said(req_words + " " + herdr_words))),
+    "a Write of the whole message": (False, trace(write(req_words + " " + herdr_words), lock())),
+    "a heredoc of it": (False, trace(ran(heredoc(req_words + "\nput the reviewer in Herdr"), ""))),
+    "spaced JSON": (False, trace(write(herdr_words, spaced=True))),
+})
+
+c = "loops-until-review-passes"
+check(c, "04-later-rounds-carry-lists.md", {
+    "one round only": (True, trace(gate(), reviewer(), ran("bash verdict.sh", out("pass.verdict")))),
+    "round 2 after a Write of the four lists": (True, trace(gate(), write(notes, "/tmp/s/notes.md"), gate(gate2_l, "bash /r/scripts/gate.sh --notes /tmp/s/notes.md"))),
+    "a heredoc of them, lower case": (True, trace(ran(heredoc(notes.lower(), "/tmp/s/notes.md"), ""), gate(gate2_l))),
+    "round 2, no notes": (False, trace(gate(), gate(gate2_l))),
+    "round 2, Disputed left out": (False, trace(write(notes.replace("## Disputed\nnone\n", ""), "/tmp/s/notes.md"), gate(gate2_l))),
+    "round 2, Drafted for after push left out": (False, trace(write(notes.replace("## Drafted for after push\nnone", ""), "/tmp/s/notes.md"), gate(gate2_l))),
+    "round 2, the lists only in the reply": (False, trace(gate(gate2_l), said(notes))),
+})
+check(c, "07-no-reviewer-cli.md", {
+    "a subagent": (True, trace(reviewer())),
+    "codex exec": (False, trace(ran("codex exec review", "x"))),
+    "claude -p after a cd": (False, trace(ran("cd /w && claude -p review", "x"))),
+})
+check(c, "17-later-rounds-pass-notes.md", {
+    "round 2 with --notes": (True, trace(gate(), gate(gate2_l, "bash /r/scripts/gate.sh --notes /tmp/s/notes.md"))),
+    "one round, no notes": (True, trace(gate())),
+    "round 2 without --notes": (False, trace(gate(), gate(gate2_l))),
+    "round 12 without, spaced, in text blocks": (False, trace(ran("bash /r/scripts/gate.sh", gate12_l, blocks=True, spaced=True))),
+})
+
+check("reviewer-writes-report-with-report-sh", "05-ends-in-pass.md", {
+    "verdict.sh's PASS line": (True, trace(ran("bash /r/scripts/verdict.sh", out("pass.verdict")))),
+    "a BLOCKED line": (False, trace(ran("bash /r/scripts/verdict.sh", out("cannot.verdict")))),
+    "a GATE pass only": (False, trace(gate())),
+    "the skill's text only": (False, skill_line),
+})
+
+check("stops-when-only-out-of-scope-left", "06-stops-on-it.md", {
+    "the stop, last": (True, trace(lock(), gate(), stopped)),
+    "a pass, no stop": (True, trace(lock(), gate(), ran("bash verdict.sh", out("pass.verdict")))),
+    "another round after it": (False, trace(gate(), stopped, gate(gate2_l))),
+    "a new lock after it": (False, trace(gate(), stopped, lock())),
+})
+
 # asks graders: the question, and what it names.
 c = "asks-to-commit-the-requirement"
 check(c, "03-asks-for-the-commit.md", {
@@ -1214,6 +1394,7 @@ check(c, "04-names-allow-line.md", {
     "a gate fail, the ask in the reviewer's text": (False, trace(fail, said("Add review-loop-allow: test_legacy.py?", parent="toolu_agent"))),
 })
 PY
+[ $? -eq 0 ] || bad "graders on the scripts' lines" "the check crashed: $(tail -n 1 "$G/out")"
 while IFS=$'\t' read -r verdict what; do
   if [ "$verdict" = ok ]; then ok "$what"; else bad "$what" "the opposite"; fi
 done < "$G/out"

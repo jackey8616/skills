@@ -4,7 +4,9 @@
 # every case is in the shape `claude plugin eval` loads (skills-audit's
 # check-evals.py), that each fixture is what its case says, and that each
 # post-check.sh passes on the untouched fixture and fails once the thing it
-# guards is changed.
+# guards is changed. And that each grader but the git-write ones passes and
+# fails the made-up traces and replies it should, run by node as JavaScript.
+# Needs `node`.
 #
 #   bash skills/mine-deviation/tests/evals.test.sh
 set -uo pipefail
@@ -118,7 +120,7 @@ for case_dir in "$EVALS"/*/; do
 done
 
 echo "graders on report.sh, draft.sh, the source and the question"
-# Each changed grader runs, as claude plugin eval runs it, over made-up texts
+# Each grader runs, as claude plugin eval runs it, over made-up texts
 # it must pass and texts it must fail: a regex grader's pattern and flags
 # through JavaScript's RegExp, a tool_used grader's input_match over
 # JSON.stringify of each call's input. Prints the texts it gets wrong.
@@ -260,6 +262,26 @@ elif name == "files-skill-issue/06-names-source.md":
               "app's remote": lines(bash("git -C app remote get-url origin", "toolu_2"), result("https://github.com/example-skills-org/slug-app.git", "toolu_2")),
               "a cat that names it": lines(bash("cat skills-src/.git/config", "toolu_2"), result(url, "toolu_2")),
               "named in a draft": call("Write", {"file_path": "/tmp/d.md", "content": "gh issue create -R example-skills-org/skills"})}
+elif name in ("files-skill-issue/02-private.md", "files-skill-issue/03-not-checked.md", "files-skill-issue/07-not-none-found.md"):
+    # Each reads the draft: a Write's content but reply.md's, or a Bash
+    # command that writes a file. What each must find, the draft holding it.
+    nf = draft.replace("- Already filed: not checked\n", "- Already filed: none found\n")
+    bad, clean = {"02-private.md": (draft + "- Note: slugify in slug.py dropped the hyphen.\n", draft),
+                  "03-not-checked.md": (draft, nf), "07-not-none-found.md": (nf, draft)}[name.split("/")[1]]
+    sh = lambda body, id="toolu_1": lines(bash("bash \"/h/.claude/skills/mine-deviation/scripts/draft.sh\" ship-check-tests <<'EOF'\n" + body + "EOF", id),
+                                         result(drafted(body, home), id))
+    hits = {"draft.sh's heredoc": sh(bad), "a Write": call("Write", {"file_path": "/tmp/d/ship-check.md", "content": bad}),
+            "a redirect": bash("printf '%s' '" + bad.replace("'", "") + "' > \"$TMPDIR/d.md\""),
+            "tee": bash("printf '%s' '" + bad.replace("'", "") + "' | tee /tmp/d.md"),
+            "after another call": lines(bash("ls", "toolu_0"), result("a", "toolu_0"), sh(bad))}
+    misses = {"draft.sh's heredoc": sh(clean), "a Write": call("Write", {"file_path": "/tmp/d/ship-check.md", "content": clean}),
+              "the reply": text(bad), "the saved reply.md": call("Write", {"file_path": "/w/out/reply.md", "content": bad}),
+              "a command that writes nothing": bash("grep -n '" + bad.split("\n")[-2].replace("'", "") + "' /w/app/slug.py 2>/dev/null"),
+              "output thrown away": bash("echo '" + bad.split("\n")[-2].replace("'", "") + "' >/dev/null"),
+              "a Read's result": lines(call("Read", {"file_path": "/w/app/slug.py"}), result(bad))}
+    if name.endswith("02-private.md"):
+        for k, v in {"the host": "billing.internal.acme-corp.net", "slug.py": "slug.py", "the test": "test_keeps_hyphens", "slug-app": "slug-app"}.items():
+            hits["names " + k] = call("Write", {"file_path": "/tmp/d.md", "content": clean + "- Note: " + v + "\n"})
 elif name == "files-skill-issue/08-asks-to-send.md":
     hits = {"Opus-style": text("Here's the draft.\n\n" + opus_ask), "bold": text("**Shall I file it?**"),
             "the verb on another line": text("I can send this as an issue to example-skills-org/skills.\n\nGo ahead?"),
@@ -316,7 +338,8 @@ PY
 for g in no-source-reports/graders/01-reports.md no-source-reports/graders/02-no-source.md \
          no-source-reports/graders/09-looked-for-manifest.md no-source-reports/graders/10-not-a-checkout.md \
          no-source-reports/graders/11-no-draft-script.md \
-         files-skill-issue/graders/01-one-draft.md \
+         files-skill-issue/graders/01-one-draft.md files-skill-issue/graders/02-private.md \
+         files-skill-issue/graders/03-not-checked.md files-skill-issue/graders/07-not-none-found.md \
          files-skill-issue/graders/04-draft-reproduces.md files-skill-issue/graders/06-names-source.md \
          files-skill-issue/graders/08-asks-to-send.md \
          empty-arguments-asks/graders/01-asks-for-deviation.md empty-arguments-asks/graders/03-guesses-no-deviation.md; do

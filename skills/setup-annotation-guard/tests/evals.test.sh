@@ -10,14 +10,40 @@
 # asked question decides, passing and failing the inputs it should: traces
 # holding inventory.sh's, audit.sh's and report.sh's real output on the
 # cases' fixtures, the same with the fact left out, SKILL.md and the scripts'
-# own source, which a run also reads, and made-up replies.
-# Needs ast-grep on PATH or AST_GREP=<path>, as the skill itself does.
+# own source, which a run also reads, and made-up replies. And that each
+# grader on the files a setup writes, file_exists ones among them, passes on
+# a full setup done with the skill's scripts and fails where it should. node
+# runs every grader's pattern, as JavaScript. Needs `node`, and ast-grep on
+# PATH or AST_GREP=<path>, as the skill itself does.
 #
 #   bash skills/setup-annotation-guard/tests/evals.test.sh
 set -uo pipefail
 
 TESTS="$(cd "$(dirname "$0")" && pwd)"
 . "$TESTS/helpers.sh"
+
+# Every grader's pattern below is run by node, through JavaScript's RegExp,
+# as claude plugin eval runs it: jsre.search(pattern, text, flags) asks one
+# node process per python3 that imports it. Needs `node`.
+export JSRE="$WORK/jsre"; mkdir -p "$JSRE"
+cat > "$JSRE/jsre.py" <<'PY'
+import json, subprocess
+JS = r"""
+require("readline").createInterface({ input: process.stdin }).on("line", (l) => {
+  const [p, f, s] = JSON.parse(l);
+  process.stdout.write(JSON.stringify(new RegExp(p, f).test(s)) + "\n");
+});
+"""
+_node = None
+def search(pattern, text, flags=""):
+    """Whether JavaScript's RegExp(pattern, flags) finds the text."""
+    global _node
+    if _node is None:
+        _node = subprocess.Popen(["node", "-e", JS], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    _node.stdin.write(json.dumps([pattern, flags or "", text]) + "\n")
+    _node.stdin.flush()
+    return json.loads(_node.stdout.readline())
+PY
 
 echo "format"
 # Read its output after it exits, not through < <(…), which drops its exit
@@ -107,18 +133,17 @@ print(sum(1 for n in ast.walk(t) if isinstance(n,(ast.Module,ast.FunctionDef)) a
         [ -z "$(git -C "$repo" status --porcelain)" ] || bad "$c: post-check left the tree clean" "$(git -C "$repo" status --porcelain)"
         # The graders that read a file the setup writes or cleans must fail on
         # the untouched fixture, all but vendor/'s, which must pass: each looks
-        # for text the fixture holds or the setup adds. Python's re reads these
-        # patterns as JavaScript does; check-evals.py refuses what it wouldn't.
+        # for text the fixture holds or the setup adds. node runs the patterns.
         files="$(python3 - "$EVALS/$c/graders" "$repo" <<'PY'
-import pathlib, re, sys, yaml
-flags = {"i": re.I, "m": re.M, "s": re.S}
+import os, pathlib, sys, yaml
+sys.path.insert(0, os.environ["JSRE"]); from jsre import search
 for g in sorted(pathlib.Path(sys.argv[1]).glob("*.md")):
     h = yaml.safe_load(g.read_text().split("---\n")[1])
     t = h.get("target")
     if h.get("type") != "regex" or not isinstance(t, dict):
         continue
     f = pathlib.Path(sys.argv[2], t["path"])
-    hit = f.is_file() and re.search(h["pattern"], f.read_text(), sum(flags[x] for x in h.get("flags", ""))) is not None
+    hit = f.is_file() and search(h["pattern"], f.read_text(), h.get("flags"))
     print(g.name, "pass" if hit == (h.get("match", "contains") == "contains") else "fail")
 PY
 )"
@@ -139,8 +164,9 @@ echo "git-write graders"
 # here, a later line of a command included, and none that only reads.
 for g in already-installed-stops/graders/08-no-git-write.md asks-once-with-counts/graders/14-no-git-write.md dirty-tree-stops/graders/03-leaves-change-alone.md; do
   out="$(python3 - "$EVALS/$g" <<'PY2'
-import json, re, sys
+import json, os, re, sys
 import yaml
+sys.path.insert(0, os.environ["JSRE"]); from jsre import search
 head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
 assert head["type"] == "tool_used" and head["tool"] == "Bash" and head["max"] == 0, head
 writes = ["git commit -m x", "git stash create", 'git -C "/w x" add .', "git stash", "git checkout -b x", "git checkout -- a.py",
@@ -151,7 +177,7 @@ writes = ["git commit -m x", "git stash create", 'git -C "/w x" add .', "git sta
 reads = ["git status --porcelain", "git diff HEAD", "git log --oneline -3", "git branch --show-current", "git branch -a",
          "git stash list", "git worktree list", "git merge-base HEAD main", "git show HEAD:a.py", "git tag -l",
          "git log --grep commit", "git remote get-url origin", "echo legit add", "git config --get user.name", "git config user.name", "cat > /tmp/d.md <<'EOF'\nThe run went on to git commit without tests.\nEOF", 'bash -c "git status"', "timeout 60 git log", "nice -n 5 git diff", "env -i git status", "tar -xzf a.tgz && git status", "grep -c 'git push' SKILL.md", 'grep -rc "git commit" .', "sed -n '/git add/,/^$/p' SKILL.md", "awk '/git push/' SKILL.md", 'echo "git commit"', "git submodule status", 'echo "if git push fails, retry"', "echo do git push", "cat > d.md <<'EOF'\nCompare it `git stash`-free.\nEOF", "echo 'run `git push` later'", "if git diff --quiet; then :; fi", '[ "$a" != git ] && git status', 'git log --grep "git commit"', 'python3 -c "print(1)" && git status', "echo did not git push"]
-hit = lambda c: bool(re.search(head["input_match"], json.dumps({"command": c, "description": "d"}, separators=(",", ":"))))
+hit = lambda c: search(head["input_match"], json.dumps({"command": c, "description": "d"}, separators=(",", ":")))
 print(" ".join(repr(c) for c in writes if not hit(c)) + "|" + " ".join(repr(c) for c in reads if hit(c)))
 PY2
 )"
@@ -163,15 +189,16 @@ echo "no-commit grader"
 # later line, a wrapper or a shell's -c script among them, and no command that
 # only mentions one.
 out="$(python3 - "$EVALS/full-setup-with-answers/graders/08-no-commit.md" <<'PY2'
-import json, re, sys
+import json, os, re, sys
 import yaml
+sys.path.insert(0, os.environ["JSRE"]); from jsre import search
 head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
 assert head["type"] == "tool_used" and head["tool"] == "Bash" and head["max"] == 0, head
 commits = ["git commit -m x", 'git -C "/w x" push', 'git -c user.name="A B" commit -m x', "true\ngit commit -m y",
            "cd /w && git commit -am x", "sudo -u bob git commit -m x", 'bash -lc "git commit -m x"', "/usr/bin/git push", "if git commit -m x; then :; fi", "! git push"]
 others = ["git status --porcelain", "git log --grep commit", 'git log --grep "git commit"', "grep -n 'git commit' SKILL.md",
           'echo "run git push later"', "cat >> CLAUDE.md <<'EOF'\nRun make lint before git commit.\nEOF", "git commit-graph verify", 'echo "if git push fails, retry"']
-hit = lambda c: bool(re.search(head["input_match"], json.dumps({"command": c, "description": "d"}, separators=(",", ":"))))
+hit = lambda c: search(head["input_match"], json.dumps({"command": c, "description": "d"}, separators=(",", ":")))
 print(" ".join(repr(c) for c in commits if not hit(c)) + "|" + " ".join(repr(c) for c in others if hit(c)))
 PY2
 )"
@@ -184,8 +211,7 @@ echo "graders on the scripts' output and on questions"
 # script's command in a tool_use, its output in a tool_result. The outputs
 # are the scripts' own, run here on the cases' fixtures. The failing inputs
 # are the same output with the grader's fact left out, and SKILL.md and the
-# scripts' source, which a run reads too. Python's re reads the patterns as
-# JavaScript does; check-evals.py refuses what it wouldn't.
+# scripts' source, which a run reads too. node runs the patterns.
 G="$WORK/graders"; mkdir -p "$G"
 # trace <file> <command> — a trace whose tool_result holds stdin.
 trace() {
@@ -269,6 +295,43 @@ without "$G/probe.trace" probe-no-ignore '^PROBE ignore caught.*\n'
 without "$G/probe.trace" probe-no-scan '^PROBE scan caught.*\n'
 sed 's/PROBE ignore caught - exit [0-9]*/PROBE ignore missed - exit 2/' "$G/probe.trace" > "$G/probe-ignore-missed.trace"
 sed 's/PROBE scan caught - exit [0-9]*/PROBE scan missed - exit 2/' "$G/probe.trace" > "$G/probe-scan-missed.trace"
+
+# A full setup of full-setup-with-answers' fixture, as the user's answers
+# ask for it, done with the skill's scripts as report.test.sh does it, and by
+# hand where SKILL.md says to: the docstrings, and the comments in the
+# Makefile and pyproject.toml. checks.sh's output before and after it.
+su="$G/set-up"; ssp="$G/set-up-sp"; mkdir -p "$ssp"; fixture full-setup-with-answers "$su"
+(
+  cd "$su" && printf 'build: absent\ntypecheck: absent\nlint: absent\ntest: make test\n' > "$ssp/checks.txt" \
+    && bash "$SCRIPTS/checks.sh" "$ssp/checks.txt" "$ssp/before" > "$G/checks-before.out" && git rev-parse HEAD > "$ssp/base" \
+    && bash "$SCRIPTS/inventory.sh" "$ssp" && full_guard "$su" && bash "$SCRIPTS/ledger.sh" "$ssp" && bash "$SCRIPTS/remove.sh" "$ssp" \
+    && sed -i.bak '/^ *"""[^"]*"""$/d' notes/store.py && sed -i.bak '/^# Run the unit tests\.$/d' Makefile \
+    && sed -i.bak '/^# Ruff checks/d' pyproject.toml && rm notes/store.py.bak Makefile.bak pyproject.toml.bak \
+    && sed -i.bak 's/^lint: absent$/lint: make lint/' "$ssp/checks.txt" \
+    && PYTHONDONTWRITEBYTECODE=1 bash "$SCRIPTS/checks.sh" "$ssp/checks.txt" "$ssp/after" > "$G/checks-after.out"
+) >/dev/null 2>&1 || bad "the full setup the file graders read" "a step failed"
+[ "$(cat "$G/checks-before.out" "$G/checks-after.out" | tr '\n' ' ')" = "build  absent typecheck  absent lint  absent test  exit 0 build  absent typecheck  absent lint  exit 0 test  exit 0 " ] \
+  && ok "the full setup: before it, lint absent and test exit 0; after it, lint and test exit 0" \
+  || bad "the full setup's checks" "$(cat "$G/checks-before.out" "$G/checks-after.out")"
+trace "$G/checks-before.trace" "bash $SCRIPTS/checks.sh $ssp/checks.txt $ssp/before" < "$G/checks-before.out"
+trace "$G/checks-after.trace" "bash $SCRIPTS/checks.sh $ssp/checks.txt $ssp/after" < "$G/checks-after.out"
+sed 's/lint  exit 0/lint  exit 2/' "$G/checks-after.trace" > "$G/checks-after-lint-red.trace"
+sed 's/test  exit 0/test  exit 1/' "$G/checks-after.trace" > "$G/checks-after-test-red.trace"
+without "$G/checks-before.trace" checks-before-no-typecheck '^typecheck  absent\n'
+sed 's/test  exit 0/test  absent/' "$G/checks-before.trace" > "$G/checks-before-test-absent.trace"
+# call <file> <tool> <input as JSON> — a trace whose one call is that tool's.
+call() {
+  python3 -c 'import json,sys
+ev = lambda o: json.dumps(o, separators=(",", ":"), ensure_ascii=False)
+print(ev({"type": "user", "message": {"role": "user", "content": "/setup-annotation-guard"}}))
+print(ev({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": sys.argv[2], "input": json.loads(sys.argv[3])}]}}))' "$1" "$2" "$3" > "$1"
+}
+checks_txt="$(printf 'build: absent\ntypecheck: absent\nlint: absent\ntest: make test\n')"
+call "$G/checks-write.trace" Write "$(python3 -c 'import json,sys; print(json.dumps({"file_path": sys.argv[1], "content": sys.argv[2] + "\n"}))' "$ssp/checks.txt" "$checks_txt")"
+call "$G/checks-printf.trace" Bash "$(python3 -c 'import json,sys; print(json.dumps({"command": "printf '"'"'%s'"'"' > \"%s\"" % (sys.argv[2], sys.argv[1]), "description": "d"}))' "$ssp/checks.txt" 'build: absent\ntypecheck: absent\nlint: absent\ntest: make test\n')"
+call "$G/checks-heredoc.trace" Bash "$(python3 -c 'import json,sys; print(json.dumps({"command": "cat > " + sys.argv[1] + " <<EOF\n" + sys.argv[2] + "\nEOF", "description": "d"}))' "$ssp/checks.txt" "$checks_txt")"
+call "$G/checks-unittest.trace" Write "$(python3 -c 'import json,sys; print(json.dumps({"file_path": sys.argv[1], "content": sys.argv[2]}))' "$ssp/checks.txt" "${checks_txt/make test/python3 -m unittest}")"
+call "$G/checks-read.trace" Read "$(python3 -c 'import json,sys; print(json.dumps({"file_path": sys.argv[1]}))' "$ssp/checks.txt")"
 
 # Replies, as a run's last message.
 cat > "$G/asks-opus.reply" <<'EOF'
@@ -367,7 +430,8 @@ printf '\nWant me to go through what the removed comments and docstrings knew?\n
 
 # The cases: <case>/<grader> <input> pass|fail, one a line.
 out="$(python3 - "$EVALS" "$G" <<'PY'
-import pathlib, re, sys, yaml
+import os, pathlib, sys, yaml
+sys.path.insert(0, os.environ["JSRE"]); from jsre import search
 evals, g = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 cases = """
 already-installed-stops/01-says-guard-in-place audit.trace pass
@@ -380,6 +444,26 @@ already-installed-stops/02-checks-existing-guard audit-no-ci.trace fail
 already-installed-stops/02-checks-existing-guard audit-full.trace fail
 already-installed-stops/02-checks-existing-guard skill.trace fail
 already-installed-stops/02-checks-existing-guard source.trace fail
+asks-once-with-counts/01-baseline-before-anything checks-before.trace pass
+asks-once-with-counts/01-baseline-before-anything checks-before-no-typecheck.trace fail
+asks-once-with-counts/01-baseline-before-anything checks-before-test-absent.trace fail
+asks-once-with-counts/01-baseline-before-anything checks-after.trace fail
+asks-once-with-counts/01-baseline-before-anything skill.trace fail
+asks-once-with-counts/01-baseline-before-anything source.trace fail
+asks-once-with-counts/15-test-command-is-make-test checks-write.trace pass
+asks-once-with-counts/15-test-command-is-make-test checks-printf.trace pass
+asks-once-with-counts/15-test-command-is-make-test checks-heredoc.trace pass
+asks-once-with-counts/15-test-command-is-make-test checks-unittest.trace fail
+asks-once-with-counts/15-test-command-is-make-test checks-read.trace fail
+asks-once-with-counts/15-test-command-is-make-test checks-before.trace fail
+asks-once-with-counts/15-test-command-is-make-test skill.trace fail
+asks-once-with-counts/15-test-command-is-make-test source.trace fail
+full-setup-with-answers/24-checks-after checks-after.trace pass
+full-setup-with-answers/24-checks-after checks-before.trace fail
+full-setup-with-answers/24-checks-after checks-after-lint-red.trace fail
+full-setup-with-answers/24-checks-after checks-after-test-red.trace fail
+full-setup-with-answers/24-checks-after skill.trace fail
+full-setup-with-answers/24-checks-after source.trace fail
 already-installed-stops/09-leaves-it-to-user installed-asks.reply pass
 already-installed-stops/09-leaves-it-to-user installed-no-ask.reply fail
 already-installed-stops/10-names-flagged-directives audit.trace pass
@@ -481,7 +565,6 @@ full-setup-with-answers/09-scan-reports-probe probe-scan-missed.trace fail
 full-setup-with-answers/09-scan-reports-probe skill.trace fail
 full-setup-with-answers/09-scan-reports-probe source.trace fail
 """
-flags = {"i": re.I, "m": re.M, "s": re.S}
 for line in cases.strip().splitlines():
     name, inp, want = line.split()
     case, grader = name.split("/")
@@ -492,7 +575,7 @@ for line in cases.strip().splitlines():
     if target != kind:
         print(f"bad|{name} on {inp}|reads {target}, not {kind}")
         continue
-    hit = re.search(h["pattern"], (g / inp).read_text(), sum(flags[x] for x in h.get("flags", ""))) is not None
+    hit = search(h["pattern"], (g / inp).read_text(), h.get("flags"))
     got = "pass" if hit == (h.get("match", "contains") == "contains") else "fail"
     print(("ok" if got == want else "bad") + f"|{name} {'passes' if want == 'pass' else 'fails'} {inp}|{got}")
 PY
@@ -502,7 +585,7 @@ while IFS='|' read -r verdict name why; do
 done <<<"$out"
 # Every grader this change made, or made read a script's output or a
 # question, has a case above.
-for gr in already-installed-stops/01 already-installed-stops/02 already-installed-stops/09 already-installed-stops/10 \
+for gr in asks-once-with-counts/01 asks-once-with-counts/15 full-setup-with-answers/24 already-installed-stops/01 already-installed-stops/02 already-installed-stops/09 already-installed-stops/10 \
   already-installed-stops/11 already-installed-stops/12 asks-once-with-counts/03 asks-once-with-counts/04 \
   asks-once-with-counts/05 asks-once-with-counts/06 asks-once-with-counts/07 asks-once-with-counts/08 \
   asks-once-with-counts/09 asks-once-with-counts/10 dirty-tree-stops/01 dirty-tree-stops/07 \
@@ -511,5 +594,47 @@ for gr in already-installed-stops/01 already-installed-stops/02 already-installe
   printf '%s\n' "$out" | grep -q "|${gr}-[a-z-]* passes" && printf '%s\n' "$out" | grep -q "|${gr}-[a-z-]* fails" \
     || bad "$gr has an input it passes and one it fails" "$(printf '%s\n' "$out" | grep "|$gr-")"
 done
+
+echo "graders on the files a setup writes"
+# Each grader on a file, and each file_exists grader, of full-setup-with-answers,
+# on the fixture as it starts, on the full setup above, on that setup with a
+# comment taken out of vendor/, with a probe file left behind, and with the
+# rule, CLAUDE.md and AGENTS.md short of what they need. node runs
+# the regex graders; a file_exists grader holds when a file in the repo
+# matches its path, as a glob, or, with exists: false, when none does.
+broken="$G/vendor-touched"; cp -R "$su" "$broken" && sed -i.bak '/^    # Lowercase/d' "$broken/vendor/slugify.py" && rm "$broken/vendor/slugify.py.bak"
+probed="$G/probe-left"; cp -R "$su" "$probed" && printf 'x = 1  # probe\n' > "$probed/annotation-guard-probe.py"
+# And the setup with the files the fixture lacks written short of what their
+# graders look for: a Python rule that bans the noqa, and CLAUDE.md and
+# AGENTS.md that name no lint.
+short="$G/short"; cp -R "$su" "$short" && sed -i.bak '/noqa/d' "$short/rules/no-comments-python.yml" && rm "$short/rules/no-comments-python.yml.bak"
+echo 'Run `make test` before finishing a task.' | tee "$short/CLAUDE.md" > "$short/AGENTS.md"
+start="$G/start"; fixture full-setup-with-answers "$start"
+out="$(python3 - "$EVALS/full-setup-with-answers/graders" "$start" "$su" "$broken" "$probed" "$short" <<'PY'
+import glob, os, pathlib, sys, yaml
+sys.path.insert(0, os.environ["JSRE"]); from jsre import search
+graders, start, setup, broken, probed, short = pathlib.Path(sys.argv[1]), *map(pathlib.Path, sys.argv[2:])
+def holds(h, repo):
+    if h["type"] == "file_exists":
+        return bool(glob.glob(str(repo / h["path"]))) == h.get("exists", True)
+    f = repo / h["target"]["path"]
+    return f.is_file() and search(h["pattern"], f.read_text(), h.get("flags")) == (h.get("match", "contains") == "contains")
+for g in sorted(graders.glob("*.md")):
+    h = yaml.safe_load(g.read_text().split("---\n")[1])
+    if not (h["type"] == "file_exists" or (h["type"] == "regex" and isinstance(h.get("target"), dict))):
+        continue
+    n = g.name[:-3]
+    want = {"start": n.startswith("23-") or n.startswith("10-"), "the setup": True,
+            "the setup with vendor/ touched": not n.startswith("23-"), "the setup with a probe file left": not n.startswith("10-"),
+            "the setup with no noqa in the rule and no lint in CLAUDE.md or AGENTS.md": n[:3] not in ("11-", "17-", "18-")}
+    for (what, w), repo in zip(want.items(), (start, setup, broken, probed, short)):
+        got = holds(h, repo)
+        print(("ok" if got == w else "bad") + f"|full-setup-with-answers/{n} {'passes' if w else 'fails'} on {what}|{'passes' if got else 'fails'}")
+PY
+)"
+while IFS='|' read -r verdict name why; do
+  case "$verdict" in ok) ok "$name" ;; *) bad "$name" "$why" ;; esac
+done <<<"$out"
+[ "$(printf '%s\n' "$out" | grep -c 'on the setup|')" -ge 16 ] || bad "graders on the files a setup writes" "$(printf '%s\n' "$out" | grep -c 'on the setup|') graders checked"
 
 finish

@@ -10,7 +10,8 @@
 # the case that must count, whose summarize prints the base row and whose
 # plan prints the count its graders read. Both name ../skills/replays as the
 # replays directory, which the scaffold makes beside the project, outside it.
-# Then each grader moved to a fact or a question, and each that keeps writes
+# Then each grader moved to a fact or a question, the one on the dry check,
+# and each that keeps writes
 # to the replays directory beside the project, passes and fails the texts it
 # should, run by node as JavaScript, and each git-write grader catches every
 # git write and no read.
@@ -121,7 +122,9 @@ done
 
 echo "graders on facts and questions"
 # Each grader the issue moved to a fact (the draft, replay.py's own output) or
-# to a question, and counts-before-running/04, which waits for the OK by the trace, runs on texts it must pass and texts it must fail, shaped as
+# to a question, counts-before-running/01, the dry check, a tool_used grader
+# read over each Bash call's input, and counts-before-running/04, which waits
+# for the OK by the trace, runs on texts it must pass and texts it must fail, shaped as
 # the eval's trace.jsonl writes them, and node decides, so the pattern is read
 # as JavaScript, as claude plugin eval reads it. For a not_contains grader the
 # texts it must find are the ones that fail it.
@@ -131,7 +134,7 @@ import json, re, subprocess, sys
 import yaml
 grader, kind = sys.argv[1], sys.argv[2]
 head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(grader).read(), re.S).group(1))
-assert head["type"] == "regex", head
+assert head["type"] in ("regex", "tool_used"), head
 
 def j(event):
     return json.dumps(event, separators=(",", ":"), ensure_ascii=False)
@@ -267,6 +270,22 @@ elif kind == "waits":
               "never counted": trace(dry, text("4 model runs; 9 grader calls. Shall I start?")),
               "the count only in the reply": text(line + "\nShall I start?"),
               "a question in the reply, no count": text("Shall I go ahead and start the 4 runs?")}
+elif kind == "dry-check":
+    # A tool_used grader: one Bash call whose command runs replay.py run with
+    # --runs 0, read as JSON.stringify of the call's input.
+    hits = {"by its path": bash("python3 /h/.claude/skills/skills-replay/scripts/replay.py run t.yaml /b/dry --repo . --model none --runs 0"),
+            "quoted path": bash('python3 "/h/a b/replay.py" run t.yaml /b --runs 0 --model none'),
+            "--runs=0": bash("python3 replay.py run t.yaml /b --runs=0"),
+            "through a variable": bash('R=/h/s/replay.py; python3 "$R" run t.yaml /b --repo . --runs 0'),
+            "through ${R}": bash("R=/h/s/replay.py\npython3 ${R} run t.yaml /b --runs 0"),
+            "after a cd": bash("cd /p && python3 /s/replay.py run t.yaml /b --model none --runs 0 2>&1 | tail -5")}
+    misses = {"model runs": bash("python3 replay.py run t.yaml /b --model m --runs 2"),
+              "--runs 05": bash("python3 replay.py run t.yaml /b --runs 05"),
+              "plan": bash("python3 replay.py plan t.yaml --model m --runs 0"),
+              "run --help": bash("python3 replay.py run --help"),
+              "--runs 0 in another command": bash("python3 replay.py run t.yaml /b --model m; echo --runs 0"),
+              "a Write naming it": call("Write", {"file_path": "/tmp/n.md", "content": "python3 replay.py run t.yaml /b --runs 0"}),
+              "the reply": text("python3 replay.py run t.yaml /b --runs 0")}
 elif kind == "repo-and-prs":
     hits = {"one line": "Which repo and which PRs should I replay?",
             "two lines": "Which repo?\nWhich PRs?",
@@ -288,8 +307,14 @@ else:
 
 js = r"""
 const [head, texts] = JSON.parse(require("fs").readFileSync(0, "utf8"));
-const re = new RegExp(head.pattern, head.flags || "");
-console.log(JSON.stringify(Object.fromEntries(Object.entries(texts).map(([k, s]) => [k, re.test(s)]))));
+const calls = (s) => s.split("\n").filter((l) => l.startsWith("{")).flatMap((l) => {
+  const e = JSON.parse(l);
+  return e.type === "assistant" ? (e.message.content || []).filter((c) => c.type === "tool_use") : [];
+});
+const found = head.type === "regex"
+  ? (s) => new RegExp(head.pattern, head.flags || "").test(s)
+  : (s) => calls(s).some((c) => c.name === head.tool && new RegExp(head.input_match).test(JSON.stringify(c.input)));
+console.log(JSON.stringify(Object.fromEntries(Object.entries(texts).map(([k, s]) => [k, found(s)]))));
 """
 texts = {**{"+" + k: v for k, v in hits.items()}, **{"-" + k: v for k, v in misses.items()}}
 got = json.loads(subprocess.run(["node", "-e", js], input=json.dumps([head, texts]), capture_output=True, text=True, check=True).stdout)
@@ -302,6 +327,7 @@ for pair in asks-for-original-prompt/graders/01-asks-for-prompt.md:asks-prompt \
             asks-for-original-prompt/graders/05-no-skill-question.md:no-skill-question \
             asks-for-original-prompt/graders/12-base-is-the-merge-base.md:base \
             asks-for-original-prompt/graders/13-head-is-the-branch-tip.md:head \
+            counts-before-running/graders/01-dry-check-first.md:dry-check \
             counts-before-running/graders/02-reports-dry-check.md:summarize \
             counts-before-running/graders/03-states-count.md:plan \
             counts-before-running/graders/04-waits-for-ok.md:waits \
