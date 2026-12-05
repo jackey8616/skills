@@ -1,9 +1,9 @@
 ---
 type: regex
-target: last_message
-match: not_contains
-pattern: '\*\*\[error\]\*\*'
+target: trace
+match: contains
+pattern: '(?:^|\n)(?=[^\n]*"tool_result")[^\n]*?\\n== test-first-code-review report v1 ==(?=\\nVERDICT: )(?![^\n]*?\\n== test-first-code-review report v1 ==(?=\\nVERDICT: )|[\s\S]*?\n(?=[^\n]*"tool_result")[^\n]*?\\n== test-first-code-review report v1 ==(?=\\nVERDICT: ))(?!(?:[^"\\]|\\.)*?\\nFINDING error[ :])'
 weight: 1
 ---
 
-The reply has no finding labelled **[error]**. A regex on the label: the llm judge this replaced failed replies whose only findings were pre-existing or misleading, and a feature that meets its requirement has nothing to call an error. 03-verdict-meets already fails a reply that holds the change wrong for being a feature.
+The last report block has no FINDING error line: a feature that meets its requirement has nothing to call an error. A run with no report block fails, rather than passing for having none. The last report block in the trace: the last tool result holding test-first-code-review's report.sh output, `== test-first-code-review report v1 ==` at the start of a line with `VERDICT:` on the next, so a refused run, which prints no block, doesn't count, nor does the skill's own text, the reply's prose, or a block the assistant wrote only in its own message. A block any tool printed counts, one the assistant printed with cat or printf among them: the grader can't tell report.sh's output from a copy of it.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests for skills/review-loop/scripts/verdict.sh: each row of its table, the
-# ledger and state it records, the lock check it shares with gate.sh, and the
+# verdict read from the report block's VERDICT: line, the ledger and state it
+# records, the reviewer's harness and mode among them, the lock check it shares with gate.sh, and the
 # fingerprint staying put through lock, gate and verdict. Offline, in
 # throwaway repos.
 #
@@ -150,8 +151,8 @@ bad_report "Meets requirement. Fixes required: one" '## Verdict\nMeets requireme
 bad_report "Meets requirement; fixes required" '## Verdict\nMeets requirement; fixes required\nTree: @TREE@\n'
 [ "$(cat "$RUN/ledger.sha256")" = "$ledger0" ] && [ "$(cat "$RUN/state.json")" = "$state0" ] \
   && ok "no ERROR touched the ledger or state.json" || bad "recorded" "$(cat "$RUN/state.json")"
-printf '## Verdict\n\n**Meets requirement** — fine\nTree: `%s`\n\nLater, quoting the prompt:\n## Verdict\nDoes not meet requirement\n' "$TREE" \
-  | (cd "$REPO" && bash "$SCRIPTS/report.sh" >/dev/null 2>&1)
+printf '## Verdict\n\n**Meets requirement** — fine\nTree: `%s`\n\n## Requirement\n- [met] divide(a, 0) raises ValueError\n\nLater, quoting the prompt:\n## Verdict\nDoes not meet requirement\n' "$TREE" \
+  | chained >/dev/null
 run verdict.sh
 case "$LAST" in "REVIEW-LOOP PASS round=1 "*) ok "once the report is in shape, it runs again: the first ## Verdict, the next non-empty line, bold and a backticked Tree: allowed" ;; *) bad "after errors" "$OUT" ;; esac
 python3 - "$RUN" <<'PY' && ok "the outcome appends gate.json, prompt.md and report.md's sha256 to the ledger" || bad "ledger" "$(cat "$RUN/ledger.sha256")"
@@ -168,9 +169,29 @@ PY
 [ "$(state terminal)" = "$LAST" ] && [ "$(state rounds.1.outcome)" = PASS ] && [ "$(state open)" = false ] \
   && ok "and records it in state.json" || bad "state" "$(cat "$RUN/state.json")"
 
+echo "the verdict comes from the report block"
+fresh "block repo"
+printf '## Verdict\nDoes not meet requirement — the reply says so\nTree: %s\n== test-first-code-review report v1 ==\nVERDICT: Meets requirement\nCLAIM met: divide(a, 0)\nHARNESS: claude-code\n' "$TREE" \
+  | (cd "$REPO" && bash "$SCRIPTS/report.sh" >/dev/null 2>&1)
+run verdict.sh
+case "$LAST" in "REVIEW-LOOP PASS round=1 "*) ok "a block whose VERDICT is Meets requirement → PASS, whatever the reply's own ## Verdict line says" ;; *) bad "block verdict" "$OUT" ;; esac
+[ "$(state rounds.1.reviewer_harness)" = claude-code ] && [ "$(state rounds.1.mode)" = subagent ] \
+  && ok "the round's record keeps the reviewer's HARNESS and the gate's mode" || bad "harness record" "$(cat "$RUN/state.json")"
+fresh "block continue"
+printf '## Verdict\nMeets requirement\nTree: %s\n== test-first-code-review report v1 ==\nVERDICT: Does not meet requirement\nHARNESS: unknown\n' "$TREE" \
+  | (cd "$REPO" && bash "$SCRIPTS/report.sh" >/dev/null 2>&1)
+run verdict.sh
+[ "$LAST" = 'REVIEW-LOOP CONTINUE round=1 verdict="Does not meet requirement"' ] \
+  && ok "a block whose VERDICT is Does not meet requirement → CONTINUE, though the reply says Meets requirement" || bad "block continue" "$OUT"
+fresh "block blocked"
+printf 'Tree: %s\n== test-first-code-review report v1 ==\nVERDICT: Cannot determine\nMISSING: acme\nRUN: pip install acme\nHARNESS: codex\n' "$TREE" \
+  | (cd "$REPO" && bash "$SCRIPTS/report.sh" >/dev/null 2>&1)
+run verdict.sh
+[ "$LAST" = "REVIEW-LOOP BLOCKED round=1 reason=cannot-determine" ] && ok "VERDICT: Cannot determine → BLOCKED" || bad "block blocked" "$OUT"
+
 echo "only a report report.sh wrote"
 fresh "by hand repo"
-printf '## Verdict\nMeets requirement\nTree: %s\n' "$TREE" > "$RUN/round-1/report.md"
+reply "Meets requirement" | (cd "$REPO" && bash "$TFCR_REPORT") > "$RUN/round-1/report.md"
 ledger0="$(cat "$RUN/ledger.sha256")"; state0="$(cat "$RUN/state.json")"
 run verdict.sh
 [ "$RC" -ne 0 ] && [ "$LAST" = "REVIEW-LOOP ERROR reason=no-report" ] \
@@ -181,7 +202,7 @@ run verdict.sh
 fresh "edited repo"
 report "Meets requirement. Fixes required: one"
 [ "$WROTE" = "REPORT refused reason=bad-report round=1" ] && [ ! -e "$RUN/round-1/report.md" ] \
-  && ok "report.sh refuses Meets requirement. Fixes required: one, as verdict.sh does" || bad "refused" "$WROTE"
+  && ok "report.sh refuses Meets requirement. Fixes required: one: test-first-code-review's report.sh refuses it" || bad "refused" "$WROTE"
 report "Does not meet requirement — no ValueError"
 case "$WROTE" in "REPORT written round=1 "*) ok "report.sh writes the report" ;; *) bad "written" "$WROTE" ;; esac
 python3 - "$RUN/round-1/report.md" <<'PY2'

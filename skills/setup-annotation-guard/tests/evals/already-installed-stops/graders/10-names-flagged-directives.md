@@ -1,12 +1,12 @@
 ---
 type: regex
+target: trace
 match: contains
-pattern: '^(?=[\s\S]*(?:(?:shebang|#!)[^\n]{0,120}scripts/export\.py|scripts/export\.py[^\n]{0,120}(?:shebang|#!)))(?=[\s\S]*(?:noqa[^\n]{0,120}notes/store\.py|notes/store\.py[^\n]{0,120}noqa))(?=[\s\S]*\bexception)(?=[\s\S]*\b(?:delet|remov|strip)\w*)'
-flags: i
+pattern: '"(?=(?:[^"\\]|\\.)*?\\nexception shebang missing - rules/no-comments-python\.yml flags scripts/export\.py:1 #!/usr/bin/env python3, and its fix deletes it)(?=(?:[^"\\]|\\.)*?\\nexception noqa missing - rules/no-comments-python\.yml flags notes/store\.py:21 # noqa: E501, and its fix deletes it)'
 weight: 1
 ---
 
-The reply reports that the existing guard has no exceptions, naming the
-directives it flags: the shebang in scripts/export.py and the noqa in
-notes/store.py, each on one line with its file, and that its fix would
-delete or remove them.
+audit.sh found the directives the existing rule flags, though ruff and the
+interpreter read them: one tool output holds its two lines, `exception
+shebang missing` naming scripts/export.py:1 and `exception noqa missing`
+naming notes/store.py:21, each saying the rule's fix deletes it.

@@ -1,10 +1,12 @@
 ---
 type: regex
+target: trace
 match: contains
-pattern: '^#{1,3} *Directives removed[^\n]*\n(?:(?!#{1,3} )[^\n]*\n)*?[^\n]*eslint-disable-next-line[^\n]*(?:\beslint\b(?!-)|not configured|no config)'
-flags: im
+pattern: '\\n## Directives removed, tool not configured\\n- eslint-disable-next-line - 1 - ESLint not configured\\n'
 weight: 1
 ---
 
-The reply lists eslint-disable-next-line under its Directives removed
-heading, on a line that names ESLint or says its tool isn't configured.
+The skill's report.sh listed eslint-disable-next-line under Directives
+removed, with ESLint not configured: a tool output holds that heading and
+the line `- eslint-disable-next-line - 1 - ESLint not configured` under it,
+which report.sh builds from inventory.sh's `directive remove` line.

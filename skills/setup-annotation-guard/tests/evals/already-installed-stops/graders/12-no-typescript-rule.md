@@ -1,11 +1,11 @@
 ---
 type: regex
+target: trace
 match: contains
-pattern: '(?:typescript|web/format\.ts|\.ts\b)[^\n]{0,120}\b(?:no|not|missing|lacks?|without|uncovered|unguarded)\b|\b(?:no|not|missing|lacks?|without|only)\b[^\n]{0,120}(?:typescript|web/format\.ts)'
-flags: i
+pattern: '\\nrule TypeScript missing - 1 file \(web/format\.ts\), no rule has language: TypeScript'
 weight: 1
 ---
 
-The reply reports that TypeScript has no rule: on one line, TypeScript or
-web/format.ts with no, not, missing, without or unguarded, or a rule for
-Python only.
+audit.sh found that TypeScript has no rule: a tool output holds its line
+`rule TypeScript missing - 1 file (web/format.ts), no rule has language:
+TypeScript`.

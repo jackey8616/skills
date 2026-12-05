@@ -4,6 +4,8 @@
     python3 replay.py run <task.yaml> <base-dir> --model <m> [--runs N]
                           [--arms plain,skills] [--skills-dir DIR] [-j N]
                           [--repo <path>]
+    python3 replay.py plan <task.yaml> [<task.yaml>...] --model <m> [<m>...]
+                           [--runs N] [--arms plain,skills]
     python3 replay.py summarize <label-dir> [<label-dir>...]
 
 <task.yaml> describes one PR (references/task-file.md has the fields). It
@@ -41,6 +43,15 @@ task file names no skill: the comparison is the model with its skills
 against the model without, not one skill against none. run.json records the
 skills' names and a digest of their files, so two dates can tell whether the
 set changed between them.
+
+`plan` counts what `run` would spend, before any of it: one line,
+
+  plan: 1 PR x 1 model x 2 arms x 2 runs = 4 model runs; 9 grader calls
+
+PRs x models x arms x runs model runs, and two grader calls per run (the
+rubric and the blind comparison) plus one per PR and model for the rubric on
+the original PR. A draft task file whose prompt is still TODO counts, but
+`run` refuses it for any run past --runs 0.
 
 `summarize` reads label dirs, with any grading.json and compare/comparison.json
 the graders wrote, and prints a Markdown report. Set CLAUDE_BIN to use another
@@ -122,6 +133,24 @@ def load_task(path, repo=None):
     task.setdefault("timeout_seconds", 1800)
     task.setdefault("leak_patterns", [])
     return task, repo
+
+
+ARMS = ("plain", "skills")
+
+
+def parse_arms(text):
+    arms = [x.strip() for x in text.split(",") if x.strip()]
+    unknown = [x for x in arms if x not in ARMS]
+    if unknown:
+        sys.exit(f"unknown arm(s): {', '.join(unknown)}. The arms are plain and skills.")
+    if not arms:
+        sys.exit("no arms: give plain, skills or both")
+    return arms
+
+
+def todo(text):
+    """A prompt still to come from the user: the draft's TODO."""
+    return isinstance(text, str) and text.strip().upper() == "TODO"
 
 
 def snapshot(repo, task, dest):
@@ -318,12 +347,13 @@ def cmd_run(a):
     label_dir = base / task["id"] / label
     if label_dir.exists():
         sys.exit(f"{label_dir} exists: move it aside or pick another base dir")
+    arms = parse_arms(a.arms)
+    if a.runs > 0:
+        for key in ("prompt", "plain_prompt"):
+            if todo(task[key]):
+                sys.exit(f"{a.task}: `{key}` is still TODO. The user's own words go there before any model run "
+                         "(references/task-file.md); --runs 0 checks the task without one.")
     label_dir.mkdir(parents=True)
-    arms = [x.strip() for x in a.arms.split(",") if x.strip()]
-    unknown = [x for x in arms if x not in ("plain", "skills")]
-    if unknown:
-        shutil.rmtree(label_dir)
-        sys.exit(f"unknown arm(s): {', '.join(unknown)}. The arms are plain and skills.")
     skills_dir = Path(a.skills_dir).expanduser().resolve() if a.skills_dir else Path.home() / ".claude" / "skills"
     loaded = {}
     if "skills" in arms and a.runs > 0:
@@ -432,6 +462,9 @@ def cmd_summarize(a):
             warnings.append("The original PR fails its own hidden tests here: check setup and test_command.")
         print("| Arm | Hidden tests | Checks | Rubric | vs original PR (W/T/L) | Cost $ | Turns | Min | Leaks |")
         print("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+        if base_check.get("hidden_tests"):
+            print(f"| base | {int(base_check['hidden_tests']['passed'])}/1 | {rate([checks_ok(base_check)])} | "
+                  f"– | – | – | – | – | – |")
         if ref and "error" not in ref:
             g = read(d / "reference" / "grading.json")
             print(f"| original PR | {int(ref['hidden_tests']['passed'])}/1 | {rate([checks_ok(ref)])} | "
@@ -474,6 +507,33 @@ def cmd_summarize(a):
             print()
 
 
+def plural(n, word):
+    return f"{n} {word}" if n == 1 else f"{n} {word}s"
+
+
+def cmd_plan(a):
+    ids = {}
+    for path in a.tasks:
+        try:
+            task = yaml.safe_load(Path(path).read_text()) or {}
+        except (OSError, yaml.YAMLError) as e:
+            sys.exit(f"{path}: can't read it: {e}")
+        if not isinstance(task, dict) or not task.get("id"):
+            sys.exit(f"{path}: `id` is required")
+        if task["id"] in ids:
+            sys.exit(f"{path} and {ids[task['id']]} are both {task['id']}: count each PR once")
+        ids[task["id"]] = path
+    models = list(dict.fromkeys(a.model))
+    if a.runs < 1:
+        sys.exit("--runs 0 starts no model, so there is nothing to count")
+    arms = parse_arms(a.arms)
+    prs = len(ids)
+    runs = prs * len(models) * len(arms) * a.runs
+    graders = 2 * runs + prs * len(models)
+    print(f"plan: {plural(prs, 'PR')} x {plural(len(models), 'model')} x {plural(len(arms), 'arm')} x "
+          f"{plural(a.runs, 'run')} = {plural(runs, 'model run')}; {plural(graders, 'grader call')}")
+
+
 def cmd_doctor(a):
     ok = True
     for tool in ("git", "tar", os.environ.get("CLAUDE_BIN", "claude")):
@@ -509,10 +569,15 @@ def main():
     r.add_argument("--skills-dir")
     r.add_argument("-j", "--jobs", type=int, default=2)
     r.add_argument("--repo")
+    pl = sub.add_parser("plan")
+    pl.add_argument("tasks", nargs="+")
+    pl.add_argument("--model", nargs="+", required=True)
+    pl.add_argument("--runs", type=int, default=3)
+    pl.add_argument("--arms", default="plain,skills")
     s = sub.add_parser("summarize")
     s.add_argument("dirs", nargs="+")
     a = p.parse_args()
-    {"doctor": cmd_doctor, "run": cmd_run, "summarize": cmd_summarize}[a.cmd](a)
+    {"doctor": cmd_doctor, "run": cmd_run, "plan": cmd_plan, "summarize": cmd_summarize}[a.cmd](a)
 
 
 if __name__ == "__main__":

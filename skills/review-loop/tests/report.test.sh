@@ -2,7 +2,10 @@
 # Tests for skills/review-loop/scripts/verify.sh --report: the end report,
 # printed from the run's files with no model in the path. Every heading, in
 # order, `none` under an empty section, verify.sh's own last line and exit
-# status; each thing the gate let through, under Relaxed and only there,
+# status; the last round's VERDICT, FINDING, MISSING and RUN lines, from
+# its report block; the Reviewer line, same-vendor, cross-vendor, not known
+# or not recorded, from the reviewer's and the implementer's harness; the
+# Suggested /goal line, filled in from the lock; each thing the gate let through, under Relaxed and only there,
 # naming only the include allow lines that cover it as the ones it passed
 # on, never an exclude line, or, when every allow line is an exclude,
 # saying the path is outside them;
@@ -27,7 +30,11 @@ export no_proxy=127.0.0.1,localhost NO_PROXY=127.0.0.1,localhost
 export TMPDIR="$WORK/tmp dir"
 mkdir -p "$TMPDIR"
 
-HEADINGS="Outcome|Requirement|Base and tree|Scripts|Rounds|Relaxed|Flagged for the reviewer|Checks|Not shown by this record|Changed files|Re-check"
+HEADINGS="Outcome|Requirement|Base and tree|Scripts|Rounds|Last review|Reviewer|Relaxed|Flagged for the reviewer|Checks|Not shown by this record|Changed files|Re-check|Suggested /goal"
+# Both the implementer's scripts and the reviewer's report.sh read the
+# harness from the environment: Claude Code's, unless a test says otherwise.
+export CLAUDECODE=1
+unset CODEX_THREAD_ID CODEX_SESSION_ID HERDR_ENV
 # section <name> — the lines under heading <name> in $OUT, up to the blank
 # line that ends it.
 section() { printf '%s\n' "$OUT" | awk -v h="== $1 ==" '$0 == h { on = 1; next } on && $0 == "" { exit } on { print }'; }
@@ -50,7 +57,7 @@ wide() {
   printf '%s\n' "$OUT" | python3 -c 'import sys
 for l in sys.stdin.read().split("\n"):
     t = l.strip()
-    if len(l) > 100 and not t.startswith(("REVIEW-LOOP ", "GATE ", "bash ", "git log -1 ")):
+    if len(l) > 100 and not t.startswith(("REVIEW-LOOP ", "GATE ", "bash ", "git log -1 ", "/goal ")):
         print(l)'
 }
 # rep — verify.sh --report. Sets OUT, RC and LAST, as run does, and keeps
@@ -285,6 +292,8 @@ open(os.path.join(d, "repos_acme_widgets_issues_7.json"), "w").write(json.dumps(
 open(os.path.join(d, "repos_acme_widgets_issues_7_comments.json"), "w").write("[]")
 PY
 lock --issue 7; echo "# change" >> "$REPO/calc.py"; gate; report "Meets requirement"; run verdict.sh; rep
+has_line "Suggested /goal" "/goal Use review-loop for https://github.com/acme/widgets/issues/7. Done when the last review-loop status" \
+  && ok "Suggested /goal, from an issue lock: the issue's URL" || bad "goal issue" "$(section "Suggested /goal")"
 ! not_shown_agent && has_line Requirement "Source: script: lock.sh fetched it itself" && has_line Requirement "Fetched: via gh, from https://api.github.com" \
   && [ "$(section Relaxed)" = none ] && ok "a script-fetched lock: no source=agent limit, and the host's usual API isn't relaxed" || bad "script" "$OUT"
 
@@ -321,6 +330,37 @@ section Requirement | grep -qxF "  git log -1 $ends -- docs/task.md" \
   && ! section Requirement | grep -q "not recorded" \
   && ok "a shallow clone: the reason git can't name the commit, and the git log that names it in a full clone, not 'not recorded'" \
   || bad "shallow" "$(section Requirement)"
+
+echo "the last review, the reviewer and the /goal line"
+passed "review repo"; rep
+[ "$(section "Last review")" = "$(printf "From round 1's report:\nVERDICT: Meets requirement\nFINDING pre-existing calc.py:2: an old bug")" ] \
+  && ok "Last review: the last round's VERDICT and FINDING lines, a pre-existing one included, as the report block has them" || bad "last review" "$(section "Last review")"
+[ "$(section Reviewer)" = "$(printf "Reviewer: same-vendor, not cross-vendor: a Claude reviewer for a Claude implementer\nMode: subagent, round 1\nReviewer's harness: claude-code, as test-first-code-review's report.sh read it\nImplementer's harness: claude-code, as gate.sh read it")" ] \
+  && ok "Reviewer: same-vendor, from the reviewer's HARNESS and the implementer's, with the mode" || bad "reviewer" "$(section Reviewer)"
+[ "$(section "Suggested /goal")" = "$(printf "For the user's next task, when no /goal was set for this one, filled in from the lock:\n/goal Use review-loop for divide(a, 0) must raise ValueError. Done when the last review-loop status\nline in this conversation, printed after the last edit to the working tree,\nstarts with REVIEW-LOOP PASS, REVIEW-LOOP VERIFIED, REVIEW-LOOP BLOCKED,\nREVIEW-LOOP STOPPED, or REVIEW-LOOP NO-PASS state=blocked or state=stopped.")" ] \
+  && grep -qF "$(section "Suggested /goal" | sed -n 3,5p | head -n 1)" "$SKILL_DIR/SKILL.md" \
+  && ok "Suggested /goal: SKILL.md's line, filled in with a text lock's first line" || bad "goal" "$(section "Suggested /goal")"
+new_repo "$WORK/cross repo"; lock; echo "# change" >> "$REPO/calc.py"
+OUT="$(cd "$REPO" && HERDR_ENV=1 bash "$SCRIPTS/gate.sh" --mode herdr --reviewer codex 2>&1)"; GATED="$(printf '%s\n' "$OUT" | tail -n 1)"
+reply "Meets requirement" | (cd "$REPO" && env -u CLAUDECODE CODEX_THREAD_ID=t bash "$TFCR_REPORT" | bash "$SCRIPTS/report.sh" >/dev/null 2>&1)
+run verdict.sh; rep
+has_line Reviewer "Reviewer: cross-vendor: a Codex reviewer for a Claude implementer" && has_line Reviewer "Mode: herdr, round 1" \
+  && ok "a Codex reviewer in Herdr for a Claude implementer: cross-vendor" || bad "cross" "$(section Reviewer)"
+new_repo "$WORK/unknown repo"; lock; echo "# change" >> "$REPO/calc.py"; gate
+reply "Meets requirement" | (cd "$REPO" && env -u CLAUDECODE bash "$TFCR_REPORT" | bash "$SCRIPTS/report.sh" >/dev/null 2>&1)
+run verdict.sh; rep
+has_line Reviewer "Reviewer: vendor not known: a harness is unknown" && has_line Reviewer "Reviewer's harness: unknown, as test-first-code-review's report.sh read it" \
+  && ok "a reviewer whose harness is unknown: the vendor isn't known, and it says so" || bad "unknown" "$(section Reviewer)"
+new_repo "$WORK/cannot repo"; lock; echo "# change" >> "$REPO/calc.py"; gate
+report "Cannot determine — acme_numerics isn't installed"; run verdict.sh; rep
+[ "$(section "Last review")" = "$(printf "From round 1's report:\nVERDICT: Cannot determine\nFINDING lines: none\nMISSING: acme_numerics\nRUN: pip install -r requirements.txt")" ] \
+  && ok "Cannot determine: Last review gives MISSING and RUN, and says there's no finding" || bad "cannot last review" "$(section "Last review")"
+new_repo "$WORK/long finding repo"; lock; echo "# change" >> "$REPO/calc.py"; gate
+long="$(printf 'word%.0s ' $(seq 1 40))"
+printf '## Verdict\nDoes not meet requirement\nTree: %s\n\n## Test runs\n| t | 1 failed |\n\n## Findings\n1. **[error]** `calc.py:2` — %s\n' "$(fp)" "$long" | chained >/dev/null
+run verdict.sh; rep
+[ -z "$(wide)" ] && section "Last review" | grep -q '^FINDING error calc.py:2: word' && section "Last review" | grep -q '^  word' \
+  && ok "a long FINDING wraps within 100 columns, its later lines indented" || bad "long finding" "$(section "Last review")"
 
 echo "a run that didn't pass"
 # no_pass <state> <what> — NO-PASS state=<state> last, as verify.sh says, non-zero.
@@ -452,7 +492,7 @@ echo "# change" >> "$REPO/calc.py"; gate
 python3 - "$RUN/round-1/gate.json" <<'PY'
 import json, sys
 g = json.load(open(sys.argv[1]))
-del g["called"], g["gone_tests"], g["scripts"]
+del g["called"], g["gone_tests"], g["scripts"], g["mode"], g["harness"]
 json.dump(g, open(sys.argv[1], "w"), indent=2, sort_keys=True)
 PY
 report "Meets requirement"; run verdict.sh
@@ -463,7 +503,8 @@ p = os.path.join(run, "state.json")
 s = json.load(open(p))
 del s["gate_fails"]
 for r in s["rounds"].values():
-    del r["called"], r["scripts"]
+    del r["called"], r["scripts"], r["mode"], r["harness"], r["reviewer_harness"]
+    open(os.path.join(run, "round-1", "report.md"), "w").write("## Verdict\nMeets requirement\nTree: %s\n" % r["tree"])
 json.dump(s, open(p, "w"))
 p = os.path.join(run, "lock.json")
 lk = json.load(open(p))
@@ -485,6 +526,10 @@ has_line Scripts "Locked: not recorded" && has_line Scripts "round 1 gate: calle
   && has_line Scripts "failed gates: not recorded" \
   && [ "$(section "Flagged for the reviewer")" = "$(printf "From round 1's gate:\ngone tests: not recorded")" ] \
   && ok "a missing fact prints not recorded" || bad "not recorded" "$OUT"
+[ "$(section "Last review")" = "$(printf "From round 1's report:\nVERDICT: Meets requirement\nFINDING, MISSING and RUN lines: not recorded: a report from before the report block")" ] \
+  && has_line Reviewer "Reviewer: not recorded: the run's record doesn't hold both harnesses" && has_line Reviewer "Mode: not recorded, round 1" \
+  && ok "a report from before the report block: Last review gives the recorded verdict, and Last review and Reviewer say what isn't recorded" \
+  || bad "older last review" "$(section "Last review"; section Reviewer)"
 [ "$(section Rounds)" = "$(printf 'round 1: gate pass (allowed 0); verdict Meets requirement, PASS; tree %s\nfailed gates: not recorded' "$(json_at "$RUN/round-1/gate.json" tree | cut -c1-12)")" ] \
   && ok "with no failed gates kept, Rounds shows what the round directories hold, and says the failed gates aren't recorded" \
   || bad "older rounds" "$(section Rounds)"

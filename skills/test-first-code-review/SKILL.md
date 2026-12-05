@@ -42,7 +42,7 @@ You MUST run the change's test cases, and you run them now — before reading th
 - Find them from the change's file list (from the prompt, `gh pr view <url> --json files`, or `git diff --name-only <merge-base>`): the test files it adds or changes. Read test names, not the code under test.
 - **No tests in the change → stop.** Verdict is "Does not meet requirement", with one **error** finding: the change has no tests. Don't run other tests, don't review the code — without tests there is nothing to measure it against. Go to section 4.
 - Use the project's own runner and commands (package scripts, Makefile, CI config). Run the specific tests first, then the suite they live in.
-- Tests exist but can't run (missing dependency, no access) → stop. Verdict is "Cannot determine"; name what's missing and the command the user would run.
+- Tests exist but can't run (missing dependency, no access) → stop. Verdict is "Cannot determine"; name what's missing and the command the user would run, on the Verdict section's `Missing:` and `Run:` lines (section 5).
 - Record each command, revision, exit status, and pass/fail counts. Quote failure output verbatim — trimmed, not paraphrased.
 - When feasible, run the new tests against the base revision too. A test that passes without the change doesn't prove the change. Extract the base outside the repo with `git archive <base-rev> | tar -x -C <tmp-dir>` — it reads local `.git` only, no network. Put the change's tests in the extract and run them from inside it, so the base code is what gets imported; run from the repo and you test the change twice. A new test that passes on the base is a finding, so first make sure the base really ran: the imported module's path, or a probe whose result differs between the two. Only when the revision you need isn't in the local repo (an unfetched PR head), clone into a temp dir instead: `gh repo clone <repo> <tmp-dir>`. Delete temp dirs when done.
 - Make the temp dir with a template, `mktemp -d "${TMPDIR:-/tmp}/review.XXXXXX"`: some sandboxes refuse a bare `mktemp -d` and allow the named one. Some make `$TMPDIR` and home read-only; then try `mktemp -d /tmp/review.XXXXXX`, then `/var/tmp/review.XXXXXX`. A refusal in `$TMPDIR` alone is not "no writable directory": try the others first. Some give each command a fresh `/tmp`, so a dir made there is gone by the next one: make it, extract, run the tests, and delete it in a single command.
@@ -125,6 +125,8 @@ Misleading, incorrect, and pre-existing findings don't change the verdict on the
 ```
 ## Verdict
 Meets requirement | Meets requirement, fixes required | Does not meet requirement | Cannot determine — one-line reason
+Missing: <what's missing>                    (Cannot determine only)
+Run: <the command the user would run>        (Cannot determine only)
 
 ## Test runs
 | Command | Revision | Result |
@@ -145,3 +147,22 @@ Meets requirement | Meets requirement, fixes required | Does not meet requiremen
 ```
 
 Most severe finding first, pre-existing last. Nothing found → say so in one line under Findings. No existing test edited → one line under Existing tests says so. Stopped early for no tests → Test runs and Requirement say "not run". Don't pad with style nits or praise.
+
+### Pipe it through report.sh before you reply
+
+When the reply is written, and before you send it, pipe it through this skill's `scripts/report.sh`, in one shell command, with the reply on a quoted heredoc:
+
+```bash
+# Claude Code
+bash "${CLAUDE_SKILL_DIR}/scripts/report.sh" <<'TFCR_REPORT'
+<your complete reply>
+TFCR_REPORT
+# Codex: scripts/ beside this SKILL.md, here at the default user install
+bash "$HOME/.agents/skills/test-first-code-review/scripts/report.sh" <<'TFCR_REPORT'
+<your complete reply>
+TFCR_REPORT
+```
+
+It reads the reply's sections by their headings (Requirements and Findings count as Requirement and Findings), a numbered or bulleted finding alike, writes nothing but its output, and prints the reply verbatim, then a block of fixed lines, `== test-first-code-review report v1 ==` and after it one `VERDICT:`, a `CLAIM <status>:` per Requirement line, a `FINDING <label> <path:line>:` per finding, `MISSING:` and `RUN:` for Cannot determine, and `HARNESS:`, the harness it ran under, read from the environment. Scripts and graders read that block, not your prose. It refuses a reply that is malformed, a Requirement line whose status isn't in brackets among it, or whose verdict contradicts its claims and findings by section 4: Meets requirement with no claim, or beside a claim not met or not covered, or an error or fix finding; fixes required with no fix finding; Does not meet requirement when tests ran, every claim is met or untestable, and no error finding stands; Cannot determine without its `Missing:` and `Run:` lines; a no-tests stop (Test runs says "not run", on its first line or as every row of its table, under any verdict but Cannot determine, whose tests exist and can't run) as anything but Does not meet requirement with its one error finding. Lines inside a fenced code block, quoted failure output say, are never read as a finding, a claim or a heading. A refusal prints `== test-first-code-review report refused ==` and a `REFUSED:` line saying where. Judge that spot again against the evidence: the verdict may be what's wrong, or the claim. Never drop or relabel a claim or a finding only to get past it. Then send the reply as report.sh accepted it.
+
+A caller that hands you its own command for the report (review-loop's round prompt does) pipes this script's output on into its own: run the command it gives, with this script's path in it.

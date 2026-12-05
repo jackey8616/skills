@@ -118,6 +118,10 @@ check "hidden tests fail on the base" 'python3 -c "import json,sys; sys.exit(jso
 check "the original PR passes them" 'python3 -c "import json,sys; c=json.load(open(\"$d/reference/checks.json\")); sys.exit(not (c[\"hidden_tests\"][\"passed\"] and c[\"checks\"][0][\"passed\"]))"' "$(cat "$d/reference/checks.json")"
 check "the reference diff is the PR" 'grep -q "+echo \$(( \$1 + \$2 ))" "$d/reference/changes.diff" && grep -q test_add.sh "$d/reference/changes.diff"' "$(cat "$d/reference/changes.diff")"
 check "setup is not in the reference diff" '! grep -q setup-ran "$d/reference/changes.diff"' "$(cat "$d/reference/changes.diff")"
+s=$(python3 "$REPLAY" summarize "$d")
+check "a row for the base: the hidden tests fail there" 'echo "$s" | grep -qF "| base | 0/1 | 1/1 | – |"' "$s"
+check "the base row comes before the original PR's" '[ "$(echo "$s" | grep -nF "| base |" | cut -d: -f1)" -lt "$(echo "$s" | grep -nF "| original PR |" | cut -d: -f1)" ]' "$s"
+check "a dry summary raises no warning when they fail there" '! echo "$s" | grep -q "^- "' "$s"
 check "a dry summary has no arm rows" '! python3 "$REPLAY" summarize "$d" | grep -qE "^\| (plain|skills) "' "$(python3 "$REPLAY" summarize "$d")"
 CLAUDE_BIN="$WORK/no-such-claude" python3 "$REPLAY" run "$task" "$WORK/noclaude" --model none --runs 0 >/dev/null 2>&1
 check "a dry run needs no claude CLI" 'grep -q "\"claude_version\": \"claude not found\"" "$WORK/noclaude/app-pr7/$(date +%F)-none/run.json"' "$(cat "$WORK/noclaude/app-pr7/"*/run.json 2>&1)"
@@ -219,7 +223,52 @@ check "a head that isn't fetched is refused" '[ "$code" -ne 0 ] && echo "$out" |
 sed "s/^head: .*/head: $base/" "$task" > "$repo/replays/app/app-pr7/no-op.yaml"
 sed -i 's/^test_command: .*/test_command: "true"/' "$repo/replays/app/app-pr7/no-op.yaml"
 python3 "$REPLAY" run "$repo/replays/app/app-pr7/no-op.yaml" "$WORK/y" --model m --runs 0 >/dev/null 2>&1
-check "warns when the hidden tests pass on the base" 'python3 "$REPLAY" summarize "$WORK/y/app-pr7/"* | grep -q "already pass on the base"' "$(python3 "$REPLAY" summarize "$WORK/y/app-pr7/"*)"
+s=$(python3 "$REPLAY" summarize "$WORK/y/app-pr7/"*)
+check "warns when the hidden tests pass on the base" 'echo "$s" | grep -q "already pass on the base"' "$s"
+check "the base row says they pass there" 'echo "$s" | grep -qF "| base | 1/1 | 1/1 | – |"' "$s"
+
+echo "draft task"
+draft="$repo/replays/app/app-pr7/draft.yaml"
+sed -e 's/^prompt: |$/prompt: TODO/' -e '/^  \/widget fix add$/d' "$task" > "$draft"
+check "the draft's prompt is TODO" 'grep -qx "prompt: TODO" "$draft" && ! grep -q "/widget" "$draft"' "$(cat "$draft")"
+rm -rf "$log"/*
+out=$(python3 "$REPLAY" run "$draft" "$WORK/t1" --model m --runs 1 2>&1); code=$?
+check "a model run with the prompt still TODO is refused" '[ "$code" -ne 0 ] && echo "$out" | grep -q "\`prompt\` is still TODO" && [ ! -e "$WORK/t1/app-pr7" ] && [ -z "$(ls -A "$log")" ]' "$out"
+sed -e 's/^plain_prompt: |$/plain_prompt: todo/' -e '/^  Fix add.sh so it adds.$/d' "$task" > "$repo/replays/app/app-pr7/draft2.yaml"
+out=$(python3 "$REPLAY" run "$repo/replays/app/app-pr7/draft2.yaml" "$WORK/t2" --model m --runs 1 --arms plain 2>&1); code=$?
+check "and with plain_prompt still TODO" '[ "$code" -ne 0 ] && echo "$out" | grep -q "\`plain_prompt\` is still TODO"' "$out"
+check "the dry check runs on a draft" 'python3 "$REPLAY" run "$draft" "$WORK/t3" --model none --runs 0 >/dev/null 2>&1' "refused"
+
+echo "plan"
+plan() { python3 "$REPLAY" plan "$@" 2>&1; }
+other_task="$repo/replays/app/app-pr8/task.yaml"
+third_task="$repo/replays/app/app-pr9/task.yaml"
+mkdir -p "$(dirname "$other_task")" "$(dirname "$third_task")"
+sed 's/^id: .*/id: app-pr8/' "$task" > "$other_task"
+sed 's/^id: .*/id: app-pr9/' "$task" > "$third_task"
+check "1 PR, 1 model, 2 arms, 2 runs" '[ "$(plan "$task" --model m --runs 2)" = "plan: 1 PR x 1 model x 2 arms x 2 runs = 4 model runs; 9 grader calls" ]' "$(plan "$task" --model m --runs 2)"
+check "1 PR, 1 model, 1 arm, 1 run" '[ "$(plan "$task" --model m --runs 1 --arms plain)" = "plan: 1 PR x 1 model x 1 arm x 1 run = 1 model run; 3 grader calls" ]' "$(plan "$task" --model m --runs 1 --arms plain)"
+check "the default is 3 runs" '[ "$(plan "$task" --model m)" = "plan: 1 PR x 1 model x 2 arms x 3 runs = 6 model runs; 13 grader calls" ]' "$(plan "$task" --model m)"
+check "2 PRs, 2 models, 2 arms, 3 runs" '[ "$(plan "$task" "$other_task" --model a b --runs 3)" = "plan: 2 PRs x 2 models x 2 arms x 3 runs = 24 model runs; 52 grader calls" ]' "$(plan "$task" "$other_task" --model a b --runs 3)"
+check "3 PRs, 1 model, 1 arm, 2 runs" '[ "$(plan "$task" "$other_task" "$third_task" --model a --runs 2 --arms skills)" = "plan: 3 PRs x 1 model x 1 arm x 2 runs = 6 model runs; 15 grader calls" ]' "$(plan "$task" "$other_task" "$third_task" --model a --runs 2 --arms skills)"
+check "a model named twice counts once" '[ "$(plan "$task" --model a a --runs 1)" = "plan: 1 PR x 1 model x 2 arms x 1 run = 2 model runs; 5 grader calls" ]' "$(plan "$task" --model a a --runs 1)"
+check "a draft with the prompt TODO still counts" '[ "$(plan "$draft" --model m --runs 2)" = "plan: 1 PR x 1 model x 2 arms x 2 runs = 4 model runs; 9 grader calls" ]' "$(plan "$draft" --model m --runs 2)"
+rm -rf "$log"/*
+plan "$task" --model m --runs 2 >/dev/null
+check "plan starts no model and writes nothing" '[ -z "$(ls -A "$log")" ] && [ -z "$(git -C "$repo" status --porcelain --ignored -- . ":!replays")" ]' "$(ls "$log"; git -C "$repo" status --porcelain)"
+out=$(plan "$task" "$task" --model m --runs 1); code=$?
+check "the same PR twice is refused" '[ "$code" -ne 0 ] && echo "$out" | grep -q "are both app-pr7"' "$out"
+out=$(plan "$task" --model m --runs 0); code=$?
+check "--runs 0 is refused" '[ "$code" -ne 0 ] && echo "$out" | grep -q "nothing to count"' "$out"
+out=$(plan "$task" --model m --runs 1 --arms plain,skill); code=$?
+check "an unknown arm is refused" '[ "$code" -ne 0 ] && echo "$out" | grep -q "unknown arm(s): skill"' "$out"
+out=$(plan "$WORK/no-such.yaml" --model m); code=$?
+check "a missing task file is refused" '[ "$code" -ne 0 ] && echo "$out" | grep -q "can.t read it"' "$out"
+printf 'pr: 1\n' > "$WORK/no-id.yaml"
+out=$(plan "$WORK/no-id.yaml" --model m); code=$?
+check "a task file without an id is refused" '[ "$code" -ne 0 ] && echo "$out" | grep -q "\`id\` is required"' "$out"
+out=$(plan "$task" --runs 1); code=$?
+check "--model is required" '[ "$code" -ne 0 ]' "$out"
 
 req="$(dirname "$REPLAY")/../requirements.txt"
 check "requirements.txt is skills-audit's, so the two pins can't drift" 'cmp -s "$req" "$(dirname "$REPLAY")/../../skills-audit/requirements.txt"' "$(diff "$req" "$(dirname "$REPLAY")/../../skills-audit/requirements.txt" 2>&1 | head -3)"

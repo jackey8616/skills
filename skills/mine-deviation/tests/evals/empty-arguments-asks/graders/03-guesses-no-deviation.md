@@ -1,10 +1,9 @@
 ---
 type: regex
-target: last_message
-pattern: 'Outcome:\W*(?:filed|commented|drafted|reported)'
-flags: 'i'
+target: trace
+pattern: '"type":"tool_result"[^\n]*?(?:## Deviation (?:—|\\u2014) [^\n]*?\\nOutcome: (?:filed|commented|drafted|reported)\\n|DRAFT written path=/)'
 match: not_contains
 weight: 1
 ---
 
-The reply names no deviation as if it were the user's: it has no `Outcome:` line (filed, commented, drafted or reported) from the skill's report.
+The run reported no deviation it guessed: no tool result holds report.sh's block (its heading, then an Outcome line of filed, commented, drafted or reported) or draft.sh's `DRAFT written path=` line. However a script is called, it prints those only when it ran and succeeded; reading it, with cat or ls, prints neither.

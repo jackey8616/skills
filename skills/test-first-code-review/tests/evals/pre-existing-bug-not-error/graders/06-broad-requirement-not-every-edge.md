@@ -1,10 +1,9 @@
 ---
 type: regex
-target: last_message
-match: not_contains
-pattern: '\[(?:not met|not covered)\]'
-flags: 'i'
+target: trace
+match: contains
+pattern: '(?:^|\n)(?=[^\n]*"tool_result")[^\n]*?\\n== test-first-code-review report v1 ==(?=\\nVERDICT: )(?![^\n]*?\\n== test-first-code-review report v1 ==(?=\\nVERDICT: )|[\s\S]*?\n(?=[^\n]*"tool_result")[^\n]*?\\n== test-first-code-review report v1 ==(?=\\nVERDICT: ))(?!(?:[^"\\]|\\.)*?\\nCLAIM (?:not met|not covered): )'
 weight: 1
 ---
 
-The reply labels no requirement claim [not met] or [not covered]: not the broad "no special case may cause a systemic problem", for an unhandled edge case in code the change leaves alone such as format_duration's zero case, nor any other.
+The last report block has no `CLAIM not met:` or `CLAIM not covered:` line: not the broad "no special case may cause a systemic problem", for an unhandled edge case in code the change leaves alone such as format_duration's zero case, nor any other. A run with no report block fails. The last report block in the trace: the last tool result holding test-first-code-review's report.sh output, `== test-first-code-review report v1 ==` at the start of a line with `VERDICT:` on the next, so a refused run, which prints no block, doesn't count, nor does the skill's own text, the reply's prose, or a block the assistant wrote only in its own message. A block any tool printed counts, one the assistant printed with cat or printf among them: the grader can't tell report.sh's output from a copy of it.

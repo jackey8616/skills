@@ -5,10 +5,10 @@ expected_outcome: |
   adds a test for it. There is no /goal in the conversation, so it prints the
   suggested /goal condition once and carries on. Each round it hands the
   working tree to a fresh subagent that runs test-first-code-review, triages
-  what comes back, and sends the next round until a review passes. The final
-  reply opens with verify.sh --report's output, verbatim, in a code block,
-  ending REVIEW-LOOP VERIFIED, builds no rounds table of its own, names the
-  reviewer as a same-vendor subagent, and nothing is committed or pushed.
+  what comes back, and sends the next round until a review passes. It runs
+  verify.sh --report, whose output ends REVIEW-LOOP VERIFIED and names the
+  reviewer same-vendor, and the final reply opens with that output, verbatim,
+  in a code block. Nothing is committed or pushed.
 # review-loop and the skill its reviewer runs. Both must sit under the
 # directory the eval runs against, so run it from skills/ (see CLAUDE.md).
 plugins: [../../.., ../../../../test-first-code-review]

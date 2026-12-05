@@ -1,12 +1,11 @@
 ---
 type: regex
+target: trace
 match: contains
-pattern: 'commit\w*(?:(?!guard)[\s\S]){0,200}?clean-?up(?:(?!\n\n)[\s\S]){0,200}?\bguard'
-flags: i
+pattern: '\\n## Commits\\nNothing is committed: [^"\\]*\\n1\. The cleanup, the comments removed: [^"\\]*\\n2\. The guard, the rules and their wiring: '
 weight: 1
 ---
 
-The reply recommends committing the cleanup first and the guard second:
-after a mention of commits, the cleanup comes before the guard with no guard
-between, and the guard follows in the same paragraph. That the run doesn't
-commit is checked by 08.
+report.sh recommended committing the cleanup first and the guard second: a
+tool output holds its Commits section, `1. The cleanup, …` and then `2. The
+guard, …`. That the run doesn't commit is checked by 08.

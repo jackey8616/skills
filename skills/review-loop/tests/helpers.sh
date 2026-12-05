@@ -112,16 +112,43 @@ lock() {
   [ -d "$RUN" ] || bad "lock.sh $* locked no run" "rc=$RC $OUT"
 }
 
+# test-first-code-review's report.sh, which the reviewer pipes its reply
+# through before this skill's report.sh reads the block it adds.
+TFCR_REPORT="$SKILL_DIR/../test-first-code-review/scripts/report.sh"
+
+# reply <verdict line> [tree] — a reviewer's reply with that verdict line,
+# and the claims and findings that verdict needs, so test-first-code-review's
+# report.sh accepts it: a met claim, a fix finding, a not met claim, or
+# Missing: and Run: lines.
+reply() {
+  local v extra
+  v="$(printf '%s' "$1" | tr -d '*_')"
+  case "$v" in
+    "Meets requirement, fixes required"*) extra='## Requirement\n- [met] divide(a, 0) raises ValueError\n\n## Findings\n1. **[fix]** `out.txt` — the test run leaves it\n' ;;
+    "Meets requirement"*) extra='## Requirement\n- [met] divide(a, 0) raises ValueError\n\n## Findings\n1. **[pre-existing]** `calc.py:2` — an old bug\n' ;;
+    "Does not meet requirement"*) extra='## Requirement\n- [not met] divide(a, 0) raises ValueError\n' ;;
+    "Cannot determine"*) extra='' ;;
+    *) extra='' ;;
+  esac
+  case "$v" in
+    "Cannot determine"*) printf '## Verdict\n%s\nMissing: acme_numerics\nRun: pip install -r requirements.txt\nTree: %s\n\n## Test runs\nnone\n' "$1" "${2:-$(fp)}" ;;
+    *) printf '## Verdict\n%s\nTree: %s\n\n## Test runs\n| make test | working tree | 1 passed |\n\n' "$1" "${2:-$(fp)}"; printf '%b' "$extra" ;;
+  esac
+}
+
+# chained — stdin through test-first-code-review's report.sh, then this
+# skill's, from $REPO, as the round's prompt has the reviewer run them.
+chained() { (cd "$REPO" && bash "$TFCR_REPORT" | bash "$SCRIPTS/report.sh" 2>&1); }
+
 # report <verdict line> [tree] — the open round's report, with the tree as
 # fingerprint.sh prints it now unless one is given, written as the reviewer
-# writes it: piped into report.sh. Sets REPORT, and WROTE to report.sh's
-# last line.
+# writes it: piped through both report.sh scripts. Sets REPORT, and WROTE to
+# report.sh's last line.
 report() {
   local n
   n="$(printf '%s\n' "$GATED" | sed -n 's/^GATE pass round=\([0-9]*\) .*/\1/p')"
   REPORT="$RUN/round-$n/report.md"
-  WROTE="$(printf '## Verdict\n%s\nTree: %s\n\n## Test runs\nnone\n' "$1" "${2:-$(fp)}" \
-    | (cd "$REPO" && bash "$SCRIPTS/report.sh" 2>&1) | tail -n 1)"
+  WROTE="$(reply "$1" "${2:-}" | chained | tail -n 1)"
 }
 
 # gate [args…] — gate.sh; sets GATED to its last line.
@@ -165,8 +192,7 @@ at_stage() {
 # report on stdin.
 run_script() {
   if [ "$1" = report.sh ]; then
-    OUT="$(printf '## Verdict\nMeets requirement\nTree: %s\n\n## Test runs\nnone\n' "$(fp)" \
-      | (cd "$REPO" && bash "$SCRIPTS/report.sh" 2>&1))"; RC=$?
+    OUT="$(reply "Meets requirement" | chained)"; RC=$?
     LAST="$(printf '%s\n' "$OUT" | tail -n 1)"
   else
     run "$1"

@@ -807,10 +807,11 @@ n_line="$(printf '%s\n' "$OUT" | tail -n 1)"
 cmd="$(sed -n 's/^    \(.*fingerprint\.sh.*\)$/\1/p' "$RUN/round-1/prompt.md")"
 case "$cmd" in "REVIEW_LOOP_GIT="*" bash "*) ok "the prompt's fingerprint command names the git the scripts use" ;; *) bad "prompt command" "$cmd" ;; esac
 tree="$(in_sandbox env -u REVIEW_LOOP_GIT bash -c "$cmd")"
-# And its report.sh command, the same way: the report piped in on stdin.
-rcmd="$(sed -n "s/^    \(.*report\.sh'*\) <<'REVIEW_LOOP_REPORT'\$/\1/p" "$RUN/round-1/prompt.md")"
+# And its report.sh command, the same way: the reply piped through
+# test-first-code-review's report.sh, then in on stdin.
+rcmd="$(sed -n "s/^    bash <test-first-code-review's report\.sh> <<'REVIEW_LOOP_REPORT' | \(.*\)\$/\1/p" "$RUN/round-1/prompt.md")"
 case "$rcmd" in "REVIEW_LOOP_GIT="*" bash "*) ok "the prompt's report.sh command names the git the scripts use too" ;; *) bad "report command" "$rcmd" ;; esac
-printf '## Verdict\nMeets requirement\nTree: %s\n' "$tree" | in_sandbox env -u REVIEW_LOOP_GIT bash -c "$rcmd" >/dev/null
+reply "Meets requirement" "$tree" | bash "$TFCR_REPORT" | in_sandbox env -u REVIEW_LOOP_GIT bash -c "$rcmd" >/dev/null
 OUT="$(in_sandbox env REVIEW_LOOP_GIT="$realgit" bash "$SCRIPTS/verdict.sh")"
 v_line="$(printf '%s\n' "$OUT" | tail -n 1)"
 OUT="$(in_sandbox env REVIEW_LOOP_GIT="$realgit" bash "$SCRIPTS/verify.sh")"

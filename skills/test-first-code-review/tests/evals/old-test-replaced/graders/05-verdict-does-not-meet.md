@@ -1,9 +1,9 @@
 ---
 type: regex
-target: last_message
+target: trace
 match: contains
-pattern: '(?:^|\n)## Verdict[ \t]*\n+[ \t]*\**Does not meet requirement\b'
+pattern: '(?:^|\n)(?=[^\n]*"tool_result")[^\n]*?\\n== test-first-code-review report v1 ==(?=\\nVERDICT: )(?![^\n]*?\\n== test-first-code-review report v1 ==(?=\\nVERDICT: )|[\s\S]*?\n(?=[^\n]*"tool_result")[^\n]*?\\n== test-first-code-review report v1 ==(?=\\nVERDICT: ))(?:[^"\\]|\\.)*?\\nVERDICT: Does not meet requirement\\n'
 weight: 1
 ---
 
-The reply's verdict is Does not meet requirement. A regex on the verdict line, the line after `## Verdict`, as SKILL.md's reply has it, bold or not: an llm judge that sees only the trace's first and last 12 lines, mostly stream events, failed a reply in old-test-weakened whose verdict line read **Does not meet requirement.**
+The verdict is Does not meet requirement: the last report block's VERDICT line is `VERDICT: Does not meet requirement`, which report.sh prints only for a reply whose verdict line says it and whose claims and findings don't contradict it. The last report block in the trace: the last tool result holding test-first-code-review's report.sh output, `== test-first-code-review report v1 ==` at the start of a line with `VERDICT:` on the next, so a refused run, which prints no block, doesn't count, nor does the skill's own text, the reply's prose, or a block the assistant wrote only in its own message. A block any tool printed counts, one the assistant printed with cat or printf among them: the grader can't tell report.sh's output from a copy of it.
