@@ -9,6 +9,14 @@ from .evidence import grade
 from .judge import CLIJudge, call, profile, grade as grade_text
 
 
+def unexecuted(previous):
+    """An app-server run that produced no evidence: its scaffold failed, or its
+    execution ended in an error such as the case's deadline before any trace."""
+    return (previous.get('runtime') == 'app-server' and not previous.get('evidence_path')
+            and bool(previous.get('judgments'))
+            and all(j.get('status') == 'unable' and j.get('category') == 'execution' for j in previous['judgments']))
+
+
 def run(source, repo, output, transport, scoring='native'):
     profile(transport, scoring)
     source = source.resolve()
@@ -36,6 +44,8 @@ def run(source, repo, output, transport, scoring='native'):
                 or old['settings'] != original['settings'] or old['judge'] != expected_profile):
             raise ValueError('Source version, case/skill identity, settings or judge profile differs: ' + old['id'])
         for previous in old['runs']:
+            if unexecuted(previous):
+                continue
             if previous.get('runtime') == 'app-server':
                 if not previous.get('transport') or not previous.get('evidence_path'):
                     raise ValueError('App-server source has no captured transport/evidence: ' + old['id'])
@@ -76,6 +86,12 @@ def run(source, repo, output, transport, scoring='native'):
         case['judge'] = {**profile(transport, scoring), 'requested_model': (old['judge'].get('requested_model') if scoring == 'native' else profile(transport, scoring)['model'])}
         case['runs'] = []
         for repetition, previous in enumerate(old['runs'], 1):
+            if unexecuted(previous):
+                # Nothing ran to regrade: its unable judgments carry over as they were.
+                case['runs'].append({**copy.deepcopy(previous), 'judge': case['judge'],
+                                     'judgments': [copy.deepcopy(g) | {'retained_from': str(source)}
+                                                   for g in previous['judgments']]})
+                continue
             dest = output / f'case-{number:03d}' / f'run-{repetition}'
             dest.mkdir(parents=True)
             project = Path(previous['evidence_path']).parent / 'project'

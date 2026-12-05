@@ -451,8 +451,20 @@ class AppTraceTests(unittest.TestCase):
                              'evidence_path': str(capture / 'evidence.json'), 'model_turns': None,
                              'execution_model': 'gpt-6.2-sol',
                              'judgments': [{**g, 'status': 'unable', 'passed': None} for g in original['graders']]}]}
+            # A run that ended before any evidence, as a failed scaffold or the
+            # case's deadline does, has nothing to regrade: it carries over.
+            other = discover(REPO, 'skills/deepen/tests/evals/empty-arguments-asks')[0]
+            unexecuted = {**{k: other[k] for k in ('id', 'identity', 'skills', 'settings')},
+                          'backend': 'codex', 'backend_version': 'codex-cli 0.166.0',
+                          'judge': {**judge.profile('claude-cli'), 'requested_model': 'haiku'},
+                          'runs': [{'runtime': 'app-server', 'transport': str(capture / 'missing'),
+                                    'evidence_path': None, 'execution_model': None, 'status': 'unable',
+                                    'judgments': [{**g, 'status': 'unable', 'passed': None, 'category': 'execution',
+                                                   'reason': 'Scaffold failed; see scaffold logs'} for g in other['graders']]}]}
             source = capture / 'report.json'
             source.write_text(json.dumps({'cases': [old], 'sources_unchanged': True}))
+            both = capture / 'both.json'
+            both.write_text(json.dumps({'cases': [old, unexecuted], 'sources_unchanged': True}))
             before = {str(p): p.read_bytes() for p in capture.rglob('*') if p.is_file()}
             def vote(prompt):
                 return {'text': 'PASS', 'model': judge.PROFILE['model']}
@@ -479,6 +491,23 @@ class AppTraceTests(unittest.TestCase):
             self.assertGreater(result['cases'][0]['runs'][0]['model_turns'], original['settings']['max_turns'])
             self.assertLessEqual(result['cases'][0]['runs'][0]['root_model_turns'], original['settings']['max_turns'])
             self.assertEqual(before, {str(p): p.read_bytes() for p in capture.rglob('*') if p.is_file()})
+            with patch('eval_runner.regrade.CLIJudge', return_value=vote), patch('eval_runner.codex_app.execute') as execute:
+                self.assertEqual(regrade.run(both, REPO, root / 'both', 'claude-cli'), 2)
+                execute.assert_not_called()
+            mixed = json.loads((root / 'both/report.json').read_text())
+            self.assertEqual(mixed['cases'][0]['runs'][0]['judgments'], result['cases'][0]['runs'][0]['judgments'])
+            carried = mixed['cases'][1]['runs'][0]
+            self.assertEqual(carried['status'], 'unable')
+            self.assertEqual({j['reason'] for j in carried['judgments']}, {'Scaffold failed; see scaffold logs'})
+            self.assertTrue(all(j['retained_from'] == str(both) for j in carried['judgments']))
+            self.assertEqual(mixed['summary']['coverage'], {**result['summary']['coverage'], 'denominator': 2})
+            # Evidence that exists but is missing a path is still refused.
+            partial = copy.deepcopy(unexecuted); partial['runs'][0]['judgments'][0]['category'] = 'missing_evidence'
+            refused = capture / 'refused.json'
+            refused.write_text(json.dumps({'cases': [old, partial], 'sources_unchanged': True}))
+            with self.assertRaises(ValueError):
+                regrade.run(refused, REPO, root / 'refused', 'claude-cli')
+            refused.unlink(); both.unlink()
             for extra in extras:
                 extra['message']['params']['threadId'] = f['root']
             (folder / 'wire.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in f['wire']))

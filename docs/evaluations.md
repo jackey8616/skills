@@ -143,9 +143,9 @@ only through the supplied Agent tool. Eight cases at once also met the OpenAI
 rate limit: one case spent its 600 seconds reconnecting and was unable on its
 deadline, so `--concurrency 4` or lower suits a Codex run.
 
-skills-replay's two scaffolds use GNU `sed -i`, which BSD sed on macOS
-refuses, so on a Mac those cases stop at `Scaffold failed` under either
-backend. That is the cases' fixture, which this adapter runs unchanged. The `exec` profile still records
+skills-replay's two scaffolds stopped at `Scaffold failed`: they use GNU
+`sed -i`, which macOS's BSD sed refuses. Put Homebrew `gnu-sed` first on PATH,
+as the macOS note below says, before a run on a Mac. The `exec` profile still records
 only shell calls. The 55/55 coverage below was measured on the older
 revision's graders.
 
@@ -301,6 +301,9 @@ unsupported execution setting. Complete model-run coverage is recorded below.
 hashes their wire, stdout, process and delegation records without rerunning the
 agent. It recomputes model-call counts and retries trace/tool judgments and
 previously unavailable final-answer judgments; file judgments stay as recorded.
+A run that ended before any evidence, a failed scaffold or a case that ran out
+its time limit, has nothing to regrade, and carries over unable as it was; any
+other run without its captured transport and evidence is refused.
 The source capture and the original cases remain unchanged.
 
 Three original cases were fully scored on 2026-12-02 after capture regrading:
