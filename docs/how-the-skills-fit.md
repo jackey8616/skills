@@ -1,6 +1,6 @@
 # How the skills fit together
 
-Four diagrams: what each skill is for and where it hands off to the next, what happens inside one round of `review-loop`, a whole `review-loop` run from start to end, with what's still an open issue, and a `distill-loop` run, from loose input to a document.
+Three diagrams: what each skill is for and where it hands off to the next, a whole `review-loop` run from start to end, round by round, with what's still an open issue, and a `distill-loop` run, from loose input to a document.
 
 ## The skills
 
@@ -15,30 +15,20 @@ Four diagrams: what each skill is for and where it hands off to the next, what h
 
 Purple is model-invoked: the agent uses the skill when the request fits. Green is user-invoked: you type its name. Grey isn't a skill.
 
-## One round of review-loop
-
-![One round of review-loop](review-loop-round.svg)
-
-- `lock.sh` runs once, before round 1. Everything below it repeats each round.
-- Green steps are scripts and call no model. Purple steps are the model's. The scripts hold the decisions: `gate.sh` decides whether a round may go to review, and `verdict.sh` decides how the round ended.
-- The reviewer saves its report with `report.sh`, and that's the only way a report gets saved. `verdict.sh` refuses a report `report.sh` didn't write, or one changed since.
-- A `gate.sh` failure sends the implementer back to fix with no review. Three failures in a row stop the run.
-- `CONTINUE` loops back. The run stops by itself after ten rounds, or when a round changed nothing.
-- `PASS` is for the tree that was reviewed: `verify.sh` re-checks it, and an edit afterwards makes it stale. `BLOCKED` and `STOPPED` hand the work back to you.
-
-The diagram shows who decides, not who enforces. The implementer runs the scripts itself and nothing makes it. "What a pass shows, and what it doesn't" in [`review-loop`'s SKILL.md](../skills/review-loop/SKILL.md) says where that leaves a pass.
-
 ## review-loop from start to end
 
 ![review-loop from start to end](review-loop-flow.svg)
 
 - You do the two ends: settle the requirement before the run, and decide whether to commit after it. The middle runs without you.
-- `lock.sh` runs once. It locks the requirement, the base, the round limit, the allow lines, and the base's `checks.txt` and `protected.txt`, then prints a `LOCK` line that names the run.
-- `gate.sh` runs each round, in the order shown. The project's checks run only once the integrity gate passes, and the gate checks integrity and no-change again on the tree they leave.
-- A gate failure goes back to fix, with no review. `CONTINUE` goes back to fix too, and the next round's `gate.sh --notes` carries the implementer's claims to the reviewer.
-- The reviewer pipes its reply through `test-first-code-review`'s own `report.sh`, which adds a block of fixed lines, into review-loop's `report.sh`, which saves it as the round's report. `verdict.sh` takes the verdict from that block.
-- Only `PASS` goes on to `verify.sh` and to you. `BLOCKED`, `STOPPED`, `ERROR` and `TAMPERED` hand the loop back to you without a pass. `TAMPERED` means the run's `state.json` can't be trusted, and what to do then is yours.
+- `lock.sh` runs once, before round 1. It locks the requirement, the base, the round limit, the allow lines, and the base's `checks.txt` and `protected.txt`, then prints a `LOCK` line that names the run. Everything from "implement or fix" to `verdict.sh` repeats each round.
+- Green steps are scripts and call no model. Purple steps are the model's. The scripts hold the decisions: `gate.sh` decides whether a round may go to review, and `verdict.sh` decides how the round ended.
+- `gate.sh` runs its steps in the order shown. The project's checks run only once the integrity gate passes, and the gate checks integrity and no-change again on the tree they leave. From round 2, `--notes` carries the implementer's claims to the reviewer.
+- A gate failure goes back to fix, with no review, and three in a row stop the run. `CONTINUE` goes back to fix too. The run stops by itself at the round limit, ten unless you set another, or when a round changed nothing.
+- The reviewer pipes its reply through `test-first-code-review`'s own `report.sh`, which adds a block of fixed lines, into review-loop's `report.sh`, the only way a round's report gets saved. `verdict.sh` refuses a report `report.sh` didn't write, or one changed since, and takes the verdict from that block.
+- Only `PASS` goes on to `verify.sh` and to you. A pass is for the tree that was reviewed: `verify.sh` re-checks it, and an edit afterwards makes it stale. `BLOCKED`, `STOPPED`, `ERROR` and `TAMPERED` hand the loop back to you without a pass. `TAMPERED` means the run's `state.json` can't be trusted, and what to do then is yours.
 - ○ marks a part that's an open issue, not built yet. Everything else is on `main`, as of when the diagram was drawn.
+
+The diagram shows who decides, not who enforces. The implementer runs the scripts itself and nothing makes it. "What a pass shows, and what it doesn't" in [`review-loop`'s SKILL.md](../skills/review-loop/SKILL.md) says where that leaves a pass.
 
 ## A distill-loop run
 
@@ -53,6 +43,6 @@ The diagram shows who decides, not who enforces. The implementer runs the script
 
 ## Editing the diagrams
 
-`skills-flow.excalidraw` holds the four diagrams as one scene. Open it at [excalidraw.com](https://excalidraw.com), edit, and export each diagram as an SVG over the file it replaces.
+`skills-flow.excalidraw` holds the three diagrams as one scene. Open it at [excalidraw.com](https://excalidraw.com), edit, and export each diagram as an SVG over the file it replaces.
 
 The SVGs here were drawn by a script from the same layout as that scene, not exported from Excalidraw. Their text is drawn as outlines, so they look the same wherever they're shown.
