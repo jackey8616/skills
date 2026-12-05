@@ -21,11 +21,23 @@
 
     <section id="skills-section" hidden>
       <h2>Pass rate by skill</h2>
-      <p class="note">One chart a skill, periods left to right, numbered as in the table of periods: <span class="key"><span class="sw"></span> with the skill</span>,
-        and <span class="key"><span class="sw base"></span> without it</span> in a period run with a baseline.
-        A hollow point is a partial period: some runs didn't finish.
-        Choose a skill to see its cases.</p>
+      <p class="note">One chart a skill, every period left to right, numbered as in the table of periods, and a line per model
+        through its own periods, so one model's score is never joined to another's. A solid line with round points is the
+        score with the skill; a dashed line with square points, in the same colour, is that model's score without it, in a
+        period run with a baseline. A hollow point is a partial period: some runs didn't finish.
+        Each card names each model's latest period. Choose a skill to see its cases.</p>
+      <p id="skills-key" class="note keys"></p>
       <div id="skills" class="grid"></div>
+    </section>
+
+    <section id="models-section" hidden>
+      <h2>Models</h2>
+      <p class="note">Each model's latest period side by side, a skill at a time: its latest complete period with results for
+        the skill, else its newest partial one, marked partial. A score's change between two models is the model, not the
+        skill. With a baseline, the score without the skill follows it. The periods compared need not share a commit or a
+        CLI: <span class="tag flag">other commit</span> and <span class="tag flag">other CLI</span> mark a model whose period
+        differs from the newest model's, so part of the gap may be the skills or the CLI. A case one period lacks shows –.</p>
+      <div id="models"></div>
     </section>
 
     <section id="cases-section" hidden>
@@ -34,12 +46,14 @@
         a run passed, weighted, averaged over the period's runs, as <code>claude plugin eval --json</code> gives it.
         <strong>Runs all passed</strong> counts the runs that passed every grader. So a case can score 75% with no run
         passing: each run missed one grader of four. The tables show one period, the latest unless you pick another;
-        <strong>Change</strong> is the case's score against its previous period. Choose a case to see how many runs passed
-        each grader.</p>
+        the picker groups the periods by model. <strong>Change</strong> is the case's score against the previous period of
+        the same model, none when the model has no earlier one, so a change of model never reads as a change in the skill.
+        Choose a case to see how many runs passed each grader.</p>
       <h3 class="sub">With and without the skill</h3>
       <p class="note">A period run with <code>--ablation with-without</code> runs every case a second time with no skill loaded,
         as a baseline. A grader the skill helps passes with it and fails without it. Hover a cell for its graders.
-        The 2×2s show the period picked, or the latest run with a baseline before it.</p>
+        The 2×2s show the period picked, or the latest run with a baseline before it, of whichever model; periods are
+        grouped by model, so a caption names the model when it isn't the picked period's.</p>
       <div id="effect"></div>
       <h3 class="sub">Cases</h3>
       <div class="cases-layout">

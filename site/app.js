@@ -1,5 +1,6 @@
-// Reads bench.db with sql.js, in the browser, and draws the three views:
-// pass rate per skill across periods, each skill's cases, and the periods.
+// Reads bench.db with sql.js, in the browser, and draws the four views: pass
+// rate per skill across periods, a line per model, the models side by side,
+// each skill's cases, and the periods.
 // No build step: plain JS, sql.js from a pinned CDN URL, its WASM fetched
 // from the same version with an SRI check.
 "use strict";
@@ -61,22 +62,75 @@ function hideTip() {
 
 const signed = (d) => (d == null ? "" : `${d >= 0 ? "+" : "−"}${Math.abs(Math.round(d * 100))} pts`);
 
-// The pass rate's path across periods; a period with no rate is a gap.
+// Model colours: --model-1 to --model-8 in style.css, one a model in the order
+// of each model's first period, so a model keeps its colour as periods are added.
+// A ninth model and on fold into the secondary text colour, never a cycled hue.
+const MODEL_SLOTS = 8;
+const modelColor = (i) => (i < MODEL_SLOTS ? `var(--model-${i + 1})` : "var(--text-secondary)");
+
+// The models of `periods`, oldest first, in the order of each one's first period.
+function modelsByFirst(periods) {
+  return [...new Set(periods.map((p) => p.model))];
+}
+
+// The models of `periods`, oldest first, ordered by each one's newest period, newest first.
+function modelsByNewest(periods) {
+  return modelsByFirst([...periods].reverse());
+}
+
+// The newest period of `model` among `cols`, oldest first, partial or not; null when none.
+function latestOf(cols, model) {
+  for (let i = cols.length - 1; i >= 0; i--) if (cols[i].model === model) return cols[i];
+  return null;
+}
+
+// The period of `model` the Models section compares: its latest complete one
+// among `cols`, oldest first; with none complete, its newest partial one, marked
+// partial. null when the model has no period there.
+function latestForCompare(cols, model) {
+  const mine = cols.filter((p) => p.model === model);
+  if (!mine.length) return null;
+  const complete = [...mine].reverse().find((p) => !p.partial);
+  return complete ? { period: complete, partial: false } : { period: mine[mine.length - 1], partial: true };
+}
+
+// How period `p` differs from `ref` in what it ran on: its commit and its
+// `claude --version`, compared as the periods table holds them, as strings.
+// Empty when both match.
+function periodDiffers(p, ref) {
+  const out = [];
+  if (p.commit_sha !== ref.commit_sha) out.push({ what: "commit", value: p.commit_sha, ref: ref.commit_sha });
+  if (p.claude_version !== ref.claude_version) out.push({ what: "cli", value: p.claude_version, ref: ref.claude_version });
+  return out;
+}
+
+// The flags of compared periods: `entries` is [{ model, period }], `order` the
+// periods oldest first. Each model's period is checked against the newest
+// model's, the one whose period is newest; that one is never flagged.
+// Returns Map model -> periodDiffers' list.
+function compareFlags(entries, order) {
+  const at = (p) => order.indexOf(p);
+  const ref = entries.reduce((a, e) => (a == null || at(e.period) > at(a.period) ? e : a), null);
+  return new Map(entries.map((e) => [e.model, e === ref ? [] : periodDiffers(e.period, ref.period)]));
+}
+
+// The pass rate's path through the periods with a value, joined across those
+// without one: x(i) is the period's place on the shared axis.
 function ratePath(periods, values, x, y) {
   let d = "";
-  let pen = false;
   periods.forEach((p, i) => {
     const v = values.get(p.id);
-    if (v == null) { pen = false; return; }
-    d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
-    pen = true;
+    if (v == null) return;
+    d += `${d ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
   });
   return d;
 }
 
-function skillChart(periods, points, base) {
-  // points: Map period_id -> rate with the skill; base: the same without it,
-  // for periods run with a baseline.
+// One skill's chart: every period on one axis, in date order, and a line per
+// model through its own periods, in the model's colour; its baseline dashed.
+// points: Map period_id -> rate with the skill; base: the same without it, for
+// periods run with a baseline; colorOf: model -> colour.
+function skillChart(periods, points, base, colorOf) {
   const W = 240, H = 110, L = 30, R = 8, T = 8, B = 18;
   const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
   const x = (i) => (periods.length === 1 ? (L + W - R) / 2 : L + (i * (W - L - R)) / (periods.length - 1));
@@ -95,16 +149,26 @@ function skillChart(periods, points, base) {
       if (periods.length === 1) break;
     }
   }
-  const bd = ratePath(periods, base, x, y);
-  if (bd) svg.append(svgEl("path", { class: "line base", d: bd }));
-  const d = ratePath(periods, points, x, y);
-  if (d) svg.append(svgEl("path", { class: "line", d }));
+  // Each model's values only, on the shared axis.
+  const only = (values, m) => new Map(periods.filter((p) => p.model === m && values.has(p.id)).map((p) => [p.id, values.get(p.id)]));
+  const models = modelsByFirst(periods.filter((p) => points.has(p.id) || base.has(p.id)));
+  const groups = new Map();
+  for (const m of models) {
+    const g = svgEl("g", { style: `--c: ${colorOf(m)}` });
+    const bd = ratePath(periods, only(base, m), x, y);
+    if (bd.includes("L")) g.append(svgEl("path", { class: "line base", d: bd }));
+    const d = ratePath(periods, only(points, m), x, y);
+    if (d) g.append(svgEl("path", { class: "line", d }));
+    groups.set(m, g);
+    svg.append(g);
+  }
   periods.forEach((p, i) => {
+    const g = groups.get(p.model);
     const v = points.get(p.id);
     const w = base.get(p.id);
-    if (w != null) svg.append(svgEl("circle", { class: "pt base", cx: x(i), cy: y(w), r: 3.5 }));
+    if (w != null) g.append(svgEl("rect", { class: "pt base", x: x(i) - 3, y: y(w) - 3, width: 6, height: 6 }));
     if (v == null) return;
-    svg.append(svgEl("circle", { class: "pt" + (p.partial ? " partial" : ""), cx: x(i), cy: y(v), r: 4 }));
+    g.append(svgEl("circle", { class: "pt" + (p.partial ? " partial" : ""), cx: x(i), cy: y(v), r: 4 }));
     const hit = svgEl("circle", { class: "hit", cx: x(i), cy: y(v), r: 10 });
     const lines = [`${pct(v)} with the skill`, w != null ? `${pct(w)} without, ${signed(v - w)}` : "", periodLabel(p), p.model,
       p.partial ? "partial period" : ""].filter(Boolean);
@@ -112,39 +176,165 @@ function skillChart(periods, points, base) {
     hit.addEventListener("mouseleave", hideTip);
     svg.append(hit);
   });
-  const desc = periods.filter((p) => points.get(p.id) != null)
-    .map((p) => `${periodLabel(p)}: ${pct(points.get(p.id))}${base.get(p.id) != null ? `, ${pct(base.get(p.id))} without the skill` : ""}`).join("; ");
-  svg.setAttribute("aria-label", "Pass rate by period. " + desc);
+  const desc = models.map((m) => `${m}: ` + periods.filter((p) => p.model === m && points.get(p.id) != null)
+    .map((p) => `${periodLabel(p)} ${pct(points.get(p.id))}${base.get(p.id) != null ? `, ${pct(base.get(p.id))} without the skill` : ""}`).join("; ")).join(". ");
+  svg.setAttribute("aria-label", "Pass rate by period, a line per model. " + desc);
   return svg;
 }
 
-function drawSkills(db, periods, pick) {
-  const rates = rows(db, `SELECT period_id, skill, AVG(score) AS rate, AVG(score_without) AS base
-    FROM results GROUP BY period_id, skill`);
+// A model's colour swatch, for a key or a line naming the model.
+function swatch(color, base) {
+  return el("span", { class: "sw" + (base ? " base" : ""), style: `--c: ${color}`, "aria-hidden": "true" });
+}
+
+// The mean of the non-null values of `key` in `rs`, or null.
+function meanOf(rs, key) {
+  const v = rs.map((r) => r[key]).filter((s) => s != null);
+  return v.length ? v.reduce((a, s) => a + s, 0) / v.length : null;
+}
+
+// results: every row of the results table; colorOf: model -> colour.
+function drawSkills(results, periods, colorOf, pick) {
+  const by = new Map();
+  for (const r of results) {
+    const k = r.skill + "\u0000" + r.period_id;
+    if (!by.has(k)) by.set(k, []);
+    by.get(k).push(r);
+  }
   const bySkill = new Map();
   const baseBySkill = new Map();
-  for (const r of rates) {
-    if (!bySkill.has(r.skill)) { bySkill.set(r.skill, new Map()); baseBySkill.set(r.skill, new Map()); }
-    bySkill.get(r.skill).set(r.period_id, r.rate);
-    if (r.base != null) baseBySkill.get(r.skill).set(r.period_id, r.base);
+  for (const [k, rs] of by) {
+    const [skill, id] = k.split("\u0000");
+    if (!bySkill.has(skill)) { bySkill.set(skill, new Map()); baseBySkill.set(skill, new Map()); }
+    bySkill.get(skill).set(Number(id), meanOf(rs, "score"));
+    const b = meanOf(rs, "score_without");
+    if (b != null) baseBySkill.get(skill).set(Number(id), b);
   }
   const grid = $("skills");
   grid.replaceChildren();
   const skills = [...bySkill.keys()].sort();
   for (const s of skills) {
     const pts = bySkill.get(s);
-    const last = [...periods].reverse().find((p) => pts.get(p.id) != null);
+    const base = baseBySkill.get(s);
     const card = el("button", { class: "card", type: "button", "aria-pressed": "false", "data-skill": s });
     card.append(el("div", { class: "name" }, s));
-    const base = baseBySkill.get(s);
-    const lb = last ? base.get(last.id) : null;
-    card.append(el("div", { class: "latest" }, last ? `latest ${pct(pts.get(last.id))}, ${periodLabel(last)}` : "no periods"));
-    if (lb != null) card.append(el("div", { class: "latest" }, `without the skill ${pct(lb)}: ${signed(pts.get(last.id) - lb)}`));
-    card.append(skillChart(periods, pts, base));
+    const ran = periods.filter((p) => pts.get(p.id) != null);
+    if (!ran.length) card.append(el("div", { class: "latest" }, "no periods"));
+    // One latest line a model: its newest period with a rate, partial or not.
+    for (const m of modelsByFirst(ran)) {
+      const last = latestOf(ran, m);
+      const line = el("div", { class: "latest" });
+      line.append(swatch(colorOf(m)), ` ${m}: ${pct(pts.get(last.id))}, `,
+        el("span", { class: "nowrap" }, periodLabel(last)), last.partial ? ", partial" : "");
+      card.append(line);
+      const lb = base.get(last.id);
+      if (lb != null) card.append(el("div", { class: "latest without-line" }, `without the skill ${pct(lb)}: ${signed(pts.get(last.id) - lb)}`));
+    }
+    card.append(skillChart(periods, pts, base, colorOf));
     card.addEventListener("click", () => pick(s));
     grid.append(card);
   }
   return skills;
+}
+
+// The skills section's key: a line and a square per model.
+function drawKey(models, colorOf) {
+  const key = $("skills-key");
+  key.replaceChildren();
+  for (const m of models) {
+    const k = el("span", { class: "key" });
+    k.append(swatch(colorOf(m)), ` ${m} `, swatch(colorOf(m), true), " without the skill");
+    key.append(k);
+  }
+}
+
+// The Models section: each model's latest period side by side, a skill at a time.
+// results: every row of the results table; periods oldest first.
+function drawModels(results, periods, colorOf) {
+  const box = $("models");
+  box.replaceChildren();
+  const all = modelsByNewest(periods.filter((p) => results.some((r) => r.period_id === p.id)));
+  if (all.length < 2) {
+    box.append(el("p", { class: "note" }, all.length
+      ? `Only one model, ${all[0]}, has periods so far, so there is no other model to compare it with. ` +
+        "Run a period on another with python3 bench/bench.py period --model <id>."
+      : "No period has results yet."));
+    return;
+  }
+  const cell = new Map(results.map((r) => [r.period_id + "\u0000" + r.skill + "\u0000" + r.case_name, r]));
+  const t = el("table", { class: "models" });
+  const head = el("tr");
+  head.append(el("th", { scope: "col" }, "Skill and case"));
+  for (const m of all) {
+    const th = el("th", { scope: "col", class: "num" });
+    th.append(swatch(colorOf(m)), " " + m);
+    head.append(th);
+  }
+  t.appendChild(el("thead")).append(head);
+  const skills = [...new Set(results.map((r) => r.skill))].sort();
+  for (const s of skills) {
+    const body = t.appendChild(el("tbody"));
+    const ids = new Set(results.filter((r) => r.skill === s).map((r) => r.period_id));
+    const cols = periods.filter((p) => ids.has(p.id));
+    const entries = all.map((m) => ({ model: m, ...latestForCompare(cols, m) })).filter((e) => e.period);
+    const hr = el("tr", { class: "skill-head" });
+    hr.append(el("th", { scope: "rowgroup" }, s));
+    if (entries.length < 2) {
+      const only = entries[0];
+      hr.append(el("td", { colspan: String(all.length), class: "note-cell" },
+        only ? `Only ${only.model} has run ${s}'s cases (${periodLabel(only.period)}), so there is no other model to compare.` : "No period has run its cases."));
+      body.append(hr);
+      continue;
+    }
+    const flags = compareFlags(entries, periods);
+    const byModel = new Map(entries.map((e) => [e.model, e]));
+    for (const m of all) {
+      const e = byModel.get(m);
+      const td = el("td", { class: "cell period-cell" });
+      if (!e) { td.textContent = "not run"; hr.append(td); continue; }
+      td.append(el("span", {}, periodLabel(e.period)));
+      if (e.partial) td.append(" ", el("span", { class: "tag", title: "No complete period of this model ran this skill; its newest partial one is shown" }, "partial"));
+      for (const f of flags.get(m)) {
+        const label = f.what === "commit" ? "other commit" : "other CLI";
+        const title = f.what === "commit"
+          ? `Ran at commit ${f.value.slice(0, 12)}; the newest model's period at ${f.ref.slice(0, 12)}`
+          : `Ran on claude ${f.value}; the newest model's period on ${f.ref}`;
+        td.append(" ", el("span", { class: "tag flag", title }, label));
+      }
+      hr.append(td);
+    }
+    body.append(hr);
+    // The skill's pass rate, then every case any compared period has.
+    const rowsOf = (e) => results.filter((r) => r.period_id === e.period.id && r.skill === s);
+    const scoreCell = (score, without, title) => {
+      const td = el("td", { class: "cell" }, pct(score));
+      if (without != null) td.append(el("span", { class: "without" }, ` · ${pct(without)} without`));
+      if (title) td.title = title;
+      return td;
+    };
+    const rate = el("tr", { class: "rate" });
+    rate.append(el("th", { scope: "row" }, "Skill pass rate"));
+    for (const m of all) {
+      const e = byModel.get(m);
+      if (!e) { rate.append(el("td", { class: "cell" }, "–")); continue; }
+      const rs = rowsOf(e);
+      rate.append(scoreCell(meanOf(rs, "score"), hasBaseline(e.period) ? meanOf(rs, "score_without") : null));
+    }
+    body.append(rate);
+    const cases = [...new Set(entries.flatMap((e) => rowsOf(e).map((r) => r.case_name)))].sort();
+    for (const c of cases) {
+      const tr = el("tr");
+      tr.append(el("th", { scope: "row", class: "case-name" }, c));
+      for (const m of all) {
+        const e = byModel.get(m);
+        const r = e && cell.get(e.period.id + "\u0000" + s + "\u0000" + c);
+        if (!r) { tr.append(el("td", { class: "cell", title: e ? `No result in ${periodLabel(e.period)}` : "" }, "–")); continue; }
+        tr.append(scoreCell(r.score, hasBaseline(e.period) ? r.score_without : null, `${r.passes}/${r.runs} runs all passed, ${periodLabel(e.period)}`));
+      }
+      body.append(tr);
+    }
+  }
+  box.appendChild(el("div", { class: "scroll" })).append(t);
 }
 
 const TYPE_LABEL = { llm: "LLM judge", regex: "regex", tool_used: "tool use" };
@@ -266,15 +456,28 @@ function shownPeriod(cols, pickedId) {
   return cols.find((p) => p.id === pickedId) || cols[cols.length - 1] || null;
 }
 
-// A case's change in score from its previous period with a result, or null.
-// cell: Map "<period id>\0<case>" -> result row.
+// The previous period of the same model as `shown` among `cols` in which
+// `has(period)` holds, partial or not; null when that model has none.
+function previousSameModel(cols, shown, has) {
+  return previousOf(cols, shown, (p) => p.model === shown.model && has(p));
+}
+
+// A case's change in score from the previous period of the same model with a
+// result, or null. cell: Map "<period id>\0<case>" -> result row.
 function caseChange(cols, shown, c, cell) {
   const key = (p) => p.id + "\u0000" + c;
   const r = cell.get(key(shown));
-  const prev = previousOf(cols, shown, (p) => cell.has(key(p)));
+  const prev = previousSameModel(cols, shown, (p) => cell.has(key(p)));
   const pr = prev && cell.get(key(prev));
   if (!r || !pr || r.score == null || pr.score == null) return null;
   return { d: r.score - pr.score, prev };
+}
+
+// The period picker's option groups: one a model, ordered by each model's newest
+// period, newest first, and each group's periods newest first.
+// cols: a skill's periods, oldest first.
+function pickerGroups(cols) {
+  return modelsByNewest(cols).map((m) => ({ model: m, periods: [...cols].reverse().filter((p) => p.model === m) }));
 }
 
 // The x-axis label of a period on a skill's chart.
@@ -305,7 +508,7 @@ function drawCases(db, skill, cols, shown) {
   table.replaceChildren();
   const head = el("tr");
   head.append(el("th", { scope: "col" }, "Case"), el("th", { scope: "col", class: "num" }, "Score"),
-    el("th", { scope: "col", class: "num", title: "Change in score from the case's previous period" }, "Change"),
+    el("th", { scope: "col", class: "num", title: "Change in score from the case's previous period of the same model" }, "Change"),
     el("th", { scope: "col", class: "num", title: "Runs that passed every grader" }, "Runs all passed"));
   if (withBase) head.append(el("th", { scope: "col", class: "num" }, "Without the skill"));
   table.appendChild(el("thead")).append(head);
@@ -323,7 +526,7 @@ function drawCases(db, skill, cols, shown) {
     const ch = el("td", { class: "cell" });
     const change = caseChange(cols, shown, c, cell);
     if (change) ch.append(changeSpan(change.d, change.prev));
-    else { ch.textContent = "–"; ch.title = "no earlier result"; }
+    else { ch.textContent = "–"; ch.title = `no earlier result on ${shown.model}`; }
     tr.append(ch);
     tr.append(el("td", { class: "cell" }, `${r.passes}/${r.runs}${r.errors ? `, ${r.errors} errored` : ""}`));
     if (withBase) {
@@ -352,17 +555,17 @@ function drawCases(db, skill, cols, shown) {
     trs.set(c, tr);
     body.append(tr);
   }
-  const meanOf = (p) => {
+  const rateOf = (p) => {
     const s = res.filter((r) => r.period_id === p.id && r.score != null);
     return s.length ? s.reduce((a, r) => a + r.score, 0) / s.length : null;
   };
   const mean = el("tr");
-  const m = meanOf(shown);
+  const m = rateOf(shown);
   mean.append(el("th", { scope: "row" }, "Skill pass rate"), el("td", { class: "cell" }, pct(m)));
   const mc = el("td", { class: "cell" });
-  const prevPeriod = previousOf(cols, shown, (p) => meanOf(p) != null);
-  if (prevPeriod && m != null) mc.append(changeSpan(m - meanOf(prevPeriod), prevPeriod));
-  else mc.textContent = "–";
+  const prevPeriod = previousSameModel(cols, shown, (p) => rateOf(p) != null);
+  if (prevPeriod && m != null) mc.append(changeSpan(m - rateOf(prevPeriod), prevPeriod));
+  else { mc.textContent = "–"; mc.title = `no earlier period on ${shown.model}`; }
   mean.append(mc, el("td"));
   if (withBase) mean.append(el("td"));
   body.append(mean);
@@ -371,7 +574,8 @@ function drawCases(db, skill, cols, shown) {
   effectBox.replaceChildren();
   if (base) {
     const mtx = effectMatrix(graders.filter((g) => g.period_id === base.id),
-      `Every grader of ${skill}'s cases, ${periodLabel(base)}${base === shown ? "" : ", the latest period up to the one shown run with a baseline"}`);
+      `Every grader of ${skill}'s cases, ${periodLabel(base)}${base.model === shown.model ? "" : ` on ${base.model}`}` +
+      `${base === shown ? "" : ", the latest period up to the one shown run with a baseline"}`);
     if (mtx) effectBox.append(mtx);
   } else if (!cols.some(hasBaseline)) {
     effectBox.append(el("p", { class: "note" }, "No period of this skill was run with a baseline, so there is nothing to compare yet. " +
@@ -452,7 +656,8 @@ function drawCases(db, skill, cols, shown) {
     panel.append(el("p", { class: "note" }, "How many of the period's runs passed each grader; bold, it missed in at least one run. An LLM judge votes several times a run and the majority decides." +
       (mine.some((g) => g.runs_without != null) ? " In a period run with a baseline, the runs without the skill are below, and what the skill did to the grader." : "")));
     if (base) {
-      const effect = effectMatrix(graders.filter((g) => g.case_name === c && g.period_id === base.id), `This case's graders, ${periodLabel(base)}`);
+      const effect = effectMatrix(graders.filter((g) => g.case_name === c && g.period_id === base.id),
+        `This case's graders, ${periodLabel(base)}${base.model === shown.model ? "" : ` on ${base.model}`}`);
       if (effect) panel.append(effect);
     }
     panel.appendChild(el("div", { class: "scroll" })).append(t);
@@ -524,7 +729,8 @@ async function main() {
     return;
   }
   const complete = periods.filter((p) => !p.partial).length;
-  status.textContent = `${periods.length} period${periods.length === 1 ? "" : "s"}, ${complete} complete, ` +
+  const nModels = modelsByFirst(periods).length;
+  status.textContent = `${periods.length} period${periods.length === 1 ? "" : "s"}, ${complete} complete, on ${nModels} model${nModels === 1 ? "" : "s"}, ` +
     `from ${shortDate(periods[0].started_at)} to ${shortDate(periods[periods.length - 1].started_at)}.`;
 
   const select = $("skill-pick");
@@ -544,8 +750,11 @@ async function main() {
     if (!cols.length) return;
     const shown = shownPeriod(cols, picked);
     picked = shown.id;
-    periodSelect.replaceChildren(...[...cols].reverse().map((p) =>
-      el("option", { value: String(p.id) }, periodLabel(p) + (p.id === cols[cols.length - 1].id ? " (latest)" : "") + (p.partial ? ", partial" : ""))));
+    periodSelect.replaceChildren(...pickerGroups(cols).map(({ model, periods: ps }) => {
+      const g = el("optgroup", { label: model });
+      g.append(...ps.map((p, i) => el("option", { value: String(p.id) }, periodLabel(p) + (i === 0 ? " (latest)" : "") + (p.partial ? ", partial" : ""))));
+      return g;
+    }));
     periodSelect.value = String(shown.id);
     drawCases(db, skill, cols, shown);
   };
@@ -557,11 +766,17 @@ async function main() {
     const h = "#" + encodeURIComponent(s);
     if (location.hash !== h) history.replaceState(null, "", h);
   };
-  const skills = drawSkills(db, periods, (s) => { pick(s); $("cases-section").scrollIntoView({ behavior: "smooth" }); });
+  const results = rows(db, "SELECT * FROM results");
+  const order = modelsByFirst(periods);
+  const colorOf = (m) => modelColor(order.indexOf(m));
+  drawKey(order, colorOf);
+  const skills = drawSkills(results, periods, colorOf, (s) => { pick(s); $("cases-section").scrollIntoView({ behavior: "smooth" }); });
+  drawModels(results, periods, colorOf);
   select.replaceChildren(...skills.map((s) => el("option", { value: s }, s)));
   select.addEventListener("change", () => pick(select.value));
   periodSelect.addEventListener("change", () => { picked = Number(periodSelect.value); draw(); });
   $("skills-section").hidden = false;
+  $("models-section").hidden = false;
   $("cases-section").hidden = false;
   const want = decodeURIComponent(location.hash.slice(1));
   pick(skills.includes(want) ? want : skills[0]);
@@ -569,4 +784,7 @@ async function main() {
 
 // In a browser, draw the page; under node, export the pure functions for site/app.test.js.
 if (typeof document !== "undefined") main();
-else if (typeof module !== "undefined") module.exports = { firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel };
+else if (typeof module !== "undefined") module.exports = {
+  firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel,
+  modelsByFirst, modelsByNewest, latestOf, latestForCompare, periodDiffers, compareFlags, previousSameModel, pickerGroups, ratePath,
+};
