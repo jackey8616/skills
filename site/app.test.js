@@ -1,10 +1,15 @@
 // Offline tests of the dashboard's period logic, run by hand: node site/app.test.js
 // The layout itself is checked by hand in a browser; this covers the choices
-// behind it: which period is shown, its change from the previous one, which
-// period the 2x2s show, the grader summary, and the charts' axis labels.
+// behind it: which period is shown, its change from the previous one of the
+// same model, which period the 2x2s show, the grader summary, the charts' axis
+// labels and their line per model, a model's latest period in the Models
+// section, its commit and CLI flag, and the period picker's groups by model.
 "use strict";
 const assert = require("node:assert/strict");
-const { firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel } = require("./app.js");
+const {
+  firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel,
+  modelsByFirst, modelsByNewest, latestOf, latestForCompare, periodDiffers, compareFlags, previousSameModel, pickerGroups, ratePath,
+} = require("./app.js");
 
 let passed = 0;
 let failed = 0;
@@ -101,6 +106,101 @@ test("a one-sentence description is itself", () => {
 test("the charts' axis labels are period numbers; the date stays in the period's label", () => {
   assert.equal(axisLabel(P(12, "none", 15)), "#12");
   assert.equal(periodLabel(P(12, "none", 15)), "#12 2026-12-15");
+});
+
+// Periods on two models, as site/bench.db holds them: #1, #2 and #4 on Sonnet,
+// #3 and #5 on Opus, oldest first.
+const M = (id, model, day, more) => ({ ...P(id, "none", day), model, commit_sha: "a", claude_version: "2.1.337 (Claude Code)", partial: 0, ...more });
+const S = "claude-sonnet-5-5", O = "claude-opus-5-5", H = "claude-haiku-5-5";
+const mixed = [M(1, S, 4), M(2, S, 4), M(3, O, 4), M(4, S, 5), M(5, O, 5)];
+const mid = (id) => mixed.find((p) => p.id === id);
+
+test("models in the order of their first period, for colours, and of their newest, for the picker", () => {
+  assert.deepEqual(modelsByFirst(mixed), [S, O]);
+  assert.deepEqual(modelsByNewest(mixed), [O, S]);
+  assert.deepEqual(modelsByNewest(mixed.slice(0, 4)), [S, O]);
+});
+
+test("a model's latest period is its newest, partial or not", () => {
+  assert.equal(latestOf(mixed, S).id, 4);
+  assert.equal(latestOf(mixed, O).id, 5);
+  assert.equal(latestOf(mixed, H), null);
+  const partial = [M(1, S, 4), M(2, S, 5, { partial: 1 })];
+  assert.equal(latestOf(partial, S).id, 2);
+});
+
+test("the Models section takes a model's latest complete period over a newer partial one", () => {
+  const ps = [M(1, S, 4), M(2, O, 4), M(3, S, 5), M(4, S, 6, { partial: 1 }), M(5, O, 7)];
+  const e = latestForCompare(ps, S);
+  assert.equal(e.period.id, 3);
+  assert.equal(e.partial, false);
+  assert.equal(latestForCompare(ps, O).period.id, 5);
+});
+test("with only partial periods, the model's newest, marked partial", () => {
+  const ps = [M(1, S, 4, { partial: 1 }), M(2, O, 4), M(3, S, 5, { partial: 1 })];
+  const e = latestForCompare(ps, S);
+  assert.equal(e.period.id, 3);
+  assert.equal(e.partial, true);
+});
+test("a model with no period there has none to compare", () => {
+  assert.equal(latestForCompare(mixed, H), null);
+});
+
+test("a case's change is from the previous period of the same model", () => {
+  const cell5 = new Map([3, 4, 5].map((id) => [`${id}\u0000a`, { score: id / 10 }]));
+  const ch = caseChange(mixed, mid(5), "a", cell5);
+  assert.equal(ch.prev.id, 3);
+  assert.ok(Math.abs(ch.d - 0.2) < 1e-9);
+  assert.equal(caseChange(mixed, mid(4), "a", cell5), null);
+});
+test("none when the model has no earlier period, though another model has", () => {
+  const cell3 = new Map([1, 2, 3].map((id) => [`${id}\u0000a`, { score: 0.5 }]));
+  assert.equal(caseChange(mixed, mid(3), "a", cell3), null);
+  assert.equal(previousSameModel(mixed, mid(3), () => true), null);
+});
+test("the previous period of the same model may be a partial one", () => {
+  const ps = [M(1, S, 4), M(2, O, 4), M(3, S, 5, { partial: 1 }), M(4, O, 5), M(5, S, 6)];
+  assert.equal(previousSameModel(ps, ps[4], () => true).id, 3);
+});
+
+test("periods that match in commit and CLI version raise no flag", () => {
+  assert.deepEqual(periodDiffers(mid(4), mid(5)), []);
+});
+test("a different commit or claude --version is flagged, each as itself", () => {
+  const a = M(1, S, 4, { commit_sha: "b9dc07a", claude_version: "2.1.337 (Claude Code)" });
+  const b = M(2, O, 5, { commit_sha: "3f4c0ff", claude_version: "2.1.337 (Claude Code)" });
+  const c = M(3, O, 5, { commit_sha: "b9dc07a", claude_version: "2.1.336 (Claude Code)" });
+  assert.deepEqual(periodDiffers(a, b), [{ what: "commit", value: "b9dc07a", ref: "3f4c0ff" }]);
+  assert.deepEqual(periodDiffers(c, a), [{ what: "cli", value: "2.1.336 (Claude Code)", ref: "2.1.337 (Claude Code)" }]);
+  assert.deepEqual(periodDiffers(b, c).map((f) => f.what), ["commit", "cli"]);
+});
+test("CLI versions compare as strings, as the periods table holds them", () => {
+  assert.equal(periodDiffers(M(1, S, 4, { claude_version: "2.1.337" }), M(2, O, 4)).length, 1);
+});
+test("the flag sits on each model whose period differs from the newest model's", () => {
+  const ps = [M(1, H, 3, { commit_sha: "old" }), M(2, S, 4), M(3, O, 5, { claude_version: "2.1.338 (Claude Code)" })];
+  const flags = compareFlags([{ model: S, period: ps[1] }, { model: O, period: ps[2] }, { model: H, period: ps[0] }], ps);
+  assert.deepEqual(flags.get(O), []);
+  assert.deepEqual(flags.get(S).map((f) => f.what), ["cli"]);
+  assert.deepEqual(flags.get(H).map((f) => f.what), ["commit", "cli"]);
+});
+test("no flag when the compared periods match", () => {
+  const flags = compareFlags([{ model: S, period: mid(4) }, { model: O, period: mid(5) }], mixed);
+  assert.deepEqual([...flags.values()], [[], []]);
+});
+
+test("the picker groups periods by model, the model with the newest period first", () => {
+  const g = pickerGroups(mixed);
+  assert.deepEqual(g.map((x) => x.model), [O, S]);
+  assert.deepEqual(g.map((x) => x.periods.map((p) => p.id)), [[5, 3], [4, 2, 1]]);
+});
+
+test("a model's line joins its own periods across the other model's", () => {
+  const x = (i) => i * 10, y = (v) => v * 100;
+  const sonnet = new Map([[1, 0.5], [2, 0.6], [4, 0.7]]);
+  assert.equal(ratePath(mixed, sonnet, x, y), "M0.0,50.0L10.0,60.0L30.0,70.0");
+  assert.equal(ratePath(mixed, new Map([[3, 0.4]]), x, y), "M20.0,40.0");
+  assert.equal(ratePath(mixed, new Map(), x, y), "");
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
