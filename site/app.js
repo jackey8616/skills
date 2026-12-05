@@ -249,7 +249,7 @@ function drawModels(results, periods, colorOf) {
   const cell = new Map(results.map((r) => [r.period_id + "\u0000" + r.skill + "\u0000" + r.case_name, r]));
   const t = el("table", { class: "models" });
   const head = el("tr");
-  head.append(el("th", { scope: "col" }, "Skill and case"));
+  head.append(el("th", { scope: "col" }, "Skill: pass rate"));
   for (const m of all) {
     const th = el("th", { scope: "col", class: "num" });
     th.append(swatch(colorOf(m)), " " + m);
@@ -262,10 +262,14 @@ function drawModels(results, periods, colorOf) {
     const ids = new Set(results.filter((r) => r.skill === s).map((r) => r.period_id));
     const cols = periods.filter((p) => ids.has(p.id));
     const entries = all.map((m) => ({ model: m, ...latestForCompare(cols, m) })).filter((e) => e.period);
+    // One row a skill: each model's pass rate and the period it comes from;
+    // the skill's name unfolds its cases.
     const hr = el("tr", { class: "skill-head" });
-    hr.append(el("th", { scope: "rowgroup" }, s));
+    const name = el("th", { scope: "row" });
+    hr.append(name);
     if (entries.length < 2) {
       const only = entries[0];
+      name.textContent = s;
       hr.append(el("td", { colspan: String(all.length), class: "note-cell" },
         only ? `Only ${only.model} has run ${s}'s cases (${periodLabel(only.period)}), so there is no other model to compare.` : "No period has run its cases."));
       body.append(hr);
@@ -273,23 +277,6 @@ function drawModels(results, periods, colorOf) {
     }
     const flags = compareFlags(entries, periods);
     const byModel = new Map(entries.map((e) => [e.model, e]));
-    for (const m of all) {
-      const e = byModel.get(m);
-      const td = el("td", { class: "cell period-cell" });
-      if (!e) { td.textContent = "not run"; hr.append(td); continue; }
-      td.append(el("span", {}, periodLabel(e.period)));
-      if (e.partial) td.append(" ", el("span", { class: "tag", title: "No complete period of this model ran this skill; its newest partial one is shown" }, "partial"));
-      for (const f of flags.get(m)) {
-        const label = f.what === "commit" ? "other commit" : "other CLI";
-        const title = f.what === "commit"
-          ? `Ran at commit ${f.value.slice(0, 12)}; the newest model's period at ${f.ref.slice(0, 12)}`
-          : `Ran on claude ${f.value}; the newest model's period on ${f.ref}`;
-        td.append(" ", el("span", { class: "tag flag", title }, label));
-      }
-      hr.append(td);
-    }
-    body.append(hr);
-    // The skill's pass rate, then every case any compared period has.
     const rowsOf = (e) => results.filter((r) => r.period_id === e.period.id && r.skill === s);
     const scoreCell = (score, without, title) => {
       const td = el("td", { class: "cell" }, pct(score));
@@ -297,18 +284,34 @@ function drawModels(results, periods, colorOf) {
       if (title) td.title = title;
       return td;
     };
-    const rate = el("tr", { class: "rate" });
-    rate.append(el("th", { scope: "row" }, "Skill pass rate"));
     for (const m of all) {
       const e = byModel.get(m);
-      if (!e) { rate.append(el("td", { class: "cell" }, "–")); continue; }
+      if (!e) { hr.append(el("td", { class: "cell period-cell" }, "not run")); continue; }
       const rs = rowsOf(e);
-      rate.append(scoreCell(meanOf(rs, "score"), hasBaseline(e.period) ? meanOf(rs, "score_without") : null));
+      const td = scoreCell(meanOf(rs, "score"), hasBaseline(e.period) ? meanOf(rs, "score_without") : null);
+      const sub = el("div", { class: "period-cell" }, periodLabel(e.period));
+      if (e.partial) sub.append(" ", el("span", { class: "tag", title: "No complete period of this model ran this skill; its newest partial one is shown" }, "partial"));
+      for (const f of flags.get(m)) {
+        const label = f.what === "commit" ? "other commit" : "other CLI";
+        const title = f.what === "commit"
+          ? `Ran at commit ${f.value.slice(0, 12)}; the newest model's period at ${f.ref.slice(0, 12)}`
+          : `Ran on claude ${f.value}; the newest model's period on ${f.ref}`;
+        sub.append(" ", el("span", { class: "tag flag", title }, label));
+      }
+      td.append(sub);
+      hr.append(td);
     }
-    body.append(rate);
+    body.append(hr);
+    // Every case any compared period has, folded until the skill is opened.
     const cases = [...new Set(entries.flatMap((e) => rowsOf(e).map((r) => r.case_name)))].sort();
+    const toggle = el("button", { type: "button", class: "fold", "aria-expanded": "false" });
+    toggle.append(el("span", { class: "chev", "aria-hidden": "true" }, "▸"), ` ${s} `,
+      el("span", { class: "ncases" }, `${cases.length} case${cases.length === 1 ? "" : "s"}`));
+    name.append(toggle);
+    const caseRows = [];
     for (const c of cases) {
-      const tr = el("tr");
+      const tr = el("tr", { class: "case-row" });
+      tr.hidden = true;
       tr.append(el("th", { scope: "row", class: "case-name" }, c));
       for (const m of all) {
         const e = byModel.get(m);
@@ -316,8 +319,14 @@ function drawModels(results, periods, colorOf) {
         if (!r) { tr.append(el("td", { class: "cell", title: e ? `No result in ${periodLabel(e.period)}` : "" }, "–")); continue; }
         tr.append(scoreCell(r.score, hasBaseline(e.period) ? r.score_without : null, `${r.passes}/${r.runs} runs all passed, ${periodLabel(e.period)}`));
       }
+      caseRows.push(tr);
       body.append(tr);
     }
+    toggle.addEventListener("click", () => {
+      const open = toggle.getAttribute("aria-expanded") !== "true";
+      toggle.setAttribute("aria-expanded", String(open));
+      for (const tr of caseRows) tr.hidden = !open;
+    });
   }
   box.appendChild(el("div", { class: "scroll" })).append(t);
 }
