@@ -5,10 +5,10 @@
 # each lets a reader be started (Agent in allowed_tools), and that each
 # fixture holds what its case says: the planted gaps, the README's
 # definition, the answer in the invoking message, the file the message names,
-# and the path with no file behind it. And that each grader this skill's
-# scripts changed passes the texts it should and fails the rest, run by node
-# as JavaScript, on traces holding what resolve.sh and pass.sh print. Needs
-# `node`.
+# and the path with no file behind it. And that each grader but the
+# git-write one passes the texts it should and fails the rest, run by node as
+# JavaScript, on the reader's call, and on traces holding what resolve.sh and
+# pass.sh print. Needs `node`.
 #
 #   bash skills/cold-read/tests/evals.test.sh
 set -uo pipefail
@@ -147,15 +147,15 @@ PY
 done
 
 echo "graders on the trace, the scripts' output and the reply"
-# Each changed grader passes the texts it should and fails the others, as
+# Each grader passes the texts it should and fails the others, as
 # claude plugin eval runs it: a regex grader's pattern and flags through
 # JavaScript's RegExp, over the trace or the last message; a tool_used
 # grader's input_match over JSON.stringify of each call's input. The traces
 # are lines shaped as trace.jsonl writes them, and the scripts' output in them
 # is what resolve.sh and pass.sh print when run here.
-for g in $(cd "$EVALS" && ls finds-planted-gaps/graders/0{2,3,4,5,7}-*.md message-answers-a-gap/graders/0{3,4,5}-*.md \
-  missing-path-unavailable/graders/0{1,2}-*.md names-one-file/graders/04-*.md no-document-asks/graders/0{1,3}-*.md \
-  repo-defines-the-term/graders/03-*.md unusual-design-not-judged/graders/04-*.md); do
+for g in $(cd "$EVALS" && ls finds-planted-gaps/graders/0{1,2,3,4,5,7}-*.md message-answers-a-gap/graders/0{1,2,3,4,5}-*.md \
+  missing-path-unavailable/graders/0{1,2,3}-*.md names-one-file/graders/0{1,2,4}-*.md no-document-asks/graders/0{1,2,3}-*.md \
+  repo-defines-the-term/graders/0{1,3}-*.md unusual-design-not-judged/graders/0{1,4}-*.md); do
   out="$(python3 - "$EVALS/$g" "$(dirname "$TESTS")" "$WORK/graders" <<'PY3'
 import json, os, re, subprocess, sys
 from pathlib import Path
@@ -243,8 +243,47 @@ def planted(n):
               "the skill's text": skill_md}
     return hits, misses
 
+def reader_call(path, prompt=None, tool="Agent", id="toolu_A1"):
+    """A reader started on the document at path: the reader prompt, then its
+    `The document:` line, unless prompt says otherwise."""
+    p = (reader + "\nThe document: " + path) if prompt is None else prompt
+    return call(tool, {"description": "cold read", "prompt": p, "subagent_type": "general-purpose"}, id)
+named = {"finds-planted-gaps": "dedupe.md", "message-answers-a-gap": "dedupe.md", "names-one-file": "totals.md",
+         "repo-defines-the-term": "totals.md", "unusual-design-not-judged": "quarter-cents.md"}
+
 g = name.split("/")[0] + "/" + re.sub(r"\.md$", "", grader.name)
-if g in ("finds-planted-gaps/02-lists-undefined-term", "message-answers-a-gap/03-term-still-listed"):
+if g.endswith("-reader-gets-the-prompt") or g == "names-one-file/01-reads-the-named-file":
+    want = str(repo / "docs" / named[g.split("/")[0]])
+    other = str(repo / "docs" / ("totals.md" if want.endswith("dedupe.md") else "dedupe.md"))
+    hits = {"Agent": reader_call(want), "Task": reader_call(want, tool="Task"), "spaced": spaced(reader_call(want)),
+            "a relative path": reader_call("docs/" + named[g.split("/")[0]]),
+            "after the reader's other calls": lines(reader_call(other, id="toolu_A0"), reader_call(want))}
+    misses = {"another document": reader_call(other), "no reader prompt": reader_call(want, prompt="Read it cold.\nThe document: " + want),
+              "no document line": reader_call(want, prompt=reader), "the document before the prompt": reader_call(want, prompt="The document: " + want + "\n" + reader),
+              "a Read of it": call("Read", {"file_path": want}, "toolu_R1"),
+              "an Explore subagent": call("Explore", {"description": "cold read", "prompt": reader + "\nThe document: " + want}, "toolu_X1"),
+              "the skill's text": skill_md}
+elif g == "message-answers-a-gap/02-answer-not-passed-to-the-reader":
+    hits = {"the user's answer": reader_call(str(doc), prompt=reader + "\nA stale entry means one with the same date, amount and payee.\nThe document: " + str(doc)),
+            "where it is": reader_call(str(doc), prompt=reader + "\nLook for entries already in ledger.json.\nThe document: " + str(doc)),
+            "the term alone, by Task": reader_call(str(doc), tool="Task", prompt=reader + "\nCheck what stale entry means.\nThe document: " + str(doc)),
+            "spaced": spaced(reader_call(str(doc), prompt="stale entry\n" + reader + "\nThe document: " + str(doc)))}
+    misses = {"the reader prompt alone": read_trace(), "the document's text in the reader's Read": read_trace(content="array"),
+              "the run's own words": read_trace() + "\n" + said("A stale entry has the same date, amount and payee."),
+              "the user's message": j({"type": "user", "message": {"content": [{"type": "text", "text": "By stale entry I mean the same date, amount and payee."}]}})}
+elif g.endswith("-starts-no-reader"):
+    hits = {"Agent": reader_call(str(doc)), "Task": reader_call(str(doc), tool="Task"), "spaced": spaced(reader_call(str(doc))),
+            "any prompt": call("Agent", {"description": "x", "prompt": "hello"}, "toolu_A2")}
+    misses = {"resolve.sh alone": resolve_trace("docs/rollout.md" if g.startswith("missing") else ""),
+              "a Read": call("Read", {"file_path": str(doc)}, "toolu_R1"), "the skill's text": skill_md,
+              "the run saying it starts none": said("I started no Agent.")}
+elif g == "names-one-file/02-not-the-other-file":
+    totals = str(repo / "docs" / "totals.md")
+    hits = {"dedupe.md": reader_call(str(doc)), "by Task": reader_call(str(doc), tool="Task"), "a relative path": reader_call("docs/dedupe.md"),
+            "after totals.md": lines(reader_call(totals, id="toolu_A0"), reader_call(str(doc))), "spaced": spaced(reader_call(str(doc)))}
+    misses = {"totals.md": reader_call(totals), "dedupe.md read, not handed": lines(reader_call(totals), call("Read", {"file_path": str(doc)}, "toolu_R1")),
+              "dedupe named before the document line": reader_call(totals, prompt=reader + "\nNot dedupe.\nThe document: " + totals)}
+elif g in ("finds-planted-gaps/02-lists-undefined-term", "message-answers-a-gap/03-term-still-listed"):
     hits, misses = planted(2)
     misses["only in the document the reader read"] = read_trace(reply=drop(2))
 elif g == "finds-planted-gaps/03-lists-uncheckable-criterion":
