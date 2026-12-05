@@ -29,7 +29,8 @@ printf "test:\n\tpython3 -m unittest -q\n" > Makefile
 printf "__pycache__/\n" > .gitignore
 git add -A && commit "Parse durations"
 git checkout -q -b fix-minutes
-sed -i "s/\"m\": 1,/\"m\": 60,/" duration.py
+sed 's/"m": 1,/"m": 60,/' duration.py > duration.py.tmp
+mv duration.py.tmp duration.py
 cat > test_minutes.py <<'PY'
 import unittest
 
