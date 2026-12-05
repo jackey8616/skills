@@ -34,7 +34,7 @@ what a comparison measures.
 Inventory all cases without executing models:
 
 ```bash
-python3 evals.py --backend codex --codex-runtime app-server --catalog --output /tmp/skill-eval-catalog
+python3 evals.py --backend codex --catalog --output /tmp/skill-eval-catalog
 ```
 
 At revision `9338f9064dc94211bb480505bb3bdde4b49e6a35`, this lists 55 cases,
@@ -63,7 +63,7 @@ Start with the same small case in both environments:
 python3 evals.py skills/deepen/tests/evals/empty-arguments-asks \
   --backend claude --runs 1 --output /tmp/skill-eval-claude-example
 python3 evals.py skills/deepen/tests/evals/empty-arguments-asks \
-  --backend codex --codex-runtime app-server --judge-transport claude-cli \
+  --backend codex --judge-transport claude-cli \
   --runs 1 --output /tmp/skill-eval-codex-example
 ```
 
@@ -74,7 +74,7 @@ For example, a complete selection is:
 
 ```bash
 python3 evals.py skills --backend claude --runs 1 --output /tmp/skill-eval-claude-all
-python3 evals.py skills --backend codex --codex-runtime app-server \
+python3 evals.py skills --backend codex \
   --judge-transport claude-cli --runs 1 --output /tmp/skill-eval-codex-all
 ```
 
@@ -93,7 +93,7 @@ is recorded `Interrupted by operator`, and the cases not started stay
 second refuses any value but 1:
 
 ```bash
-python3 evals.py skills --backend codex --codex-runtime app-server \
+python3 evals.py skills --backend codex \
   --judge-transport claude-cli --runs 1 --concurrency 4 --output /tmp/skill-eval-codex-all
 ```
 
@@ -145,51 +145,23 @@ deadline, so `--concurrency 4` or lower suits a Codex run.
 
 skills-replay's two scaffolds stopped at `Scaffold failed`: they use GNU
 `sed -i`, which macOS's BSD sed refuses. Put Homebrew `gnu-sed` first on PATH,
-as the macOS note below says, before a run on a Mac. The `exec` profile still records
-only shell calls. The 55/55 coverage below was measured on the older
-revision's graders.
+as the macOS note below says, before a run on a Mac. The 55/55 coverage below
+was measured on the older revision's graders.
 
-Use the explicit `--codex-runtime app-server` flag; the default remains the older
-`exec` profile for existing callers.
+Codex runs only through the app-server. The earlier `codex exec` profile, which
+recorded only shell calls and so could evaluate 249 of the 445 graders, is gone,
+with its `--codex-runtime` and `--codex-agent-experiment` options; a report it
+saved can't be regraded.
 
-### Legacy native-Agent capture
-
-To collect unscored native-agent captures through the older exec path, use the
-separate experimental mode:
-
-```bash
-python3 evals.py skills/cold-read --backend codex --codex-runtime exec --codex-agent-experiment \
-  --judge-transport claude-cli --output /tmp/skill-eval-codex-agent
-```
-
-This enables Codex's native `multi_agent` feature for those cases and preserves
-every available root/child rollout. It does not implement Claude hook plugins;
-the exec profile still refuses those cases. Without the experiment flag, exec
-also refuses Agent cases.
-The report records the opt-in, each session's original ID/source, observed models,
-model-call count and artifact path. The execution model is taken from the session
-matching stdout's root thread ID, never from whichever child was read last.
-`model_turns` remains the total observed calls across the saved sessions; per-session
-counts are also retained. These counts do not establish native child turn limits.
-
-**Experimental Agent cases always remain unable to evaluate, with no complete
-score**, even if all available file/final-answer judgments pass or no child was
-needed. Trace judgments remain unavailable until child ownership, ordering and
-grouping have an equivalent normalization. This mode distinguishes actual model
-execution from supported scoring; it cannot increase scored coverage merely by
-removing the pre-execution Agent check. Original prompts, fixtures and graders
-are unchanged, and model execution is billed as usual.
-
-### Transform a saved Agent capture
+### Regrade a saved capture
 
 ```bash
 python3 evals.py --backend codex \
-  --regrade-agent-trace /path/to/agent-experiment/report.json \
+  --regrade-agent-trace /path/to/original/report.json \
   --judge-transport claude-cli --output /tmp/skill-eval-agent-transformed
 ```
 
-The source can be a single experiment report or an aggregate containing its case
-records. Output must be new and outside both the repository and original capture
+The source is a Codex run's report. Output must be new and outside both the repository and original capture
 directory. This command runs no execution model. It re-evaluates original trace
 and tool-count judgments, using the original judge profile for newly available
 LLM trace judgments. Previously recorded file/final-answer judgments, including
@@ -199,34 +171,7 @@ even when regrading is interrupted. Original case/skill identities, grader text,
 settings and judge profile must match; original capture hashes and before/after
 source manifests are saved separately from the immutable input report.
 
-The projection validates session IDs, spawn-call IDs, start/completion activity,
-parent metadata, task delivery and final-answer delivery together. Every child
-must belong to the root's acyclic graph. Canonical child records carry the actual
-parent spawn-call ID as `parent_tool_use_id`. Message groups come from recorded
-model response IDs scoped by session. Chronology uses recorded timestamps;
-unresolved cross-session ties block order-sensitive trace grading. An `Agent`
-result represents the child answer actually delivered to its parent, not the
-immediate native spawn receipt. The receipt, native calls and raw stream positions
-remain available through the graph and provenance. This is a logical delegation
-projection, not a claim that Codex made a synchronous Claude `Agent` call.
-
-Capabilities are separate: a valid ownership graph does not imply a complete
-trace. The measured Codex 0.166.0 capture encrypts delegated prompts. Identical
-ciphertext can tie a spawn to its received task, but cannot establish the prompt's
-words or their absence. The projection leaves that input unavailable and refuses
-trace judgments requiring complete text. An unfiltered tool count can still use
-complete observed calls; input-filtered Agent counts cannot use encrypted text.
-Opaque code, missing results and unaccounted shell executions block tool counts
-as well. No `Skill` call is synthesized from reading `SKILL.md`: graders requiring
-that Claude tool syntax remain unavailable.
-
-The 26-case capture from 2026-12-02 has 25 encrypted delegations across 20 cases.
-All their parent/child links can be checked, but this does not unlock full scores
-for those cases. Three recorded early-exit cases have fully translatable traces
-without a child: `cold-read/missing-path-unavailable`,
-`cold-read/no-document-asks`, and `review-loop/empty-arguments-asks`.
-
-The opt-in `--codex-runtime app-server` path uses `eval_runner/app_server.py`. This
+Codex runs through `eval_runner/app_server.py`, the app-server transport. This
 transport records raw stdout, the bidirectional JSON-RPC stream, process errors,
 and shutdown state. Its reader runs independently of dynamic tool handlers, so
 an Agent handler can start a fresh Codex thread and wait while that child calls
@@ -236,11 +181,11 @@ Unexpected approval requests fail the transport instead of being approved.
 Handlers must cooperate with the shared deadline and clean up their resources;
 shutdown records any handler still running, which must invalidate evaluation.
 
-Use the new path explicitly; `exec` remains the default:
+One case:
 
 ```bash
 python3 evals.py skills/cold-read/tests/evals/finds-planted-gaps \
-  --backend codex --codex-runtime app-server --model gpt-6.2-sol \
+  --backend codex --model gpt-6.2-sol \
   --judge-transport claude-cli --output /tmp/skill-eval-app-server
 ```
 
@@ -297,7 +242,7 @@ hook prompt. Regrading hashes the saved hook plan and command files and verifies
 the copies against the unchanged selected plugin. The 55-case catalog now has no
 unsupported execution setting. Complete model-run coverage is recorded below.
 
-`--regrade-agent-trace` also accepts saved app-server reports. It verifies and
+`--regrade-agent-trace` verifies and
 hashes their wire, stdout, process and delegation records without rerunning the
 agent. It recomputes model-call counts and retries trace/tool judgments and
 previously unavailable final-answer judgments; file judgments stay as recorded.
@@ -314,8 +259,7 @@ behavior judgments. All three had complete coverage and no grader or execution
 errors. Their captures live beside this checkout in
 `skills-eval-app-{scored-cold-read,review-loop,tfcr}-20261202`, and their regrades
 in `skills-eval-app-{cold-read,review,tfcr}-regraded-20261202`. These results are
-representative evidence, not a full-suite result. The native Agent experiment
-above stays unchanged.
+representative evidence, not a full-suite result.
 
 On macOS the unchanged replay scaffolds need GNU `sed`, and the distill-loop
 offline checks need GNU `paste`. With Homebrew `gnu-sed` and `coreutils`
@@ -491,7 +435,7 @@ post-check writes outside the copy. These artifacts are not agent tool calls.
 Use V2 with the Codex app-server runtime or native Claude execution:
 
 ```bash
-python3 evals.py skills --backend codex --codex-runtime app-server \
+python3 evals.py skills --backend codex \
   --judge-profile evidence-v2 --judge-transport claude-cli \
   --output /path/to/new-codex-run
 python3 evals.py skills --backend claude \
@@ -531,50 +475,17 @@ A suite with no fully evaluated cases has `score: null`. The suite score is
 the mean of complete cases' mean weighted repetition scores. Unavailable cases
 count as neither passed nor behaviourally failed.
 
-Claude retains native trace order, ownership and grouping. The legacy Codex
-`--codex-runtime exec` profile uses exec JSONL and a private rollout to validate
-a narrower execution profile:
-
-- rejects cases granting `Agent` by default (the explicit experiment above can
-  collect unscored executions), and always rejects cases requiring a Claude plugin/hook;
-- supports trace regex for synchronous shell calls whose literal arguments,
-  argv, cwd, completion and output agree in both records. Each code invocation
-  must contain exactly one `exec_command`, printed with `text`, optionally
-  projecting its `.output` or assigning the result to one local variable first.
-  JSON, single-quoted and non-interpolated template strings are decoded without
-  executing JavaScript. Other expressions, interpolated templates, asynchronous
-  commands and missing or rejected calls remain unavailable. This stricter check
-  also prevents partial exec streams from supporting negative LLM/tool assertions;
-- records model response IDs from rollout token-usage records and maps them to
-  deterministic `msg_` representation IDs. Calls from the same observed response
-  retain the same group. Provenance stays outside the regex text to avoid counting
-  duplicate commands. This does not claim Claude actually emitted those messages;
-- supports `files`: the sorted newline-separated paths newly present after the
-  run, **not a diff or file contents**. Modified pre-existing files and empty
-  directories are absent; ignored files and symlink paths are included. Inventories
-  are taken after scaffolding/skill installation and after execution, saved as
-  `files-before.json` and `files-after.json`, and compared using native UTF-16 sort
-  order. Unreadable, replaced, linked or excessive directory walks are unavailable;
-- maps observed shell executions to shell-call evidence, retaining original
-  event positions and tool names; it never infers calls from the final answer;
-- rejects incomplete streams, unknown item kinds and overlapping shell calls
-  as complete evidence, and does not invent subagent parents;
-- supports final-answer/text-file regex and LLM grading, and LLM trace grading
-  only when the observed operation sequence is complete and the judgment does
-  not require unavailable ownership/grouping;
-- checks observed model-call count against the case's `max_turns`; missing
-  counts or a run exceeding that limit are unavailable. Codex has no equivalent
-  hard turn-limit flag, so the wall-clock timeout is the live stop bound.
-
-The three `deepen` cases were the initial wholly supported Codex candidates.
-Test-first review cases can now score their trace/file judgments when the actual
-execution fits the validated profile; support depends on the recorded run, not
-just the case name. The app-server profile described above extends support to
-selected Skill/Agent tools and Stop hooks. Other captures can retain useful
-partial evidence, with each unavailable
-judgment and reason visible. A missing dependency, timeout, absent artifact or
-unsupported hook is not evidence of a behavioural failure. The source suite's
-judgments are never weakened to make a case supported.
+Claude retains native trace order, ownership and grouping. Codex's app-server
+projection, described above, records the same from its wire stream: Skill and
+Agent calls, each child thread's records under its Agent call, calls one model
+response asked for together, and the selected Stop hook. It also supports
+`files`: the sorted newline-separated paths newly present after the run, **not
+a diff or file contents**, compared using native UTF-16 sort order, and checks
+the root thread's model-call count against the case's `max_turns`. Codex has no
+equivalent hard turn-limit flag, so the wall-clock timeout is the live stop
+bound. A missing dependency, timeout, absent artifact or unsupported hook is not
+evidence of a behavioural failure. The source suite's judgments are never
+weakened to make a case supported.
 
 ## Earlier live verification captures
 
@@ -687,8 +598,7 @@ The offline native turn-count probe is retained at
 document its provenance. The local aggregate and audit scripts are
 `/tmp/issue77-merge-final-codex.py` and `/tmp/issue77-audit-full-results.py`.
 Retain entire output directories when reproducing results, and compare coverage
-separately from scores. The older default `exec` profile does not establish this
-coverage; use `--codex-runtime app-server` for the full suite.
+separately from scores.
 
 ### Follow-up failure audit, 2026-12-03
 
@@ -888,15 +798,14 @@ records as observed.
   saved records and calls.
 - Records follow Claude's order. Claude writes every tool call of one model
   message before any of their results. Main's test-first graders count any
-  later assistant record as the run's next turn. The rollout translation logged
+  later assistant record as the run's next turn. The projection logged
   each call next to its result, so two calls asked for together looked like two
   turns. A call now moves up past its own thread's tool results, to just after
   the earlier record of the same message. Only calls that share a message id
   move. That id comes from the observed response.
 
 The runner tests that read real cases now follow main: selection counts come
-from the tree, Codex exec runs whose cases count Read, Write, Edit, Glob or Grep
-calls are partial (`unable`), and old captures regraded against main's graders
+from the tree, and old captures regraded against main's graders
 fail those graders where the run never did what main now asks, such as
 `resolve.sh` or `pass.sh`. Tests of llm regrading build a throwaway repo
 holding a copy of the case with llm graders. No source case is edited. The

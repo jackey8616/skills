@@ -11,60 +11,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 import evals
-from eval_runner import codex, evidence, judge, process
+from eval_runner import judge, process
 from eval_runner.core import discover, summarize_run
 
 REPO = Path(__file__).resolve().parents[2]
 
 
 class AdapterTests(unittest.TestCase):
-    def test_agent_experiment_records_root_and_child_but_never_a_complete_score(self):
-        case = discover(REPO, 'skills/review-loop/tests/evals/empty-arguments-asks')[0]
-        original_run = codex.run
-        with tempfile.TemporaryDirectory() as temp:
-            output = Path(temp) / 'case'
-            output.mkdir()
-            def process(argv, cwd, output, timeout, env=None, stdin=None):
-                if argv[0] == 'bash':
-                    return original_run(argv, cwd, output, timeout, env, stdin)
-                self.assertIn('features.multi_agent=true', argv)
-                home = Path(env['CODEX_HOME']) / 'sessions'
-                home.mkdir()
-                for name, model, source in [('root', 'root-model', 'exec'), ('child', 'child-model', {'subagent': {'parent_thread_id': 'root'}})]:
-                    records = [{'type': 'session_meta', 'payload': {'id': name, 'source': source}},
-                               {'type': 'turn_context', 'payload': {'model': model}},
-                               {'type': 'token_usage_record'},
-                               {'type': 'event_msg', 'payload': {'type': 'task_complete'}}]
-                    (home / (name + '.jsonl')).write_text(''.join(json.dumps(e) + '\n' for e in records))
-                output.mkdir()
-                events = [{'type': 'thread.started', 'thread_id': 'root'},
-                          {'type': 'item.completed', 'item': {'type': 'agent_message', 'text': 'done'}},
-                          {'type': 'turn.completed'}]
-                (output / 'stdout').write_text(''.join(json.dumps(e) + '\n' for e in events))
-                return {'stdout': str(output / 'stdout'), 'returncode': 0, 'timeout': False}
-            def successful_grades(g, ev, project):
-                self.assertFalse(ev['complete'])
-                return {**g, 'status': 'evaluated', 'passed': True}
-            with patch('eval_runner.codex.run', process), patch('eval_runner.codex.grade', successful_grades):
-                result = codex.execute(case, REPO, output, 1, None, 'haiku', agent_experiment=True)
-            run = result['runs'][0]
-            self.assertEqual(run['status'], 'unable')
-            self.assertIsNone(run['score'])
-            self.assertEqual(run['execution_model'], 'root-model')
-            self.assertTrue(run['agent_experiment'])
-            self.assertEqual({s['session_id'] for s in run['sessions']}, {'root', 'child'})
-            self.assertEqual({m for s in run['sessions'] for m in s['models']}, {'root-model', 'child-model'})
-            self.assertTrue(all(Path(s['path']).is_file() for s in run['sessions']))
-
-    def test_agent_experiment_is_opt_in_and_does_not_enable_hooks(self):
-        cases = discover(REPO, 'skills')
-        agent_only = [c for c in cases if 'Agent' in c['settings'].get('allowed_tools', []) and all((p / 'SKILL.md').is_file() for p in c['plugins'])]
-        self.assertEqual(len(agent_only), 26)
-        self.assertTrue(all(codex.limitations(c) for c in agent_only))
-        self.assertTrue(all(not codex.limitations(c, agent_experiment=True) for c in agent_only))
-        hooks = [c for c in cases if any(not (p / 'SKILL.md').is_file() for p in c['plugins'])]
-        self.assertTrue(all(any('hook' in r for r in codex.limitations(c, agent_experiment=True)) for c in hooks))
-
     def test_cli_profile_matches_measured_settings_and_discloses_extra_context(self):
         fixture = json.loads(Path(__file__).with_name('cli-judge-settings.json').read_text())
         transport = judge.CLIJudge(Path('/unused-offline-output'))
@@ -154,62 +107,9 @@ class AdapterTests(unittest.TestCase):
             self.assertEqual(result['votes'], [True, True, True])
             self.assertEqual(result['responses'][0]['cli_result']['modelUsage'][judge.PROFILE['model']]['thinkingTokens'], 552)
 
-    def test_codex_orchestration_isolated_skills_and_recorded_model(self):
-        case = discover(REPO, 'skills/deepen/tests/evals/empty-arguments-asks')[0]
-        private_paths = []
-        with tempfile.TemporaryDirectory() as temp:
-            output = Path(temp) / 'case'
-            output.mkdir()
-            def process(argv, cwd, output, timeout, env=None, stdin=None):
-                self.assertEqual(stdin, '$deepen')
-                self.assertIn('--ignore-user-config', argv)
-                self.assertIn('--ignore-rules', argv)
-                self.assertNotIn('expected_outcome', stdin)
-                private = Path(env['CODEX_HOME'])
-                self.assertFalse((cwd / '.agents').exists())
-                self.assertTrue((private / 'skills/deepen/SKILL.md').is_file())
-                self.assertFalse((private / 'skills/deepen/tests').exists())
-                self.assertEqual((private / 'skills/deepen').resolve(), (cwd.parent / 'skills/deepen').resolve())
-                private_paths.append(private)
-                session = private / 'sessions/x.jsonl'
-                session.parent.mkdir()
-                session.write_text(json.dumps({'type': 'turn_context', 'payload': {'model': 'test-double'}}) + '\n' + json.dumps({'type': 'token_usage_record'}) + '\n' + json.dumps({'type': 'event_msg', 'payload': {'type': 'task_complete'}}) + '\n')
-                (cwd / 'agent-created.txt').write_text('observed artifact')
-                output.mkdir()
-                raw = Path(__file__).with_name('captures') / 'codex-empty-arguments.jsonl'
-                (output / 'stdout').write_bytes(raw.read_bytes())
-                (output / 'stderr').write_text('')
-                return {'stdout': str(output / 'stdout'), 'stderr': str(output / 'stderr'), 'returncode': 0, 'timeout': False}
-            def grade(g, ev, project):
-                return evidence.grade(g, ev, project, lambda text: {'text': 'PASS', 'model': judge.PROFILE['model']})
-            with patch.dict(os.environ, {'CODEX_HOME': str(Path(temp) / 'empty-auth')}), patch('eval_runner.codex.run', process), patch('eval_runner.codex.grade', grade):
-                result = codex.execute(case, REPO, output, 1, None, 'haiku')
-            # exec JSONL observes shell commands only: the case's judgments on
-            # Read, Write, Edit, NotebookEdit, Glob and Grep calls stay unable,
-            # so the run is partial, never a full pass.
-            judgments = {j['name']: j for j in result['runs'][0]['judgments']}
-            self.assertEqual(result['runs'][0]['status'], 'unable')
-            self.assertIsNone(result['runs'][0]['score'])
-            for name, j in judgments.items():
-                if j['config']['type'] == 'tool_used' and j['config']['tool'] != 'Bash':
-                    self.assertEqual((j['status'], j['passed']), ('unable', None), name)
-                    self.assertEqual(j['reason'], 'Complete equivalent tool-call evidence is unavailable')
-                else:
-                    self.assertEqual((j['status'], j['passed']), ('evaluated', True), name)
-            self.assertEqual(result['runs'][0]['execution_model'], 'test-double')
-            self.assertEqual(result['runs'][0]['model_turns'], 1)
-            self.assertTrue(all(not p.exists() for p in private_paths))
-            self.assertTrue((output / 'run-1/skills/deepen/SKILL.md').is_file())
-            self.assertTrue((output / 'run-1/evidence.json').is_file())
-            saved = json.loads((output / 'run-1/evidence.json').read_text())
-            self.assertEqual(saved['created_files'], 'agent-created.txt')
-            self.assertTrue((output / 'run-1/files-before.json').is_file())
-            self.assertTrue((output / 'run-1/files-after.json').is_file())
-            self.assertEqual([g['text'] for g in result['runs'][0]['judgments']], [g['text'] for g in case['graders']])
-
     def test_interruption_retains_all_selected_cases(self):
         with tempfile.TemporaryDirectory() as temp:
-            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex.execute', side_effect=KeyboardInterrupt):
+            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=KeyboardInterrupt):
                 rc = evals.main(['skills/deepen', '--backend', 'codex', '--model', 'requested-execution-model', '--judge-model', 'claude-haiku-5-5', '--output', temp + '/run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
             selected = len(discover(REPO, 'skills/deepen'))
@@ -248,7 +148,7 @@ class AdapterTests(unittest.TestCase):
                              for _ in range(runs)]}
 
         with tempfile.TemporaryDirectory() as temp:
-            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex.execute', side_effect=execute):
+            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
                 rc = evals.main(['skills/distill-loop', '--backend', 'codex', '--judge-model', 'claude-haiku-5-5',
                                  '--concurrency', '3', '--output', temp + '/run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
@@ -291,7 +191,7 @@ class AdapterTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp:
             started = time.monotonic()
-            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex.execute', side_effect=execute):
+            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
                 rc = evals.main(['skills/distill-loop', '--backend', 'codex', '--judge-model', 'claude-haiku-5-5',
                                  '--concurrency', '2', '--output', temp + '/run'])
             self.assertLess(time.monotonic() - started, 30)
@@ -327,7 +227,7 @@ class AdapterTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             started = time.monotonic()
             threading.Thread(target=operator, daemon=True).start()
-            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex.execute', side_effect=execute):
+            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
                 rc = evals.main(['skills/distill-loop', '--backend', 'codex', '--judge-model', 'claude-haiku-5-5',
                                  '--concurrency', '2', '--output', temp + '/run'])
             self.assertLess(time.monotonic() - started, 30)
@@ -346,7 +246,7 @@ class AdapterTests(unittest.TestCase):
             ('codex', 'codex-cli unknown', None),
         ):
             with self.subTest(backend=backend, version=backend_version), tempfile.TemporaryDirectory() as temp:
-                with patch('evals.version', return_value=backend_version), patch(f'eval_runner.{backend}.execute', side_effect=error) as execute:
+                with patch('evals.version', return_value=backend_version), patch({'codex': 'eval_runner.codex_app.execute', 'claude': 'eval_runner.claude.execute'}[backend], side_effect=error) as execute:
                     rc = evals.main(['skills/deepen/tests/evals/empty-arguments-asks', '--backend', backend,
                                      '--model', 'requested-model', '--runs', '2', '--output', temp + '/run'])
                 report = json.loads(Path(temp, 'run/report.json').read_text())

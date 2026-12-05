@@ -6,9 +6,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from eval_runner import claude, codex, judge
+from eval_runner import claude, codex_app, judge
 from eval_runner.core import aggregate, discover, input_text, summarize_run, unavailable
-from eval_runner.evidence import claude_ids, claude_order, codex_events, grade, text_target
+from eval_runner.evidence import claude_ids, claude_order, grade, text_target
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -130,10 +130,8 @@ class GradingTests(unittest.TestCase):
                                     'process.stdout.write(JSON.stringify(v.map(x => JSON.stringify(x))))'],
                                    input=json.dumps(inputs), capture_output=True, text=True, check=True)
         self.assertEqual([input_text(i) for i in inputs], json.loads(stringify.stdout))
-        events = [{'type': 'item.completed', 'item': {'type': 'command_execution', 'id': 'x',
-                   'command': 'echo café > notes.md', 'exit_code': 0}},
-                  {'type': 'item.completed', 'item': {'type': 'agent_message', 'text': 'done'}}, {'type': 'turn.completed'}]
-        e = codex_events(events)
+        e = observed('done')
+        e['calls'] = [{'name': 'Bash', 'input': inputs[0], 'inputText': input_text(inputs[0])}]
         self.assertEqual(e['calls'][0]['inputText'], '{"command":"echo café > notes.md"}')
         found = grade(g('tool_used', tool='Bash', input_match='café', min=1), e, self.project)
         self.assertEqual((found['status'], found['passed']), ('evaluated', True))
@@ -212,14 +210,6 @@ class GradingTests(unittest.TestCase):
         body.pop('messages')
         self.assertEqual(body, fixture['request_settings'])
 
-    def test_overlapping_commands_cannot_claim_order(self):
-        events = [{'type': 'item.started', 'item': {'id': name, 'type': 'command_execution'}} for name in ('a', 'b')]
-        events += [{'type': 'item.completed', 'item': {'id': name, 'type': 'command_execution', 'command': name}} for name in ('b', 'a')]
-        events.append({'type': 'turn.completed'})
-        evidence = codex_events(events)
-        self.assertFalse(evidence['complete'])
-        self.assertIn('Overlapping', evidence['limitations'][0])
-
     def test_native_trace_clipping_and_utf16_limit(self):
         from eval_runner.evidence import text_target
         e = observed()
@@ -238,17 +228,6 @@ class GradingTests(unittest.TestCase):
         self.assertIsNone(partial['score'])
         self.assertEqual(partial['partial']['total_weight'], 10)
         self.assertEqual(partial['partial']['earned_weight'], 3)
-
-    def test_codex_does_not_invent_ownership_or_trace_compatibility(self):
-        events = [{'type': 'item.completed', 'item': {'type': 'command_execution', 'id': 'x', 'command': 'git status', 'exit_code': 0}},
-                  {'type': 'item.completed', 'item': {'type': 'agent_message', 'text': 'done'}}, {'type': 'turn.completed'}]
-        e = codex_events(events)
-        self.assertEqual(e['calls'][0]['source_event'], 0)
-        self.assertEqual(e['calls'][0]['original_tool'], 'command_execution')
-        self.assertNotIn('parent_tool_use_id', json.dumps(e))
-        self.assertEqual(grade(g(target='trace', pattern='Agent', match='not_contains'), e, self.project)['status'], 'unable')
-        events.insert(0, {'type': 'item.completed', 'item': {'type': 'collab_tool_call', 'id': 'child'}})
-        self.assertFalse(codex_events(events)['complete'])
 
 
 class SelectionTests(unittest.TestCase):
@@ -327,11 +306,13 @@ class SelectionTests(unittest.TestCase):
             del incomplete['arms']['with'][0]['graders'][0][field]
             self.assertEqual(claude.normalize({'graders': [grader]}, incomplete, 1)[0]['status'], 'unable')
 
-    def test_hooks_and_subagents_are_concrete_execution_limitations(self):
-        case = discover(REPO, 'skills/review-loop/tests/evals/stop-hook-asks-to-commit')[0]
-        self.assertTrue(any('hook' in r for r in codex.limitations(case)))
-        case = discover(REPO, 'skills/review-loop/tests/evals/reviewer-writes-report-with-report-sh')[0]
-        self.assertTrue(any('subagent' in r for r in codex.limitations(case)))
+    def test_codex_runs_cases_with_hooks_and_subagents(self):
+        # The app-server runtime installs a case's hook plugin and supplies
+        # Agent, so neither is a reason a Codex case can't run.
+        for name in ('stop-hook-asks-to-commit', 'reviewer-writes-report-with-report-sh'):
+            case = discover(REPO, 'skills/review-loop/tests/evals/' + name)[0]
+            codex_app.selected_skills(case)
+            self.assertEqual(codex_app.unsupported_graders(case), [], name)
 
     def test_catalog_writes_outside_sources_and_includes_every_case(self):
         from eval_runner.core import manifest

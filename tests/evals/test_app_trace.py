@@ -17,6 +17,41 @@ from eval_runner.core import discover
 from eval_runner.evidence import grade
 
 REPO = Path(__file__).resolve().parents[2]
+CAPTURES = Path(__file__).with_name('captures')
+
+
+def app_source(root, repo=REPO, case='skills/cold-read/tests/evals/no-document-asks'):
+    """A saved app-server report for one case, its capture under root/capture.
+
+    Trace judgments are left unable and the rest evaluated with retained text,
+    as a run whose trace graders still need grading would be."""
+    original = discover(repo, case)[0]
+    capture = root / 'capture'
+    capture.mkdir()
+    f = json.loads((CAPTURES / 'codex-app-agent.json').read_text())
+    f = json.loads(json.dumps(f).replace(f['cwd'], str(capture / 'project')))
+    folder = capture / 'transport'
+    folder.mkdir()
+    (folder / 'wire.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in f['wire']))
+    (folder / 'stdout').write_text(''.join(json.dumps(r['message']) + '\n' for r in f['wire'] if r['direction'] == 'receive'))
+    (folder / 'process.json').write_text(json.dumps(f['process']))
+    (capture / 'root.json').write_text(json.dumps({'thread': {'id': f['root']}}))
+    (capture / 'links.json').write_text(json.dumps(f['links']))
+
+    def target(g):
+        return g['config'].get('target', g['config'].get('focus'))
+    judgments = [{**g, 'status': 'unable' if target(g) == 'trace' else 'evaluated',
+                  'passed': None if target(g) == 'trace' else True,
+                  'evidence': {'text': 'original retained evidence'}} for g in original['graders']]
+    old = {**{k: original[k] for k in ('id', 'identity', 'skills', 'settings')},
+           'backend': 'codex', 'backend_version': 'codex-cli 0.166.0',
+           'judge': {**judge.profile('claude-cli'), 'requested_model': 'haiku'},
+           'runs': [{'runtime': 'app-server', 'transport': str(folder), 'judgments': judgments,
+                     'execution_model': 'gpt-6.2-sol', 'model_turns': None,
+                     'evidence_path': str(capture / 'evidence.json')}]}
+    path = capture / 'report.json'
+    path.write_text(json.dumps({'cases': [old], 'sources_unchanged': True}))
+    return path, old
 
 
 class AppTraceTests(unittest.TestCase):
@@ -539,6 +574,34 @@ class AppTraceTests(unittest.TestCase):
             run = json.loads((root / 'incomplete/report.json').read_text())['cases'][0]['runs'][0]
             self.assertIn('Untranslated execution item: webSearch', run['reason'])
             self.assertNotIn('model differs', run['reason'])
+
+    def test_wrong_source_profile_runtime_or_changed_grader_is_rejected_before_judging(self):
+        for defect in ('profile', 'grader', 'runtime'):
+            with self.subTest(defect=defect), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp).resolve(); source, old = app_source(root)
+                data = json.loads(source.read_text())
+                if defect == 'profile':
+                    data['cases'][0]['judge']['votes'] = 1
+                elif defect == 'grader':
+                    data['cases'][0]['runs'][0]['judgments'][0]['text'] = 'changed'
+                else:
+                    # A report from the exec runtime this runner no longer has.
+                    del data['cases'][0]['runs'][0]['runtime']
+                source.write_text(json.dumps(data))
+                with patch('eval_runner.regrade.CLIJudge') as called, self.assertRaises(ValueError):
+                    regrade.run(source, REPO, root / 'new', 'claude-cli')
+                called.assert_not_called()
+                self.assertFalse((root / 'new').exists())
+
+    def test_interrupted_regrade_keeps_the_full_selected_denominator(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve(); source, old = app_source(root)
+            with patch('eval_runner.regrade.CLIJudge', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+                regrade.run(source, REPO, root / 'new', 'claude-cli')
+            result = json.loads((root / 'new/report.json').read_text())
+            self.assertEqual(result['summary']['coverage'], {'numerator': 0, 'denominator': 1,
+                'definition': 'Cases with every required judgment evaluated in every requested repetition / all selected cases'})
+            self.assertEqual(len(result['cases'][0]['runs'][0]['judgments']), len(old['runs'][0]['judgments']))
 
     def test_stand_in_plugin_loads_its_own_skill_without_substitution(self):
         case = discover(REPO, 'skills/review-loop/tests/evals/reruns-after-fixing-a-pass')[0]

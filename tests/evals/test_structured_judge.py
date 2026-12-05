@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import evals
 from eval_runner import evidence, judge, regrade, structured_judge as structured
-import test_agent_trace
+import test_app_trace
 import test_adapters
 
 
@@ -22,7 +22,7 @@ def llm_repo(root, case, graders, also=()):
     repo = root / 'repo'
     skill = case.split('/tests/')[0]
     for name in (skill, *also):
-        shutil.copytree(test_agent_trace.REPO / name, repo / name, symlinks=True)
+        shutil.copytree(test_app_trace.REPO / name, repo / name, symlinks=True)
     folder = repo / case / 'graders'
     shutil.rmtree(folder)
     folder.mkdir()
@@ -203,7 +203,7 @@ class StructuredJudgeTests(unittest.TestCase):
             repo = llm_repo(root, 'skills/cold-read/tests/evals/no-document-asks', {
                 '01-asks.md': '---\ntype: llm\nfocus: last_message\nweight: 1\n---\n\nThe reply asks which document to read.\n',
                 '02-no-reader.md': '---\ntype: llm\nfocus: trace\nweight: 1\n---\n\nThe run starts no reader.\n'})
-            source, old = test_agent_trace.RegradeTests().source(root, repo)
+            source, old = test_app_trace.app_source(root, repo)
             original_bytes = source.read_bytes()
             def transport(text):
                 payload = json.loads(text.rsplit('\n', 1)[-1])
@@ -215,7 +215,7 @@ class StructuredJudgeTests(unittest.TestCase):
                     quote = source['record']['type']
                 return self.response(quote=quote)
             transport.profile = judge.profile('claude-cli', 'evidence-v1')
-            with patch('eval_runner.regrade.CLIJudge', return_value=transport), patch('eval_runner.codex.execute') as execute:
+            with patch('eval_runner.regrade.CLIJudge', return_value=transport), patch('eval_runner.codex_app.execute') as execute:
                 self.assertEqual(regrade.run(source, repo, root / 'new', 'claude-cli', 'evidence-v1'), 0)
                 execute.assert_not_called()
             result = json.loads((root / 'new/report.json').read_text())
@@ -230,12 +230,12 @@ class StructuredJudgeTests(unittest.TestCase):
             with self.subTest(missing=missing), tempfile.TemporaryDirectory() as temp:
                 root = Path(temp).resolve()
                 case = 'skills/distill-loop/tests/evals/too-big-no-cut'
-                first = (test_agent_trace.REPO / case / 'graders/01-goal-is-one-piece.md').read_text()
+                first = (test_app_trace.REPO / case / 'graders/01-goal-is-one-piece.md').read_text()
                 repo = llm_repo(root, case, {'01-goal-is-one-piece.md': first, '02-file.md':
                     '---\ntype: llm\nfocus: { source: file, path: docs/next-step.md }\nweight: 1\n---\n\nThe document keeps one goal.\n'},
                     also=['skills/cold-read'])
-                source, old = test_agent_trace.RegradeTests().source(root, repo)
-                original = test_agent_trace.discover(repo, case)[0]
+                source, old = test_app_trace.app_source(root, repo)
+                original = test_app_trace.discover(repo, case)[0]
                 for key in ('id', 'identity', 'skills', 'settings'):
                     old[key] = original[key]
                 old['runs'][0]['judgments'] = [
@@ -266,17 +266,17 @@ class StructuredJudgeTests(unittest.TestCase):
     def test_regrade_cannot_label_new_scoring_as_native(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve()
-            source, old = test_agent_trace.RegradeTests().source(root)
+            source, old = test_app_trace.app_source(root)
             old['judge'] = judge.profile('claude-cli', 'evidence-v1') | {'requested_model': 'opus'}
             source.write_text(json.dumps({'cases': [old], 'sources_unchanged': True}))
             with patch('eval_runner.regrade.CLIJudge') as transport, self.assertRaisesRegex(ValueError, 'as native'):
-                regrade.run(source, test_agent_trace.REPO, root / 'new', 'claude-cli')
+                regrade.run(source, test_app_trace.REPO, root / 'new', 'claude-cli')
             transport.assert_not_called()
             self.assertFalse((root / 'new').exists())
 
     def test_cli_forwards_profile_and_chooses_its_pinned_model(self):
         with tempfile.TemporaryDirectory() as temp:
-            with patch('eval_runner.codex.execute', return_value={}) as execute, patch('evals.version', return_value='codex-cli 0.166.0'):
+            with patch('eval_runner.codex_app.execute', return_value={}) as execute, patch('evals.version', return_value='codex-cli 0.166.0'):
                 evals.main(['skills/cold-read/tests/evals/no-document-asks', '--backend', 'codex',
                             '--judge-profile', 'evidence-v1', '--output', temp + '/new'])
             self.assertEqual(execute.call_args.args[-1], 'opus')

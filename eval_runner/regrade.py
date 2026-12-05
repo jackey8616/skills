@@ -1,12 +1,13 @@
-"""Regrade saved Agent traces in a new directory, without rerunning execution."""
+"""Regrade saved Codex app-server captures in a new directory, without rerunning execution."""
 import copy
 import json
 from pathlib import Path
 
-from .agent_trace import transform
+from .app_trace import transform
 from .core import aggregate, digest, discover, manifest, summarize_run, unavailable
 from .evidence import grade
 from .judge import CLIJudge, call, profile, grade as grade_text
+from .plugin_hooks import selected_hooks, verify_copies
 
 
 def unexecuted(previous):
@@ -46,14 +47,10 @@ def run(source, repo, output, transport, scoring='native'):
         for previous in old['runs']:
             if unexecuted(previous):
                 continue
-            if previous.get('runtime') == 'app-server':
-                if not previous.get('transport') or not previous.get('evidence_path'):
-                    raise ValueError('App-server source has no captured transport/evidence: ' + old['id'])
-            else:
-                if not previous.get('agent_experiment') or not previous.get('process') or not previous.get('sessions'):
-                    raise ValueError('Source run is not a captured Agent experiment: ' + old['id'])
-                if 'features.multi_agent=true' not in previous['process'].get('argv', []):
-                    raise ValueError('Source execution did not record native Agent capability: ' + old['id'])
+            if previous.get('runtime') != 'app-server':
+                raise ValueError('Source run is not an app-server capture: ' + old['id'])
+            if not previous.get('transport') or not previous.get('evidence_path'):
+                raise ValueError('App-server source has no captured transport/evidence: ' + old['id'])
             if len(previous['judgments']) != len(original['graders']) or any(
                     any(g[k] != required[k] for k in ('name', 'path', 'sha256', 'config', 'text'))
                     for g, required in zip(previous['judgments'], original['graders'])):
@@ -95,36 +92,23 @@ def run(source, repo, output, transport, scoring='native'):
             dest = output / f'case-{number:03d}' / f'run-{repetition}'
             dest.mkdir(parents=True)
             project = Path(previous['evidence_path']).parent / 'project'
-            if previous.get('runtime') == 'app-server':
-                from .app_trace import transform as app_transform
-                folder = Path(previous['transport'])
-                root = json.loads(read(folder.parent / 'root.json'))['thread']['id']
-                hook_path = folder.parent / 'hooks-plan.json'
-                hook_plan = json.loads(read(hook_path)) if hook_path.exists() else None
-                from .plugin_hooks import selected_hooks, verify_copies
-                verify_copies(hook_plan, selected_hooks(originals[old['id']]), read)
-                evidence = app_transform([json.loads(line) for line in read(folder / 'wire.jsonl').splitlines()],
-                    root, json.loads(read(folder.parent / 'links.json')), json.loads(read(folder / 'process.json')),
-                    project, [json.loads(line) for line in read(folder / 'stdout').splitlines()], hook_plan)
-                model_turns = evidence.get('model_calls')
-                limit_turns = evidence.get('root_model_calls')
-                # Incomplete evidence records no models; its own limitation says why.
-                if evidence['complete'] and evidence.get('models', {}).get(root) != previous.get('execution_model'):
-                    evidence['complete'] = evidence['calls_complete'] = False
-                    evidence['limitations'].append('Captured root model differs from the source report')
-            else:
-                events = [json.loads(line) for line in read(previous['process']['stdout']).splitlines() if line.strip()]
-                raw = [[json.loads(line) for line in read(s['path']).splitlines()] for s in previous['sessions']]
-                evidence = transform(events, raw, project)
-                model_turns = previous.get('model_turns')
-                limit_turns = model_turns
-                if previous['process']['returncode'] or previous['process']['timeout']:
-                    evidence['complete'] = evidence['calls_complete'] = False
-                    evidence['limitations'].append('Original execution failed or timed out')
+            folder = Path(previous['transport'])
+            root = json.loads(read(folder.parent / 'root.json'))['thread']['id']
+            hook_path = folder.parent / 'hooks-plan.json'
+            hook_plan = json.loads(read(hook_path)) if hook_path.exists() else None
+            verify_copies(hook_plan, selected_hooks(originals[old['id']]), read)
+            evidence = transform([json.loads(line) for line in read(folder / 'wire.jsonl').splitlines()],
+                root, json.loads(read(folder.parent / 'links.json')), json.loads(read(folder / 'process.json')),
+                project, [json.loads(line) for line in read(folder / 'stdout').splitlines()], hook_plan)
+            model_turns = evidence.get('model_calls')
+            limit_turns = evidence.get('root_model_calls')
+            # Incomplete evidence records no models; its own limitation says why.
+            if evidence['complete'] and evidence.get('models', {}).get(root) != previous.get('execution_model'):
+                evidence['complete'] = evidence['calls_complete'] = False
+                evidence['limitations'].append('Captured root model differs from the source report')
             if not limit_turns or limit_turns > old['settings'].get('max_turns', 20):
                 evidence['complete'] = evidence['calls_complete'] = False
-                scope = 'root' if previous.get('runtime') == 'app-server' else 'total'
-                evidence['limitations'].append('Captured ' + scope + ' model-call count is missing or exceeds the original limit')
+                evidence['limitations'].append('Captured root model-call count is missing or exceeds the original limit')
             if not previous.get('execution_model'):
                 evidence['complete'] = False
                 evidence['limitations'].append('Original execution model identity is incomplete')
@@ -138,7 +122,7 @@ def run(source, repo, output, transport, scoring='native'):
             for g in previous['judgments']:
                 cfg = g['config']
                 target = cfg.get('target', cfg.get('focus', 'last_message'))
-                retry_final = previous.get('runtime') == 'app-server' and g['status'] == 'unable' and target == 'last_message'
+                retry_final = g['status'] == 'unable' and target == 'last_message'
                 if scoring in ('evidence-v1', 'evidence-v2') and cfg['type'] == 'llm' and target != 'trace':
                     # Use the captured file/answer text, never a mutable retained project.
                     text = g.get('evidence', {}).get('text')
@@ -162,7 +146,7 @@ def run(source, repo, output, transport, scoring='native'):
             result = summarize_run(judgments, reason)
             case['runs'].append({**previous, **result, 'evidence_path': str(path), 'model_turns': model_turns,
                                  'judge': case['judge'],
-                                 **({'root_model_turns': limit_turns} if previous.get('runtime') == 'app-server' else {}),
+                                 'root_model_turns': limit_turns,
                                  'source_evidence_path': previous['evidence_path'], 'agent_trace_transformed': True})
         report['cases'][number] = case
         report['summary'] = aggregate(report['cases'])
