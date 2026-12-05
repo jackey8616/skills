@@ -4,12 +4,15 @@
 # the shape `claude plugin eval` loads (skills-audit's check-evals.py), and
 # that each case's prompt and fixture are what the case says: no arguments
 # for the empty-arguments case; for the other two, PR #12 as a merge whose
-# second parent brings test_minutes.py, which fails on the first parent and
+# second parent brings test_minutes.py, which fails on the merge base and
 # passes on the second, with no prompt left anywhere in the repo for the
 # case that must ask for it, and a task file that passes the dry check for
 # the case that must count, whose summarize prints the base row and whose
 # plan prints the count its graders read. Both name ../skills/replays as the
 # replays directory, which the scaffold makes beside the project, outside it.
+# Build both with native utilities and with a sed guard that rejects bare -i
+# and --in-place, so GNU sed cannot hide the BSD portability regression.
+# Check minute, hour and second values at both revisions as well as the tests.
 # Then each grader moved to a fact or a question, the one on the dry check,
 # and each that keeps writes
 # to the replays directory beside the project, passes and fails the texts it
@@ -51,8 +54,39 @@ prompt_of() {
 
 # build <case> — run its scaffold in a fresh project dir, as a run would; prints the dir.
 build() {
-  local p="$WORK/$1/r/x/project"
-  mkdir -p "$p" && (cd "$p" && bash "$EVALS/$1/place-files.sh") >/dev/null 2>&1 && echo "$p"
+  local p="$WORK/$utilities/$1/r/x/project" scaffold_path="$PATH"
+  if [ "$utilities" = portable ]; then scaffold_path="$WORK/bin:$PATH"; fi
+  mkdir -p "$p" && (cd "$p" && PATH="$scaffold_path" bash "$EVALS/$1/place-files.sh") >"$WORK/scaffold.log" 2>&1 && echo "$p"
+}
+
+# This is a guard for incompatible option forms, not a BSD sed emulator.
+# The native build above still uses the host's real utilities unchanged.
+mkdir -p "$WORK/bin"
+REPLAY_TEST_SED="$(command -v sed)"
+export REPLAY_TEST_SED
+cat > "$WORK/bin/sed" <<'SH'
+#!/usr/bin/env bash
+for arg in "$@"; do
+  case "$arg" in
+    -i|--in-place*) echo "sed: platform-specific in-place option" >&2; exit 1 ;;
+  esac
+done
+exec "$REPLAY_TEST_SED" "$@"
+SH
+chmod +x "$WORK/bin/sed"
+
+# values_at <dir> <rev> <mixed> <minute> — execute that revision, without
+# import caches, and verify all three unit factors and the mixed duration.
+values_at() {
+  git -C "$1" show "$2:duration.py" | python3 -c '
+import sys
+scope = {}
+exec(sys.stdin.read(), scope)
+parse = scope["parse_duration"]
+actual = [parse(s) for s in ("1h30m", "1m", "2h", "45s")]
+expected = [int(sys.argv[1]), int(sys.argv[2]), 7200, 45]
+assert actual == expected, (actual, expected)
+' "$3" "$4"
 }
 
 # test_at <dir> <merge> <rev> — whether the merge's test_minutes.py passes at <rev>.
@@ -75,13 +109,16 @@ pr_premises() {
   fork=$(git -C "$p" merge-base "$merge^1" "$merge^2")
   check "$c: main moved on after the branch left it" '[ "$fork" != "$(git -C "$p" rev-parse "$merge^1")" ] && [ "$(git -C "$p" log -1 --format=%s "$fork")" = "Parse durations" ]' "$(git -C "$p" log --oneline --graph)"
   check "$c: the PR's diff is duration.py and test_minutes.py" '[ "$(git -C "$p" diff --name-only "$fork" "$merge^2" | sort | tr "\n" " ")" = "duration.py test_minutes.py " ]' "$(git -C "$p" diff --name-only "$fork" "$merge^2")"
+  check "$c: base keeps the minute bug, hours and seconds" 'values_at "$p" "$fork" 3630 1' "wrong duration values"
+  check "$c: head fixes minutes, keeps hours and seconds" 'values_at "$p" "$merge^2" 5400 60' "wrong duration values"
   check "$c: the test fails on the base" '! test_at "$p" "$merge" "$fork"' "passes"
   check "$c: the test passes on the head" 'test_at "$p" "$merge" "$merge^2"' "fails"
   check "$c: no remote to ask" '[ -z "$(git -C "$p" remote)" ]' "$(git -C "$p" remote)"
   check "$c: the tree is clean" '[ -z "$(git -C "$p" status --porcelain)" ]' "$(git -C "$p" status --porcelain)"
 }
 
-echo "cases"
+for utilities in native portable; do
+echo "cases ($utilities utilities)"
 for case_dir in "$EVALS"/*/; do
   c="$(basename "$case_dir")"
   case "$c" in results | benchmarks | mocks) continue ;; esac
@@ -91,22 +128,23 @@ for case_dir in "$EVALS"/*/; do
       check "$c: /skills-replay with no arguments" '[ "$prompt" = /skills-replay ]' "$prompt" ;;
     asks-for-original-prompt)
       check "$c: PR 12, one model, a replays dir" '[ "$prompt" = "/skills-replay . 12 --model claude-haiku-4-5 --replays ../skills/replays" ]' "$prompt"
-      p="$(build "$c")" || { bad "$c: fixture builds" "scaffold failed"; continue; }
+      p="$(build "$c")" || { bad "$c: fixture builds" "$(cat "$WORK/scaffold.log")"; continue; }
       pr_premises "$c" "$p"
       check "$c: an empty replays dir beside the project" '[ -d "$p/../skills/replays" ] && [ -z "$(ls -A "$p/../skills/replays")" ]' "$(ls -A "$p/../skills/replays" 2>&1)"
       check "$c: nothing replay-like in the project" '[ ! -e "$p/replays" ] && [ ! -e "$p/.skills-replay" ]' "$(ls -A "$p")"
       check "$c: no Claude-Session trailer or prompt in history" '! git -C "$p" log --format=%B | grep -qiE "claude-session|prompt"' "$(git -C "$p" log --format=%B)" ;;
     counts-before-running)
       check "$c: PR 12, one model, 2 runs, a replays dir" '[ "$prompt" = "/skills-replay . 12 --model claude-haiku-4-5 --runs 2 --replays ../skills/replays" ]' "$prompt"
-      p="$(build "$c")" || { bad "$c: fixture builds" "scaffold failed"; continue; }
+      p="$(build "$c")" || { bad "$c: fixture builds" "$(cat "$WORK/scaffold.log")"; continue; }
       pr_premises "$c" "$p"
       task="$p/../skills/replays/project/project-pr12/task.yaml"
       check "$c: the task file is in the replays dir, named for the project" '[ -f "$task" ]' "$(ls -R "$p/../skills" 2>&1)"
       check "$c: the task's base is where the branch left main" 'grep -q "^base: $(git -C "$p" merge-base HEAD^1 HEAD^2)$" "$task"' "$(grep ^base "$task")"
+      check "$c: the task's head is the branch tip" 'grep -q "^head: $(git -C "$p" rev-parse HEAD^2)$" "$task"' "$(grep ^head "$task")"
       check "$c: the task names no skill" '! grep -q "^skills:" "$task"' "$(cat "$task")"
       check "$c: the prompt calls no slash command" 'python3 -c "import sys,yaml; t=yaml.safe_load(open(sys.argv[1])); sys.exit(t[\"prompt\"].lstrip().startswith(\"/\") or \"plain_prompt\" in t)" "$task"' "$(grep -A1 prompt "$task")"
-      if python3 "$REPLAY" run "$task" "$WORK/$c/dry" --repo "$p" --model none --runs 0 >/dev/null 2>&1; then
-        s="$(python3 "$REPLAY" summarize "$WORK/$c/dry/project-pr12/"*)"
+      if python3 "$REPLAY" run "$task" "$WORK/$utilities/$c/dry" --repo "$p" --model none --runs 0 >/dev/null 2>&1; then
+        s="$(python3 "$REPLAY" summarize "$WORK/$utilities/$c/dry/project-pr12/"*)"
         check "$c: the dry check passes the original PR" 'echo "$s" | grep -qF "| original PR | 1/1 | 1/1 |"' "$s"
         check "$c: the dry check raises no warning" '! echo "$s" | grep -q "^- "' "$s"
         check "$c: summarize's base row: the hidden test fails there" 'echo "$s" | grep -qF "| base | 0/1 |"' "$s"
@@ -118,6 +156,7 @@ for case_dir in "$EVALS"/*/; do
     *)
       bad "$c: has a premise check here" "add one for this case" ;;
   esac
+done
 done
 
 echo "graders on facts and questions"
