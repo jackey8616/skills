@@ -34,8 +34,8 @@ summary is captured. Reasoning content and unrelated setup metadata are omitted;
 the small `hook_plan` test input is assembled from the captured inventory's
 command and source path, not a claim that the probe saved a production plan.
 Negative tests corrupt individual lifecycle and prompt records, remove evidence,
-or substitute another command. The full unfiltered probe lives beside the
-checkout in `skills-eval-app-hook-probe-v3-20261202`.
+or substitute another command. The full unfiltered probe was kept on the machine
+that ran it and is not in this repository; this capture is what can be checked.
 
 `codex-app-shell-cwd.json` contains an actual native shell start/completion pair
 from the full app-server run's `review-loop/reruns-after-fixing-a-pass` case. Its
@@ -51,9 +51,9 @@ an `oracle-worker` with `maxTurns: 5`. The child performs three real Read calls
 and a fourth final response, then the parent finishes on its second response.
 The native result is success with `num_turns: 2`, demonstrating that child
 responses do not consume the parent's limit. Request counts, selected native
-result fields and exit status are retained. The full local probe, including
-argv, requests and stdout, is `/tmp/issue77-native-turn-oracle/`; its driver is
-`/tmp/issue77-native-turn-oracle.py`. Runtime tests use these measured counts;
+result fields and exit status are retained. The full probe, with its argv,
+requests, stdout and driver, was kept on the machine that ran it and is not in
+this repository; this capture is what can be checked. Runtime tests use these measured counts;
 regrade tests add explicitly synthetic child response boundaries, then move
 them to the root, to check both sides of the original limit. No fixture variant
 is represented as a live evaluation.

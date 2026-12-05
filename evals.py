@@ -151,8 +151,10 @@ def main(argv=None):
         pool = concurrent.futures.ThreadPoolExecutor(max_workers=args.concurrency)
         futures = {pool.submit(run_case, number, case): number for number, case in enumerate(cases)}
         stopped = False
+        recorded = set()
         try:
             for future in concurrent.futures.as_completed(futures):
+                recorded.add(future)
                 if future.result() is None:
                     continue
                 record, interrupted = future.result()
@@ -170,12 +172,18 @@ def main(argv=None):
             stop_all()
             pool.shutdown(wait=True)
             resume()
-            for future in running:
-                if not future.cancelled() and future.result() is not None:
-                    number = futures[future]
+            for future in futures:
+                if future in recorded or future.cancelled() or future.result() is None:
+                    continue
+                number = futures[future]
+                if future in running:
                     record = dict(report['cases'][number])
                     record['runs'] = interrupted_runs(cases[number])
-                    record_case(number, record)
+                else:
+                    # Finished before the stop, but not yet yielded to this
+                    # thread: its result is the one it finished with.
+                    record = future.result()[0]
+                record_case(number, record)
         else:
             pool.shutdown(wait=True)
     after = {str(p.relative_to(repo)): manifest(p) for p in repo.glob('skills/*/tests/evals')}
