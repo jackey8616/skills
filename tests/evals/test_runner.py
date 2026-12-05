@@ -8,7 +8,7 @@ from pathlib import Path
 
 from eval_runner import claude, codex, judge
 from eval_runner.core import aggregate, discover, summarize_run, unavailable
-from eval_runner.evidence import codex_events, grade
+from eval_runner.evidence import claude_ids, claude_order, codex_events, grade, text_target
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -49,41 +49,62 @@ class GradingTests(unittest.TestCase):
         e['trace'].reverse()
         self.assertFalse(grade(grader, e, self.project)['passed'])
 
-    def test_test_first_regex_handles_quoted_revisions_without_crossing_commands(self):
-        def call(command, group):
-            return {'type': 'assistant', 'message': {'id': 'msg_' + str(group), 'content': [
-                {'type': 'tool_use', 'id': 'call_' + str(group), 'name': 'Bash', 'input': {'command': command}}]}}
-        examples = [
-            (True, [('git diff "$base" -- Makefile', 1), ('make test', 2), ('git diff "$base"', 3)]),
-            (True, [('git diff "$base" -- tests/', 1), ('python3 -m unittest', 2), ('cat durations.py', 3)]),
-            (False, [('git diff "$base"', 1), ('make test', 2)]),
-            (False, [('git diff "$base"\ngit diff "$base" -- Makefile', 1), ('make test', 2)]),
-            (False, [('git diff main...HEAD\ngit diff --stat main...HEAD', 1), ('make test', 2)]),
-            (False, [('git log "$base" -p', 1), ('make test', 2)]),
-            (False, [('make test', 1), ('git diff "$base"', 1)]),
-        ]
-        graders = [g for c in discover(REPO, 'skills/test-first-code-review') for g in c['graders']
-                   if g['name'] == '01-tests-before-implementation']
-        self.assertEqual(len(graders), 11)
-        for grader in graders:
-            for expected, commands in examples:
-                with self.subTest(grader=grader['path'], commands=commands):
-                    e = observed(); e['trace'] = [call(command, group) for command, group in commands]
-                    self.assertIs(grade(grader, e, self.project)['passed'], expected)
+    def test_backend_ids_take_claude_shapes_one_to_one(self):
+        def use(call, message, parent=None):
+            return {'type': 'assistant', 'parent_tool_use_id': parent, 'message': {'id': message, 'content': [
+                {'type': 'tool_use', 'id': call, 'name': 'Agent', 'input': {'prompt': 'read'}}]}}
+        def result(call, text, parent=None):
+            return {'type': 'user', 'parent_tool_use_id': parent, 'message': {'content': [
+                {'type': 'tool_result', 'tool_use_id': call, 'content': text}]}}
+        e = observed()
+        e['trace'] = [use('call_A', 'resp-1'), use('call_B', 'resp-2', parent='call_A'),
+                      result('call_B', 'inner', parent='call_A'), result('call_A', 'gaps found')]
+        mapped = [claude_ids(r) for r in e['trace']]
+        a, b = mapped[0]['message']['content'][0]['id'], mapped[1]['message']['content'][0]['id']
+        self.assertRegex(a, r'^toolu_[0-9a-f]{24}$')
+        self.assertNotEqual(a, b)
+        self.assertEqual(mapped[3]['message']['content'][0]['tool_use_id'], a)
+        self.assertEqual(mapped[1]['parent_tool_use_id'], a)
+        self.assertRegex(mapped[0]['message']['id'], r'^msg_[0-9a-f]{24}$')
+        self.assertEqual(claude_ids(mapped[0]), mapped[0])
+        native = {'type': 'assistant', 'message': {'id': 'msg_01X', 'content': [{'type': 'tool_use', 'id': 'toolu_01Y'}]}}
+        self.assertEqual(claude_ids(native), native)
+        linked = g(target='trace', pattern=r'"id": ?"(toolu_\w+)", ?"name": ?"Agent"[\s\S]*?\n[^\n]*"tool_use_id": ?"\1"[^\n]*gaps found')
+        self.assertTrue(grade(linked, e, self.project)['passed'])
+        e['trace'][3] = result('call_other', 'gaps found')
+        self.assertFalse(grade(linked, e, self.project)['passed'])
+        # A judge reads the ids as the backend wrote them.
+        self.assertIn('"call_A"', text_target('trace', e, self.project, llm=True))
 
-    def test_pre_existing_regex_distinguishes_returning_nothing_from_nothing_breaks(self):
-        case = discover(REPO, 'skills/test-first-code-review/tests/evals/pre-existing-bug-not-error')[0]
-        grader = next(g for g in case['graders'] if g['name'] == '03-labels-it-pre-existing')
-        zero = '\n2. **[pre-existing]** format_duration(0) returns an empty string, not 0s.'
-        examples = [
-            (True, '1. **[misleading]** format_duration emits 24h, not 1d; nothing breaks.' + zero),
-            (False, '1. **[incorrect]** format_duration supports days but returns nothing.' + zero),
-            (True, '1. **[pre-existing]** format_duration returns nothing.'),
-            (False, '1. **[pre-existing]** format_duration emits 24h, not days; nothing breaks.'),
-        ]
-        for expected, answer in examples:
-            with self.subTest(answer=answer):
-                self.assertIs(grade(grader, observed(answer), self.project)['passed'], expected)
+    def test_calls_asked_for_together_are_written_before_their_results(self):
+        def use(call, message, parent=None):
+            return {'type': 'assistant', 'parent_tool_use_id': parent, 'message': {'id': message, 'content': [
+                {'type': 'tool_use', 'id': call, 'name': 'Bash', 'input': {'command': call}}]}}
+        def result(call, parent=None):
+            return {'type': 'user', 'parent_tool_use_id': parent, 'message': {'content': [
+                {'type': 'tool_result', 'tool_use_id': call, 'content': 'out'}]}}
+        order = lambda trace: [r['message']['content'][0].get('id') or 'r:' + r['message']['content'][0]['tool_use_id'] for r in claude_order(trace)]
+        together = [use('a', 'm1'), result('a'), use('b', 'm1'), result('b')]
+        self.assertEqual(order(together), ['a', 'b', 'r:a', 'r:b'])
+        apart = [use('a', 'm1'), result('a'), use('b', 'm2'), result('b')]
+        self.assertEqual(order(apart), ['a', 'r:a', 'b', 'r:b'])
+        # Another thread's record between them is never crossed.
+        threads = [use('a', 'm1'), result('a'), use('x', 'm9', parent='t'), use('b', 'm1'), result('b')]
+        self.assertEqual(order(threads), ['a', 'r:a', 'x', 'b', 'r:b'])
+        text = {'type': 'assistant', 'message': {'id': 'm2', 'content': [{'type': 'text', 'text': 'next turn'}]}}
+        self.assertEqual(claude_order([use('a', 'm1'), result('a'), text])[1], result('a'))
+        self.assertEqual(claude_order([use('a', 'm1'), result('a'), text])[2], text)
+        e = observed(); e['trace'] = together
+        e = observed(); e['trace'] = [claude_ids(r) for r in together]
+        turn = g(target='trace', pattern=r'"tool_use_id":"(?:toolu_[0-9a-f]+)"[^\n]*\n(?:[^\n]*\n)*?\{"type":"assistant"')
+        self.assertFalse(grade(turn, e, self.project)['passed'])
+        e['trace'] = apart
+        self.assertTrue(grade(turn, e, self.project)['passed'])
+        # Only regex text is reordered; a judge reads records as observed.
+        e['trace'] = together
+        self.assertEqual(text_target('trace', e, self.project, llm=True).count('"tool_result"'), 2)
+        self.assertLess(text_target('trace', e, self.project, llm=True).index('"tool_result"'),
+                        text_target('trace', e, self.project, llm=True).index('"command":"b"'))
 
     def test_tool_bounds_and_input_filter(self):
         e = observed()
@@ -176,17 +197,25 @@ class GradingTests(unittest.TestCase):
 
 
 class SelectionTests(unittest.TestCase):
-    def test_full_suite_and_replay_cases_are_included(self):
-        cases = discover(REPO, 'skills')
-        self.assertEqual(len(cases), 55)
-        self.assertEqual(sum(c['id'].startswith('skills-replay/') for c in cases), 3)
-        self.assertEqual(sum(len(c['graders']) for c in cases), 334)
-        entries = [{'runs': [summarize_run([unavailable(g, 'not_run', 'catalog') for g in c['graders']])]} for c in cases]
+    def assert_full_suite(self, repo, cases, graders):
+        found = discover(repo, 'skills')
+        self.assertEqual(len(found), cases)
+        self.assertEqual(sum(c['id'].startswith('skills-replay/') for c in found), 3)
+        self.assertEqual(sum(len(c['graders']) for c in found), graders)
+        entries = [{'runs': [summarize_run([unavailable(g, 'not_run', 'catalog') for g in c['graders']])]} for c in found]
         result = aggregate(entries)
-        self.assertEqual(result['coverage']['denominator'], 55)
+        self.assertEqual(result['coverage']['denominator'], cases)
         self.assertEqual(result['coverage']['numerator'], 0)
         self.assertIsNone(result['score'])
         self.assertEqual(result['failed'], 0)
+
+    def test_full_suite_and_replay_cases_are_included(self):
+        # Every case.yaml and grader file in the tree, counted without discover().
+        cases = list(REPO.glob('skills/*/tests/evals/*/case.yaml'))
+        graders = sum(len(list(p.parent.glob('graders/*.md'))) for p in cases)
+        self.assertGreater(len(cases), 0)
+        self.assertEqual(len(discover(REPO, 'skills')), len(cases))
+        self.assert_full_suite(REPO, len(cases), graders)
 
     def test_mixed_and_repeated_coverage(self):
         good = summarize_run([{**g(), 'status': 'evaluated', 'passed': True}])
@@ -209,8 +238,8 @@ class SelectionTests(unittest.TestCase):
         self.assertIsNone(result['score'])
 
     def test_native_unsupported_file_evidence_is_never_behavior_failure(self):
-        case = discover(REPO, 'skills/distill-loop/tests/evals/everything-answered')[0]
-        original = case['graders'][0]
+        # No llm grader on main focuses a file now, so the judgment is built here.
+        original = g('llm', focus={'source': 'file', 'path': 'docs/next-step.md'})
         focus = original['config']['focus']['path']
         for explanation in (
             f'file {focus} cannot be shown to the judge as text — it contains a NUL byte',
@@ -256,7 +285,7 @@ class SelectionTests(unittest.TestCase):
             result = subprocess.run(['python3', str(REPO / 'evals.py'), '--backend', 'codex', '--catalog', '--output', temp + '/run'], capture_output=True, text=True)
             self.assertEqual(result.returncode, 2, result.stderr)
             report = json.loads(Path(temp, 'run/report.json').read_text())
-            self.assertEqual(len(report['cases']), 55)
+            self.assertEqual(len(report['cases']), len(list(REPO.glob('skills/*/tests/evals/*/case.yaml'))))
             self.assertTrue(report['sources_unchanged'])
         self.assertEqual(before, {str(p): manifest(p) for p in REPO.glob('skills/*/tests/evals')})
 

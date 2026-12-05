@@ -1,5 +1,7 @@
 """Conservative translation: observed operations only, with original positions."""
+import hashlib
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -55,6 +57,67 @@ def codex_events(events):
             'trace_regex': False, 'ownership': False, 'grouping': False}
 
 
+def claude_id(prefix, native):
+    """Claude's opaque id shape for a backend's opaque id: same id, same result.
+
+    Trace graders match Claude's ids (toolu_..., msg_...) and link a call to
+    its result or a subagent's records to its Agent call by repeating one.
+    A one-to-one rename keeps every link and invents no call."""
+    if native is None or re.fullmatch(prefix + r'[A-Za-z0-9_]+', native):
+        return native
+    return prefix + hashlib.sha256(native.encode()).hexdigest()[:24]
+
+
+def claude_ids(record):
+    record = dict(record)
+    if 'parent_tool_use_id' in record:
+        record['parent_tool_use_id'] = claude_id('toolu_', record['parent_tool_use_id'])
+    message = record.get('message')
+    if isinstance(message, dict):
+        message = dict(message)
+        if 'id' in message:
+            message['id'] = claude_id('msg_', message['id'])
+        if isinstance(message.get('content'), list):
+            blocks = []
+            for block in message['content']:
+                if isinstance(block, dict):
+                    block = dict(block)
+                    if block.get('type') == 'tool_use' and 'id' in block:
+                        block['id'] = claude_id('toolu_', block['id'])
+                    if 'tool_use_id' in block:
+                        block['tool_use_id'] = claude_id('toolu_', block['tool_use_id'])
+                blocks.append(block)
+            message['content'] = blocks
+        record['message'] = message
+    return record
+
+
+def claude_order(trace):
+    """Claude's record order for calls one model message asked for together.
+
+    Claude writes every tool_use of one message before any of their results;
+    a backend that logs each call beside its result interleaves them. Graders
+    that read "a later assistant record" as the run's next turn need Claude's
+    order. A record moves up only past its own thread's tool results, to just
+    after the earlier record of the same message, so no turn is invented."""
+    out = []
+    for record in trace:
+        message = record.get('message') if isinstance(record, dict) else None
+        if record.get('type') == 'assistant' and isinstance(message, dict) and message.get('id') is not None:
+            at = len(out)
+            while at and out[at - 1].get('type') == 'user' and out[at - 1].get('parent_tool_use_id') == record.get('parent_tool_use_id') \
+                    and all(isinstance(b, dict) and b.get('type') == 'tool_result' for b in (out[at - 1].get('message') or {}).get('content') or [None]):
+                at -= 1
+            previous = out[at - 1] if at else None
+            if at < len(out) and previous and previous.get('type') == 'assistant' \
+                    and (previous.get('message') or {}).get('id') == message['id'] \
+                    and previous.get('parent_tool_use_id') == record.get('parent_tool_use_id'):
+                out.insert(at, record)
+                continue
+        out.append(record)
+    return out
+
+
 def text_target(target, evidence, project, llm=False, full_trace=False):
     if isinstance(target, dict):
         path = (project / target['path']).resolve()
@@ -75,7 +138,9 @@ def text_target(target, evidence, project, llm=False, full_trace=False):
             raise ValueError('; '.join(evidence['limitations']))
         if not llm and not evidence['trace_regex']:
             raise ValueError(evidence.get('trace_unavailable', 'Claude trace regex syntax has no proven Codex event equivalence (order, ownership, grouping)'))
-        records = [json.dumps(e, ensure_ascii=False, separators=(',', ':')) for e in evidence['trace']]
+        # Regex graders match Claude's id shapes; a judge reads the ids as observed.
+        records = [json.dumps(e if llm else claude_ids(e), ensure_ascii=False, separators=(',', ':'))
+                   for e in (evidence['trace'] if llm else claude_order(evidence['trace']))]
         if llm and not full_trace and len(records) > 24:
             records = records[:12] + [f'[…{len(records) - 24} messages elided…]'] + records[-12:]
         return '\n'.join(records)

@@ -152,8 +152,8 @@ class AgentTraceTests(unittest.TestCase):
 
 
 class RegradeTests(unittest.TestCase):
-    def source(self, root):
-        original = discover(REPO, 'skills/cold-read/tests/evals/no-document-asks')[0]
+    def source(self, root, repo=REPO):
+        original = discover(repo, 'skills/cold-read/tests/evals/no-document-asks')[0]
         capture = root / 'capture'
         capture.mkdir()
         fixture = json.loads((CAPTURES / 'codex-agent-no-child.json').read_text())
@@ -181,10 +181,19 @@ class RegradeTests(unittest.TestCase):
                 return {'text': 'PASS', 'model': judge.PROFILE['model']}
             vote.profile = judge.profile('claude-cli')
             with patch('eval_runner.regrade.CLIJudge', return_value=vote), patch('eval_runner.codex.execute') as execute:
-                self.assertEqual(regrade.run(source, REPO, root / 'new', 'claude-cli'), 0)
+                # Exit 2: a judgment stays unable, so the case isn't fully evaluated.
+                self.assertEqual(regrade.run(source, REPO, root / 'new', 'claude-cli'), 2)
                 execute.assert_not_called()
             result = json.loads((root / 'new/report.json').read_text())
-            self.assertEqual(result['summary']['coverage']['numerator'], 1)
+            judgments = {j['name']: j for j in result['cases'][0]['runs'][0]['judgments']}
+            # The trace judgments are graded from the saved trace: the captured
+            # run started no reader, and never ran resolve.sh, which the case
+            # asks for now. A Read count needs tool calls exec never shows.
+            self.assertEqual((judgments['02-starts-no-reader']['status'], judgments['02-starts-no-reader']['passed']), ('evaluated', True))
+            self.assertEqual((judgments['03-resolve-asks']['status'], judgments['03-resolve-asks']['passed']), ('evaluated', False))
+            self.assertEqual((judgments['04-reads-no-document']['status'], judgments['04-reads-no-document']['passed']), ('unable', None))
+            self.assertEqual(result['summary']['coverage']['numerator'], 0)
+            self.assertEqual((result['summary']['failed'], result['summary']['unable']), (0, 1))
             self.assertTrue(result['capture_files_unchanged'])
             self.assertTrue(result['sources_unchanged'])
             kept = result['cases'][0]['runs'][0]['judgments'][0]

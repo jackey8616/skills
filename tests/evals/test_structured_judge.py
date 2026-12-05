@@ -2,6 +2,7 @@
 import json
 import io
 import os
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,6 +12,23 @@ import evals
 from eval_runner import evidence, judge, regrade, structured_judge as structured
 import test_agent_trace
 import test_adapters
+
+
+def llm_repo(root, case, graders, also=()):
+    """A throwaway repo whose copy of the case has exactly these graders.
+
+    Main's cases are graded by regex and tool counts now, so the llm paths
+    regrading must still take are tested on a copy, never the sources."""
+    repo = root / 'repo'
+    skill = case.split('/tests/')[0]
+    for name in (skill, *also):
+        shutil.copytree(test_agent_trace.REPO / name, repo / name, symlinks=True)
+    folder = repo / case / 'graders'
+    shutil.rmtree(folder)
+    folder.mkdir()
+    for name, text in graders.items():
+        (folder / name).write_text(text)
+    return repo
 
 
 class StructuredJudgeTests(unittest.TestCase):
@@ -182,7 +200,10 @@ class StructuredJudgeTests(unittest.TestCase):
     def test_regrade_uses_saved_answer_and_complete_trace_without_execution(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve()
-            source, old = test_agent_trace.RegradeTests().source(root)
+            repo = llm_repo(root, 'skills/cold-read/tests/evals/no-document-asks', {
+                '01-asks.md': '---\ntype: llm\nfocus: last_message\nweight: 1\n---\n\nThe reply asks which document to read.\n',
+                '02-no-reader.md': '---\ntype: llm\nfocus: trace\nweight: 1\n---\n\nThe run starts no reader.\n'})
+            source, old = test_agent_trace.RegradeTests().source(root, repo)
             original_bytes = source.read_bytes()
             def transport(text):
                 payload = json.loads(text.rsplit('\n', 1)[-1])
@@ -195,10 +216,11 @@ class StructuredJudgeTests(unittest.TestCase):
                 return self.response(quote=quote)
             transport.profile = judge.profile('claude-cli', 'evidence-v1')
             with patch('eval_runner.regrade.CLIJudge', return_value=transport), patch('eval_runner.codex.execute') as execute:
-                self.assertEqual(regrade.run(source, test_agent_trace.REPO, root / 'new', 'claude-cli', 'evidence-v1'), 0)
+                self.assertEqual(regrade.run(source, repo, root / 'new', 'claude-cli', 'evidence-v1'), 0)
                 execute.assert_not_called()
             result = json.loads((root / 'new/report.json').read_text())
             self.assertEqual(result['cases'][0]['judge']['protocol'], 'evidence-v1')
+            self.assertEqual([g['status'] for g in result['cases'][0]['runs'][0]['judgments']], ['evaluated', 'evaluated'])
             self.assertTrue(all(g['judge']['protocol'] == 'evidence-v1' for g in result['cases'][0]['runs'][0]['judgments'] if g['config']['type'] == 'llm'))
             self.assertEqual(source.read_bytes(), original_bytes)
             self.assertTrue(result['capture_files_unchanged'])
@@ -207,8 +229,13 @@ class StructuredJudgeTests(unittest.TestCase):
         for missing in (False, True):
             with self.subTest(missing=missing), tempfile.TemporaryDirectory() as temp:
                 root = Path(temp).resolve()
-                source, old = test_agent_trace.RegradeTests().source(root)
-                original = test_agent_trace.discover(test_agent_trace.REPO, 'skills/distill-loop/tests/evals/too-big-no-cut')[0]
+                case = 'skills/distill-loop/tests/evals/too-big-no-cut'
+                first = (test_agent_trace.REPO / case / 'graders/01-goal-is-one-piece.md').read_text()
+                repo = llm_repo(root, case, {'01-goal-is-one-piece.md': first, '02-file.md':
+                    '---\ntype: llm\nfocus: { source: file, path: docs/next-step.md }\nweight: 1\n---\n\nThe document keeps one goal.\n'},
+                    also=['skills/cold-read'])
+                source, old = test_agent_trace.RegradeTests().source(root, repo)
+                original = test_agent_trace.discover(repo, case)[0]
                 for key in ('id', 'identity', 'skills', 'settings'):
                     old[key] = original[key]
                 old['runs'][0]['judgments'] = [
@@ -227,7 +254,7 @@ class StructuredJudgeTests(unittest.TestCase):
                     self.assertEqual(payload['sources'][0]['text'], 'captured file')
                     return self.response(quote='captured file')
                 with patch('eval_runner.regrade.CLIJudge', return_value=transport):
-                    regrade.run(source, test_agent_trace.REPO, root / 'new', 'claude-cli', 'evidence-v1')
+                    regrade.run(source, repo, root / 'new', 'claude-cli', 'evidence-v1')
                 record = json.loads((root / 'new/report.json').read_text())['cases'][0]
                 judgment = record['runs'][0]['judgments'][1]
                 self.assertIs(judgment['passed'], None if missing else True)

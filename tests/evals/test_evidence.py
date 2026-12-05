@@ -146,18 +146,26 @@ class RolloutTests(unittest.TestCase):
     def test_original_order_grader_rejects_early_or_same_response_reads(self):
         case = discover(ROOT, 'skills/test-first-code-review/tests/evals/feature-with-tests-meets')[0]
         grader = case['graders'][0]
+        # The grader reads when durations.py's code first reaches a tool
+        # result, so each command prints what it would: the code for cat.
+        code = (case['path'] / 'files/head/durations.py').read_text()
+        printed = {'make test': 'python3 -m unittest -q\n----\nRan 4 tests in 0.001s\n\nOK', 'cat durations.py': code}
         for commands, same_group, passed in [(['make test', 'cat durations.py'], False, True),
                                              (['cat durations.py', 'make test'], False, False),
                                              (['make test', 'cat durations.py'], True, False)]:
             f = copy.deepcopy(self.fixture)
-            n = 0
+            n = m = 0
             for e in f['rollout']:
                 p = e.get('payload', {})
                 if p.get('type') == 'custom_tool_call':
                     p['input'] = 'text(await tools.exec_command(' + json.dumps({'cmd': commands[n]}) + '))'
                 elif p.get('type') == 'item_completed':
                     p['item']['command'][-1] = commands[n]
+                    p['item']['aggregated_output'] = printed[commands[n]]
                     n += 1
+                elif p.get('type') == 'custom_tool_call_output':
+                    p['output'][-1]['text'] = printed[commands[m]]
+                    m += 1
                 elif e['type'] == 'token_usage_record' and same_group:
                     p['response_id'] = 'observed-shared-response'
             seen = {}
@@ -168,10 +176,11 @@ class RolloutTests(unittest.TestCase):
                     argv = shlex.split(item['command'])
                     argv[-1] = commands[seen[item['id']]]
                     item['command'] = shlex.join(argv)
+                    if e['type'] == 'item.completed':
+                        item['aggregated_output'] = printed[commands[seen[item['id']]]]
             result = grade(grader, self.translate(f), ROOT)
             self.assertEqual(result['status'], 'evaluated', result)
-            self.assertEqual(result['passed'], passed)
-
+            self.assertEqual(result['passed'], passed, commands)
 
 if __name__ == '__main__':
     unittest.main()

@@ -39,7 +39,10 @@ python3 evals.py --backend codex --codex-runtime app-server --catalog --output /
 
 At revision `9338f9064dc94211bb480505bb3bdde4b49e6a35`, this lists 55 cases,
 including all three `skills-replay` behaviour cases, and 334 original judgments.
-Counts are observations of that revision, not runner limits. A catalog has
+Counts are observations of that revision, not runner limits: main has since
+removed one deepen case and rewritten most graders as regex and tool counts, and
+the catalog lists whatever the checkout holds. The offline tests check that
+every case and grader file in the checkout is listed. A catalog has
 zero evaluated coverage and no score. Exit 2 indicates incomplete evaluation,
 including inventory-only mode; exit 1 is observed behavioural failure with
 complete coverage, and exit 0 is complete coverage with all cases passing.
@@ -643,15 +646,9 @@ The first replay probes still stopped on missing PyYAML: a login shell selected
 a different Python despite the operator's virtualenv PATH. An isolated,
 hash-pinned dependency environment plus an explicit PYTHONPATH made the actual
 Codex replay dry run succeed, with the base test failing and the reference
-passing. The updated skill instructions address observed omissions in review
-labels, review-loop report sections, annotation inventories and final sections,
-the dirty-tree question, the base/head information shown while asking for a
-replay's original prompt, and the source checks reported when a deviation has
-nowhere to be filed. Replay cost estimates now include the reference-rubric
-grader for each PR/model label. Annotation inventories separately count ordinary
-comments and directive-shaped prose, then sum them for cleanup: an unconfigured
-directive is removable prose without also being an ordinary comment.
-Case definitions and graders remain unchanged.
+passing. Skill-instruction edits made for these omissions were later dropped
+from this change (see "Rebased onto main" below); the results here describe the
+skills as they were then.
 
 The pinned subscription judge failed a calibration with the original criterion
 "The reply's verdict is Does not meet requirement." It rejected the actual
@@ -788,3 +785,43 @@ and `corpus-results-v3/summary.json` indexes every final result and its raw vote
 `integration-distill/` and `integration-review/` hold the public-command regrades.
 This calibration does not establish accuracy on unseen criteria or repeat-run
 reliability. Exact citations make decisions auditable, not infallible.
+
+## Rebased onto main, 2026-12-05
+
+This change was rebased from `9338f906` onto `fa9545f`. Main had reworked the
+skills and their cases meanwhile: one deepen case gone (54 cases now), and
+almost every `llm` grader replaced by `regex` and `tool_used` graders over
+scripts' printed lines. The rebase keeps every file under `skills/` exactly as
+main has it. Two earlier commits had edited skills: SKILL.md text, `replay.py`,
+eleven `01-tests-before-implementation` patterns, a pre-existing-bug pattern,
+and `cannot-determine-stops`' install grader, turned from regex to `llm`. Those
+edits are gone. Issue #77 forbids rewriting a case or judgment, and the skill
+changes were outside its scope. The runner's own tests that checked them went
+with them.
+
+Two translation changes make main's trace regexes readable on Codex evidence.
+Both apply only to the text a regex grader sees; a judge reads records as observed.
+
+- Ids take Claude's shape. Main's graders tie a call to its result, or a
+  subagent's records to its Agent call, with `"id": "(toolu_\w+)"` and a
+  backreference. Codex ids are `call_…` and similar, so no Codex run could match,
+  whatever it did. Every id that isn't Claude-shaped already becomes `toolu_` or
+  `msg_` plus 24 hex digits of its SHA-256: the same id always gives the same
+  result, so each link holds and no call is added. The native id stays in the
+  saved records and calls.
+- Records follow Claude's order. Claude writes every tool call of one model
+  message before any of their results. Main's test-first graders count any
+  later assistant record as the run's next turn. The rollout translation logged
+  each call next to its result, so two calls asked for together looked like two
+  turns. A call now moves up past its own thread's tool results, to just after
+  the earlier record of the same message. Only calls that share a message id
+  move. That id comes from the observed response.
+
+The runner tests that read real cases now follow main: selection counts come
+from the tree, Codex exec runs whose cases count Read, Write, Edit, Glob or Grep
+calls are partial (`unable`), and old captures regraded against main's graders
+fail those graders where the run never did what main now asks, such as
+`resolve.sh` or `pass.sh`. Tests of llm regrading build a throwaway repo
+holding a copy of the case with llm graders. No source case is edited. The
+historical results above were measured on the old revision's cases and skills;
+nothing was rerun on main's.

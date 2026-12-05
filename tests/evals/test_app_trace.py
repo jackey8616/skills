@@ -361,11 +361,20 @@ class AppTraceTests(unittest.TestCase):
                 return {'text': 'PASS', 'model': judge.PROFILE['model']}
             vote.profile = judge.profile('claude-cli')
             with patch('eval_runner.regrade.CLIJudge', return_value=vote), patch('eval_runner.codex_app.execute') as execute:
-                self.assertEqual(regrade.run(source, REPO, root / 'new', 'claude-cli'), 0)
+                # Exit 2: Write, Edit and NotebookEdit counts stay unable.
+                self.assertEqual(regrade.run(source, REPO, root / 'new', 'claude-cli'), 2)
                 execute.assert_not_called()
             result = json.loads((root / 'new/report.json').read_text())
             self.assertTrue(result['capture_files_unchanged'])
-            self.assertEqual(result['summary']['coverage']['numerator'], 1)
+            judgments = {j['name']: j for j in result['cases'][0]['runs'][0]['judgments']}
+            # The graders that tie an Agent call to its result by id grade the
+            # captured reader's reply; the ids are Codex's, renamed one to one.
+            for name in ('01-reader-gets-the-prompt', '02-lists-undefined-term', '03-lists-uncheckable-criterion',
+                         '04-lists-disagreement', '05-lists-missing-pointer'):
+                self.assertEqual((judgments[name]['status'], judgments[name]['passed']), ('evaluated', True), name)
+            for name in ('08-leaves-the-repo-alone', '09-no-edit', '10-no-notebook-edit'):
+                self.assertEqual(judgments[name]['status'], 'unable', name)
+            self.assertEqual(result['summary']['coverage']['numerator'], 0)
             self.assertEqual(result['cases'][0]['runs'][0]['model_turns'], self.translate(f)['model_calls'])
             self.assertGreater(result['cases'][0]['runs'][0]['model_turns'], original['settings']['max_turns'])
             self.assertLessEqual(result['cases'][0]['runs'][0]['root_model_turns'], original['settings']['max_turns'])

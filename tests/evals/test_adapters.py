@@ -181,7 +181,18 @@ class AdapterTests(unittest.TestCase):
                 return evidence.grade(g, ev, project, lambda text: {'text': 'PASS', 'model': judge.PROFILE['model']})
             with patch.dict(os.environ, {'CODEX_HOME': str(Path(temp) / 'empty-auth')}), patch('eval_runner.codex.run', process), patch('eval_runner.codex.grade', grade):
                 result = codex.execute(case, REPO, output, 1, None, 'haiku')
-            self.assertEqual(result['runs'][0]['status'], 'passed')
+            # exec JSONL observes shell commands only: the case's judgments on
+            # Read, Write, Edit, NotebookEdit, Glob and Grep calls stay unable,
+            # so the run is partial, never a full pass.
+            judgments = {j['name']: j for j in result['runs'][0]['judgments']}
+            self.assertEqual(result['runs'][0]['status'], 'unable')
+            self.assertIsNone(result['runs'][0]['score'])
+            for name, j in judgments.items():
+                if j['config']['type'] == 'tool_used' and j['config']['tool'] != 'Bash':
+                    self.assertEqual((j['status'], j['passed']), ('unable', None), name)
+                    self.assertEqual(j['reason'], 'Complete equivalent tool-call evidence is unavailable')
+                else:
+                    self.assertEqual((j['status'], j['passed']), ('evaluated', True), name)
             self.assertEqual(result['runs'][0]['execution_model'], 'test-double')
             self.assertEqual(result['runs'][0]['model_turns'], 1)
             self.assertTrue(all(not p.exists() for p in private_paths))
@@ -198,10 +209,12 @@ class AdapterTests(unittest.TestCase):
             with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex.execute', side_effect=KeyboardInterrupt):
                 rc = evals.main(['skills/deepen', '--backend', 'codex', '--model', 'requested-execution-model', '--judge-model', 'claude-haiku-5-5', '--output', temp + '/run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
+            selected = len(discover(REPO, 'skills/deepen'))
+            self.assertGreater(selected, 1)
             self.assertEqual(rc, 2)
-            self.assertEqual(len(report['cases']), 3)
-            self.assertEqual(report['summary']['coverage']['denominator'], 3)
-            self.assertEqual(report['summary']['unable'], 3)
+            self.assertEqual(len(report['cases']), selected)
+            self.assertEqual(report['summary']['coverage']['denominator'], selected)
+            self.assertEqual(report['summary']['unable'], selected)
             self.assertTrue(report['sources_unchanged'])
             for case in report['cases']:
                 self.assertEqual(case['requested_execution_model'], 'requested-execution-model')
