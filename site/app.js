@@ -106,6 +106,21 @@ function sharedPairs(periods) {
   return out;
 }
 
+// What the Models section's two pickers offer: every commit and every claude
+// --version among `periods`, oldest first, each newest first by its newest
+// period. Returns { commits: [{ commit, last }], clis: [{ cli, last }] }.
+function pickerOptions(periods) {
+  const newest = (key) => {
+    const seen = new Map();
+    for (let i = periods.length - 1; i >= 0; i--) if (!seen.has(key(periods[i]))) seen.set(key(periods[i]), periods[i]);
+    return [...seen];
+  };
+  return {
+    commits: newest((p) => p.commit_sha).map(([commit, last]) => ({ commit, last })),
+    clis: newest((p) => p.claude_version).map(([cli, last]) => ({ cli, last })),
+  };
+}
+
 // Each model's period at `pair` among `cols`, oldest first: its latest complete
 // one there, else its newest partial one, marked partial. A model with no
 // period there has none. Returns [{ model, period, partial }].
@@ -259,23 +274,39 @@ function drawModels(results, periods, colorOf) {
       "Run a period on another model at the commit and CLI of the latest one."));
     return;
   }
-  // The picker: the newest pair by default.
-  const label = el("label", { class: "pair-pick" }, "At ");
-  const pick = el("select", { "aria-label": "Commit and claude --version" });
-  pairs.forEach((p, i) => pick.append(el("option", { value: String(i) },
-    `${p.commit.slice(0, 12)}, ${p.cli}, ${shortDate(p.last.started_at)}: ${p.models.join(", ")}${i === 0 ? " (latest)" : ""}`)));
-  const commitLink = el("a", { class: "pair-commit" });
-  label.append(pick, " ", commitLink);
+  // Two pickers, a commit and a CLI version, any combination of them; by
+  // default the newest pair two or more models ran.
+  const { commits, clis } = pickerOptions(periods.filter((p) => ran.has(p.id)));
+  const bar = el("div", { class: "pair-pick" });
+  const commitPick = el("select", { "aria-label": "Commit" });
+  commits.forEach((c, i) => commitPick.append(el("option", { value: c.commit },
+    `${c.commit.slice(0, 12)}, ${shortDate(c.last.started_at)}${i === 0 ? " (latest)" : ""}`)));
+  const cliPick = el("select", { "aria-label": "claude --version" });
+  clis.forEach((c, i) => cliPick.append(el("option", { value: c.cli }, `${c.cli}${i === 0 ? " (latest)" : ""}`)));
+  commitPick.value = pairs[0].commit;
+  cliPick.value = pairs[0].cli;
+  const commitLink = el("a", { class: "pair-commit" }, "commit");
+  const lc = el("label", {}, "Commit ");
+  lc.append(commitPick);
+  const lv = el("label", {}, "claude --version ");
+  lv.append(cliPick);
+  const who = el("p", { class: "note pair-who", role: "status" });
+  bar.append(lc, " ", commitLink, " ", lv);
   const holder = el("div", { class: "scroll" });
-  box.append(label, holder);
+  box.append(bar, who, holder);
   const draw = () => {
-    const pair = pairs[Number(pick.value)];
+    const pair = { commit: commitPick.value, cli: cliPick.value };
     commitLink.href = `${REPO}/commit/${pair.commit}`;
-    commitLink.textContent = "commit";
     commitLink.title = pair.commit;
-    holder.replaceChildren(modelsTable(results, periods, colorOf, all, pair));
+    const there = modelsByNewest(periods.filter((p) => ran.has(p.id) && p.commit_sha === pair.commit && p.claude_version === pair.cli));
+    who.textContent = there.length >= 2 ? `Ran here: ${there.join(", ")}.`
+      : there.length === 1 ? `Only ${there[0]} ran at this commit on this CLI version, so there is nothing to compare.`
+        : "No model ran at this commit on this CLI version. Pick another combination.";
+    // Fewer than two models there: the line above says so, and no table repeats it.
+    holder.replaceChildren(...(there.length >= 2 ? [modelsTable(results, periods, colorOf, all, pair)] : []));
   };
-  pick.addEventListener("change", draw);
+  commitPick.addEventListener("change", draw);
+  cliPick.addEventListener("change", draw);
   draw();
 }
 
@@ -309,7 +340,7 @@ function modelsTable(results, periods, colorOf, all, pair) {
       name.textContent = s;
       hr.append(el("td", { colspan: String(all.length), class: "note-cell" }, ran.length === 1
         ? `Only ${ran[0]} has run ${s}'s cases, so there is no other model to compare.`
-        : `Fewer than two models ran ${s}'s cases at this commit and claude --version. Pick another above.`));
+        : `Fewer than two models ran ${s}'s cases at this commit and claude --version.`));
       body.append(hr);
       continue;
     }
@@ -810,7 +841,7 @@ async function main() {
 // In a browser, draw the page; under node, export the pure functions for site/app.test.js.
 if (typeof document !== "undefined") main();
 else if (typeof module !== "undefined") module.exports = {
-  sharedPairs, entriesAt,
+  sharedPairs, entriesAt, pickerOptions,
   firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel,
   modelsByFirst, modelsByNewest, latestForCompare, previousSameModel, pickerGroups, ratePath,
 };

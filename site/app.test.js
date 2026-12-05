@@ -7,7 +7,7 @@
 "use strict";
 const assert = require("node:assert/strict");
 const {
-  sharedPairs, entriesAt, firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel,
+  sharedPairs, entriesAt, pickerOptions, firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel,
   modelsByFirst, modelsByNewest, latestForCompare, previousSameModel, pickerGroups, ratePath,
 } = require("./app.js");
 
@@ -167,6 +167,13 @@ test("the same commit on another claude --version is another pair", () => {
   const ps = [M(1, S, 3, { commit_sha: "a" }), M(2, O, 3, { commit_sha: "a" }),
     M(3, O, 4, { commit_sha: "b" }), M(4, S, 5, { commit_sha: "b", claude_version: V8 })];
   assert.deepEqual(pairsOf(ps), [["a", V7, [O, S], 2]]);
+});
+test("the pickers offer every commit and every CLI version, each newest first", () => {
+  const ps = [M(1, S, 3, { commit_sha: "a", claude_version: "2.1.336" }), M(2, O, 4, { commit_sha: "b" }),
+    M(3, S, 5, { commit_sha: "a" }), M(4, H, 6, { commit_sha: "c", claude_version: "2.1.336" })];
+  const o = pickerOptions(ps);
+  assert.deepEqual(o.commits.map((c) => [c.commit, c.last.id]), [["c", 4], ["a", 3], ["b", 2]]);
+  assert.deepEqual(o.clis.map((c) => [c.cli, c.last.id]), [["2.1.336", 4], [V7, 3]]);
 });
 test("CLI versions compare as strings, as the periods table holds them", () => {
   assert.deepEqual(sharedPairs([M(1, S, 3, { claude_version: "2.1.337" }), M(2, O, 4)]), []);
