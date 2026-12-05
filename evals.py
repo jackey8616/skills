@@ -91,10 +91,10 @@ def main(argv=None):
         record = report['cases'][number]
         if args.catalog:
             if args.backend == 'codex' and args.codex_runtime == 'app-server':
-                from eval_runner.codex_app import selected_skills
+                from eval_runner.codex_app import selected_skills, unsupported_graders
                 try:
                     selected_skills(case)
-                    reasons = []
+                    reasons = unsupported_graders(case)
                 except (OSError, ValueError) as exc:
                     reasons = [str(exc)]
             else:

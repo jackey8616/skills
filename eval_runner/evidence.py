@@ -161,6 +161,9 @@ def grade(g, evidence, project, llm_transport=judge.call, scoring='native', task
             if cfg.get('input_match') is not None and any(c['name'] == cfg['tool'] and not c.get('input_available', True) for c in evidence['calls']):
                 raise ValueError('Tool input is unavailable; an input filter cannot use encrypted arguments')
             supplied = {'calls': evidence['calls']}
+        elif cfg['type'] == 'file_exists':
+            # Claude Code checks the glob against the paths the run left newly present.
+            supplied = {'text': text_target('files', evidence, project)}
         else:
             target = cfg.get('target', cfg.get('focus', 'last_message'))
             if target == 'trace' and cfg['type'] == 'regex' and any(t in cfg.get('pattern', '') for t in evidence.get('unsupported_trace_tools', [])):
@@ -175,7 +178,7 @@ def grade(g, evidence, project, llm_transport=judge.call, scoring='native', task
                     raise ValueError('Judgment requires ownership or grouping absent from Codex exec evidence')
             result = judge.grade(g['text'], target, supplied['text'], llm_transport, scoring, task_prompt,
                                  evidence.get('collector_artifacts') if target == 'trace' else None)
-        elif cfg['type'] in ('regex', 'tool_used'):
+        elif cfg['type'] in ('regex', 'tool_used', 'file_exists'):
             p = subprocess.run(['node', str(Path(__file__).with_name('grading.js'))],
                                input=json.dumps({'grader': cfg, 'evidence': supplied}),
                                capture_output=True, text=True, timeout=10, check=True)

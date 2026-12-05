@@ -10,12 +10,19 @@ from pathlib import Path
 from .core import input_text
 from .plugin_hooks import HookTrace
 
+# The tools a case's tool_used graders may count, as Claude Code names them.
+CLAUDE_TOOLS = ('Bash', 'Skill', 'Agent', 'Write', 'Edit', 'NotebookEdit', 'Read', 'Glob', 'Grep')
+
 
 def transform(wire, root_id, links, process, cwd, stdout, hook_plan=None):
     evidence = {'trace': [], 'calls': [], 'last_message': None, 'complete': False,
                 'trace_regex': False, 'ownership': False, 'grouping': False,
                 'calls_complete': False, 'limitations': [], 'provenance': [],
-                'supported_tools': ['Bash', 'Skill', 'Agent'],
+                # Complete app-server evidence holds every call the run made;
+                # an unknown tool or item leaves it incomplete. Codex has no
+                # Read, Glob, Grep or NotebookEdit, so their counts are what
+                # was observed, zero; apply_patch is projected as Write/Edit.
+                'supported_tools': list(CLAUDE_TOOLS),
                 'trace_profile': 'codex-app-server-v1'}
     try:
         hooks = HookTrace(hook_plan, root_id)

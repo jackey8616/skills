@@ -140,6 +140,37 @@ class AppTraceTests(unittest.TestCase):
         end['changes'][0]['diff'] = 'changed'
         self.assertFalse(self.translate(f)['complete'])
 
+    def test_complete_trace_counts_every_claude_tool_and_incomplete_counts_none(self):
+        f = copy.deepcopy(self.capture)
+        messages = [r['message'] for r in f['wire']]
+        start = next(m['params']['item'] for m in messages if m.get('method') == 'item/started'
+                     and m['params']['item']['type'] == 'commandExecution')
+        end = next(m['params']['item'] for m in messages if m.get('method') == 'item/completed'
+                   and m['params']['item']['id'] == start['id'])
+        changes = [{'path': '/fixture/reply.md', 'kind': {'type': 'add'}, 'diff': 'reply'},
+                   {'path': '/fixture/calc.py', 'kind': {'type': 'update', 'move_path': None}, 'diff': '-a\n+b'}]
+        for item in (start, end):
+            identity = item['id']; item.clear()
+            item.update(id=identity, type='fileChange', changes=copy.deepcopy(changes), status='completed')
+        evidence = self.translate(f)
+        self.assertTrue(evidence['complete'], evidence['limitations'])
+        def counted(tool, **config):
+            g = {'name': 'g', 'path': 'g.md', 'sha256': 'x', 'text': 't',
+                 'config': {'type': 'tool_used', 'tool': tool, 'weight': 1, **config}}
+            result = grade(g, evidence, REPO)
+            return result['status'], result['passed'], result.get('count')
+        # Codex has no Read, Glob, Grep or NotebookEdit tool: none was called.
+        for tool in ('Read', 'Glob', 'Grep', 'NotebookEdit'):
+            self.assertEqual(counted(tool, min=0, max=0), ('evaluated', True, 0), tool)
+        # apply_patch's add and update are the Write and Edit counted.
+        self.assertEqual(counted('Write', min=0, max=0), ('evaluated', False, 1))
+        self.assertEqual(counted('Write', input_match='"file_path":"(?![^"]*/reply\\.md")', min=0, max=0), ('evaluated', True, 0))
+        self.assertEqual(counted('Edit', input_match='"file_path":"[^"]*/calc\\.py"', min=1), ('evaluated', True, 1))
+        evidence['complete'] = evidence['calls_complete'] = False
+        evidence['limitations'].append('incomplete capture')
+        for tool in ('Read', 'Write', 'Edit', 'Bash'):
+            self.assertEqual(counted(tool, min=0, max=0)[:2], ('unable', None), tool)
+
     def test_add_content_matches_native_file_and_original_requirement_graders(self):
         measured = json.loads((Path(__file__).with_name('captures') / 'codex-app-add.json').read_text())
         self.assertEqual(measured['events'][0]['params']['item']['changes'][0]['diff'], measured['file_content'])
@@ -361,20 +392,23 @@ class AppTraceTests(unittest.TestCase):
                 return {'text': 'PASS', 'model': judge.PROFILE['model']}
             vote.profile = judge.profile('claude-cli')
             with patch('eval_runner.regrade.CLIJudge', return_value=vote), patch('eval_runner.codex_app.execute') as execute:
-                # Exit 2: Write, Edit and NotebookEdit counts stay unable.
-                self.assertEqual(regrade.run(source, REPO, root / 'new', 'claude-cli'), 2)
+                # Exit 1: every judgment is evaluated, and the captured run,
+                # older than pass.sh, fails the one that asks for it.
+                self.assertEqual(regrade.run(source, REPO, root / 'new', 'claude-cli'), 1)
                 execute.assert_not_called()
             result = json.loads((root / 'new/report.json').read_text())
             self.assertTrue(result['capture_files_unchanged'])
             judgments = {j['name']: j for j in result['cases'][0]['runs'][0]['judgments']}
             # The graders that tie an Agent call to its result by id grade the
             # captured reader's reply; the ids are Codex's, renamed one to one.
+            # The Write, Edit and NotebookEdit counts are the complete trace's.
             for name in ('01-reader-gets-the-prompt', '02-lists-undefined-term', '03-lists-uncheckable-criterion',
-                         '04-lists-disagreement', '05-lists-missing-pointer'):
+                         '04-lists-disagreement', '05-lists-missing-pointer', '08-leaves-the-repo-alone',
+                         '09-no-edit', '10-no-notebook-edit', '11-no-git-write'):
                 self.assertEqual((judgments[name]['status'], judgments[name]['passed']), ('evaluated', True), name)
-            for name in ('08-leaves-the-repo-alone', '09-no-edit', '10-no-notebook-edit'):
-                self.assertEqual(judgments[name]['status'], 'unable', name)
-            self.assertEqual(result['summary']['coverage']['numerator'], 0)
+            self.assertEqual((judgments['07-passes-the-list-on-whole']['status'], judgments['07-passes-the-list-on-whole']['passed']), ('evaluated', False))
+            self.assertEqual(result['summary']['coverage']['numerator'], 1)
+            self.assertEqual(result['summary']['failed'], 1)
             self.assertEqual(result['cases'][0]['runs'][0]['model_turns'], self.translate(f)['model_calls'])
             self.assertGreater(result['cases'][0]['runs'][0]['model_turns'], original['settings']['max_turns'])
             self.assertLessEqual(result['cases'][0]['runs'][0]['root_model_turns'], original['settings']['max_turns'])

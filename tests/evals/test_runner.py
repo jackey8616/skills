@@ -139,6 +139,41 @@ class GradingTests(unittest.TestCase):
         self.assertEqual((found['status'], found['passed']), ('evaluated', True))
         self.assertFalse(grade(g('tool_used', tool='Bash', input_match='café', max=0), e, self.project)['passed'])
 
+    def test_file_exists_globs_the_newly_present_paths(self):
+        # Claude Code's file_exists: the path as an anchored glob, against
+        # each line of the run's new-file list; exists defaults to true.
+        e = observed()
+        e['created_files'] = 'sgconfig.yml\nrules/no-comments-typescript.yml\nrules/a/deep.yml\n  notes.md  \nfile?.txt\n'
+        for path, exists, passed in [('sgconfig.yml', True, True), ('sgconfig.yml', False, False),
+                                     ('rules/*typescript*.yml', True, True), ('rules/*yaml*.yml', True, False),
+                                     ('annotation-guard-probe*', False, True), ('*.yml', True, True),
+                                     ('rules/*.yml', True, True), ('rules/*/deep.yml', True, True),
+                                     ('rules/**/deep.yml', True, True), ('**/deep.yml', True, True),
+                                     ('**/sgconfig.yml', True, True), ('rules/**', True, True),
+                                     ('*deep.yml', True, False), ('notes.md', True, True),
+                                     ('sgconfig?yml', True, True), ('sgconfigXyml', True, False),
+                                     ('sgconfig.yml.bak', True, False), ('file[?].txt', True, False)]:
+            with self.subTest(path=path, exists=exists):
+                config = {'path': path} if exists else {'path': path, 'exists': False}
+                result = grade(g('file_exists', **config), e, self.project)
+                self.assertEqual((result['status'], result['passed']), ('evaluated', passed))
+        e['created_files'] = ''
+        self.assertTrue(grade(g('file_exists', path='x', exists=False), e, self.project)['passed'])
+        self.assertFalse(grade(g('file_exists', path='x'), e, self.project)['passed'])
+        del e['created_files']
+        e['files_unavailable'] = 'Before/after file inventories are missing'
+        result = grade(g('file_exists', path='x', exists=False), e, self.project)
+        self.assertEqual((result['status'], result['reason']), ('unable', 'Before/after file inventories are missing'))
+
+    def test_codex_app_server_evaluates_every_current_grader(self):
+        from eval_runner.codex_app import unsupported_graders
+        cases = discover(REPO, 'skills')
+        self.assertTrue(any(g['config']['type'] == 'file_exists' for c in cases for g in c['graders']))
+        self.assertEqual({c['id']: unsupported_graders(c) for c in cases if unsupported_graders(c)}, {})
+        case = {'graders': [g('tool_order'), g('tool_used', tool='WebFetch', max=0), g('tool_used', tool='Read', max=0)]}
+        self.assertEqual(unsupported_graders(case), ['original: grader type tool_order is not implemented',
+                                                     'original: app-server records no WebFetch calls'])
+
     def test_missing_or_partial_evidence_never_proves_absence(self):
         e = observed()
         e['complete'] = False

@@ -79,13 +79,28 @@ python3 evals.py skills --backend codex --codex-runtime app-server \
 ```
 
 The app-server profile records Skill calls, fresh-thread Agent delegation and
-the selected Stop hook. It is the widest Codex profile, not a full one. On
-main's cases at `fa9545f`, 29 of the 54 have a required judgment it can't
-evaluate: a `tool_used` count of Write, Edit, NotebookEdit, Read, Glob or Grep
-calls, which it doesn't record as complete, or a `file_exists` grader (one
-case, five graders), which the runner doesn't implement. Those cases report
-`unable`, never a score; the other 25 can be fully evaluated. The 55/55
-coverage below was measured on the older revision's graders.
+the selected Stop hook. It is the Codex profile that evaluates every grader
+type and tool the cases use (`test_codex_app_server_evaluates_every_current_grader`
+checks the checkout, and `--catalog` names any grader it can't):
+
+- `tool_used` on Bash, Skill, Agent, Write, Edit, NotebookEdit, Read, Glob and
+  Grep. The app-server projection is closed: an unknown tool, item or response
+  leaves the evidence incomplete, and every count is then unable. Complete
+  evidence holds every call the run made, so a count is what was observed.
+  apply_patch's add is a Write with the file's whole content, its update or
+  delete an Edit with the diff, each with the absolute `file_path`. Codex has
+  no Read, Glob, Grep or NotebookEdit tool, so their count is zero; it reads
+  through the shell, which the Bash graders see.
+- `file_exists`, as Claude Code's evaluator implements it: the path as an
+  anchored glob (`**/` any directories or none, `**` any text, `*` within one
+  path segment, `?` one character) against each path in the run's new-file
+  list, the same list as the `files` target; `exists` defaults to true.
+
+A judgment can still be unable on a run whose evidence turns out incomplete;
+that is the run's evidence, not the grader. The `exec` profile still records
+only shell calls. The 55/55 coverage below was measured on the older
+revision's graders.
+
 Use the explicit `--codex-runtime app-server` flag; the default remains the older
 `exec` profile for existing callers.
 
@@ -806,7 +821,7 @@ changes were outside its scope. The runner's own tests that checked them went
 with them.
 
 Three translation changes make main's graders read Codex evidence as they read
-Claude's. The last two apply only to the text a regex grader sees; a judge reads
+Claude's (app-server's tool counts and `file_exists`, above, came after). The last two apply only to the text a regex grader sees; a judge reads
 records as observed.
 
 - Tool inputs are matched as Claude's evaluator matches them, against

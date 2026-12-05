@@ -7,7 +7,7 @@ import tempfile
 import threading
 
 from .app_server import AppServer, ProtocolError
-from .app_trace import transform
+from .app_trace import CLAUDE_TOOLS, transform
 from .core import front, summarize_run, unavailable
 from .evidence import grade
 from .files import snapshot, created
@@ -46,6 +46,19 @@ def selected_skills(case):
             result[name] = path
     selected_hooks(case)
     return result
+
+
+def unsupported_graders(case):
+    """Why a grader can't be evaluated from app-server evidence; none for
+    the grader types and tools this profile records completely."""
+    reasons = []
+    for g in case['graders']:
+        cfg = g['config']
+        if cfg.get('type') not in ('regex', 'tool_used', 'llm', 'file_exists'):
+            reasons.append(f"{g['name']}: grader type {cfg.get('type')} is not implemented")
+        elif cfg['type'] == 'tool_used' and cfg.get('tool') not in CLAUDE_TOOLS:
+            reasons.append(f"{g['name']}: app-server records no {cfg.get('tool')} calls")
+    return reasons
 
 
 def tools_for(skills, allow_agent):
