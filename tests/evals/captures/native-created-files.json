@@ -1,0 +1,17 @@
+{
+  "backend": "Claude Code 2.1.314",
+  "method": "Native es/yg file enumeration and created-path difference, executed offline from the installed eval engine",
+  "before": [
+    "deleted.txt",
+    "existing.txt"
+  ],
+  "after": [
+    ".git/new",
+    "existing.txt",
+    "link",
+    "new.txt",
+    "😀",
+    ""
+  ],
+  "text": ".git/new\nlink\nnew.txt\n😀\n"
+}

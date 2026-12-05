@@ -1,0 +1,76 @@
+{
+  "kind": "Offline Claude Code turn-budget oracle; no real model execution",
+  "version": "2.1.314",
+  "parent_max_turns": 2,
+  "child_max_turns": 5,
+  "requests": [
+    {
+      "role": "parent",
+      "number": 1,
+      "model": "claude-haiku-5-5"
+    },
+    {
+      "role": "child",
+      "number": 1,
+      "model": "claude-haiku-5-5"
+    },
+    {
+      "role": "child",
+      "number": 2,
+      "model": "claude-haiku-5-5"
+    },
+    {
+      "role": "child",
+      "number": 3,
+      "model": "claude-haiku-5-5"
+    },
+    {
+      "role": "child",
+      "number": 4,
+      "model": "claude-haiku-5-5"
+    },
+    {
+      "role": "parent",
+      "number": 2,
+      "model": "claude-haiku-5-5"
+    }
+  ],
+  "counts": {
+    "parent": 2,
+    "child": 4
+  },
+  "result": {
+    "type": "result",
+    "subtype": "success",
+    "num_turns": 2,
+    "result": "PARENT_DONE",
+    "is_error": false,
+    "subagent_stats": {
+      "spawned": 1,
+      "requested": {
+        "background": 0,
+        "foreground": 1,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 1,
+      "spawned_by_subagents": 0,
+      "completed": 1,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {
+        "oracle-worker": 1
+      }
+    }
+  },
+  "returncode": 0
+}

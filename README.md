@@ -89,3 +89,15 @@ Prerequisites, checked before any billed run:
 `python3 bench/bench.py ingest …` records a period from `--json` files you already have, and runs nothing; `bash bench.test.sh` tests it, and `period` with a fake `claude`, offline.
 
 The dashboard is `site/`, plain HTML and JS with [sql.js](https://sql.js.org) from a CDN, pinned by version and SRI hash; there is no build step. To view it locally: `cd site && python3 -m http.server`, then open http://localhost:8000. `.github/workflows/pages.yml` publishes `site/` to GitHub Pages on each push to `main` that changes it. Enable Pages once: in the repo's Settings → Pages, set Source to "GitHub Actions".
+
+## Evaluate existing behaviour cases
+
+`python3 evals.py --backend claude|codex --output <new-directory-outside-repo>`
+selects the same existing cases for either backend. Reports retain source
+identities, original judgments, raw execution evidence, scores and separate
+coverage. Codex runs through its app-server, which records Skill and Agent
+calls and the selected Stop hook; `--judge-transport claude-cli` uses an existing
+Claude subscription for the original LLM judgments. Unsupported or unobserved
+judgments remain unable to evaluate.
+See [running and verifying the adapters](docs/evaluations.md) for dependencies,
+known limitations, offline tests, and the billed verification commands.

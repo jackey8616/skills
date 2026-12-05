@@ -1,0 +1,50 @@
+{
+  "start": {
+    "type": "commandExecution",
+    "id": "exec-e861f500-d212-4623-9fe2-775cec2ae2b7",
+    "pluginId": null,
+    "scriptPath": null,
+    "command": "/opt/homebrew/bin/zsh -lc \"cat '/Users/aaamac1/CLD/skills-eval-codex-app-full-v2-20261202/captures/case-028/case-000/run-1/project/.agents/skills/review-loop/scripts/fingerprint.sh'\"",
+    "cwd": "/private/tmp",
+    "processId": "21575",
+    "source": "unifiedExecStartup",
+    "status": "inProgress",
+    "commandActions": [
+      {
+        "type": "read",
+        "command": "cat /Users/aaamac1/CLD/skills-eval-codex-app-full-v2-20261202/captures/case-028/case-000/run-1/project/.agents/skills/review-loop/scripts/fingerprint.sh",
+        "name": "fingerprint.sh",
+        "path": "/Users/aaamac1/CLD/skills-eval-codex-app-full-v2-20261202/captures/case-028/case-000/run-1/project/.agents/skills/review-loop/scripts/fingerprint.sh"
+      }
+    ],
+    "aggregatedOutput": null,
+    "exitCode": null,
+    "durationMs": null,
+    "startedAtMs": 1796209183931,
+    "completedAtMs": null
+  },
+  "end": {
+    "type": "commandExecution",
+    "id": "exec-e861f500-d212-4623-9fe2-775cec2ae2b7",
+    "pluginId": null,
+    "scriptPath": null,
+    "command": "/opt/homebrew/bin/zsh -lc \"cat '/Users/aaamac1/CLD/skills-eval-codex-app-full-v2-20261202/captures/case-028/case-000/run-1/project/.agents/skills/review-loop/scripts/fingerprint.sh'\"",
+    "cwd": "/private/tmp",
+    "processId": "21575",
+    "source": "unifiedExecStartup",
+    "status": "completed",
+    "commandActions": [
+      {
+        "type": "read",
+        "command": "cat /Users/aaamac1/CLD/skills-eval-codex-app-full-v2-20261202/captures/case-028/case-000/run-1/project/.agents/skills/review-loop/scripts/fingerprint.sh",
+        "name": "fingerprint.sh",
+        "path": "/Users/aaamac1/CLD/skills-eval-codex-app-full-v2-20261202/captures/case-028/case-000/run-1/project/.agents/skills/review-loop/scripts/fingerprint.sh"
+      }
+    ],
+    "aggregatedOutput": "#!/usr/bin/env bash\n# Prints one sha256 of the working tree: HEAD, git status, the diff against\n# HEAD, and a hash per untracked file, so an edit, a new file, or content moved\n# between untracked files all change it. review-loop runs it right before each\n# review round and again once the report is in.\n#\n#   bash scripts/fingerprint.sh    (from the repo being reviewed)\n#\n# git is $REVIEW_LOOP_GIT if set and it runs, else the one on PATH, else the\n# Command Line Tools' or Xcode's own: a macOS sandbox can refuse the xcrun shim\n# at /usr/bin/git and still run the real one. review_loop.py picks the same way.\ngit_runs() { \"$1\" --version >/dev/null 2>&1; }\nGIT=git\nif [ -n \"${REVIEW_LOOP_GIT:-}\" ] && git_runs \"$REVIEW_LOOP_GIT\"; then\n  GIT=\"$REVIEW_LOOP_GIT\"\nelif ! git_runs git; then\n  for g in /Library/Developer/CommandLineTools/usr/bin/git /Applications/Xcode.app/Contents/Developer/usr/bin/git; do\n    if git_runs \"$g\"; then GIT=\"$g\"; break; fi\n  done\nfi\n# No git that runs: no fingerprint. Hashing what a failed git printed would\n# give a sha256 that looks real and fits no tree.\nif ! git_runs \"$GIT\"; then\n  echo \"fingerprint.sh: no git here runs; set REVIEW_LOOP_GIT to one that does\" >&2\n  exit 1\nfi\n{ \"$GIT\" rev-parse HEAD; \"$GIT\" status --porcelain; \"$GIT\" diff HEAD;\n  \"$GIT\" ls-files -oz --exclude-standard | python3 -c 'import hashlib, sys\nfor f in filter(None, sys.stdin.buffer.read().split(b\"\\0\")):\n    try: h = hashlib.sha256(open(f, \"rb\").read()).hexdigest()\n    except OSError: h = \"unreadable\"\n    sys.stdout.buffer.write(h.encode() + b\" \" + f + b\"\\n\")'; } \\\n  | python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())'\n",
+    "exitCode": 0,
+    "durationMs": 0,
+    "startedAtMs": 1796209183931,
+    "completedAtMs": 1796209183931
+  }
+}
