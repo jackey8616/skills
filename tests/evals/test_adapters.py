@@ -2,14 +2,17 @@
 import json
 import copy
 import os
+import signal
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 import evals
-from eval_runner import codex, evidence, judge
-from eval_runner.core import discover
+from eval_runner import codex, evidence, judge, process
+from eval_runner.core import discover, summarize_run
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -224,6 +227,117 @@ class AdapterTests(unittest.TestCase):
                 self.assertIsNone(case['runs'][0]['execution_model'])
                 self.assertEqual(case['runs'][0]['requested_execution_model'], 'requested-execution-model')
                 self.assertEqual(case['runs'][0]['judge'], case['judge'])
+
+    def test_concurrency_runs_cases_at_once_and_keeps_selection_order(self):
+        selected = [c['id'] for c in discover(REPO, 'skills/distill-loop')]
+        self.assertGreater(len(selected), 3)
+        barrier = threading.Barrier(3, timeout=20)
+        lock = threading.Lock()
+        live, most = [0], [0]
+
+        def execute(case, repo, dest, runs, *args, **kwargs):
+            with lock:
+                live[0] += 1
+                most[0] = max(most[0], live[0])
+            if selected.index(case['id']) < 3:
+                barrier.wait()  # breaks, failing the test, unless three cases run at once
+            time.sleep(0.05)
+            with lock:
+                live[0] -= 1
+            return {'runs': [summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']])
+                             for _ in range(runs)]}
+
+        with tempfile.TemporaryDirectory() as temp:
+            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex.execute', side_effect=execute):
+                rc = evals.main(['skills/distill-loop', '--backend', 'codex', '--judge-model', 'claude-haiku-5-5',
+                                 '--concurrency', '3', '--output', temp + '/run'])
+            report = json.loads(Path(temp, 'run/report.json').read_text())
+            self.assertEqual(rc, 0)
+            self.assertEqual(most[0], 3)
+            self.assertEqual([c['id'] for c in report['cases']], selected)
+            self.assertEqual(report['summary']['coverage']['numerator'], len(selected))
+            self.assertEqual(report['summary']['passed'], len(selected))
+            self.assertTrue(report['sources_unchanged'])
+            self.assertEqual(sorted(p.name for p in Path(temp, 'run').glob('case-*')),
+                             [f'case-{n:03d}' for n in range(len(selected))])
+            for case in report['cases']:
+                self.assertEqual(case['runs'][0]['judge'], case['judge'])
+
+    def test_concurrency_bounds_and_regrade_refusal(self):
+        for value in ('0', '9'):
+            with self.subTest(value=value), tempfile.TemporaryDirectory() as temp, self.assertRaises(SystemExit):
+                evals.main(['skills/deepen', '--backend', 'codex', '--concurrency', value, '--output', temp + '/run'])
+        with tempfile.TemporaryDirectory() as temp, self.assertRaises(SystemExit):
+            evals.main(['--backend', 'codex', '--regrade-agent-trace', temp + '/report.json',
+                        '--concurrency', '2', '--output', temp + '/run'])
+
+    def test_concurrent_interruption_stops_running_children_and_keeps_every_case(self):
+        selected = [c['id'] for c in discover(REPO, 'skills/distill-loop')]
+        self.assertGreater(len(selected), 3)
+        sleeping = threading.Event()
+        children = []
+
+        def execute(case, repo, dest, runs, *args, **kwargs):
+            if case['id'] == selected[1]:
+                sleeping.set()
+                result = process.run(['sleep', '60'], dest, dest / 'child', 120)
+                children.append(result)
+            else:
+                self.assertTrue(sleeping.wait(20))
+                time.sleep(0.2)
+                raise KeyboardInterrupt
+            return {'runs': [summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']])
+                             for _ in range(runs)]}
+
+        with tempfile.TemporaryDirectory() as temp:
+            started = time.monotonic()
+            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex.execute', side_effect=execute):
+                rc = evals.main(['skills/distill-loop', '--backend', 'codex', '--judge-model', 'claude-haiku-5-5',
+                                 '--concurrency', '2', '--output', temp + '/run'])
+            self.assertLess(time.monotonic() - started, 30)
+            report = json.loads(Path(temp, 'run/report.json').read_text())
+            self.assertEqual(rc, 2)
+            self.assertEqual([c['id'] for c in report['cases']], selected)
+            reasons = [{j['reason'] for j in c['runs'][0]['judgments']} for c in report['cases']]
+            self.assertEqual(reasons[:2], [{'Interrupted by operator'}] * 2)
+            self.assertEqual(reasons[2:], [{'Execution pending'}] * (len(selected) - 2))
+            self.assertEqual(report['summary']['unable'], len(selected))
+            self.assertTrue(report['sources_unchanged'])
+            self.assertEqual(len(children), 1)
+            self.assertNotEqual(children[0]['returncode'], 0)
+            # A later run may start children again.
+            self.assertEqual(process.run(['true'], temp, Path(temp, 'after'), 10)['returncode'], 0)
+
+    def test_ctrl_c_during_concurrent_cases_stops_every_child(self):
+        selected = [c['id'] for c in discover(REPO, 'skills/distill-loop')]
+        both = threading.Barrier(3, timeout=20)
+        children = []
+
+        def execute(case, repo, dest, runs, *args, **kwargs):
+            both.wait()
+            children.append(process.run(['sleep', '60'], dest, dest / 'child', 120))
+            return {'runs': [summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']])
+                             for _ in range(runs)]}
+
+        def operator():
+            both.wait()
+            time.sleep(0.5)
+            os.kill(os.getpid(), signal.SIGINT)
+
+        with tempfile.TemporaryDirectory() as temp:
+            started = time.monotonic()
+            threading.Thread(target=operator, daemon=True).start()
+            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex.execute', side_effect=execute):
+                rc = evals.main(['skills/distill-loop', '--backend', 'codex', '--judge-model', 'claude-haiku-5-5',
+                                 '--concurrency', '2', '--output', temp + '/run'])
+            self.assertLess(time.monotonic() - started, 30)
+            report = json.loads(Path(temp, 'run/report.json').read_text())
+            self.assertEqual(rc, 2)
+            reasons = [{j['reason'] for j in c['runs'][0]['judgments']} for c in report['cases']]
+            self.assertEqual(reasons[:2], [{'Interrupted by operator'}] * 2)
+            self.assertEqual(reasons[2:], [{'Execution pending'}] * (len(selected) - 2))
+            self.assertEqual(len(children), 2)
+            self.assertTrue(all(c['returncode'] != 0 for c in children))
 
     def test_adapter_error_and_unsupported_version_keep_configuration(self):
         for backend, backend_version, error in (

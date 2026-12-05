@@ -78,6 +78,24 @@ python3 evals.py skills --backend codex --codex-runtime app-server \
   --judge-transport claude-cli --runs 1 --output /tmp/skill-eval-codex-all
 ```
 
+`--concurrency N` (`-j N`, 1 to 8, default 1) executes up to N cases at once,
+for either backend. Each case still has its own `case-<n>/` directory, its own
+processes and, for Codex, its own private `CODEX_HOME` holding a copy of
+`auth.json`, so cases share no state; `report.json` keeps the selection's
+order and is rewritten as each case finishes, and the console lines come in
+finishing order. Running more at once can meet the execution model's or the
+judge's rate limits, which then show in the run as failures or unable
+judgments. Ctrl-C stops every running child process: each case caught running
+is recorded `Interrupted by operator`, and the cases not started stay
+`Execution pending`, as in a sequential run. `--catalog` and
+`--regrade-agent-trace` run no model, so the first ignores the option and the
+second refuses any value but 1:
+
+```bash
+python3 evals.py skills --backend codex --codex-runtime app-server \
+  --judge-transport claude-cli --runs 1 --concurrency 8 --output /tmp/skill-eval-codex-all
+```
+
 The app-server profile records Skill calls, fresh-thread Agent delegation and
 the selected Stop hook. It is the Codex profile that evaluates every grader
 type and tool the cases use (`test_codex_app_server_evaluates_every_current_grader`

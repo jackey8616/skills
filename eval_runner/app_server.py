@@ -17,6 +17,8 @@ import subprocess
 import threading
 import time
 
+from .process import forget, start
+
 
 class ProtocolError(RuntimeError):
     pass
@@ -42,9 +44,8 @@ class AppServer:
         self.stdout = (output / 'stdout').open('w')
         self.stderr = (output / 'stderr').open('w')
         try:
-            self.process = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.PIPE,
-                                            stdout=subprocess.PIPE, stderr=self.stderr,
-                                            text=True, start_new_session=True)
+            self.process = start(argv, cwd=cwd, env=env, stdin=subprocess.PIPE,
+                                 stdout=subprocess.PIPE, stderr=self.stderr, text=True)
         except BaseException:
             self.wire.close()
             self.stdout.close()
@@ -239,6 +240,7 @@ class AppServer:
         stop_wait = time.monotonic() + 2
         for worker in self.workers:
             worker.join(timeout=max(0, stop_wait - time.monotonic()))
+        forget(self.process)
         self.process.stdin.close()
         self.process.stdout.close()
         self.wire.close()

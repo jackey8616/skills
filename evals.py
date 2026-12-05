@@ -5,13 +5,15 @@ Run artifacts must be outside this repository. --catalog selects every case
 without spending model calls; run executes supported cases and retains evidence.
 """
 import argparse
+import concurrent.futures
 import json
 import subprocess
+import threading
 from pathlib import Path
 
 from eval_runner import claude, codex
 from eval_runner.core import aggregate, discover, manifest, summarize_run, unavailable
-from eval_runner.process import version
+from eval_runner.process import resume, stop_all, version
 from eval_runner.judge import PROFILE, profile
 
 
@@ -22,6 +24,8 @@ def main(argv=None):
     parser.add_argument('--output', type=Path, required=True, help='new artifact directory outside repository')
     parser.add_argument('--catalog', action='store_true', help='inventory only, no claimed scores')
     parser.add_argument('--runs', type=int, default=1)
+    parser.add_argument('--concurrency', '-j', type=int, default=1,
+                        help='cases executed at once, 1 to 8; each keeps its own directory, and the report keeps selection order')
     parser.add_argument('--model', help='execution model; never changes the judge')
     parser.add_argument('--judge-model', help='pinned judge: haiku for native (default), opus for evidence-v1/v2')
     parser.add_argument('--judge-transport', choices=['api', 'claude-cli'], default='api',
@@ -53,9 +57,12 @@ def main(argv=None):
         parser.error('--output must be a new directory outside repository')
     if not 1 <= args.runs <= 50:
         parser.error('--runs must be between 1 and 50')
+    if not 1 <= args.concurrency <= 8:
+        parser.error('--concurrency must be between 1 and 8')
     if args.regrade_agent_trace:
         if (args.backend != 'codex' or args.catalog or args.codex_agent_experiment
-                or args.selection != 'skills' or args.model or args.runs != 1 or args.judge_model not in judge_aliases):
+                or args.selection != 'skills' or args.model or args.runs != 1 or args.concurrency != 1
+                or args.judge_model not in judge_aliases):
             parser.error('--regrade-agent-trace uses the captured Codex selection/settings; execution overrides are not allowed')
         from eval_runner.regrade import run
         return run(args.regrade_agent_trace, repo, output, args.judge_transport, args.judge_profile)
@@ -86,9 +93,18 @@ def main(argv=None):
                                          for _ in range(args.runs)]})
     report['summary'] = aggregate(report['cases'])
     (output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
-    interrupted = False
-    for number, case in enumerate(cases):
-        record = report['cases'][number]
+    def interrupted_runs(case):
+        return [summarize_run([unavailable(g, 'execution', 'Interrupted by operator') for g in case['graders']]) for _ in range(args.runs)]
+
+    halted = threading.Event()
+
+    def run_case(number, case):
+        """One case's runs; returns its record and whether the operator interrupted it,
+        or None for a case not started because an interruption came first."""
+        if halted.is_set():
+            return None
+        record = dict(report['cases'][number])
+        interrupted = False
         if args.catalog:
             if args.backend == 'codex' and args.codex_runtime == 'app-server':
                 from eval_runner.codex_app import selected_skills, unsupported_graders
@@ -121,20 +137,66 @@ def main(argv=None):
                                   codex.execute(*adapter_args, judge_transport=args.judge_transport,
                                                 agent_experiment=args.codex_agent_experiment, **options))
             except KeyboardInterrupt:
+                halted.set()
                 interrupted = True
-                record['runs'] = [summarize_run([unavailable(g, 'execution', 'Interrupted by operator') for g in case['graders']]) for _ in range(args.runs)]
+                record['runs'] = interrupted_runs(case)
             except (OSError, ValueError, subprocess.SubprocessError) as exc:
                 record['runs'] = [summarize_run([unavailable(g, 'execution', str(exc)) for g in case['graders']]) for _ in range(args.runs)]
+        return record, interrupted
+
+    write_lock = threading.Lock()
+
+    def record_case(number, record):
         for result in record['runs']:
             result.setdefault('requested_execution_model', args.model)
             result.setdefault('execution_model', None)
             result.setdefault('judge', record['judge'])
-        report['cases'][number] = record
-        report['summary'] = aggregate(report['cases'])
-        (output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
-        print(f"{case['id']}: {', '.join(r['status'] for r in record['runs'])}", flush=True)
-        if interrupted:
-            break
+        with write_lock:
+            report['cases'][number] = record
+            report['summary'] = aggregate(report['cases'])
+            (output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
+        print(f"{record['id']}: {', '.join(r['status'] for r in record['runs'])}", flush=True)
+
+    if args.concurrency == 1 or args.catalog:
+        for number, case in enumerate(cases):
+            record, interrupted = run_case(number, case)
+            record_case(number, record)
+            if interrupted:
+                break
+    else:
+        # Cases run on worker threads; a terminal's Ctrl-C reaches only this
+        # thread, which stops every child and records each case it caught
+        # running as interrupted. Cases not yet started stay pending.
+        pool = concurrent.futures.ThreadPoolExecutor(max_workers=args.concurrency)
+        futures = {pool.submit(run_case, number, case): number for number, case in enumerate(cases)}
+        stopped = False
+        try:
+            for future in concurrent.futures.as_completed(futures):
+                if future.result() is None:
+                    continue
+                record, interrupted = future.result()
+                record_case(futures[future], record)
+                if interrupted:
+                    stopped = True
+                    break
+        except KeyboardInterrupt:
+            stopped = True
+        if stopped:
+            halted.set()
+            running = [f for f in futures if not f.done()]
+            for future in running:
+                future.cancel()
+            stop_all()
+            pool.shutdown(wait=True)
+            resume()
+            for future in running:
+                if not future.cancelled() and future.result() is not None:
+                    number = futures[future]
+                    record = dict(report['cases'][number])
+                    record['runs'] = interrupted_runs(cases[number])
+                    record_case(number, record)
+        else:
+            pool.shutdown(wait=True)
     after = {str(p.relative_to(repo)): manifest(p) for p in repo.glob('skills/*/tests/evals')}
     (output / 'source-after.json').write_text(json.dumps(after, indent=2) + '\n')
     report['sources_unchanged'] = before == after
