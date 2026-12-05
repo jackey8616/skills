@@ -517,6 +517,28 @@ class AppTraceTests(unittest.TestCase):
                 execute.assert_not_called()
             over = json.loads((root / 'over-limit/report.json').read_text())['cases'][0]['runs'][0]
             self.assertIn('root model-call count', over['reason'])
+            # A complete capture from another model is flagged; an incomplete
+            # one records no model, and only its own limitation is given.
+            for extra in extras:
+                extra['message']['params']['threadId'] = child
+            (folder / 'wire.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in f['wire']))
+            (folder / 'stdout').write_text(''.join(json.dumps(r['message']) + '\n' for r in f['wire'] if r['direction'] == 'receive'))
+            other = json.loads(source.read_text()); other['cases'][0]['runs'][0]['execution_model'] = 'another-model'
+            source.write_text(json.dumps(other))
+            with patch('eval_runner.regrade.CLIJudge', return_value=vote):
+                regrade.run(source, REPO, root / 'other-model', 'claude-cli')
+            run = json.loads((root / 'other-model/report.json').read_text())['cases'][0]['runs'][0]
+            self.assertIn('Captured root model differs from the source report', run['reason'])
+            source.write_text(json.dumps(json.loads(json.dumps(other).replace('"another-model"', '"gpt-6.2-sol"'))))
+            item = next(r for r in f['wire'] if r['message'].get('method') == 'item/started')
+            item['message']['params']['item']['type'] = 'webSearch'
+            (folder / 'wire.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in f['wire']))
+            (folder / 'stdout').write_text(''.join(json.dumps(r['message']) + '\n' for r in f['wire'] if r['direction'] == 'receive'))
+            with patch('eval_runner.regrade.CLIJudge', return_value=vote):
+                regrade.run(source, REPO, root / 'incomplete', 'claude-cli')
+            run = json.loads((root / 'incomplete/report.json').read_text())['cases'][0]['runs'][0]
+            self.assertIn('Untranslated execution item: webSearch', run['reason'])
+            self.assertNotIn('model differs', run['reason'])
 
     def test_stand_in_plugin_loads_its_own_skill_without_substitution(self):
         case = discover(REPO, 'skills/review-loop/tests/evals/reruns-after-fixing-a-pass')[0]

@@ -108,7 +108,8 @@ def run(source, repo, output, transport, scoring='native'):
                     project, [json.loads(line) for line in read(folder / 'stdout').splitlines()], hook_plan)
                 model_turns = evidence.get('model_calls')
                 limit_turns = evidence.get('root_model_calls')
-                if evidence.get('models', {}).get(root) != previous.get('execution_model'):
+                # Incomplete evidence records no models; its own limitation says why.
+                if evidence['complete'] and evidence.get('models', {}).get(root) != previous.get('execution_model'):
                     evidence['complete'] = evidence['calls_complete'] = False
                     evidence['limitations'].append('Captured root model differs from the source report')
             else:
