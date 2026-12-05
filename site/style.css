@@ -203,16 +203,21 @@ td.mcell.hurts .mcount { text-decoration: underline; text-decoration-thickness: 
 
 /* Lines per model: the key, and each card's latest lines. */
 .keys .key { margin-right: 16px; }
-.card .latest .sw { width: 12px; }
-.card .without-line { padding-left: 16px; }
 
 /* The Models section: a tbody a skill, its head row naming each model's period. */
 table.models th.num { text-align: right; }
 table.models tbody tr.skill-head th, table.models tbody tr.skill-head td { background: var(--surface-0); border-top: 2px solid var(--border); }
 table.models tbody tr.skill-head th { font-weight: 600; }
-table.models tr.rate th, table.models tr.rate td { font-weight: 600; }
+table.models tr.skill-head td.cell { font-weight: 600; vertical-align: top; }
+table.models .fold { font: inherit; font-weight: 600; color: var(--text-primary); background: none; border: 0; padding: 0; cursor: pointer; }
+table.models .fold:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+table.models .chev { display: inline-block; width: 1em; color: var(--text-secondary); transition: transform 0.15s; }
+table.models .fold[aria-expanded="true"] .chev { transform: rotate(90deg); }
+table.models .ncases { color: var(--text-secondary); font-weight: 400; font-size: 0.8rem; }
 table.models th.case-name { font-weight: 400; padding-left: 20px; }
-table.models td.period-cell { color: var(--text-secondary); font-size: 0.85rem; }
+table.models .period-cell { color: var(--text-secondary); font-size: 0.8rem; font-weight: 400; }
 table.models td.note-cell { color: var(--text-secondary); white-space: normal; }
-.tag.flag { border-color: var(--text-primary); color: var(--text-primary); font-weight: 600; }
-.nowrap { white-space: nowrap; }
+.pair-pick { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; margin: 0 0 4px; color: var(--text-secondary); }
+.pair-pick select { max-width: 100%; }
+.pair-pick a { font-size: 0.85rem; }
+.pair-who { margin-top: 0; }

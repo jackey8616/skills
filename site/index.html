@@ -25,18 +25,17 @@
         through its own periods, so one model's score is never joined to another's. A solid line with round points is the
         score with the skill; a dashed line with square points, in the same colour, is that model's score without it, in a
         period run with a baseline. A hollow point is a partial period: some runs didn't finish.
-        Each card names each model's latest period. Choose a skill to see its cases.</p>
+        Hover a point for its score and period. Choose a skill to see its cases.</p>
       <p id="skills-key" class="note keys"></p>
       <div id="skills" class="grid"></div>
     </section>
 
     <section id="models-section" hidden>
       <h2>Models</h2>
-      <p class="note">Each model's latest period side by side, a skill at a time: its latest complete period with results for
-        the skill, else its newest partial one, marked partial. A score's change between two models is the model, not the
-        skill. With a baseline, the score without the skill follows it. The periods compared need not share a commit or a
-        CLI: <span class="tag flag">other commit</span> and <span class="tag flag">other CLI</span> mark a model whose period
-        differs from the newest model's, so part of the gap may be the skills or the CLI. A case one period lacks shows –.</p>
+      <p class="note">Each skill's pass rate on each model at one commit and <code>claude --version</code>, so the skills, the
+        cases and the CLI are the same and only the model differs. Pick any commit and any CLI version; by default, the
+        newest pair two or more models ran. Each model's latest complete period there, else its newest partial one, marked
+        partial; a model with no period there shows –. Choose a skill to see its cases.</p>
       <div id="models"></div>
     </section>
 
