@@ -7,8 +7,8 @@
 "use strict";
 const assert = require("node:assert/strict");
 const {
-  firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel,
-  modelsByFirst, modelsByNewest, latestForCompare, periodDiffers, compareFlags, previousSameModel, pickerGroups, ratePath,
+  compareAt, firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel,
+  modelsByFirst, modelsByNewest, latestForCompare, periodDiffers, previousSameModel, pickerGroups, ratePath,
 } = require("./app.js");
 
 let passed = 0;
@@ -169,16 +169,47 @@ test("a different commit or claude --version is flagged, each as itself", () => 
 test("CLI versions compare as strings, as the periods table holds them", () => {
   assert.equal(periodDiffers(M(1, S, 4, { claude_version: "2.1.337" }), M(2, O, 4)).length, 1);
 });
-test("the flag sits on each model whose period differs from the newest model's", () => {
-  const ps = [M(1, H, 3, { commit_sha: "old" }), M(2, S, 4), M(3, O, 5, { claude_version: "2.1.338 (Claude Code)" })];
-  const flags = compareFlags([{ model: S, period: ps[1] }, { model: O, period: ps[2] }, { model: H, period: ps[0] }], ps);
-  assert.deepEqual(flags.get(O), []);
-  assert.deepEqual(flags.get(S).map((f) => f.what), ["cli"]);
-  assert.deepEqual(flags.get(H).map((f) => f.what), ["commit", "cli"]);
+const flagsOf = (r) => new Map(r.entries.map((e) => [e.model, periodDiffers(e.period, r.ref).map((f) => f.what)]));
+test("the Models section compares at the newest commit two models ran", () => {
+  // Sonnet ran a later commit alone; Sonnet and Opus share "b", the newest shared.
+  const ps = [M(1, S, 3, { commit_sha: "a" }), M(2, O, 4, { commit_sha: "b" }), M(3, S, 4, { commit_sha: "b" }), M(4, S, 5, { commit_sha: "c" })];
+  const r = compareAt(ps, [S, O]);
+  assert.equal(r.commit, "b");
+  assert.deepEqual(r.entries.map((e) => [e.model, e.period.id]), [[S, 3], [O, 2]]);
+  assert.equal(r.ref.id, 3);
+  assert.deepEqual([...flagsOf(r).values()], [[], []]);
 });
-test("no flag when the compared periods match", () => {
-  const flags = compareFlags([{ model: S, period: mid(4) }, { model: O, period: mid(5) }], mixed);
-  assert.deepEqual([...flags.values()], [[], []]);
+test("at that commit, a model's latest complete period, else its newest partial one", () => {
+  const ps = [M(1, S, 4, { commit_sha: "b" }), M(2, O, 4, { commit_sha: "b", partial: 1 }), M(3, S, 5, { commit_sha: "b", partial: 1 })];
+  const r = compareAt(ps, [S, O]);
+  assert.deepEqual(r.entries.map((e) => [e.period.id, e.partial]), [[1, false], [2, true]]);
+});
+test("a model with no period at that commit takes its latest, flagged against the commit's", () => {
+  const ps = [M(1, H, 3, { commit_sha: "a", claude_version: "2.1.336 (Claude Code)" }), M(2, S, 4, { commit_sha: "b" }), M(3, O, 5, { commit_sha: "b" })];
+  const r = compareAt(ps, [O, S, H]);
+  assert.equal(r.commit, "b");
+  assert.equal(r.ref.id, 3);
+  const f = flagsOf(r);
+  assert.deepEqual(f.get(O), []);
+  assert.deepEqual(f.get(S), []);
+  assert.deepEqual(f.get(H), ["commit", "cli"]);
+});
+test("with no commit two models ran, each model's latest, flagged against the newest", () => {
+  const ps = [M(1, S, 4, { commit_sha: "a" }), M(2, O, 5, { commit_sha: "b", claude_version: "2.1.338 (Claude Code)" })];
+  const r = compareAt(ps, [O, S]);
+  assert.equal(r.commit, null);
+  assert.equal(r.ref.id, 2);
+  assert.deepEqual(flagsOf(r).get(S), ["commit", "cli"]);
+  assert.deepEqual(flagsOf(r).get(O), []);
+});
+test("a model with no period at all has nothing to compare", () => {
+  assert.deepEqual(compareAt(mixed, [S, H]).entries.map((e) => e.model), [S]);
+});
+test("on bench.db's periods, #4 and #5 at b9dc07a", () => {
+  const ps = [M(1, S, 4, { commit_sha: "3f4c0ff" }), M(2, S, 4, { commit_sha: "b46dd81" }), M(3, O, 4, { commit_sha: "49e95e2" }), M(4, S, 5, { commit_sha: "b9dc07a" }), M(5, O, 5, { commit_sha: "b9dc07a" })];
+  const r = compareAt(ps, [O, S]);
+  assert.equal(r.commit, "b9dc07a");
+  assert.deepEqual(r.entries.map((e) => e.period.id), [5, 4]);
 });
 
 test("the picker groups periods by model, the model with the newest period first", () => {

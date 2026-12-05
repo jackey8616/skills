@@ -98,14 +98,25 @@ function periodDiffers(p, ref) {
   return out;
 }
 
-// The flags of compared periods: `entries` is [{ model, period }], `order` the
-// periods oldest first. Each model's period is checked against the newest
-// model's, the one whose period is newest; that one is never flagged.
-// Returns Map model -> periodDiffers' list.
-function compareFlags(entries, order) {
-  const at = (p) => order.indexOf(p);
-  const ref = entries.reduce((a, e) => (a == null || at(e.period) > at(a.period) ? e : a), null);
-  return new Map(entries.map((e) => [e.model, e === ref ? [] : periodDiffers(e.period, ref.period)]));
+// What the Models section compares for one skill. cols: the skill's periods,
+// oldest first; models: the models to compare. The commit is the newest one,
+// by its newest period, that two or more models ran; each model's period is
+// its latest complete one at that commit, else its newest partial one there.
+// A model with no period at that commit, or every model when no commit has
+// two, takes its latest period overall, as latestForCompare picks it. ref is
+// the period the flags compare with: the newest of those at the commit, else
+// the newest compared. Returns { commit, entries: [{ model, period, partial }], ref }.
+function compareAt(cols, models) {
+  let commit = null;
+  for (let i = cols.length - 1; i >= 0 && commit == null; i--) {
+    const c = cols[i].commit_sha;
+    if (new Set(cols.filter((p) => p.commit_sha === c).map((p) => p.model)).size >= 2) commit = c;
+  }
+  const atCommit = cols.filter((p) => p.commit_sha === commit);
+  const entries = models.map((m) => ({ model: m, ...(latestForCompare(atCommit, m) || latestForCompare(cols, m)) })).filter((e) => e.period);
+  const pool = commit == null ? entries : entries.filter((e) => e.period.commit_sha === commit);
+  const ref = pool.reduce((a, e) => (a == null || cols.indexOf(e.period) > cols.indexOf(a) ? e.period : a), null);
+  return { commit, entries, ref };
 }
 
 // The pass rate's path through the periods with a value, joined across those
@@ -257,11 +268,13 @@ function drawModels(results, periods, colorOf) {
   }
   t.appendChild(el("thead")).append(head);
   const skills = [...new Set(results.map((r) => r.skill))].sort();
+  const commits = new Set();
   for (const s of skills) {
     const body = t.appendChild(el("tbody"));
     const ids = new Set(results.filter((r) => r.skill === s).map((r) => r.period_id));
     const cols = periods.filter((p) => ids.has(p.id));
-    const entries = all.map((m) => ({ model: m, ...latestForCompare(cols, m) })).filter((e) => e.period);
+    const { commit, entries, ref } = compareAt(cols, all);
+    if (entries.length >= 2) commits.add(commit);
     // One row a skill: each model's pass rate and the period it comes from;
     // the skill's name unfolds its cases.
     const hr = el("tr", { class: "skill-head" });
@@ -275,7 +288,8 @@ function drawModels(results, periods, colorOf) {
       body.append(hr);
       continue;
     }
-    const flags = compareFlags(entries, periods);
+    const flags = new Map(entries.map((e) => [e.model, periodDiffers(e.period, ref)]));
+    name.title = commit ? `Compared at commit ${commit.slice(0, 12)}, the newest two or more models ran` : "No commit two models ran: each model's latest period";
     const byModel = new Map(entries.map((e) => [e.model, e]));
     const rowsOf = (e) => results.filter((r) => r.period_id === e.period.id && r.skill === s);
     const scoreCell = (score, without, title) => {
@@ -328,6 +342,13 @@ function drawModels(results, periods, colorOf) {
       for (const tr of caseRows) tr.hidden = !open;
     });
   }
+  const only = [...commits];
+  const link = (c) => el("a", { href: `${REPO}/commit/${c}`, title: c }, c.slice(0, 12));
+  const cap = el("caption");
+  if (only.length === 1 && only[0]) cap.append("At commit ", link(only[0]), ", the newest two or more models ran");
+  else if (!only.includes(null)) cap.append("At each skill's newest commit two or more models ran; hover a skill for it");
+  else cap.append("Some skills have no commit two models ran: those compare each model's latest period; hover a skill for which");
+  t.prepend(cap);
   box.appendChild(el("div", { class: "scroll" })).append(t);
 }
 
@@ -779,6 +800,7 @@ async function main() {
 // In a browser, draw the page; under node, export the pure functions for site/app.test.js.
 if (typeof document !== "undefined") main();
 else if (typeof module !== "undefined") module.exports = {
+  compareAt,
   firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel,
-  modelsByFirst, modelsByNewest, latestForCompare, periodDiffers, compareFlags, previousSameModel, pickerGroups, ratePath,
+  modelsByFirst, modelsByNewest, latestForCompare, periodDiffers, previousSameModel, pickerGroups, ratePath,
 };

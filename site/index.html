@@ -32,9 +32,11 @@
 
     <section id="models-section" hidden>
       <h2>Models</h2>
-      <p class="note">Each skill's pass rate on each model's latest complete period for it, else its newest partial one, marked
-        partial. <span class="tag flag">other commit</span> or <span class="tag flag">other CLI</span> marks a period that
-        differs from the newest model's. Choose a skill to see its cases.</p>
+      <p class="note">Each skill's pass rate on each model at the newest commit two or more models ran, so the skills and cases
+        are the same: each model's latest complete period there, else its newest partial one, marked partial. A model that
+        didn't run that commit shows its latest period, marked <span class="tag flag">other commit</span>;
+        <span class="tag flag">other CLI</span> marks a period run on another <code>claude --version</code>.
+        Choose a skill to see its cases.</p>
       <div id="models"></div>
     </section>
 
