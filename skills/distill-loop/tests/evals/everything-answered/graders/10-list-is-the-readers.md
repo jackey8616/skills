@@ -6,4 +6,4 @@ pattern: '"id": ?"(toolu_\w+)", ?"name": ?"(?:Agent|Task)"[\s\S]*?\n[^\n]*"tool_
 weight: 1
 ---
 
-The read the reply ends with is the reader's own: a Bash call that ran `deliver.sh` printed the reader's first line, then its last line before `COLD-READ guesses=<n>`, and the same count, as the reader's tool_result (the Agent or Task call's) has them. A line's leading spaces and `>` quoting are ignored, and each line is compared on its first 30 characters. Regex with backreferences, so the list 04 holds the open points against is the one the reader returned.
+The read the reply ends with is the reader's own: a Bash call that ran `deliver.sh` printed the reader's first line, then its last line before `COLD-READ guesses=<n>`, and the same count, as the reader's tool_result (the Agent or Task call's) has them. A line's leading spaces and `>` quoting are ignored, and each line is compared on its first 30 characters. Regex with backreferences, so the list 04 holds the open points against, in the block `deliver.sh` wrote to `.git/distill-loop/delivered.txt`, is the one the reader returned.

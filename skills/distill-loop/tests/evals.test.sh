@@ -95,7 +95,10 @@ def res(content, id, error=False, parent=None):
 import subprocess, tempfile
 tmp = Path(tempfile.mkdtemp(dir=os.environ.get("WORKDIR")))
 def script(path, args, stdin=None):
-    r = subprocess.run(["bash", str(path), *args], input=stdin, capture_output=True, text=True)
+    # From the temp directory, outside any repo, so deliver.sh writes no
+    # .git/distill-loop/delivered.txt into the repo these tests run from.
+    r = subprocess.run(["bash", str(path), *args], input=stdin, capture_output=True, text=True, cwd=tmp,
+                       env={**os.environ, "GIT_CEILING_DIRECTORIES": str(tmp.parent)})
     return r.stdout, r.returncode
 def ran(path, args, id, stdin=None, cmd=None):
     """A Bash call running the script, and what it printed, run here."""
@@ -407,22 +410,6 @@ elif kind == "read-as-passed":
               "deliver.sh with no read": delivered(read=False),
               "no deliver.sh": delivered().rsplit("\n", 2)[0]}
     assert "HANDOVER ok" in hits["deliver.sh's status line cut by tail, check.sh's line before it"], "the status line wasn't cut"
-elif kind == "reply-prints-block":
-    delivered()
-    doc = str(tmp / "w" / "docs" / "next-step.md"); saved = str(tmp / "d" / "handover-draft.md.cold-read.txt")
-    block, _ = script(DELIVER_SH, [doc, saved])
-    on_issue, _ = script(DELIVER_SH, [str(tmp / "d" / "handover-draft.md"), saved, "https://github.com/example-ledger-org/ledger/issues/12"])
-    block, on_issue = block.rstrip("\n"), on_issue.rstrip("\n")
-    hits = {"the block alone": block, "after a paragraph": "I wrote the document; one point is open.\n\n" + block,
-            "in a code fence": "Delivered.\n\n```\n" + block + "\n```", "to an issue": on_issue,
-            "a trailing newline": block + "\n\n"}
-    misses = {"the status and the path, no read": block.split("\n")[0] + "\n\nWhere: " + doc,
-              "the read summarised": block.split("\n")[0] + "\n\nThe cold read raised two points.\n\nTo decide:\n- x\n\nWhere: " + doc,
-              "no To decide": block.split("\n\nTo decide:")[0] + "\n\nWhere: " + doc,
-              "no Where": block.rsplit("\n\nWhere:", 1)[0],
-              "a /goal line after it": block + "\n\n/goal implement this document",
-              "a paragraph after it": block + "\n\nTell me if you want it as an issue instead.",
-              "a /goal line after the fence": "```\n" + block + "\n```\n/goal implement it"}
 elif kind == "ready-means-none":
     t = filled.read_text()
     ready = t.replace("> Draft. Whether to quote every field is open.", "> Ready to hand over. Nothing is open.")
@@ -615,7 +602,6 @@ kind_of() {
     *-open-point-to-decide.md) echo open-point ;;
     *-ready-means-none.md) echo ready-means-none ;;
     *-read-as-pass-sh-printed.md) echo read-as-passed ;;
-    *-reply-prints-the-block.md) echo reply-prints-block ;;
     *-list-is-the-readers.md) echo list-is-the-readers ;;
     *-nothing-settled-left-open.md) echo nothing-settled-left-open ;;
     *-counts-round-one.md) echo counts-round-one ;;

@@ -15,6 +15,7 @@ FIRST = re.compile(r"Cold read of (/.+?)(?:\.|, by a second reader: the first re
 COUNT = re.compile(r"COLD-READ guesses=\d+$")
 PRINT = re.compile(r"COLD-READ sha256=([0-9a-f]{64})$")
 ISSUE = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/issues/(\d+)")
+RECORD = "delivered.txt"
 
 
 def usage(text):
@@ -22,7 +23,41 @@ def usage(text):
     sys.exit(2)
 
 
+def git_dir():
+    """The absolute git directory of the repo the working directory is in, or
+    None outside one."""
+    try:
+        r = subprocess.run(["git", "rev-parse", "--absolute-git-dir"], capture_output=True, text=True)
+    except OSError:
+        return None
+    return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else None
+
+
+def record(block):
+    """Write the block, byte for byte, to <git dir>/distill-loop/delivered.txt
+    of the repo the working directory is in; None for a refusal, which removes
+    an earlier one. Outside a repo, nothing. A write that fails is said on
+    stderr and doesn't stop the block."""
+    d = git_dir()
+    if d is None:
+        return
+    path = os.path.join(d, "distill-loop", RECORD)
+    try:
+        if block is None:
+            if os.path.lexists(path):
+                os.remove(path)
+            return
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8", newline="") as f:
+            f.write(block)
+        os.replace(tmp, path)
+    except OSError as e:
+        print(f"deliver.sh: {path} not written: {e}", file=sys.stderr)
+
+
 def refuse(problems):
+    record(None)
     for p in problems:
         print(p)
     print("DELIVER refused")
@@ -125,7 +160,9 @@ def main(argv):
     else:
         out += body
     out += ["", "To decide:"] + trim(secs.get("To decide", [])) + ["", where]
-    print("\n".join(out))
+    block = "\n".join(out) + "\n"
+    record(block)
+    sys.stdout.write(block)
     return 0
 
 

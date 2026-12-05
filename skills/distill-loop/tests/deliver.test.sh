@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Offline tests for scripts/deliver.sh: the block a delivery reply ends with,
-# from cold-read's pass.sh output and a document, in a temp directory.
+# from cold-read's pass.sh output and a document, in a temp directory; and the
+# copy of it it writes to .git/distill-loop/delivered.txt in a repo, at the
+# path everything-answered's grader 04 reads.
 #
 #   bash skills/distill-loop/tests/deliver.test.sh
 set -uo pipefail
@@ -17,7 +19,11 @@ ok()  { pass=$((pass + 1)); echo "  ok   $1"; }
 bad() { fail=$((fail + 1)); echo "  FAIL $1 — got: $2"; }
 
 FILLED="$SKILL/tests/fixture/filled.md"
-mkdir -p "$WORK/draft" "$WORK/repo/docs"
+mkdir -p "$WORK/draft" "$WORK/repo/docs" "$WORK/out"
+# Every call but the record's runs from $WORK/out, in no repo: git looks no
+# higher than $WORK, so none writes into a repo these tests sit in.
+export GIT_CEILING_DIRECTORIES="$WORK"
+cd "$WORK/out"
 DRAFT="$WORK/draft/handover-draft.md"
 DOC="$WORK/repo/docs/next-step.md"
 cp "$FILLED" "$DRAFT"
@@ -129,10 +135,46 @@ run "$DOC"
 run "$DOC" "$WORK/absent.txt"
 [ "$rc" -eq 2 ] && ok "no file at the read's path is wrong usage" || bad "no read file" "rc=$rc $out"
 
-echo "writes no file"
+echo "outside a repo, writes no file"
 before="$(cd "$WORK" && find . -printf '%p %s %T@\n' | sort)"
 run "$DOC" "$READ"; run "$WORK/goal.md" "$READ"
 [ "$(cd "$WORK" && find . -printf '%p %s %T@\n' | sort)" = "$before" ] && ok "nothing written or changed" || bad "files" "changed"
+
+echo "in a repo, the record of what it printed"
+# The path everything-answered's grader 04 reads, from its focus.
+G04="$SKILL/tests/evals/everything-answered/graders/04-ready-unless-the-read-raised-one.md"
+REL="$(sed -n 's/^focus: *{ *source: *file, *path: *\([^ }]*\) *}.*/\1/p' "$G04")"
+[ "$REL" = ".git/distill-loop/delivered.txt" ] && ok "grader 04's focus is the file .git/distill-loop/delivered.txt" || bad "04's focus" "$REL"
+git -C "$WORK/repo" init -q
+REC="$WORK/repo/$REL"
+# deliver <args...> — run from the repo's top, stdout to $WORK/stdout; rc in $rc.
+deliver() { (cd "$WORK/repo" && bash "$DELIVER" "$@" > "$WORK/stdout" 2> "$WORK/stderr"); rc=$?; }
+deliver "$DOC" "$READ"
+[ "$rc" -eq 0 ] && [ -s "$WORK/stdout" ] && cmp -s "$WORK/stdout" "$REC" \
+  && ok "a file: the record holds what it printed, byte for byte" || bad "the record" "rc=$rc $(cmp "$WORK/stdout" "$REC" 2>&1)"
+[ "$(git -C "$WORK/repo" status --porcelain --untracked-files=all)" = "?? docs/next-step.md" ] \
+  && ok "nothing in the working tree but the document" || bad "the tree" "$(git -C "$WORK/repo" status --porcelain --untracked-files=all)"
+deliver "$DRAFT" "$READ" https://github.com/example-ledger-org/ledger/issues/12
+[ "$rc" -eq 0 ] && cmp -s "$WORK/stdout" "$REC" && tail -n1 "$REC" | grep -qxF "Where: issue #12, https://github.com/example-ledger-org/ledger/issues/12" \
+  && ok "an issue, a second call: the record replaced by what it printed" || bad "the record replaced" "rc=$rc $(cat "$REC")"
+deliver "$DOC" none
+[ "$rc" -eq 0 ] && cmp -s "$WORK/stdout" "$REC" && grep -qxF "The cold read didn't happen: no read came back." "$REC" \
+  && ok "none: the record holds the block with no read" || bad "the record, none" "rc=$rc $(cat "$REC")"
+(cd "$WORK/repo/docs" && bash "$DELIVER" next-step.md "$READ" > "$WORK/stdout")
+cmp -s "$WORK/stdout" "$REC" && ok "from a subdirectory: the record at the repo's .git/" || bad "subdirectory" "$(ls "$WORK/repo/docs")"
+deliver "$WORK/absent.md" "$READ"
+[ "$rc" -eq 2 ] && cmp -s "$WORK/stdout" /dev/null && [ -f "$REC" ] && ok "wrong usage leaves the record alone" || bad "usage" "rc=$rc"
+deliver "$WORK/bad.md" "$READ"
+[ "$rc" -eq 1 ] && [ ! -e "$REC" ] && ok "a refusal removes the record of an earlier call" || bad "refusal" "rc=$rc $(ls "$WORK/repo/.git/distill-loop")"
+deliver "$WORK/bad.md" "$READ"
+[ "$rc" -eq 1 ] && [ ! -e "$REC" ] && ok "a refusal with no record writes none" || bad "refusal again" "rc=$rc"
+deliver "$DOC" "$READ"
+cp "$WORK/stdout" "$WORK/expected"
+rm -rf "$WORK/repo/.git/distill-loop" && printf 'x' > "$WORK/repo/.git/distill-loop"
+deliver "$DOC" "$READ"
+[ "$rc" -eq 0 ] && cmp -s "$WORK/stdout" "$WORK/expected" && grep -q "not written" "$WORK/stderr" \
+  && ok "a record it can't write: said on stderr, the block and exit status unchanged" || bad "unwritable" "rc=$rc $(cat "$WORK/stderr")"
+rm -f "$WORK/repo/.git/distill-loop"
 
 echo
 echo "$pass passed, $fail failed"

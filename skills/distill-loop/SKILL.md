@@ -110,11 +110,11 @@ Then wait. You never decide you have asked enough: the user ends the loop.
    bash "$HOME/.agents/skills/distill-loop/scripts/deliver.sh" <document> <draft>.cold-read.txt [<issue URL>]
    ```
 
-   `<document>` is the file at the user's path, or for an issue the draft its body came from, with the issue's URL after the read. With no read, `none` in the read's place. It prints the status line, as the document has it, from its `>`; the cold read whole, as `cold-read` printed it; the points under "To decide"; and where the document is, the file's path or the issue's number and link. It refuses a document `check.sh` doesn't pass, a read that isn't `pass.sh`'s output, or was changed since `pass.sh` printed it (its `COLD-READ sha256=` fingerprint no longer matches), a document never read cold marked Ready to hand over, and a `/goal` line: fix what it names and run it again. Write no `/goal` line, and say nothing after its block of what is done with the document next: that is the user's. Leave the draft where it is. Delivery ends the run; what comes after is a new `/distill-loop`.
+   `<document>` is the file at the user's path, or for an issue the draft its body came from, with the issue's URL after the read. With no read, `none` in the read's place. It prints the status line, as the document has it, from its `>`; the cold read whole, as `cold-read` printed it; the points under "To decide"; and where the document is, the file's path or the issue's number and link. It refuses a document `check.sh` doesn't pass, a read that isn't `pass.sh`'s output, or was changed since `pass.sh` printed it (its `COLD-READ sha256=` fingerprint no longer matches), a document never read cold marked Ready to hand over, and a `/goal` line: fix what it names and run it again. In a git repo it also writes what it printed to `.git/distill-loop/delivered.txt`, under the repo's git directory, not in the working tree: that file is its, so leave it as it is. Write no `/goal` line, and say nothing after its block of what is done with the document next: that is the user's. Leave the draft where it is. Delivery ends the run; what comes after is a new `/distill-loop`.
 
 ## Never
 
-- Commit, or write in the working tree anything but the document, at the path the user named.
+- Commit, or write in the working tree anything but the document, at the path the user named. `.git/` is not the working tree: `deliver.sh`'s `.git/distill-loop/delivered.txt` is allowed.
 - Open an issue the user hasn't approved.
 - Write code or start the work the document describes.
 - Mark a document never read cold as Ready to hand over.
