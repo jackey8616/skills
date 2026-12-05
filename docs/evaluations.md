@@ -149,7 +149,7 @@ as the macOS note below says, before a run on a Mac. The 55/55 coverage below
 was measured on the older revision's graders.
 
 Codex runs only through the app-server. The earlier `codex exec` profile, which
-recorded only shell calls and so could evaluate 249 of the 445 graders, is gone,
+recorded only shell calls and so could evaluate 249 of the 445 graders the cases then had, is gone,
 with its `--codex-runtime` and `--codex-agent-experiment` options; a report it
 saved can't be regraded.
 
