@@ -8,7 +8,7 @@
 const assert = require("node:assert/strict");
 const {
   firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel,
-  modelsByFirst, modelsByNewest, latestOf, latestForCompare, periodDiffers, compareFlags, previousSameModel, pickerGroups, ratePath,
+  modelsByFirst, modelsByNewest, latestForCompare, periodDiffers, compareFlags, previousSameModel, pickerGroups, ratePath,
 } = require("./app.js");
 
 let passed = 0;
@@ -119,14 +119,6 @@ test("models in the order of their first period, for colours, and of their newes
   assert.deepEqual(modelsByFirst(mixed), [S, O]);
   assert.deepEqual(modelsByNewest(mixed), [O, S]);
   assert.deepEqual(modelsByNewest(mixed.slice(0, 4)), [S, O]);
-});
-
-test("a model's latest period is its newest, partial or not", () => {
-  assert.equal(latestOf(mixed, S).id, 4);
-  assert.equal(latestOf(mixed, O).id, 5);
-  assert.equal(latestOf(mixed, H), null);
-  const partial = [M(1, S, 4), M(2, S, 5, { partial: 1 })];
-  assert.equal(latestOf(partial, S).id, 2);
 });
 
 test("the Models section takes a model's latest complete period over a newer partial one", () => {

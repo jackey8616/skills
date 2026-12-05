@@ -78,12 +78,6 @@ function modelsByNewest(periods) {
   return modelsByFirst([...periods].reverse());
 }
 
-// The newest period of `model` among `cols`, oldest first, partial or not; null when none.
-function latestOf(cols, model) {
-  for (let i = cols.length - 1; i >= 0; i--) if (cols[i].model === model) return cols[i];
-  return null;
-}
-
 // The period of `model` the Models section compares: its latest complete one
 // among `cols`, oldest first; with none complete, its newest partial one, marked
 // partial. null when the model has no period there.
@@ -219,17 +213,8 @@ function drawSkills(results, periods, colorOf, pick) {
     const card = el("button", { class: "card", type: "button", "aria-pressed": "false", "data-skill": s });
     card.append(el("div", { class: "name" }, s));
     const ran = periods.filter((p) => pts.get(p.id) != null);
+    // The section's key names each model's colour; a point's tooltip, its score and period.
     if (!ran.length) card.append(el("div", { class: "latest" }, "no periods"));
-    // One latest line a model: its newest period with a rate, partial or not.
-    for (const m of modelsByFirst(ran)) {
-      const last = latestOf(ran, m);
-      const line = el("div", { class: "latest" });
-      line.append(swatch(colorOf(m)), ` ${m}: ${pct(pts.get(last.id))}, `,
-        el("span", { class: "nowrap" }, periodLabel(last)), last.partial ? ", partial" : "");
-      card.append(line);
-      const lb = base.get(last.id);
-      if (lb != null) card.append(el("div", { class: "latest without-line" }, `without the skill ${pct(lb)}: ${signed(pts.get(last.id) - lb)}`));
-    }
     card.append(skillChart(periods, pts, base, colorOf));
     card.addEventListener("click", () => pick(s));
     grid.append(card);
@@ -786,5 +771,5 @@ async function main() {
 if (typeof document !== "undefined") main();
 else if (typeof module !== "undefined") module.exports = {
   firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel,
-  modelsByFirst, modelsByNewest, latestOf, latestForCompare, periodDiffers, compareFlags, previousSameModel, pickerGroups, ratePath,
+  modelsByFirst, modelsByNewest, latestForCompare, periodDiffers, compareFlags, previousSameModel, pickerGroups, ratePath,
 };
