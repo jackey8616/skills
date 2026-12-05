@@ -49,12 +49,12 @@ archive() {
   echo "$name"
 }
 
-# run <ref> [args...] — install <ref> into $H against the fake GitHub.
-# Output in $OUT, exit code in $RC.
+# run <ref> [args...] — install <ref> into $H against the fake GitHub, from
+# the directory $IN if set. Output in $OUT, exit code in $RC.
 run() {
   local ref="$1"; shift
   RC=0
-  OUT="$(HOME="$H" SKILLS_REF="$ref" \
+  OUT="$(cd "${IN:-.}" && HOME="$H" SKILLS_REF="$ref" \
     SKILLS_API="file://$GH/api" SKILLS_CODELOAD="file://$GH/codeload" \
     bash -s -- "$@" < "$ROOT/install.sh" 2>&1)" || RC=$?
 }
@@ -209,6 +209,76 @@ newhome codexhome
 mkdir -p "$H/ch"; cp "$WORK/hooks-before.json" "$H/ch/hooks.json"
 export CODEX_HOME="$H/ch"; run "$V1"; unset CODEX_HOME
 check "reads hooks.json from CODEX_HOME" 'grep -q "warning: $H/ch/hooks.json still runs review-gate" <<<"$OUT"'
+
+# newrepo <name> — a git repo with one commit, in $R; its exclude file in $X.
+newrepo() {
+  R="$WORK/repo-$1"
+  git init -q "$R"
+  git -C "$R" -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m init
+  X="$R/.git/info/exclude"
+}
+S() { echo "$R/.agents/skills"; }
+clean() { [ -z "$(git -C "$R" status --porcelain --untracked-files=all)" ]; }
+blocks() { grep -c '^# >>> jackey8616/skills' "$X"; }
+gst() { git -C "$1" status --porcelain --untracked-files=all; }
+
+echo "--repo"
+newhome repo
+newrepo plain
+mkdir -p "$R/src"
+printf '*.log' > "$X"   # the user's own line, no trailing newline
+IN="$R/src" run "$V1" --repo ..
+check "installs every skill at the repository root" \
+  '[ "$RC" -eq 0 ] && [ -f "$(S)/alpha/SKILL.md" ] && [ -f "$(S)/beta/SKILL.md" ] && owns "$(S)" alpha'
+check "leaves \$HOME alone" '[ ! -e "$(C)/alpha" ] && [ ! -e "$(A)/alpha" ]'
+check "keeps them out of git status" 'clean'
+check "keeps the user's own exclude line" 'grep -qx "\*.log" "$X"'
+mkdir -p "$(S)/mine"; echo mine > "$(S)/mine/SKILL.md"
+check "excludes only what it owns" \
+  '[ "$(git -C "$R" status --porcelain --untracked-files=all)" = "?? .agents/skills/mine/SKILL.md" ]'
+IN="$R" run "$V1" --repo .
+check "re-run reports unchanged" '[ "$(grep -c "unchanged" <<<"$OUT")" -eq 2 ]'
+check "re-run keeps one exclude block" '[ "$(blocks)" -eq 1 ]'
+IN="$R" run "$V2" --repo .
+check "upgrade removes a skill removed upstream" '[ ! -e "$(S)/beta" ] && [ -f "$(S)/alpha/SKILL.md" ]'
+check "and drops it from the exclude block" '! grep -q "beta" "$X" && grep -qx "/.agents/skills/alpha/" "$X"'
+IN="$R" run "$V2" --repo . --uninstall
+check "uninstall removes owned skills and manifest" \
+  '[ "$RC" -eq 0 ] && [ ! -e "$(S)/alpha" ] && [ ! -e "$(S)/.jackey8616-skills" ] && [ -f "$(S)/mine/SKILL.md" ]'
+check "uninstall drops the exclude block only" '[ "$(blocks)" -eq 0 ] && grep -qx "\*.log" "$X"'
+
+echo "--repo uninstall, nothing else there"
+newrepo empty
+IN="$R" run "$V1" --repo .
+check "installs" '[ "$RC" -eq 0 ] && [ -f "$(S)/alpha/SKILL.md" ] && [ "$(blocks)" -eq 1 ]'
+IN="$R" run "$V1" --uninstall --repo .
+check "removes .agents it left empty" '[ ! -e "$R/.agents" ] && clean'
+check "leaves no exclude block" '[ "$(blocks)" -eq 0 ]'
+
+echo "--repo in a linked worktree"
+newrepo main
+git -C "$R" worktree add -q "$WORK/wt" 2>/dev/null
+IN="$WORK/wt" run "$V1" --repo .
+check "installs into the worktree" '[ "$RC" -eq 0 ] && [ -f "$WORK/wt/.agents/skills/alpha/SKILL.md" ]'
+check "excludes through the common exclude file" \
+  '[ "$(blocks)" -eq 1 ] && [ -z "$(gst "$WORK/wt")" ]'
+IN="$R" run "$V1" --repo .
+check "the main checkout gets its own block" '[ "$(blocks)" -eq 2 ] && [ -z "$(gst "$R")" ] && [ -z "$(gst "$WORK/wt")" ]'
+IN="$WORK/wt" run "$V2" --repo .
+check "upgrading one worktree leaves the other's skills excluded" \
+  '[ ! -e "$WORK/wt/.agents/skills/beta" ] && [ -f "$(S)/beta/SKILL.md" ] && [ -z "$(gst "$R")" ]'
+IN="$WORK/wt" run "$V2" --repo . --uninstall
+check "uninstalling one worktree leaves the other's skills excluded" \
+  '[ ! -e "$WORK/wt/.agents" ] && [ "$(blocks)" -eq 1 ] && [ -z "$(gst "$R")" ] && [ -z "$(gst "$WORK/wt")" ]'
+
+echo "--repo outside a repository"
+newhome norepo
+mkdir -p "$WORK/notrepo"
+IN="$WORK/notrepo" run "$V1" --repo .
+check "fails without installing" \
+  '[ "$RC" -ne 0 ] && grep -q "not inside a git work tree" <<<"$OUT" && [ ! -e "$WORK/notrepo/.agents" ] && [ ! -e "$(C)/alpha" ]'
+run "$V1" --repo
+check "--repo with no directory fails" '[ "$RC" -ne 0 ] && grep -q "needs a directory" <<<"$OUT" && [ ! -e "$(C)/alpha" ]'
 
 echo
 echo "$pass passed, $fail failed"
