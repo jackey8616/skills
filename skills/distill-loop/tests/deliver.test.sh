@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# Offline tests for scripts/deliver.sh: the block a delivery reply ends with,
+# from cold-read's pass.sh output and a document, in a temp directory.
+#
+#   bash skills/distill-loop/tests/deliver.test.sh
+set -uo pipefail
+
+SKILL="$(cd "$(dirname "$0")/.." && pwd)"
+DELIVER="$SKILL/scripts/deliver.sh"
+PASS="$SKILL/../cold-read/scripts/pass.sh"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/distill-loop-deliver.XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+
+pass=0
+fail=0
+ok()  { pass=$((pass + 1)); echo "  ok   $1"; }
+bad() { fail=$((fail + 1)); echo "  FAIL $1 — got: $2"; }
+
+FILLED="$SKILL/tests/fixture/filled.md"
+mkdir -p "$WORK/draft" "$WORK/repo/docs"
+DRAFT="$WORK/draft/handover-draft.md"
+DOC="$WORK/repo/docs/next-step.md"
+cp "$FILLED" "$DRAFT"
+cp "$FILLED" "$DOC"
+
+READER='Guesses I would have to make:
+
+1. **Quoting** (To decide): every field, or only those that need it.
+2. **Encoding** (Decided): UTF-8 with or without a BOM.
+
+COLD-READ guesses=2'
+# The cold read as cold-read saves it beside the draft: pass.sh's output.
+READ="$DRAFT.cold-read.txt"
+printf '%s' "$READER" | bash "$PASS" "$DRAFT" > "$READ" || { echo "pass.sh failed"; exit 1; }
+
+# run <args...> — deliver.sh's output; its exit status in $rc.
+run() { out="$(bash "$DELIVER" "$@" 2>&1)"; rc=$?; }
+
+# refused <label> <what a line starts with> <args...>
+refused() {
+  local label="$1" first="$2"; shift 2
+  run "$@"
+  if [ "$rc" -eq 1 ] && [ "$(printf '%s\n' "$out" | tail -n1)" = "DELIVER refused" ] \
+    && printf '%s\n' "$out" | sed '$d' | awk -v p="$first" 'index($0, p) == 1 { f = 1 } END { exit !f }'; then
+    ok "$label"
+  else
+    bad "$label" "rc=$rc $out"
+  fi
+}
+
+echo "a file"
+run "$DOC" "$READ"
+want="> Draft. Whether to quote every field is open.
+
+$(cat "$READ")
+
+To decide:
+- Quote every field, or only those that need it. Default: only those that need it.
+
+Where: $DOC"
+[ "$rc" -eq 0 ] && [ "$out" = "$want" ] \
+  && ok "the status line, the read whole, the points under To decide, and the path, in that order" \
+  || bad "the block" "rc=$rc $(diff <(echo "$want") <(echo "$out"))"
+printf '%s\n' "$out" | grep -qxF "Cold read of $DRAFT." && printf '%s\n' "$out" | grep -qxF "2. **Encoding** (Decided): UTF-8 with or without a BOM." \
+  && ok "the read is pass.sh's output: its document line and the reader's own lines" || bad "the read" "$out"
+(cd "$WORK/repo" && bash "$DELIVER" docs/next-step.md "$READ") | tail -n1 | grep -qxF "Where: $DOC" \
+  && ok "a relative path is named absolute" || bad "relative" "$out"
+
+echo "an issue"
+run "$DRAFT" "$READ" https://github.com/example-ledger-org/ledger/issues/12
+[ "$rc" -eq 0 ] && [ "$(printf '%s\n' "$out" | tail -n1)" = "Where: issue #12, https://github.com/example-ledger-org/ledger/issues/12" ] \
+  && ok "Where: the issue's number and link" || bad "issue" "rc=$rc $out"
+refused "not an issue URL" "issue: " "$DRAFT" "$READ" https://github.com/example-ledger-org/ledger/pull/12
+
+echo "Ready"
+python3 - "$FILLED" "$WORK/ready.md" <<'PY'
+import sys
+t = open(sys.argv[1]).read()
+t = t.replace("> Draft. Whether to quote every field is open.", "> Ready to hand over. Nothing is open.")
+t = t.replace("- Quote every field, or only those that need it. Default: only those that need it.", "None")
+open(sys.argv[2], "w").write(t)
+PY
+run "$WORK/ready.md" "$READ"
+[ "$rc" -eq 0 ] && [ "$(printf '%s\n' "$out" | head -n1)" = "> Ready to hand over. Nothing is open." ] \
+  && printf '%s\n' "$out" | grep -A1 -x 'To decide:' | tail -n1 | grep -qx None \
+  && ok "Ready over None: the status line, then To decide: None" || bad "ready" "rc=$rc $out"
+
+echo "no read"
+run "$DOC" none
+[ "$rc" -eq 0 ] && printf '%s\n' "$out" | sed -n 3p | grep -qxF "The cold read didn't happen: no read came back." \
+  && ! printf '%s\n' "$out" | grep -q 'COLD-READ' && ok "none: says the read didn't happen, in its place" || bad "none" "rc=$rc $out"
+refused "none, and Ready to hand over" "read: none, and the status line is Ready" "$WORK/ready.md" none
+
+echo "refused"
+printf '1. x\nCOLD-READ guesses=1\n' > "$WORK/bare.txt"
+refused "a read that isn't pass.sh's output: no document line" "read: its first line" "$DOC" "$WORK/bare.txt"
+head -n -1 "$READ" > "$WORK/cut.txt"
+refused "a read cut short: no count line" "read: its last line" "$DOC" "$WORK/cut.txt"
+printf 'Cold read of %s.\n\nCOLD-READ unavailable reason=no-read\n' "$DRAFT" > "$WORK/unavailable.txt"
+refused "an unavailable line in place of a count" "read: its last line" "$DOC" "$WORK/unavailable.txt"
+sed 's/with or without a BOM/with a BOM or none/' "$READ" > "$WORK/edited.txt"
+refused "a read changed after pass.sh printed it: an item reworded" "read: it doesn't match its fingerprint" "$DOC" "$WORK/edited.txt"
+sed '/^1\. /d' "$READ" > "$WORK/dropped.txt"
+refused "a read changed after pass.sh printed it: an item dropped" "read: it doesn't match its fingerprint" "$DOC" "$WORK/dropped.txt"
+sed 's/^COLD-READ guesses=.*/COLD-READ guesses=9/' "$READ" > "$WORK/recounted.txt"
+refused "a read changed after pass.sh printed it: another count" "read: it doesn't match its fingerprint" "$DOC" "$WORK/recounted.txt"
+for ch in $'\r' $'\x0c' $'\x1e' $'\xe2\x80\xa8' $'\xc2\x85'; do
+  printf '%s' "${READER/every field/every${ch}field}" | bash "$PASS" "$DRAFT" > "$WORK/odd.txt"
+  out="$(bash "$DELIVER" "$DOC" "$WORK/odd.txt" 2>&1)" && printf '%s\n' "$out" | grep -qF "every${ch}field" \
+    && ok "a reader's item holding $(printf '%s' "$ch" | od -An -tx1 | tr -d ' '), passed on unchanged, is delivered" \
+    || bad "an item holding $(printf '%s' "$ch" | od -An -tx1 | tr -d ' ')" "$out"
+done
+sed 2d "$READ" > "$WORK/unprinted.txt"
+refused "a read with no fingerprint line" "read: its second line" "$DOC" "$WORK/unprinted.txt"
+python3 -c 'import sys; t=open(sys.argv[1]).read(); open(sys.argv[2],"w").write(t.replace("## Constraints\nStandard library only.\n\n", ""))' "$FILLED" "$WORK/bad.md"
+refused "a document check.sh fails" "check.sh: ## Constraints: missing" "$WORK/bad.md" "$READ"
+python3 -c 'import sys; t=open(sys.argv[1]).read(); open(sys.argv[2],"w").write(t.replace("Standard library only.", "Standard library only.\n\n/goal implement docs/next-step.md"))' "$FILLED" "$WORK/goal.md"
+refused "a document with a /goal line" "document: a /goal line" "$WORK/goal.md" "$READ"
+for line in '- /goal do it' '> /goal do it' '`/goal do it`' '  * /goal do it'; do
+  python3 -c 'import sys; t=open(sys.argv[1]).read(); open(sys.argv[2],"w").write(t.replace("## Pointers\n", "## Pointers\n" + sys.argv[3] + "\n", 1))' "$FILLED" "$WORK/goal2.md" "$line"
+  refused "a /goal line behind a marker: $line" "document: a /goal line" "$WORK/goal2.md" "$READ"
+done
+
+echo "usage"
+run "$WORK/absent.md" "$READ"
+[ "$rc" -eq 2 ] && ok "no document is wrong usage" || bad "no document" "rc=$rc $out"
+run "$DOC"
+[ "$rc" -eq 2 ] && ok "no read argument is wrong usage" || bad "no read" "rc=$rc $out"
+run "$DOC" "$WORK/absent.txt"
+[ "$rc" -eq 2 ] && ok "no file at the read's path is wrong usage" || bad "no read file" "rc=$rc $out"
+
+echo "writes no file"
+before="$(cd "$WORK" && find . -printf '%p %s %T@\n' | sort)"
+run "$DOC" "$READ"; run "$WORK/goal.md" "$READ"
+[ "$(cd "$WORK" && find . -printf '%p %s %T@\n' | sort)" = "$before" ] && ok "nothing written or changed" || bad "files" "changed"
+
+echo
+echo "$pass passed, $fail failed"
+[ "$fail" -eq 0 ]

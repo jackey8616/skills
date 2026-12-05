@@ -33,35 +33,51 @@ A fresh reader is a subagent with a context of its own, started in the foregroun
 
 A harness with neither has no fresh reader. You are never the reader: you have the conversation.
 
+## The scripts
+
+Two scripts print the lines a run ends in, so a caller reads them as the scripts wrote them. Run them from `scripts/` beside this SKILL.md:
+
+```bash
+# Claude Code
+bash "${CLAUDE_SKILL_DIR}/scripts/resolve.sh" "<arguments>"
+# Codex: scripts/ beside this SKILL.md, here at the default user install
+bash "$HOME/.agents/skills/cold-read/scripts/resolve.sh" "<arguments>"
+```
+
+- **`resolve.sh "<arguments>"`** decides which document is read. Give it `$ARGUMENTS` as they came, as one quoted word, empty when there are none; `--no-reader` before it when there is no fresh reader; `--into <dir>` before it to fetch an issue into the session's scratchpad. It prints one line: `DOCUMENT <absolute path>`; `COLD-READ unavailable reason=<no-file|not-a-document|fetch-failed|no-reader>`; or `ASK reason=<none|several>`.
+- **`pass.sh <document>`** reads the reader's reply on stdin and passes it on: a line naming the document read, a `COLD-READ sha256=` line fingerprinting the rest, the reply verbatim, and its last line, `COLD-READ guesses=<n>`, checked. `--second` before the path when a second reader gave the reply. A reply that doesn't end in that line is refused, with `PASS refused:`.
+
 ## A run
 
 `$ARGUMENTS` is the document: a file's path, or an issue.
 
-**First, before anything else:** no fresh reader in this harness → say so, end the reply with `COLD-READ unavailable`, and do nothing more, whatever was given.
+**First, before anything else:** no fresh reader in this harness → run `resolve.sh --no-reader ""`, end the reply with the line it prints, `COLD-READ unavailable reason=no-reader`, and do nothing more, whatever was given.
 
-Which document:
+1. **Which document.** Run `resolve.sh` on `$ARGUMENTS` before you read anything, every run, a plain file path included: its line, not your own look at the path, decides. Go by it:
+   - `DOCUMENT <path>` → that file is the document. An issue is fetched to a file outside the working tree, its title as a `# ` line, a blank line, then its body: give `--into` the session's scratchpad where the harness has one; without it, the script makes a directory under `$TMPDIR`, else `/tmp`. Leave the file there afterwards.
+   - `COLD-READ unavailable reason=<why>` → say why in a line of your own (no file at the path; a pull request or something else that isn't a document this skill reads; the issue can't be fetched), and end the reply with the script's line. Start no reader.
+   - `ASK reason=none` → no arguments. The user's message names exactly one document → run `resolve.sh` again on that one, say which you took, and go by its line. None named, or more than one → ask which document, and start no reader.
+   - `ASK reason=several` → not one file or one issue: text of more than one word pasted into the message, two paths, or a directory. One word is taken for a path, and one with no file behind it is `reason=no-file`. The arguments or the user's message name exactly one file or issue, with words of the conversation around it → run `resolve.sh` again on that one alone, say which you took, and go by its line; the words around it stay out of the reader's prompt. Otherwise ask which document, and start no reader.
+2. **Start a fresh reader.** Its prompt is the text of `reader-prompt.md` as the file has it, then one line, `The document: <absolute path>`, the path from `DOCUMENT`. Nothing else: no summary, no background, no hint at what to look for, nothing of the conversation, even where the caller's message answers something in the document. The reader starts in the session's working directory, and the repo there is the one it reads. Find no other repo for it: where the document is about somewhere else, the pointers it can't follow show up in its list.
+3. **Pass its reply through `pass.sh`.** Give it the reader's whole reply on stdin, as the reader wrote it, through a quoted heredoc whose delimiter the reply doesn't hold, and nothing of the harness's after the reply, such as an agent id:
 
-- Arguments that name one file or one issue → that one.
-- `$ARGUMENTS` empty → the document the user's message names, when it names exactly one, and say which you took. None named, or more than one → ask which document, and start no reader.
-- Something that is not one file or one issue, such as text pasted into the message, two paths, or a directory → ask which document, and start no reader.
+   ```bash
+   bash "${CLAUDE_SKILL_DIR}/scripts/pass.sh" <document> <<'COLD_READ_REPLY'
+   <the reader's reply>
+   COLD_READ_REPLY
+   ```
 
-Then:
-
-1. **Get the document into a file.**
-   - A path → that file, as it is. No file there → say so, and end with `COLD-READ unavailable`.
-   - An issue, given as `#<n>`, `<owner>/<repo>#<n>`, or its github.com URL. `#<n>` alone means the repo `origin` points to. Fetch it with `gh api repos/<owner>/<repo>/issues/<n>`, not the `gh issue` commands, which some cloud sessions refuse. Write it to a file outside the working tree: the title as a `# ` line, a blank line, then the body. Put the file in the session's scratchpad where the harness has one, otherwise in a temp directory made with `mktemp -d "${TMPDIR:-/tmp}/cold-read.XXXXXX"` (some sandboxes refuse a bare `mktemp -d`). Leave it there afterwards. Can't be fetched → say so, and end with `COLD-READ unavailable`.
-   - Anything else, such as a bare number, a host other than github.com, or a pull request (the issues endpoint answers for one with a `pull_request` key) → it isn't a document this skill reads. Say so, and end with `COLD-READ unavailable`.
-2. **Start a fresh reader.** Its prompt is the text of `reader-prompt.md` as the file has it, then one line, `The document: <absolute path>`. Nothing else: no summary, no background, no hint at what to look for, nothing of the conversation, even where the caller's message answers something in the document. The reader starts in the session's working directory, and the repo there is the one it reads. Find no other repo for it: where the document is about somewhere else, the pointers it can't follow show up in its list.
-3. **Take its reply.** A read is a reply whose last line that isn't blank is `COLD-READ guesses=<n>`, with `n` a number, with or without backticks around the line. A read → go on. Not a read → start one more fresh reader, once, with the same prompt. Still not a read → say no read came back, and end with `COLD-READ unavailable`. Never pass on a reply that wasn't a read.
-4. **Pass it on.** One line first: which document was read, and that it took a second reader when it did. Then the reader's whole reply, unchanged: every item, in its order, in its words, down to its last line, and nothing of yours after that line. Add no verdict on any item, drop none, merge none, fix nothing, and give no answer of your own to whether the document can be handed over: the list is the answer. Typed by the user, that ends the reply. Called by another skill, that skill carries on from there.
+   When the document lies outside the working tree, as a draft another skill hands over or an issue fetched to a file does, keep the output beside it too, for the caller: `| tee "<document>.cold-read.txt"`. Never inside the working tree.
+   - Refused → start one more fresh reader, once, with the same prompt, and pass its reply through `pass.sh --second <document>`. Refused again → say no read came back, and end the reply with the line it printed last, `COLD-READ unavailable reason=no-read`. Never pass on a reply `pass.sh` refused.
+4. **Pass it on.** The reply is `pass.sh`'s output, whole and unchanged, and nothing of yours after its last line. Add no verdict on any item, drop none, merge none, fix nothing, and give no answer of your own to whether the document can be handed over: the list is the answer. Typed by the user, that ends the reply. Called by another skill, that skill carries on from there.
 
 You may know the document, as a caller that wrote it does. What you never do is list guesses of your own, in the reader's place or beside its list.
 
 A run ends one of three ways, and a caller can tell them apart without reading the wording:
 
-- a read, ending in `COLD-READ guesses=<n>`;
-- no read, ending in `COLD-READ unavailable`;
-- a question about which document, ending in neither.
+- a read, ending in `COLD-READ guesses=<n>`, as `pass.sh` printed it;
+- no read, ending in `COLD-READ unavailable reason=<why>`, as a script printed it;
+- a question about which document, after `ASK`, ending in neither.
 
 A run is one read. Reading again, after the document changed, is another run and the caller's choice.
 

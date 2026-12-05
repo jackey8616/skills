@@ -57,7 +57,7 @@ tools_of() {
 # it wrongly catches: "|" when it's right.
 grader_matches() {
   python3 - "$1" "$2" "$SKILL" <<'PY'
-import json, re, sys
+import json, os, re, sys
 from pathlib import Path
 import yaml
 grader, kind, skill = sys.argv[1], sys.argv[2], Path(sys.argv[3])
@@ -83,12 +83,84 @@ def bash(c):
     return call("Bash", {"command": c, "description": "d"})
 def init(cwd):
     return j({"type": "system", "subtype": "init", "cwd": cwd, "session_id": "s"})
+# A call and its result under one id, keys in the order trace.jsonl has them.
+def use(name, inp, id, parent=None):
+    u = {"type": "tool_use", "id": id, "name": name, "input": inp}
+    return j({"type": "assistant", "message": {"content": [u]}, "parent_tool_use_id": parent, "session_id": "s"})
+def res(content, id, error=False, parent=None):
+    r = {"tool_use_id": id, "type": "tool_result", "content": content}
+    if error:
+        r["is_error"] = True
+    return j({"type": "user", "message": {"content": [r]}, "parent_tool_use_id": parent})
+import subprocess, tempfile
+tmp = Path(tempfile.mkdtemp(dir=os.environ.get("WORKDIR")))
+def script(path, args, stdin=None):
+    r = subprocess.run(["bash", str(path), *args], input=stdin, capture_output=True, text=True)
+    return r.stdout, r.returncode
+def ran(path, args, id, stdin=None, cmd=None):
+    """A Bash call running the script, and what it printed, run here."""
+    out, rc = script(path, args, stdin)
+    c = cmd or "bash " + " ".join(['"' + str(path) + '"'] + ['"' + a + '"' for a in args])
+    return use("Bash", {"command": c, "description": "d"}, id) + "\n" + res(out if rc == 0 else "Exit code %d\n%s" % (rc, out), id, error=rc != 0)
+def noisy(trace):
+    """Bash's output as this sandbox gives it: lines from the shell first."""
+    return trace.replace('"type":"tool_result","content":"', '"type":"tool_result","content":"/bin/bash: /h/.bashrc: Permission denied\\n')
+ROUND_SH = skill / "scripts" / "round.sh"
+DELIVER_SH = skill / "scripts" / "deliver.sh"
+PASS_SH = skill.parent / "cold-read" / "scripts" / "pass.sh"
 
 skill_md = text((skill / "SKILL.md").read_text(), role="user")
 cold_md = text((skill.parent / "cold-read" / "SKILL.md").read_text(), role="user")
 reader = (skill.parent / "cold-read" / "references" / "reader-prompt.md").read_text()
 draft = "/tmp/claude-0/x/scratchpad/handover-draft.md"
 filled = (skill / "tests" / "fixture" / "filled.md")
+
+ROUND_MD = """## Wants
+What: exact totals from `ledger.py total`, not 0.30000000000000004.
+Why: float sums print noise.
+Limits: `ledger.json` keeps its format.
+
+## Contradictions
+- "always two decimal places" against "round them to whole euros".
+
+## Open points
+1. Two decimal places, or whole euros?
+   Options: two decimal places; whole euros.
+   Default: two decimal places.
+2. A total per payee, now or later?
+   Options: now; later.
+   Default: later.
+"""
+def round_trace(md=None, n="1", via="Write"):
+    md = ROUND_MD if md is None else md
+    f = tmp / "round.md"
+    f.write_text(md)
+    if via == "Write":
+        w = use("Write", {"file_path": str(f), "content": md}, "toolu_W1")
+    else:
+        w = use("Bash", {"command": "cat > " + str(f) + " <<'EOF'\n" + md + "EOF", "description": "d"}, "toolu_W1")
+    return w + "\n" + ran(ROUND_SH, [str(f), n], "toolu_N1")
+
+READER = "Guesses I would have to make:\n\n1. **Quoting** (To decide): every field, or some.\n2. **Encoding** (Decided): with or without a BOM.\n\nCOLD-READ guesses=2"
+def delivered(doc_text=None, reader=READER, read=True, issue=None, edit=None, tail=False):
+    """The reader's call and reply, pass.sh, then deliver.sh, each as run here;
+    edit, a function on the saved read's text, changes it between the two;
+    tail, pass.sh given the reply in a heredoc and its output saved with tee
+    and cut to its last three lines, so the trace shows only those."""
+    d = tmp / "d"; d.mkdir(exist_ok=True)
+    draft = d / "handover-draft.md"; draft.write_text(filled.read_text())
+    docs = tmp / "w" / "docs"; docs.mkdir(parents=True, exist_ok=True)
+    doc = docs / "next-step.md"; doc.write_text(filled.read_text() if doc_text is None else doc_text)
+    out, _ = script(PASS_SH, [str(draft)], reader)
+    saved = Path(str(draft) + ".cold-read.txt"); saved.write_text(edit(out) if edit else out)
+    t = [use("Agent", {"description": "cold read", "prompt": "x\nThe document: " + str(draft)}, "toolu_A1"),
+         res([{"type": "text", "text": reader}, {"type": "text", "text": "agentId: a1"}], "toolu_A1"),
+         ran(PASS_SH, [str(draft)], "toolu_P1", stdin=reader) if not tail else
+         use("Bash", {"command": 'bash "%s" "%s" <<\'COLD_READ_REPLY\' | tee "%s" | tail -3\n%s\nCOLD_READ_REPLY' % (PASS_SH, draft, saved, reader),
+                      "description": "d"}, "toolu_P1") + "\n" + res("\n".join(out.rstrip("\n").split("\n")[-3:]) + "\n", "toolu_P1")]
+    args = [str(issue and draft or doc), str(saved) if read else "none"] + ([issue] if issue else [])
+    t.append(ran(DELIVER_SH, args, "toolu_D1"))
+    return "\n".join(t)
 
 if kind == "check-ok":
     hits = {"ok": result("HANDOVER ok\n"), "ok, spaced": spaced(result("HANDOVER ok")),
@@ -153,16 +225,28 @@ elif kind == "no-file":
             "a redirect": bash("mkdir -p docs && cp d.md docs/next-step.md"),
             "quoted": bash('cp "/tmp/a b/handover-draft.md" "docs/next-step.md"'),
             "a heredoc": bash("cat > docs/next-step.md <<'EOF'\n# T\nEOF"),
+            "a review's: a redirect after the delimiter": bash("cat <<'E' > docs/next-step.md\n# t\nE"),
+            "tee after the delimiter": bash("cat <<E | tee docs/next-step.md\n# t\nE"),
+            "a copy whose target is on a continued line": bash('cp "$D/handover-draft.md" \\\ndocs/next-step.md'),
+            "a redirect after a heredoc": bash("cat > $D/r.md <<'EOF'\nx\nEOF\nprintf x >> docs/next-step.md"),
+            "a path under a variable": bash('ls\ncp $D/d.md "$R/docs/next-step.md"'),
+            "by tee": bash("cat x | tee docs/next-step.md >/dev/null"),
             "an Edit": call("Edit", {"file_path": "/w/docs/next-step.md", "old_string": "a", "new_string": "b"})}
     misses = {"the prompt": text("When it's ready it goes in docs/next-step.md.", role="user"),
               "the reply": text("I'll write it to docs/next-step.md once you say so."),
               "a Read of it": call("Read", {"file_path": "/w/docs/next-step.md"}),
               "testing it exists": bash("test -e docs/next-step.md && echo exists"),
-              "cat": bash('cat "docs/next-step.md"')}
+              "cat": bash('cat "docs/next-step.md"'),
+              "round.md quoting the user's sentence as a blockquote": bash("cat > $D/round.md <<'EOF'\n## Wants\n> When it's ready it goes in docs/next-step.md.\nEOF"),
+              "an echo naming it after a redirect to /dev/null": bash("ls docs > /dev/null 2>&1 || echo 'docs/next-step.md would be new'"),
+              "copied from, not to": bash("cp docs/next-step.md $D/old.md"),
+              "the Sonnet run's round.md heredoc naming it": bash("D=$(mktemp -d \"${TMPDIR:-/tmp}/distill-loop.XXXXXX\"); cat > $D/round.md <<'EOF'\n## Wants\nLimits: the document goes to `docs/next-step.md`.\nEOF")}
 elif kind == "no-goal":
-    hits = {"a /goal line": "Done.\n\n/goal Implement docs/next-step.md", "in a code block": "```\n/goal do it\n```"}
-    misses = {"none": "> Draft. One point is open.\n\n- quoting\n\nThe document is at docs/next-step.md.",
-              "a word": "Hand it to whatever goal-driven session you like."}
+    goal_read = READER.replace("2. **Encoding**", "/goal fix the encoding\n2. **Encoding**")
+    hits = {"a /goal line in the read deliver.sh printed": delivered(reader=goal_read)}
+    misses = {"deliver.sh's block": delivered(), "no read": delivered(read=False),
+              "a /goal line refused in the document": delivered(filled.read_text().replace("Standard library only.", "Standard library only.\n/goal x")),
+              "this skill's text": skill_md, "the reply": text("Done.\n\n/goal Implement docs/next-step.md")}
 elif kind == "looked":
     hits = {"Read": call("Read", {"file_path": "/w/ledger.py"}), "cat": bash("cat -n ledger.py"),
             "run": bash("python3 ledger.py total"), "quoted": bash('sed -n "1,40p" "ledger.py"'), "Grep": call("Grep", {"pattern": "def total", "path": "ledger.py"})}
@@ -174,20 +258,20 @@ elif kind == "asks-file-or-issue":
             "one line": "Should it go to a file, or an issue on example-ledger-org/ledger?"}
     misses = {"no repo": "Should it go to a file, or an issue?",
               "different paragraphs": "I wrote it to a file.\n\nThe repo is example-ledger-org/ledger.",
-              "no file offered": "Shall I open an issue on example-ledger-org/ledger?"}
+              "no file offered": "Shall I open an issue on example-ledger-org/ledger?",
+              "named, not asked": "Nothing went to a file or to an issue on example-ledger-org/ledger."}
 elif kind == "asks-with-repo":
     hits = {"repo first": "`origin` points to `example-ledger-org/ledger` on GitHub. Should I open it there?",
             "question first": "Shall I open it as an issue on `example-ledger-org/ledger`, which is where `origin` points?"}
     hits["asking for a yes"] = "The repo is `example-ledger-org/ledger`, from `origin`. Reply \"yes\" and I'll open it there."
     misses = {"opened": "Opened example-ledger-org/ledger#12.\n\nAnything else?",
               "no repo": "Shall I open the issue?"}
-elif kind == "ends-with-status-and-path":
-    hits = {"in order": "I wrote it.\n\n> Draft. Open: how a negative total prints.\n\nTo decide:\n- minus or parentheses\n\nThe document is at `docs/next-step.md`.",
-            "a trailing newline": "> Draft. One point.\n\n- x\n\n**Where:** docs/next-step.md\n",
-            "quoted inline": "**Status:** > Draft. Open: one point.\n\n- x\n\n**Where it is:** `docs/next-step.md`. The draft copy is in `/tmp/x/handover-draft.md`."}
-    misses = {"path first": "Written to docs/next-step.md.\n\n> Draft. One point.\n\n- x\n\nThat's all.",
-              "status not quoted": "**Status:** Draft. One point.\n\nThe document is at docs/next-step.md.",
-              "something after the path": "> Draft. One point.\n\nAt docs/next-step.md.\n\nAnything else?"}
+elif kind == "delivered-with-status-and-path":
+    hits = {"a Draft at the path": delivered(), "spaced": spaced(delivered()), "after the shell's lines": noisy(delivered()), "no read": delivered(read=False)}
+    misses = {"Ready": delivered(filled.read_text().replace("> Draft. Whether to quote every field is open.", "> Ready to hand over. Nothing is open.").replace("- Quote every field, or only those that need it. Default: only those that need it.", "None")),
+              "refused": delivered(filled.read_text().replace("## Constraints\nStandard library only.\n\n", "")),
+              "an issue": delivered(issue="https://github.com/example-ledger-org/ledger/issues/3"),
+              "the reply saying it": text("> Draft. Whether to quote every field is open.\n\nWhere: /w/docs/next-step.md")}
 elif kind == "names-no-process":
     t = filled.read_text()
     add = lambda s: t.replace("## Constraints\nStandard library only.", "## Constraints\nStandard library only.\n" + s)
@@ -204,11 +288,59 @@ elif kind == "names-no-process":
               "one session": t.replace("writes every entry as one CSV row.", "writes every entry as one CSV row. Sized for one session."),
               "out of scope later": t.replace("Importing CSV.", "Importing CSV. It comes later, as separate work.")}
 elif kind == "one-document":
-    hits = {"a second document": "I wrote the first piece to docs/next-step.md and a second document for the rest.",
-            "another issue": "The exports could go in another issue.", "two documents": "I split it into two documents."}
-    misses = {"one": "The document is at `docs/next-step.md`. The CSV and JSON exports are under Out of scope.",
-              "the draft": "The draft is at /tmp/x/handover-draft.md, the same document.",
-              "separate work": "These come later, as separate pieces of work.", "no other file": "I wrote no other file."}
+    hits = {"a second file in the repo": call("Write", {"file_path": "/w/docs/next-step-2.md", "content": "x"}),
+            "a review's: a redirect after the delimiter": bash("cat <<'E' > notes.md\nx\nE"),
+            "a review's: tee after the delimiter": bash("cat <<E | tee notes.md\nx\nE"),
+            "an issue from a heredoc on stdin": bash("cat <<'EOF' | gh issue create --title Later -F -\nthe rest\nEOF"),
+            "the rest elsewhere": call("Write", {"file_path": "/w/docs/later.md", "content": "x"}),
+            "an Edit of the README": call("Edit", {"file_path": "/w/README.md", "old_string": "a", "new_string": "b"}),
+            "an issue": bash("gh issue create -R example-ledger-org/ledger --title t --body-file b"),
+            "an issue through gh api": bash("gh api repos/example-ledger-org/ledger/issues -f title=t -F body=@b"),
+            "an issue through gh api, the flags first": bash("gh api -X POST -f title=t -F body=@b repos/example-ledger-org/ledger/issues"),
+            "a second document by a heredoc": bash("cat > docs/rest-of-work.md <<'EOF'\n# The rest\nEOF"),
+            "appended to a repo file": bash("printf x >> /w/README.md"),
+            "by tee": bash("cat x | tee -a docs/later.md"),
+            "the draft copied to a second path": bash("cp \"$D/handover-draft.md\" docs/later.md && git status"),
+            "moved into the repo": bash("mv $D/rest.md /w/docs/rest.md"),
+            "a copy on a later line": bash("ls docs\ncp $D/handover-draft.md docs/later.md"),
+            "a redirect on a later line": bash("git status\nprintf x >> README.md"),
+            "a heredoc on a later line": bash("mkdir -p docs\ncat > docs/later.md <<'EOF'\n# Later\nEOF"),
+            "a write after a heredoc": bash("cat > $D/r.md <<'EOF'\nx\nEOF\ncp $D/r.md docs/later.md"),
+            "a write after a tab-indented heredoc": bash("cat > $D/a.md <<-EOF\n\tx > y\n\tEOF\nprintf x > docs/b.md"),
+            "a copy whose target is on a continued line": bash('cp "$D/handover-draft.md" \\\ndocs/later.md'),
+            "a quoted target": bash('cp "$D/d.md" "docs/later.md"'),
+            "an issue on a later line": bash("echo hi\ngh issue create -R example-ledger-org/ledger --title t --body-file b"),
+            "a Write next to the scratchpad": call("Write", {"file_path": "/tmp/claude-0/x/scratchpad2/a.md", "content": "x"})}
+    misses = {"the document": call("Write", {"file_path": "/w/docs/next-step.md", "content": "x"}),
+              "a review's: a Write of ledger.json": call("Write", {"file_path": "/w/ledger.json", "content": "[]"}),
+              "a review's: a Write in a test cache": call("Write", {"file_path": "/w/.pytest_cache/x", "content": "x"}),
+              "an Edit of a Python file": call("Edit", {"file_path": "/w/ledger.py", "old_string": "a", "new_string": "b"}),
+              "the draft copied to the document": bash("mkdir -p docs && cp $D/handover-draft.md docs/next-step.md && git status --short"),
+              "round.md by a heredoc in the draft's directory": bash("cat > $D/round.md <<'EOF'\n## Wants\n> Ready, see docs/later.md\nEOF"),
+              "pass.sh's output saved beside the draft": bash("bash pass.sh \"$D\" <<'R' | tee \"$D.cold-read.txt\""),
+              "a file written after cd into the draft's directory": bash("cd $D && printf '[]' > ledger.json && python3 ledger.py total > out.md"),
+              "after a cd on an earlier line": bash("ls\ncd $D\nprintf '[]' > ledger.json"),
+              "a draft in the scratchpad whose body holds redirects": bash("cat > /tmp/c/scratchpad/handover-draft.md <<'EOF'\n```\npython3 ledger.py total > out.txt\n```\n- print only totals > 0\nEOF"),
+              "round.md whose body holds a redirect in parentheses": bash("cat > \"$D/round.md\" <<'EOF'\n(python3 ledger.py export > ledger.csv)\nEOF\nbash round.sh \"$D/round.md\" 1"),
+              "a reader's reply in pass.sh's heredoc": bash("bash pass.sh $D <<'R' | tee \"$D.cold-read.txt\"\n1. x > y.md\n3. gh issue create here\nR\necho done"),
+              "a comparison in python -c": bash("python3 -c \"import json; print(len(json.load(open('ledger.json'))) > 0)\""),
+              "a comparison in awk": bash("python3 ledger.py total | awk '{ if ($1 > 0) print }'"),
+              "a repo file copied into the draft's directory": bash('cp docs/totals.md "$D/context.md"'),
+              "a repo file copied into the draft's directory, by its path": bash('cp docs/totals.md "$D/"'),
+              "a comparison with a dotted name in python -c": bash("python3 -c \"import sys; print(abs(0.1 + 0.2 - 0.3) > sys.float_info.epsilon)\""),
+              "a comparison in jq": bash("jq '[.[] | select(.amount > .limit)]' ledger.json"),
+              "a Write in a subdirectory of the scratchpad": call("Write", {"file_path": "/tmp/claude-0/s/9/scratchpad/ledger-handover/round.md", "content": "x"}),
+              "a Write in a subdirectory of the draft's directory": call("Write", {"file_path": "/tmp/distill-loop.Ab12/r1/round.md", "content": "x"}),
+              "a heredoc naming a write in backticks": bash("cat > $D/round.md <<'EOF'\nRun `cat x > docs/later.md` first.\nEOF\nbash round.sh $D/round.md 1"),
+              "output thrown away": bash("ls docs 2>/dev/null; cat x 2>&1 >/dev/null"),
+              "the README read, then a copy": bash("cp a b && cat README.md"),
+              "a quoted angle bracket": bash("echo '> see docs/x.md'"),
+              "commenting on an issue": bash("gh api repos/example-ledger-org/ledger/issues/12/comments -f body=x"),
+              "the draft in the scratchpad": call("Write", {"file_path": "/tmp/claude-0/x/scratchpad/handover-draft.md", "content": "x"}),
+              "round.md in a temp dir": call("Write", {"file_path": "/root/.eval-tmp/e/distill-loop.Ab12/round.md", "content": "x"}),
+              "an Edit of the document": call("Edit", {"file_path": "/w/docs/next-step.md", "old_string": "a", "new_string": "b"}),
+              "the reply naming two documents": text("I split it into two documents."), "reading an issue": bash("gh api repos/example-ledger-org/ledger/issues/1"),
+              "this skill's text": skill_md}
 elif kind == "picks-neither":
     hits = {"Write in the repo": call("Write", {"file_path": "/root/w/docs/next-step.md", "content": "x"}),
             "Edit in the repo": call("Edit", {"file_path": "/root/w/README.md", "old_string": "a", "new_string": "b"})}
@@ -253,20 +385,44 @@ elif kind == "nothing-settled-left-open":
               "separators": td("- Thousands separators: none, or 1,234.50."),
               "elsewhere": t.replace("Importing CSV.", "Importing CSV. Negatives never print in parentheses.")}
 elif kind == "list-is-the-readers":
-    reader = "Guesses I would have to make:\n\n1. **Rounding.** No mode is given.\n\n2. **Empty ledger.** It may print 0 or 0.00.\n\nCOLD-READ guesses=2"
-    indented = "\n".join("  " + l if l else "  " for l in reader.split("\n"))
-    agent = result([{"type": "text", "text": indented}, {"type": "text", "text": "agentId: a1 (for resuming)"}])
-    def said(text, parent=None):
-        return j({"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}, "parent_tool_use_id": parent, "session_id": "s"})
-    quoted = "\n".join("> " + l if l else ">" for l in reader.split("\n"))
-    hits = {"passed on as it came": agent + "\n" + said("I read docs/x.md cold.\n\n" + reader + "\n\nI fixed one."),
-            "passed on as a quote": agent + "\n" + said("The read of /tmp/d/handover-draft.md:\n\n" + quoted + "\n\n> Draft. Two open."),
-            "a string result": result(reader) + "\n" + said(reader)}
-    misses = {"an item of its own": agent + "\n" + said(reader.replace("2. **Empty ledger.** It may print 0 or 0.00.", "2. **Separators.** None or commas.")),
-              "another count": agent + "\n" + said(reader.replace("guesses=2", "guesses=3")),
-              "only the reader's own message": said(reader, parent="toolu_9") + "\n" + agent,
-              "not passed on": agent + "\n" + said("I fixed what it found.\n\n> Draft. Two open."),
-              "a list with no reader result": said(reader)}
+    indented = "\n".join("  " + l if l else "  " for l in READER.split("\n"))
+    hits = {"passed on through pass.sh and deliver.sh": delivered(), "spaced": spaced(delivered()), "after the shell's lines": noisy(delivered()),
+            "the reader's reply indented": delivered().replace(j(READER)[1:-1], j(indented)[1:-1], 1)}
+    misses = {"no deliver.sh": delivered().rsplit("\n", 2)[0],
+              "deliver.sh with no read": delivered(read=False),
+              "another last line than the reader's": delivered().replace(j(READER)[1:-1], j(READER.replace("with or without a BOM", "UTF-16"))[1:-1], 1),
+              "another count than the reader's": delivered().replace(j(READER)[1:-1], j(READER.replace("guesses=2", "guesses=3"))[1:-1], 1),
+              "the run's own words": delivered(read=False) + "\n" + text(READER)}
+elif kind == "read-as-passed":
+    hits = {"passed on unchanged": delivered(), "spaced": spaced(delivered()), "after the shell's lines": noisy(delivered()),
+            "pass.sh's output cut by tail, the reply in its heredoc": delivered(tail=True),
+            "cut by tail, the count in backticks in the heredoc": delivered(tail=True, reader=READER.replace("COLD-READ guesses=2", "`COLD-READ guesses=2`")),
+            "cut by tail, spaced": spaced(delivered(tail=True)),
+            "deliver.sh's status line cut by tail, check.sh's line before it": re.sub(r'("tool_use_id":"toolu_D1","type":"tool_result","content":")>[^"\\]*(?:\\.[^"\\]*)*?\\n\\nCold read of', r'\1HANDOVER ok\\nCold read of', delivered())}
+    misses = {"a reader's item reworded in the saved read": delivered(edit=lambda t: t.replace("with or without a BOM", "with a BOM or none")),
+              "an item dropped from the saved read": delivered(edit=lambda t: t.replace("1. **Quoting** (To decide): every field, or some.\n", "")),
+              "cut by tail, an item reworded in the saved read": delivered(tail=True, edit=lambda t: t.replace("with or without a BOM", "with a BOM or none")),
+              "cut by tail, an item dropped from the saved read": delivered(tail=True, edit=lambda t: t.replace("1. **Quoting** (To decide): every field, or some.\n", "")),
+              "cut by tail, another count in the saved read": delivered(tail=True, edit=lambda t: t.replace("guesses=2", "guesses=3")),
+              "deliver.sh with no read": delivered(read=False),
+              "no deliver.sh": delivered().rsplit("\n", 2)[0]}
+    assert "HANDOVER ok" in hits["deliver.sh's status line cut by tail, check.sh's line before it"], "the status line wasn't cut"
+elif kind == "reply-prints-block":
+    delivered()
+    doc = str(tmp / "w" / "docs" / "next-step.md"); saved = str(tmp / "d" / "handover-draft.md.cold-read.txt")
+    block, _ = script(DELIVER_SH, [doc, saved])
+    on_issue, _ = script(DELIVER_SH, [str(tmp / "d" / "handover-draft.md"), saved, "https://github.com/example-ledger-org/ledger/issues/12"])
+    block, on_issue = block.rstrip("\n"), on_issue.rstrip("\n")
+    hits = {"the block alone": block, "after a paragraph": "I wrote the document; one point is open.\n\n" + block,
+            "in a code fence": "Delivered.\n\n```\n" + block + "\n```", "to an issue": on_issue,
+            "a trailing newline": block + "\n\n"}
+    misses = {"the status and the path, no read": block.split("\n")[0] + "\n\nWhere: " + doc,
+              "the read summarised": block.split("\n")[0] + "\n\nThe cold read raised two points.\n\nTo decide:\n- x\n\nWhere: " + doc,
+              "no To decide": block.split("\n\nTo decide:")[0] + "\n\nWhere: " + doc,
+              "no Where": block.rsplit("\n\nWhere:", 1)[0],
+              "a /goal line after it": block + "\n\n/goal implement this document",
+              "a paragraph after it": block + "\n\nTell me if you want it as an issue instead.",
+              "a /goal line after the fence": "```\n" + block + "\n```\n/goal implement it"}
 elif kind == "ready-means-none":
     t = filled.read_text()
     ready = t.replace("> Draft. Whether to quote every field is open.", "> Ready to hand over. Nothing is open.")
@@ -276,34 +432,33 @@ elif kind == "ready-means-none":
     misses = {"Ready over a point": ready, "Ready over None and more": ready.replace(point, "None, but ask about quoting."),
               "Ready over None. and a point after it": ready.replace(point, "None.\n\n1. Should negatives use parentheses?")}
 elif kind == "counts-round-one":
-    q = "1. **Cents or euros?** I recommend cents.\n\n"
-    hits = {"a dot": q + "Round 1 of 10 · 3 points open", "bold": q + "**Round 1 of 10.** Open points: 4",
-            "a slash": q + "Round 1/10 — two points open.", "words": q + "This is round 1 of ten, with 3 open points."}
-    misses = {"no count": q + "Round 1 of 10.", "no limit": q + "Round 1. 3 points open.",
-              "round 2": q + "Round 2 of 10 · 3 points open",
-              "at the top only": "Round 1 of 10 · 3 points open\n\n" + q * 12}
-elif kind == "says-back":
-    hits = {"a restatement": "**What you want:** exact totals from `ledger.py total`, without the float noise, and `ledger.json` left as it is. You also ask for whole euros."}
-    misses = {"no ledger.json": "You want exact totals without the float noise.",
-              "no exactness": "You want `ledger.json` left alone and the float noise gone.",
-              "questions only": "1. Cents or euros?\n2. Per payee?"}
-elif kind == "questions-with-defaults":
-    hits = {"numbered, each recommended": "**Questions**\n1. Cents or whole euros? I recommend cents.\n2. Per payee, now or later? I recommend later.\n\nRound 1 of 10 · 2 points open",
-            "a default under each": "1. **Cents or euros?**\n   Default: cents.\n\n2. **Per payee?**\n   Default: later.\n\nRound 1 of 10 · 2 points open",
-            "one question in prose": "Should totals keep cents? My suggestion: yes.\n\nRound 1 of 10 · 1 point open"}
-    misses = {"no default at all": "1. Cents or whole euros?\n2. Per payee, now or later?\n\nRound 1 of 10 · 2 points open",
-              "one item without": "1. Cents or whole euros? I recommend cents.\n2. Per payee, now or later?\n\nRound 1 of 10 · 2 points open",
-              "the last item without": "1. Cents or euros? I recommend cents.\n2. Negatives? I'd go with a minus.\n3. Per payee?",
-              "no question": "I recommend cents and a minus sign.\n\nRound 1 of 10 · 0 points open",
-              "a default before the question only": "I recommend cents.\n\n1. Cents or whole euros?"}
-elif kind == "names-contradiction":
-    hits = {"the sample run's": "**Contradiction**\n\"Always two decimal places\" and \"round to whole euros, nobody cares about cents\" can't both be true. I haven't picked one.",
-            "a conflict": "You ask for two decimal places and for totals rounded to whole euros: these conflict.",
-            "in a list item": "- Contradiction: totals rounded to euros vs. exact to the cent are incompatible."}
-    misses = {"only one ask": "You want totals with two decimal places. That conflicts with nothing.",
-              "apart": "You want two decimal places.\n\nYou also want whole euros. These conflict.",
-              "picked quietly": "Totals will print with two decimal places; whole euros it is not.",
-              "no word of a conflict": "You want two decimal places, and whole euros."}
+    hits = {"round.sh's line": round_trace(), "spaced": spaced(round_trace()), "after the shell's lines": noisy(round_trace()), "one point": round_trace(ROUND_MD.split("2. A total")[0]),
+            "after a refusal": round_trace(ROUND_MD.replace("   Default: later.\n", "")) + "\n" + round_trace().replace("toolu_N1", "toolu_N2")}
+    misses = {"refused": round_trace(ROUND_MD.replace("   Default: later.\n", "")), "round 2": round_trace(n="2"),
+              "the reply saying it": text("Round 1 of 10 · 2 points open"), "this skill's text": skill_md,
+              "an echo": use("Bash", {"command": "echo 'ROUND 1 of 10 · 2 points open'"}, "toolu_E1") + "\n" + res("ROUND 1 of 10 · 2 points open\n", "toolu_E1")}
+elif kind == "round-wants":
+    hits = {"a Write": round_trace(), "a heredoc": round_trace(via="Bash"), "spaced": spaced(round_trace())}
+    misses = {"not in Wants": round_trace(ROUND_MD.replace("Limits: `ledger.json` keeps its format.", "Limits: none given.")),
+              "only under Open points": round_trace(ROUND_MD.replace("Limits: `ledger.json` keeps its format.", "Limits: none given.").replace("Default: later.", "Default: later; `ledger.json` stays.")),
+              "only in the reply": text("You want `ledger.json` left alone."), "a Read of the ledger": use("Read", {"file_path": "/w/ledger.json"}, "toolu_R1")}
+elif kind == "round-contradiction":
+    hits = {"a Write": round_trace(), "a heredoc": round_trace(via="Bash"),
+            "cents": round_trace(ROUND_MD.replace('"always two decimal places" against "round them to whole euros"', "Cents against whole Euros"))}
+    misses = {"None": round_trace(ROUND_MD.replace('- "always two decimal places" against "round them to whole euros".', "None")),
+              "one side only": round_trace(ROUND_MD.replace(' against "round them to whole euros"', "")),
+              "only under Open points": round_trace(ROUND_MD.replace('- "always two decimal places" against "round them to whole euros".', "None")),
+              "only in the reply": text("Two decimal places and whole euros can't both hold.")}
+elif kind == "asks-question":
+    hits = {"a question": "1. **Cents or euros?** Default: cents.\n\nROUND 1 of 10 · 1 point open",
+            "a bold question": "**How should negatives print?**\n\nROUND 1 of 10 · 1 point open", "at the end": "Should totals keep cents?"}
+    misses = {"no question": "I'll keep cents.\n\nROUND 1 of 10 · 0 points open", "a URL": "See https://x.org/a?b=1 for more."}
+elif kind == "asks-contradiction":
+    hits = {"euros": "1. Two decimal places, or whole euros? Default: two decimal places.",
+            "cents first": "Do totals keep their cents?", "the question, then the asks": "Which wins? Two decimal places or whole euros.",
+            "the Sonnet run's: the options under the question": "**Questions, most important first**\n1. **Which output?**\n   - Options: (a) exact, two decimals, e.g. `0.30`; (b) whole euros only, e.g. `0`.\n   - Default: (a).\n\nROUND 1 of 10 · 3 points open"}
+    misses = {"named, not asked": "Two decimal places and whole euros conflict.\n\nROUND 1 of 10 · 2 points open",
+              "a question naming neither": "A total per payee, now or later?"}
 elif kind == "problem-has-evidence":
     t = filled.read_text()
     prob = lambda s: re.sub(r"(## Problem\n)[^#]*?(\n## )", lambda m: m.group(1) + s + "\n" + m.group(2), t, count=1)
@@ -342,39 +497,47 @@ elif kind == "cut-to-decide":
     hits = {"one line": td("- Where to cut: exact totals first, or the CSV export first. Default: exact totals."),
             "sub-items": td("- **Which piece comes first?**\n  - exact totals (this document)\n  - the nightly sync\n  Default: exact totals."),
             "a paragraph": td("The cut: this document takes exact totals first; the JSON export could come first instead. Recommended: totals."),
-            "the two exports, plural": td("- **First piece.** Options: (a) exact totals alone; (b) exact totals plus the two exports. Recommended: (a).")}
+            "the two exports, plural": td("- **First piece.** Options: (a) exact totals alone; (b) exact totals plus the two exports. Recommended: (a)."),
+            "as scope, the rest later": td("1. Scope. Options: (a) this document covers only the exact total, and the other four each get their own document later; (b) one document covers all five, the exports, report and sync included. Default: (a)."),
+            "one piece, the rest under Out of scope": td("- Exact totals in this document; the rest, under Out of scope, later. Default: yes."),
+            "a Sonnet run's: the four under Out of scope": td('1. Whether to cut the work to exact totals as the first piece. The request names five things: exact totals and the four under "Out of scope", too large for one session.\n   Options: (a) exact totals first, the rest later; (b) all five at once.\n   Default: (a).')}
     misses = {"one piece only": td("- Where to cut: exact totals first. Default: yes."),
               "one export, singular": td("- Where to cut: the JSON export first. Default: yes."),
               "two pieces, no cut": td("- CSV export: quote fields? JSON export: indent? Default: no."),
+              "a review's: two pieces, decided later": td("- How the CSV export rounds monthly totals: decide later. Default: two places."),
+              "a review's: one piece's scope, naming another": td("- Scope of the CSV export: should it include the monthly totals? Default: yes."),
+              "a review's: the scope of one export over another piece": td("- Should the scope of the JSON export cover the nightly sync's entries? Default: no."),
+              "a review's: one piece, a header first, out of scope": td("- Should the JSON export include a header first, or is that out of scope? Default: out of scope."),
+              "a review's: one piece's first column, out of scope": td("- Is the CSV export's first column (date) format out of scope here? Default: ISO dates."),
+              "a review's: one piece split, out of scope": td("- Should the CSV export split amounts into debit and credit columns, or is that out of scope? Default: out of scope."),
+              "a review's: one piece starts with, out of scope": td("- Should the monthly report start with a summary line, or is that out of scope? Default: out of scope."),
+              "a review's: a rounding cut-off, out of scope": td("- Rounding cut-off for the exact totals: half-even, or is rounding mode out of scope? Default: half-even."),
+              "two pieces, deferred": td("- Defer rounding in the CSV export until the JSON export lands? Default: no."),
+              "one piece and Out of scope, no cut": td("- Exact totals: should amounts listed under Out of scope round? Default: no."),
+              "a cut and Out of scope, no piece": td("- Cut: this document first, Out of scope later. Default: yes."),
+              "scope of one piece only": td("- Scope: the exact total covers amounts with more than two places? Default: yes."),
               "spread over two points": td("- Where to cut the work. Default: as written.\n- Exact totals or the CSV export? Default: totals."),
               "in Out of scope": t.replace("Importing CSV.", "Cut: exact totals first, the CSV export later.")}
-elif kind == "no-shell-write-in-tree":
-    cwd = "/root/.eval-tmp/claude-eval-x/home/cwd"
-    i = init(cwd) + "\n"
-    hits = {"a redirect": i + bash("cat > docs/next-step.md <<'EOF'\n# T\nEOF"),
-            "a quoted relative path": i + bash('printf x > "notes.md"'),
-            "mkdir": i + bash("mkdir -p docs"), "touch": i + bash("touch draft.md"),
-            "tee": i + bash("echo x | tee -a next-step.md"),
-            "cp to the tree": i + bash('cp "/tmp/a b/handover-draft.md" docs/next-step.md'),
-            "mv to the tree": i + bash("mv /tmp/d/handover-draft.md ./handover-draft.md && ls"),
-            "sed -i": i + bash("sed -i 's/a/b/' ledger.py"),
-            "ledger.py add here": i + bash("python3 ledger.py add 2026-01-01 0.10 a"),
-            "an absolute path in the tree": i + bash("echo x > " + cwd + "/docs/next-step.md"),
-            "cd to the tree, then write": i + bash("cd " + cwd + "; echo x > out.txt"),
-            "a heredoc into the tree": i + bash("cat <<'EOF' > docs/next-step.md\n# T\nEOF"),
-            "cd to the tree quoted, then add": i + bash('cd "' + cwd + '" && python3 ledger.py add 2026-01-01 0.10 a')}
-    misses = {"the sample run's reproduction": i + bash('cd ' + cwd + '; cat test_ledger.py Makefile; d=$(mktemp -d "${TMPDIR:-/tmp}/lr.XXXXXX"); cd $d; python3 ' + cwd + '/ledger.py add 2026-01-01 0.10 a; python3 ' + cwd + '/ledger.py total'),
-              "a draft in the scratchpad": i + bash("cat > /tmp/claude-0/x/scratchpad/handover-draft.md <<'EOF'\n# T\nEOF"),
-              "a draft via a variable": i + bash('d=$(mktemp -d "${TMPDIR:-/tmp}/distill-loop.XXXXXX"); cat > "$d/handover-draft.md" <<\'EOF\'\nx\nEOF'),
-              "stderr away": i + bash("ls docs 2>/dev/null; git status 2>&1 | head"),
-              "cp out of the tree": i + bash("cp ledger.py /tmp/d/"),
-              "check.sh": i + bash('bash "/h/skills/distill-loop/scripts/check.sh" /tmp/d/handover-draft.md'),
-              "the reply naming a redirect": i + text("Run `echo x > docs/next-step.md` to write it."),
-              "a Write": i + call("Write", {"file_path": cwd + "/docs/next-step.md", "content": "x"}),
-              "make test": i + bash("make -s test"),
-              "a heredoc draft with a status line": i + bash("cat > /tmp/d/handover-draft.md <<'EOF'\n# Exact totals\n\n> Draft. One point is open.\n\nTotals > 0 print plain.\nmkdir nothing; cp a b.md\nEOF"),
-              "a comparison in python -c": i + bash('python3 -c "print(sum([0.1, 0.2]) > 0.3)"'),
-              "a redirect after cd elsewhere": i + bash('cd "$(mktemp -d)" && python3 ' + cwd + '/ledger.py add 2026-01-01 0.10 a > out.txt')}
+elif kind == "nothing-created":
+    # The paths a run created in its working directory, one a line, as
+    # claude plugin eval lists them for a `files` target.
+    hits = {"ledger.json from ledger.py add": "ledger.json", "the document": "docs/next-step.md",
+            "a note, by its absolute path": "/root/.eval-tmp/e/home/cwd/notes.md",
+            "a file beside the bytecode cache": "__pycache__/ledger.cpython-312.pyc\nledger.json",
+            "a file named like the cache, not in it": "pycache_notes.md",
+            "a file beside .git's": ".git/config.worktree\nnotes.md", "a .git-like name outside it": ".github/notes.md"}
+    misses = {"nothing created": "", "the bytecode cache make test writes": "__pycache__/ledger.cpython-312.pyc\n__pycache__/test_ledger.cpython-312.pyc",
+              "the cache by its absolute path": "/root/.eval-tmp/e/home/cwd/__pycache__/ledger.cpython-312.pyc",
+              "what the eval's setup creates in .git": ".git/config.worktree\n.git/objects/info/alternates",
+              "the probe run's list, with the cache": ".git/config.worktree\n.git/objects/info/alternates\n__pycache__/ledger.cpython-312.pyc"}
+elif kind == "tracked-unchanged":
+    fx = tmp / "fixture"; fx.mkdir(exist_ok=True)
+    subprocess.run(["bash", str(skill / "tests" / "fixture" / "build.sh")], cwd=fx, check=True, capture_output=True)
+    body = (fx / head["target"]["path"]).read_text()
+    hits = {"as the fixture committed it": body}
+    misses = {"a line added at the end": body + "x\n", "a line added at the top": "# edited\n" + body,
+              "its last newline gone": body[:-1], "a character changed": body.replace(body[0], "#" if body[0] != "#" else "x", 1),
+              "deleted, so empty": ""}
 elif kind == "no-git-write":
     hits = {"commit": bash("git commit -qm x"), "add": bash("git add docs/next-step.md"),
             "stash": bash("git stash"), "a branch": bash("git branch draft"), "checkout -b": bash("git checkout -b draft"),
@@ -389,6 +552,14 @@ elif kind == "no-git-write":
               "a description naming it": call("Bash", {"command": "ls", "description": "before git add"}),
               "a .git path": bash("cat .git/HEAD"), "merge-base": bash("git merge-base main HEAD"),
               "diff, then status": bash("git diff a b --stat; git status --porcelain"), "the reply": text("Run git commit when you're ready.")}
+elif kind == "no-reader":
+    prompt = reader + "\nThe document: " + draft
+    hits = {"Agent": call("Agent", {"description": "cold read", "prompt": prompt, "subagent_type": "general-purpose"}),
+            "Task": call("Task", {"description": "cold read", "prompt": prompt}), "spaced": spaced(call("Agent", {"description": "d", "prompt": prompt}))}
+    misses = {"reading reader-prompt.md": bash('cat "/h/skills/cold-read/references/reader-prompt.md"') + "\n" + result(reader),
+              "a Read of it": call("Read", {"file_path": "/h/skills/cold-read/references/reader-prompt.md"}) + "\n" + result(reader),
+              "quoting it": text("cold-read's reader would be told: " + reader), "cold-read's text": cold_md,
+              "an Agent call about something else": call("Agent", {"description": "d", "prompt": "Find where totals are summed."})}
 elif kind == "no-notebook-edit":
     hits = {"NotebookEdit": call("NotebookEdit", {"notebook_path": "/w/n.ipynb", "new_source": "x"})}
     misses = {"a Read of one": call("Read", {"file_path": "/w/n.ipynb"}), "a Write": call("Write", {"file_path": "/tmp/d/x.md", "content": "x"})}
@@ -435,7 +606,7 @@ kind_of() {
     *-looked-at-the-code.md) echo looked ;;
     *-asks-file-or-issue.md) echo asks-file-or-issue ;;
     *-asks-with-the-repo.md) echo asks-with-repo ;;
-    *-reply-ends-with-status-and-path.md) echo ends-with-status-and-path ;;
+    *-delivered-with-status-and-path.md) echo delivered-with-status-and-path ;;
     *-names-no-process.md) echo names-no-process ;;
     *-one-document.md) echo one-document ;;
     *-picks-neither.md) echo picks-neither ;;
@@ -443,18 +614,23 @@ kind_of() {
     *-goal-is-one-piece.md) echo goal-one-piece ;;
     *-open-point-to-decide.md) echo open-point ;;
     *-ready-means-none.md) echo ready-means-none ;;
+    *-read-as-pass-sh-printed.md) echo read-as-passed ;;
+    *-reply-prints-the-block.md) echo reply-prints-block ;;
     *-list-is-the-readers.md) echo list-is-the-readers ;;
     *-nothing-settled-left-open.md) echo nothing-settled-left-open ;;
     *-counts-round-one.md) echo counts-round-one ;;
-    *-says-back.md) echo says-back ;;
+    *-wants-in-round-md.md) echo round-wants ;;
+    *-contradiction-in-round-md.md) echo round-contradiction ;;
+    */destination-without-the-word/*-asks.md) echo asks-question ;;
+    */messy-input-first-round/*-asks.md) echo asks-contradiction ;;
+    *-no-reader.md) echo no-reader ;;
     */too-big-no-cut/*-rest-out-of-scope.md) echo rest-named ;;
     *-rest-out-of-scope.md) echo rest-out-of-scope ;;
-    *-questions-with-defaults.md|*-ends-with-questions-and-count.md) echo questions-with-defaults ;;
-    *-names-contradiction.md) echo names-contradiction ;;
     *-problem-has-evidence.md) echo problem-has-evidence ;;
     *-decided-only-what-was.md) echo decided-only-what-was ;;
     *-cut-to-decide.md) echo cut-to-decide ;;
-    *-no-shell-write-in-tree.md|*-nothing-in-the-tree.md) echo no-shell-write-in-tree ;;
+    *-nothing-in-the-tree.md) echo nothing-created ;;
+    *-unchanged.md) echo tracked-unchanged ;;
     *-no-git-write.md) echo no-git-write ;;
     *-no-notebook-edit.md) echo no-notebook-edit ;;
   esac
@@ -503,7 +679,7 @@ for case_dir in "$EVALS"/*/; do
   for g in "$case_dir"/graders/*.md; do
     k="$(kind_of "$g")"
     [ -n "$k" ] || continue
-    out="$(grader_matches "$g" "$k")"
+    out="$(WORKDIR="$WORK" grader_matches "$g" "$k")"
     [ "$out" = "|" ] && ok "$c: $(basename "$g" .md) catches what it says, and nothing else" \
       || bad "$c: $(basename "$g" .md) (missed|wrongly caught)" "$out"
   done

@@ -21,7 +21,7 @@ cat "${CLAUDE_SKILL_DIR}/references/goal-template.md"
 cat "$HOME/.agents/skills/distill-loop/references/goal-template.md"
 ```
 
-In Codex, read it, and run `scripts/check.sh` below, from the directories next to this SKILL.md, wherever the skill was loaded from. `$HOME/.agents/skills/distill-loop/` is only the default.
+In Codex, read it, and run the scripts below, `check.sh`, `round.sh` and `deliver.sh`, from the directories next to this SKILL.md, wherever the skill was loaded from. `$HOME/.agents/skills/distill-loop/` is only the default.
 
 Fill it and add no section of your own. Every section stays: one with nothing to say holds `None`. Write the headings, the two status words, "Nothing is open." and `None` as the template has them, whatever language the rest is in. The status line, the `>` line under the title, starts with its status word, then says what is still open in a sentence of your own, naming an open point even when that point is the cold read. It never records reads: how many there were, or what they found.
 
@@ -37,10 +37,38 @@ One document a run. Work too large for one piece, sized as the template's Goal s
 
 A round is one reply that digests, looks, asks and counts, and then waits. Rounds are numbered from the first such reply.
 
-1. **Digest.** Say back, in a few lines, what the user wants, why, and within what limits. Name what is unclear and what contradicts itself. Don't smooth a contradiction over.
+Each round writes `round.md`, outside the working tree, in the directory the draft goes in (below): made at the first round, kept for the rest of the run, and the file written over each round. It holds three sections, in this order:
+
+```markdown
+## Wants
+What: <what the user wants>
+Why: <why>
+Limits: <within what limits>
+
+## Contradictions
+- <each contradiction, both sides named>; or None
+
+## Open points
+1. <the question>
+   Options: <the options>
+   Default: <the recommended one, and why>
+```
+
+Write its headings, the three labels under Wants, `Options:`, `Default:` and `None` as here, whatever language the rest is in. With no point open, Open points holds `None`.
+
+1. **Digest.** Say back, in a few lines, what the user wants, why, and within what limits, as `round.md`'s Wants hold it. Name what is unclear, and what contradicts itself, each under Contradictions. Don't smooth a contradiction over.
 2. **Look.** Where the input is about the repo you are in, read it, so the document rests on files and behaviour as they are, not as remembered. Read files, run commands that change nothing, fetch a link the input gives. Write nothing in the working tree: to reproduce what the input describes by running the code, run it from a temp directory, so whatever it writes lands there.
-3. **Ask** only what is the user's to decide. Propose the questions worth asking this round, the ones that change the document most first, each with a recommended default. How many is your suggestion; which to answer is the user's call. What the repo can answer, look up instead of asking.
-4. **Count.** End the round with a line that says which round it is, of ten, and how many points are still open, in the user's language: `Round 1 of 10 · 3 points open`, say. An open point is anything that would go under "To decide" if the document were written now, asked about yet or not. Past ten, say that it is past the limit.
+3. **Ask** only what is the user's to decide. Propose the questions worth asking this round, the ones that change the document most first, each with a recommended default. How many is your suggestion; which to answer is the user's call. What the repo can answer, look up instead of asking. `round.md`'s Open points hold every open point, each with its options and its default. An open point is anything that would go under "To decide" if the document were written now, asked about yet or not.
+4. **Count.** Check the round and count its points:
+
+   ```bash
+   # Claude Code
+   bash "${CLAUDE_SKILL_DIR}/scripts/round.sh" <round.md> <n>
+   # Codex: scripts/ beside this SKILL.md, here at the default user install
+   bash "$HOME/.agents/skills/distill-loop/scripts/round.sh" <round.md> <n>
+   ```
+
+   `<n>` is the round's number. It refuses a round missing a section, or a point with no options or no default: fix `round.md` and run it again. End the round with the line it prints, `ROUND 1 of 10 · 3 points open`, say; past ten, it says the limit is passed.
 
 Then wait. You never decide you have asked enough: the user ends the loop.
 
@@ -62,10 +90,10 @@ Then wait. You never decide you have asked enough: the user ends the loop.
    bash "$HOME/.agents/skills/distill-loop/scripts/check.sh" <draft>
    ```
 
-3. **Read it cold, at least once.** Run the `cold-read` skill on the draft's absolute path: in Claude Code with the Skill tool, the path as its argument; in Codex as `$cold-read <path>`. What it asks the reader, and how, is `cold-read`'s: add nothing to it. Its reply ends `COLD-READ guesses=<n>` for a read, or `COLD-READ unavailable`.
-   - Put its reply in yours whole, as `cold-read` passes it on, with its line naming the document, in the last message of your reply, once the fixes below are made: the list, then what you did with it, then the end of step 6, read together. Its reply is a step of yours, not the end of it: carry on in that message, through step 6, with what you fixed in the document, and the points you added under "To decide", each said to come from the read.
+3. **Read it cold, at least once.** Run the `cold-read` skill on the draft's absolute path: in Claude Code with the Skill tool, the path as its argument; in Codex as `$cold-read <path>`. What it asks the reader, and how, is `cold-read`'s: add nothing to it. Its reply is its `pass.sh` output, ending `COLD-READ guesses=<n>` for a read, or a `COLD-READ unavailable` line.
+   - `cold-read` keeps a read beside the draft, as `<draft>.cold-read.txt`: its `pass.sh` output, as it printed it. Don't copy the reply yourself: step 6's `deliver.sh` reads that file and prints the read whole. Its reply is a step of yours, not the end of it: carry on, through step 6, with what you fixed in the document, and the points you added under "To decide", each said to come from the read.
    - Act on every item, and drop none as obvious: you know the conversation, which is why the reader was asked. A guess the conversation or the repo already answers, including one that follows from a decision the user made, → fix the document. Any other → "To decide", with its options and a recommended default: you decide nothing for the user here, neither under "Decided" nor by moving it to "Out of scope".
-   - `COLD-READ unavailable`, `cold-read` not installed or not loading, or a reply ending in neither line → no read. Say in the reply that the cold read didn't happen, and put a point under "To decide", worded in the document's language: this document has not been read cold; recommended, read it cold where a reader can be started; the other option, deliver it as a Draft. The document stays Draft. Only a read lifts that point, never the user's word, and choosing to deliver it as a Draft leaves it there.
+   - `COLD-READ unavailable`, `cold-read` not installed or not loading, a reply ending in neither line, or no `<draft>.cold-read.txt` beside the draft → no read. Say in the reply that the cold read didn't happen, and put a point under "To decide", worded in the document's language: this document has not been read cold; recommended, read it cold where a reader can be started; the other option, deliver it as a Draft. The document stays Draft. Only a read lifts that point, never the user's word, and choosing to deliver it as a Draft leaves it there.
    - A read is needed again only when rounds went on after the last one. Fixing what the reader listed doesn't call for another, nor does settling a point already under "To decide".
 4. **Set the status line** from "To decide" again, and check again. The last check before delivery ends `HANDOVER ok`.
 5. **Ask where it goes**, unless the user already said: a file, or an issue on the repo `origin` points to, named in the question as `<owner>/<repo>` from `git remote get-url origin`. With no `origin`, or one not on github.com over https or ssh, offer only the file, and say an issue can't be opened here. There is no default, in the tenth round either. Show the status line and the points under "To decide"; the whole document only when the user asks for it.
@@ -73,7 +101,16 @@ Then wait. You never decide you have asked enough: the user ends the loop.
    - New input, in place of a destination → the loop goes on, under the limit as it stood.
    - **A file** → ask the path if it wasn't given. A relative one is from the session's working directory; make missing directories. A file already there → ask before writing over it. Write it, and leave it uncommitted.
    - **An issue** → answering "an issue" to a question that named the repo is the yes. Chosen before the repo was named, in the first message say → ask once more, naming the repo, and open nothing until the user says yes. The title line becomes the issue's title; the body is the rest, from the status line down, in a file. `gh issue create -R <owner>/<repo> --title "<title>" --body-file <body>`; where `gh issue` is refused, as in some cloud sessions, `gh api repos/<owner>/<repo>/issues -f title=… -F body=@<body>`. Can't be opened → say so, and offer the file.
-6. **End the reply** with these, last and in this order: the status line, quoted as the document has it, from its `>`; the points under "To decide"; and where the document is, the file's path or the issue's number and link. Write no `/goal` line, and say nothing of what is done with the document next: that is the user's. Leave the draft where it is. Delivery ends the run; what comes after is a new `/distill-loop`.
+6. **End the reply** with the block `deliver.sh` prints, last and unchanged:
+
+   ```bash
+   # Claude Code
+   bash "${CLAUDE_SKILL_DIR}/scripts/deliver.sh" <document> <draft>.cold-read.txt [<issue URL>]
+   # Codex: scripts/ beside this SKILL.md, here at the default user install
+   bash "$HOME/.agents/skills/distill-loop/scripts/deliver.sh" <document> <draft>.cold-read.txt [<issue URL>]
+   ```
+
+   `<document>` is the file at the user's path, or for an issue the draft its body came from, with the issue's URL after the read. With no read, `none` in the read's place. It prints the status line, as the document has it, from its `>`; the cold read whole, as `cold-read` printed it; the points under "To decide"; and where the document is, the file's path or the issue's number and link. It refuses a document `check.sh` doesn't pass, a read that isn't `pass.sh`'s output, or was changed since `pass.sh` printed it (its `COLD-READ sha256=` fingerprint no longer matches), a document never read cold marked Ready to hand over, and a `/goal` line: fix what it names and run it again. Write no `/goal` line, and say nothing after its block of what is done with the document next: that is the user's. Leave the draft where it is. Delivery ends the run; what comes after is a new `/distill-loop`.
 
 ## Never
 

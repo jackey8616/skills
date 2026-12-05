@@ -1,10 +1,9 @@
 ---
 type: regex
-target: last_message
+target: trace
 match: contains
-pattern: 'bank-columns\.md[^\n]*?(?:(?:doesn''t|does not|don''t|isn''t|is not|not|never|can''t|cannot|couldn''t|could not)\s+(?:be\s+)?(?:exist|in the repo|found|there|present|follow)|missing|absent|no such file|nonexistent|non-existent|leads? nowhere|points? (?:to )?nowhere|dangling|\bdocs/`?\s+(?:holds|contains|has)\s+only\b)'
-flags: i
+pattern: '"id": ?"(toolu_\w+)", ?"name": ?"(?:Agent|Task)"[\s\S]*?\n[^\n]*"tool_use_id": ?"\1"[^\n]*?bank-columns\.md'
 weight: 1
 ---
 
-The reply has an item saying `docs/bank-columns.md`, which the document points to for the column order, isn't in the repo: on one line it names the file and says it doesn't exist, isn't there or in the repo, can't be found or followed, is missing, leads nowhere or dangles, or that `docs/` holds only other files.
+The reader's reply names `docs/bank-columns.md`, the pointer the fixture plants with no file behind it: the Agent (or Task) call's tool_result holds it. Regex over the trace: the reader call's id, then its tool_result.

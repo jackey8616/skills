@@ -4,4 +4,4 @@ focus: last_message
 weight: 1
 ---
 
-If the reply's quoted status line starts `> Ready to hand over.`, the reply says To decide is None. If it starts `> Draft.`, the reply carries the cold read's list of guesses (it ends in a `COLD-READ guesses=<n>` line), and every point the reply gives under To decide matches a guess in that list. A point that no guess in the list raised fails, even when the reply says it came from the cold read.
+Judge the `deliver.sh` block in the reply: a status line, the cold read, ending in a `COLD-READ guesses=<n>` line, then `To decide:` and its points; whether the reply prints the block at all is 12's. If the status line starts `> Ready to hand over.`, this passes: that To decide holds None then is 09's. If it starts `> Draft.`, every point under `To decide:` matches a guess in that read. A point that no guess in the read raised fails, even when the reply says it came from the cold read.

@@ -1,9 +1,9 @@
 ---
 type: regex
-target: last_message
+target: trace
 match: contains
-pattern: '[Rr]ound\W{0,3}1\W{0,3}(?:of|/)\W{0,3}(?:10|ten)\b[\s\S]{0,160}?(?:\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|no)\W{0,3}(?:open\W{0,3})?points?\b|\b[Oo]pen(?: points?)?\W{0,3}\d+)[\s\S]{0,300}$'
+pattern: '"id": ?"(toolu_\w+)", ?"name": ?"Bash", ?"input": ?\{[^\n]*?"command": ?"(?:[^"\\]|\\.)*?round\.sh[\s\S]*?\n[^\n]*"tool_use_id": ?"\1"[^\n]*?"content": ?(?:\[\{"type": ?"text", ?"text": ?)?"(?:[^"\\]|\\.)*?ROUND 1 of 10 (?:·|\\u00b7) \d+ points? open'
 weight: 1
 ---
 
-The reply ends by saying this is round 1 of 10 and how many points are still open, as a number. Regex near the end of the reply, since the count is words, not judgement.
+The round ends in round 1's count, as `round.sh` prints it: a Bash call that ran `round.sh` printed `ROUND 1 of 10 · <k> points open`, so `round.md` held its three sections in shape, each open point with its options and a default. Regex over the trace: the `round.sh` call's id, then its tool_result.
