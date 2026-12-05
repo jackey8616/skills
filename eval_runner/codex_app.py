@@ -19,7 +19,9 @@ from .plugin_hooks import selected_hooks, install as install_hooks, verify_copie
 ROLE = ('This evaluation provides Agent and Skill tools. Use Agent for delegation: '
         'it starts a fresh Codex thread with only the supplied prompt. Use Skill when '
         'invoking a named skill: it returns that selected skill\'s instructions and base '
-        'directory. Tool transport differences do not change the task.')
+        'directory. Delegate only through Agent, never through the collaboration '
+        'tools such as spawn_agent: this evaluation cannot record what they delegate. '
+        'Tool transport differences do not change the task.')
 WORKER = (' You are the delegated worker receiving an Agent task. Perform the supplied '
           'task yourself. Your prompt is already a delegated task, not a request to '
           'choose a workflow. Invoke a skill only when this prompt explicitly names '

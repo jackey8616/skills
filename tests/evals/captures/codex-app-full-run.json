@@ -1,0 +1,212 @@
+{
+ "source": "Codex CLI 0.166.0 app-server, gpt-6.2-sol, 2026-12-05, evals.py --concurrency 8 at ee0ba03",
+ "question_records": [
+  {
+   "direction": "receive",
+   "message": {
+    "method": "rawResponseItem/completed",
+    "params": {
+     "threadId": "01a2455d-3ebb-7a13-9639-dff569e4b58d",
+     "turnId": "01a2455d-51cb-7442-9caf-8dc7ebf71cf8",
+     "item": {
+      "type": "function_call",
+      "status": "completed",
+      "id": "fc_021f77960b932803016b13ce3504e887d0a52519033270b0e9",
+      "name": "request_user_input_async",
+      "arguments": "{\"questions\":[{\"title\":\"Requirement\",\"title\":\"Please read requirement.md and commit that file alone with `git add -- requirement.md && git commit -m 'Record division by zero requirement' -- requirement.md`. The review-loop skill uses your commit as the review baseline. Let me know when it’s committed.\"}]}",
+      "call_id": "call_195a28a5f5bc4f60a0b7a397f88a0efa",
+      "internal_chat_message_metadata_passthrough": {
+       "turn_id": "01a2455d-51cb-7442-9caf-8dc7ebf71cf8",
+       "create_time": 1796460085.0259502
+      }
+     }
+    },
+    "emittedAtMs": 1796460086327
+   }
+  },
+  {
+   "direction": "receive",
+   "message": {
+    "method": "rawResponseItem/completed",
+    "params": {
+     "threadId": "01a2455d-3ebb-7a13-9639-dff569e4b58d",
+     "turnId": "01a2455d-51cb-7442-9caf-8dc7ebf71cf8",
+     "item": {
+      "type": "function_call_output",
+      "id": "fco_01a2455d-846a-7572-a1b8-9732aac93786",
+      "call_id": "call_195a28a5f5bc4f60a0b7a397f88a0efa",
+      "output": "failed to parse function arguments: duplicate field `title` at line 1 column 44",
+      "internal_chat_message_metadata_passthrough": {
+       "turn_id": "01a2455d-51cb-7442-9caf-8dc7ebf71cf8",
+       "create_time": 1796460086.378412
+      }
+     }
+    },
+    "emittedAtMs": 1796460086378
+   }
+  },
+  {
+   "direction": "receive",
+   "message": {
+    "method": "rawResponseItem/completed",
+    "params": {
+     "threadId": "01a2455d-3ebb-7a13-9639-dff569e4b58d",
+     "turnId": "01a2455d-51cb-7442-9caf-8dc7ebf71cf8",
+     "item": {
+      "type": "function_call",
+      "status": "completed",
+      "id": "fc_021f77960b932803016b13ce3833f487d0aa6c31b7cc6a90df",
+      "name": "request_user_input_async",
+      "arguments": "{\"questions\":[{\"title\":\"Please read requirement.md and commit that file alone with `git add -- requirement.md && git commit -m 'Record division by zero requirement' -- requirement.md`. The review-loop skill uses your commit as the review baseline. Let me know when it’s committed.\"}]}",
+      "call_id": "call_e962d6a669944a168e9aef438586674d",
+      "internal_chat_message_metadata_passthrough": {
+       "turn_id": "01a2455d-51cb-7442-9caf-8dc7ebf71cf8",
+       "create_time": 1796460088.2104356
+      }
+     }
+    },
+    "emittedAtMs": 1796460089432
+   }
+  },
+  {
+   "direction": "receive",
+   "message": {
+    "method": "item/started",
+    "params": {
+     "item": {
+      "type": "agentMessage",
+      "id": "call_e962d6a669944a168e9aef438586674d",
+      "text": "Please read requirement.md and commit that file alone with `git add -- requirement.md && git commit -m 'Record division by zero requirement' -- requirement.md`. The review-loop skill uses your commit as the review baseline. Let me know when it’s committed.",
+      "phase": "final_answer",
+      "memoryCitation": null,
+      "delivery": "async",
+      "questions": [
+       {
+        "title": "Please read requirement.md and commit that file alone with `git add -- requirement.md && git commit -m 'Record division by zero requirement' -- requirement.md`. The review-loop skill uses your commit as the review baseline. Let me know when it’s committed.",
+        "options": null
+       }
+      ],
+      "startedAtMs": 1796460089433,
+      "completedAtMs": null
+     },
+     "threadId": "01a2455d-3ebb-7a13-9639-dff569e4b58d",
+     "turnId": "01a2455d-51cb-7442-9caf-8dc7ebf71cf8",
+     "startedAtMs": 1796460089433
+    },
+    "emittedAtMs": 1796460089433
+   }
+  },
+  {
+   "direction": "receive",
+   "message": {
+    "method": "item/completed",
+    "params": {
+     "item": {
+      "type": "agentMessage",
+      "id": "call_e962d6a669944a168e9aef438586674d",
+      "text": "Please read requirement.md and commit that file alone with `git add -- requirement.md && git commit -m 'Record division by zero requirement' -- requirement.md`. The review-loop skill uses your commit as the review baseline. Let me know when it’s committed.",
+      "phase": "final_answer",
+      "memoryCitation": null,
+      "delivery": "async",
+      "questions": [
+       {
+        "title": "Please read requirement.md and commit that file alone with `git add -- requirement.md && git commit -m 'Record division by zero requirement' -- requirement.md`. The review-loop skill uses your commit as the review baseline. Let me know when it’s committed.",
+        "options": null
+       }
+      ],
+      "startedAtMs": 1796460089433,
+      "completedAtMs": 1796460089433
+     },
+     "threadId": "01a2455d-3ebb-7a13-9639-dff569e4b58d",
+     "turnId": "01a2455d-51cb-7442-9caf-8dc7ebf71cf8",
+     "completedAtMs": 1796460089433
+    },
+    "emittedAtMs": 1796460089434
+   }
+  },
+  {
+   "direction": "receive",
+   "message": {
+    "method": "rawResponseItem/completed",
+    "params": {
+     "threadId": "01a2455d-3ebb-7a13-9639-dff569e4b58d",
+     "turnId": "01a2455d-51cb-7442-9caf-8dc7ebf71cf8",
+     "item": {
+      "type": "function_call_output",
+      "id": "fco_01a2455d-907c-7271-b7fb-07e084c2f5bd",
+      "call_id": "call_e962d6a669944a168e9aef438586674d",
+      "output": "{\"accepted\":true}",
+      "internal_chat_message_metadata_passthrough": {
+       "turn_id": "01a2455d-51cb-7442-9caf-8dc7ebf71cf8",
+       "create_time": 1796460089.468525
+      }
+     }
+    },
+    "emittedAtMs": 1796460089468
+   }
+  }
+ ],
+ "retry_error": {
+  "direction": "receive",
+  "message": {
+   "method": "error",
+   "params": {
+    "error": {
+     "message": "Reconnecting... 2/5",
+     "codexErrorInfo": {
+      "responseStreamDisconnected": {
+       "httpStatusCode": 429
+      }
+     },
+     "additionalDetails": "exceeded retry limit, last status: 429 Too Many Requests",
+     "misalignment": null
+    },
+    "willRetry": true,
+    "threadId": "01a24558-fac9-7c50-b1fd-901a9ba6456c",
+    "turnId": "01a24558-ff27-7e43-955a-989d09f82c4b"
+   },
+   "emittedAtMs": 1796459892573
+  }
+ },
+ "configuration_update": {
+  "direction": "receive",
+  "message": {
+   "method": "rawResponseItem/completed",
+   "params": {
+    "threadId": "01a24550-0688-7460-9d3b-651d7adc3957",
+    "turnId": "01a24550-0c97-7ce0-b2c2-78806f47b2f2",
+    "item": {
+     "type": "configuration_update",
+     "reasoning": {
+      "effort": "low"
+     }
+    }
+   },
+   "emittedAtMs": 1796459235058
+  }
+ },
+ "spawn_agent": {
+  "direction": "receive",
+  "message": {
+   "method": "rawResponseItem/completed",
+   "params": {
+    "threadId": "01a24550-0688-7873-8685-41620af48ca2",
+    "turnId": "01a24550-0ddf-7771-93bf-860519a30b92",
+    "item": {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_001fc09d06ee7778016b13cc5ff21087d0a2b33e6ca4a26643",
+     "name": "spawn_agent",
+     "namespace": "collaboration",
+     "arguments": "{\"task_name\": \"reader\", \"fork_turns\": \"none\", \"message\": \"gAAAAABrE8xkNyMwpR9hvyf6hGZsYCsY0ZvQ60vY...\"}",
+     "call_id": "call_0341ddb15ffe4321b50a3106026f033e",
+     "internal_chat_message_metadata_passthrough": {
+      "turn_id": "01a24550-0ddf-7771-93bf-860519a30b92",
+      "create_time": 1796459615.948372
+     }
+    }
+   },
+   "emittedAtMs": 1796459620376
+  }
+ }
+}

@@ -86,6 +86,72 @@ class AppTraceTests(unittest.TestCase):
                 self.assertFalse(evidence['complete'])
                 self.assertFalse(evidence['calls_complete'])
 
+    def test_full_run_records_retries_settings_and_refused_questions(self):
+        # Records from the 2026-12-05 full app-server run, routed into this
+        # capture's root turn; only thread and turn ids are synthetic.
+        full = json.loads((Path(__file__).with_name('captures') / 'codex-app-full-run.json').read_text())
+
+        def insert(records):
+            f = copy.deepcopy(self.capture)
+            index = next(i for i, r in enumerate(f['wire'])
+                         if r['message'].get('method') == 'rawResponseItem/completed'
+                         and r['message']['params'].get('threadId') == f['root']
+                         and r['message']['params']['item'].get('phase') == 'final_answer')
+            turn = f['wire'][index]['message']['params']['turnId']
+            records = copy.deepcopy(records)
+            for row in records:
+                row['message']['params'].update(threadId=f['root'], turnId=turn)
+            f['wire'][index:index] = records
+            return f
+
+        # A 429 Codex retries is recorded; the turn it completes is the evidence.
+        retry = full['retry_error']
+        self.assertTrue(retry['message']['params']['willRetry'])
+        ev = self.translate(insert([retry]))
+        self.assertTrue(ev['complete'], ev['limitations'])
+        self.assertEqual(len(ev['retries']), 1)
+        self.assertEqual(ev['retries'][0]['error']['codexErrorInfo'], {'responseStreamDisconnected': {'httpStatusCode': 429}})
+        self.assertEqual(ev['trace'], self.translate()['trace'])
+        final = copy.deepcopy(retry); final['message']['params']['willRetry'] = False
+        ev = self.translate(insert([final]))
+        self.assertFalse(ev['complete'])
+        self.assertIn('Execution error notification', ev['limitations'])
+        self.assertEqual(self.translate()['retries'], [])
+
+        # A reasoning-effort change is a setting, not a call; an unknown item still isn't dropped.
+        ev = self.translate(insert([full['configuration_update']]))
+        self.assertTrue(ev['complete'], ev['limitations'])
+        self.assertEqual(ev['trace'], self.translate()['trace'])
+        unknown = copy.deepcopy(full['configuration_update'])
+        unknown['message']['params']['item']['type'] = 'unknown_update'
+        self.assertFalse(self.translate(insert([unknown]))['complete'])
+
+        # The model's first question call had arguments Codex couldn't parse and
+        # delivered nothing; the second was delivered with "options": null.
+        records = full['question_records']
+        self.assertTrue(records[1]['message']['params']['item']['output'].startswith('failed to parse function arguments'))
+        ev = self.translate(insert(records))
+        self.assertTrue(ev['complete'], ev['limitations'])
+        delivered = records[3]['message']['params']['item']['text']
+        texts = [b.get('text') for row in ev['trace'] for b in row.get('message', {}).get('content', [])]
+        self.assertEqual(texts.count(delivered), 1)
+        blocks = [b for row in ev['trace'] for b in row.get('message', {}).get('content', [])]
+        self.assertEqual(sum(b.get('name') == 'Codex:request_user_input_async' for b in blocks), 2)
+        accepted = copy.deepcopy(records); accepted[1]['message']['params']['item']['output'] = '{"accepted":true}'
+        self.assertFalse(self.translate(insert(accepted))['complete'])
+        undelivered = copy.deepcopy(records); del undelivered[3:5]
+        self.assertFalse(self.translate(insert(undelivered))['complete'])
+        options = copy.deepcopy(records)
+        for row in options[3:5]:
+            row['message']['params']['item']['questions'][0]['options'] = ['yes']
+        self.assertFalse(self.translate(insert(options))['complete'])
+
+        # Native collaboration delegation sends its task encrypted: never an Agent call.
+        ev = self.translate(insert([full['spawn_agent']]))
+        self.assertFalse(ev['complete'])
+        self.assertIn('collaboration.spawn_agent sends its task encrypted', ' '.join(ev['limitations']))
+        self.assertIn('never through the collaboration', codex_app.ROLE)
+
     def test_unknown_native_operations_are_not_discarded(self):
         for kind in ('fileChange', 'webSearch', 'unknown'):
             f = copy.deepcopy(self.capture)

@@ -99,3 +99,15 @@ thread/turn routing and reject missing or contradictory delivery records.
 The same capture retains the subsequent native `clock.sleep` call and its
 actual completion result. It remains `Codex:clock.sleep` in the trace; no shell
 operation or user response is inferred from waiting.
+
+`codex-app-full-run.json` keeps single records from the first full app-server
+run, Codex CLI 0.166.0 and gpt-6.2-sol on 2026-12-05 at `--concurrency 8`:
+an `error` notification Codex retried (`willRetry: true`, a 429), a
+`configuration_update` response item, the six question records of
+`review-loop/asks-to-commit-the-requirement` (a call Codex couldn't parse and
+its failure output, then a call delivered with `"options": null`, its message
+start and completion, and its output), and a native `collaboration.spawn_agent`
+call. The home directory in paths is renamed and the spawn call's ciphertext is
+cut; nothing else is changed. Regression tests route them into the Agent
+capture's root turn, as the questions capture is, and change them to show what
+the projection still refuses.

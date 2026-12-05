@@ -84,8 +84,9 @@ processes and, for Codex, its own private `CODEX_HOME` holding a copy of
 `auth.json`, so cases share no state; `report.json` keeps the selection's
 order and is rewritten as each case finishes, and the console lines come in
 finishing order. Running more at once can meet the execution model's or the
-judge's rate limits, which then show in the run as failures or unable
-judgments. Ctrl-C stops every running child process: each case caught running
+judge's rate limits. Codex retries a 429 itself, and the run records each retry,
+but a case that waits out its whole time limit is unable; eight Codex cases at
+once did that once, so keep a Codex run to `--concurrency 4` or lower. Ctrl-C stops every running child process: each case caught running
 is recorded `Interrupted by operator`, and the cases not started stay
 `Execution pending`, as in a sequential run. `--catalog` and
 `--regrade-agent-trace` run no model, so the first ignores the option and the
@@ -93,7 +94,7 @@ second refuses any value but 1:
 
 ```bash
 python3 evals.py skills --backend codex --codex-runtime app-server \
-  --judge-transport claude-cli --runs 1 --concurrency 8 --output /tmp/skill-eval-codex-all
+  --judge-transport claude-cli --runs 1 --concurrency 4 --output /tmp/skill-eval-codex-all
 ```
 
 The app-server profile records Skill calls, fresh-thread Agent delegation and
@@ -115,7 +116,36 @@ checks the checkout, and `--catalog` names any grader it can't):
   list, the same list as the `files` target; `exists` defaults to true.
 
 A judgment can still be unable on a run whose evidence turns out incomplete;
-that is the run's evidence, not the grader. The `exec` profile still records
+that is the run's evidence, not the grader. The first full app-server run, on
+2026-12-05 at `--concurrency 8`, showed four shapes of complete evidence the
+projection then refused, and it now reads them:
+
+- An `error` notification with `willRetry: true`, such as a 429 that drops the
+  response stream, is recorded under the evidence's `retries`, and the turn
+  Codex completes after the retry is the evidence. A failed attempt's items
+  reach no response boundary, so they still leave the evidence incomplete. An
+  error Codex won't retry still ends the run.
+- A `configuration_update` response item, the turn's reasoning effort changing,
+  is a setting: no call and no text.
+- A `request_user_input_async` call Codex refused before delivery, whose output
+  begins `failed to parse function arguments`, showed the user nothing, and
+  projects to no message; the model's next call is the question.
+- A delivered question the model gave no options carries `"options": null`;
+  it is the same question.
+
+The model's own multi-agent tools are a limit, not a gap: gpt-6.2-sol's
+metadata sets `multi_agent_version` v2, which offers the `collaboration`
+namespace (`spawn_agent` and the rest) whatever `features.multi_agent` or
+`features.multi_agent_v2` say, and `spawn_agent` sends the child its task
+encrypted. No Agent call can be written for it, so a run that uses one is
+unable, with that reason; the developer instructions tell the model to delegate
+only through the supplied Agent tool. Eight cases at once also met the OpenAI
+rate limit: one case spent its 600 seconds reconnecting and was unable on its
+deadline, so `--concurrency 4` or lower suits a Codex run.
+
+skills-replay's two scaffolds use GNU `sed -i`, which BSD sed on macOS
+refuses, so on a Mac those cases stop at `Scaffold failed` under either
+backend. That is the cases' fixture, which this adapter runs unchanged. The `exec` profile still records
 only shell calls. The 55/55 coverage below was measured on the older
 revision's graders.
 

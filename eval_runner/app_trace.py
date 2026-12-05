@@ -33,7 +33,8 @@ def transform(wire, root_id, links, process, cwd, stdout, hook_plan=None):
         pending_rpc, tool_requests, tool_replies = {}, {}, {}
         threads, turns, completions, finals, final_positions, turn_ends = {}, {}, {}, {}, {}, {}
         code, active, response_pending, operations, messages, questions = {}, {}, {}, {}, [], {}
-        sleeps = {}
+        sleeps, retries = {}, []
+        evidence['retries'] = retries
         seen_responses, received_ids = set(), set()
         for index, record in enumerate(wire):
             direction, message = record['direction'], record['message']
@@ -89,6 +90,11 @@ def transform(wire, root_id, links, process, cwd, stdout, hook_plan=None):
                     if not ((kind == 'custom_tool_call' and item['name'] == 'exec')
                             or (kind == 'function_call' and item['name'] in ('wait', 'request_user_input_async'))
                             or (kind == 'function_call' and item['name'] == 'sleep' and item.get('namespace') == 'clock')):
+                        if item.get('namespace') == 'collaboration':
+                            # The model's own multi-agent tools: their task text reaches the
+                            # child encrypted, so no Agent call can be written for them.
+                            raise ValueError('Native collaboration tool, not the supplied Agent: '
+                                             'collaboration.' + item['name'] + ' sends its task encrypted')
                         raise ValueError('Untranslated native tool: ' + item.get('name', kind))
                     code[key] = {'event': index, 'operations': [], 'closed': False, 'input': item}
                     if item['name'] == 'exec':
@@ -116,7 +122,9 @@ def transform(wire, root_id, links, process, cwd, stdout, hook_plan=None):
                             if '<hook_prompt' in block.get('text', ''):
                                 hooks.prompt(block['text'], tid, params['turnId'], index, item['id'])
                                 messages.append((index, tid, item['id'], block['text'], 'user'))
-                elif kind not in ('additional_tools', 'reasoning'):
+                # configuration_update carries a model setting the turn changed, such
+                # as its reasoning effort: no tool call, no text.
+                elif kind not in ('additional_tools', 'reasoning', 'configuration_update'):
                     raise ValueError('Untranslated response item: ' + kind)
             elif method == 'rawResponse/completed':
                 group = params['responseId']
@@ -169,7 +177,16 @@ def transform(wire, root_id, links, process, cwd, stdout, hook_plan=None):
                 completions[key] = params['turn']
                 turn_ends[key] = index
             elif method == 'error':
-                raise ValueError('Execution error notification')
+                # Codex reports a transient failure it is about to retry, such
+                # as a 429 that drops the response stream, with willRetry true.
+                # The retried response is the one the turn completes with; a
+                # failed attempt's items never reach a response boundary, so
+                # they still leave the evidence incomplete below. Any other
+                # error ends the run.
+                if params.get('willRetry') is not True:
+                    raise ValueError('Execution error notification')
+                retries.append({'wire_index': index, 'thread_id': tid, 'turn_id': params.get('turnId'),
+                                'error': params.get('error')})
             elif method in ('hook/started', 'hook/completed'):
                 hooks.event(method, params, index)
         if pending_rpc or set(turns) != set(completions) or not turns:
@@ -188,7 +205,12 @@ def transform(wire, root_id, links, process, cwd, stdout, hook_plan=None):
             raise ValueError('A completed thread has no recorded model response count')
         if any(not c['closed'] or not c.get('group') for c in code.values()):
             raise ValueError('Model code call lacks complete observed operations or response group')
-        question_calls = {k for k, c in code.items() if c['input']['name'] == 'request_user_input_async'}
+        # A question call Codex refused before delivery, such as one whose
+        # arguments it couldn't parse, showed the user nothing: its output
+        # says so, and it projects to no message.
+        question_calls = {k for k, c in code.items() if c['input']['name'] == 'request_user_input_async'
+                          and not (k not in questions and isinstance(c.get('output'), str)
+                                   and c['output'].startswith('failed to parse function arguments'))}
         if set(questions) != question_calls:
             raise ValueError('Asynchronous question calls and delivered messages disagree')
         for key, delivery in questions.items():
@@ -198,7 +220,10 @@ def transform(wire, root_id, links, process, cwd, stdout, hook_plan=None):
                     or any(start.get(k) != end.get(k) for k in ('text', 'questions', 'phase', 'delivery'))
                     or start.get('phase') != 'final_answer' or not isinstance(start.get('text'), str)
                     or not start['text'] or not isinstance(arguments.get('questions'), list)
-                    or not arguments['questions'] or start.get('questions') != arguments['questions']
+                    or not arguments['questions'] or not all(isinstance(q, dict) for q in arguments['questions'])
+                    # Codex delivers a question the model gave no options with
+                    # "options": null; it is the same question.
+                    or start.get('questions') != [{'options': None, **q} for q in arguments['questions']]
                     or json.loads(call['output']) != {'accepted': True}):
                 raise ValueError('Asynchronous question arguments, delivery or result disagree')
             # Preserve the actual user-visible message as well as the native
