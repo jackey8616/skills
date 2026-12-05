@@ -2,12 +2,13 @@
 // The layout itself is checked by hand in a browser; this covers the choices
 // behind it: which period is shown, its change from the previous one of the
 // same model, which period the 2x2s show, the grader summary, the charts' axis
-// labels and their line per model, the commit and CLI pairs the Models section
-// offers and each model's period at one, and the period picker's groups.
+// labels and their line per model, each model's label naming its vendor, the
+// commit and per-vendor CLI versions the Models section offers and each model's
+// period there, its scores with and without the skill, and the period picker's groups.
 "use strict";
 const assert = require("node:assert/strict");
 const {
-  sharedPairs, entriesAt, pickerOptions, firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel,
+  sharedSets, entriesAt, pickerOptions, versionsAt, modelLabel, labelPeriods, withWithout, tokensText, judgeText, firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel,
   modelsByFirst, modelsByNewest, latestForCompare, previousSameModel, pickerGroups, ratePath,
 } = require("./app.js");
 
@@ -156,48 +157,100 @@ test("the previous period of the same model may be a partial one", () => {
 });
 
 const V7 = "2.1.337 (Claude Code)", V8 = "2.1.338 (Claude Code)";
-const pairsOf = (ps) => sharedPairs(ps).map((p) => [p.commit, p.cli, p.models, p.last.id]);
-test("the Models picker offers each commit and CLI pair two models ran, newest first", () => {
+const X1 = "codex-cli 0.166.0", X2 = "codex-cli 0.167.0", G = "gpt-6.2-sol";
+const pairsOf = (ps) => sharedSets(ps).map((p) => [p.commit, p.clis.claude, p.models, p.last.id]);
+test("the Models picker offers each commit and CLI version two models ran, newest first", () => {
   // "a" twice, Sonnet and Opus; "b" Sonnet alone; "c" all three.
   const ps = [M(1, S, 3, { commit_sha: "a" }), M(2, O, 3, { commit_sha: "a" }), M(3, S, 4, { commit_sha: "b" }),
     M(4, H, 5, { commit_sha: "c" }), M(5, O, 5, { commit_sha: "c" }), M(6, S, 6, { commit_sha: "c" })];
   assert.deepEqual(pairsOf(ps), [["c", V7, [S, O, H], 6], ["a", V7, [O, S], 2]]);
 });
-test("the same commit on another claude --version is another pair", () => {
+test("the same commit on another claude --version is another set", () => {
   const ps = [M(1, S, 3, { commit_sha: "a" }), M(2, O, 3, { commit_sha: "a" }),
     M(3, O, 4, { commit_sha: "b" }), M(4, S, 5, { commit_sha: "b", claude_version: V8 })];
   assert.deepEqual(pairsOf(ps), [["a", V7, [O, S], 2]]);
 });
-test("the pickers offer every commit and every CLI version, each newest first", () => {
+test("the pickers offer every commit and every CLI version of each vendor, each newest first", () => {
   const ps = [M(1, S, 3, { commit_sha: "a", claude_version: "2.1.336" }), M(2, O, 4, { commit_sha: "b" }),
-    M(3, S, 5, { commit_sha: "a" }), M(4, H, 6, { commit_sha: "c", claude_version: "2.1.336" })];
+    M(3, S, 5, { commit_sha: "a" }), M(4, H, 6, { commit_sha: "c", claude_version: "2.1.336" }),
+    M(5, G, 7, { commit_sha: "c", vendor: "codex", claude_version: X1 })];
   const o = pickerOptions(ps);
-  assert.deepEqual(o.commits.map((c) => [c.commit, c.last.id]), [["c", 4], ["a", 3], ["b", 2]]);
-  assert.deepEqual(o.clis.map((c) => [c.cli, c.last.id]), [["2.1.336", 4], [V7, 3]]);
+  assert.deepEqual(o.commits.map((c) => [c.commit, c.last.id]), [["c", 5], ["a", 3], ["b", 2]]);
+  assert.deepEqual(Object.keys(o.clis), ["claude", "codex"]);
+  assert.deepEqual(o.clis.claude.map((c) => [c.cli, c.last.id]), [["2.1.336", 4], [V7, 3]]);
+  assert.deepEqual(o.clis.codex.map((c) => [c.cli, c.last.id]), [[X1, 5]]);
 });
 test("CLI versions compare as strings, as the periods table holds them", () => {
-  assert.deepEqual(sharedPairs([M(1, S, 3, { claude_version: "2.1.337" }), M(2, O, 4)]), []);
+  assert.deepEqual(sharedSets([M(1, S, 3, { claude_version: "2.1.337" }), M(2, O, 4)]), []);
 });
-test("no pair two models ran offers nothing", () => {
-  assert.deepEqual(sharedPairs([M(1, S, 4, { commit_sha: "a" }), M(2, O, 5, { commit_sha: "b" })]), []);
-  assert.deepEqual(sharedPairs(mixed.filter((p) => p.model === S)), []);
+test("no commit two models ran offers nothing", () => {
+  assert.deepEqual(sharedSets([M(1, S, 4, { commit_sha: "a" }), M(2, O, 5, { commit_sha: "b" })]), []);
+  assert.deepEqual(sharedSets(mixed.filter((p) => p.model === S)), []);
 });
-const at = (commit, cli = V7) => ({ commit, cli });
-test("at a pair, a model's latest complete period, else its newest partial one", () => {
+const at = (commit, cli = V7, codex) => ({ commit, clis: { claude: cli, ...(codex ? { codex } : {}) } });
+test("at a set, a model's latest complete period, else its newest partial one", () => {
   const ps = [M(1, S, 4, { commit_sha: "b" }), M(2, O, 4, { commit_sha: "b", partial: 1 }), M(3, S, 5, { commit_sha: "b", partial: 1 })];
   assert.deepEqual(entriesAt(ps, [S, O], at("b")).map((e) => [e.model, e.period.id, e.partial]), [[S, 1, false], [O, 2, true]]);
 });
-test("a model with no period at the pair has none, never another commit's or CLI's", () => {
+test("a model with no period at the set has none, never another commit's or CLI's", () => {
   const ps = [M(1, H, 3, { commit_sha: "b", claude_version: V8 }), M(2, S, 4, { commit_sha: "b" }), M(3, O, 5, { commit_sha: "b" }), M(4, H, 6, { commit_sha: "c" })];
   assert.deepEqual(entriesAt(ps, [O, S, H], at("b")).map((e) => [e.model, e.period.id]), [[O, 3], [S, 2]]);
 });
-test("on bench.db's periods, the pair offered is b9dc07a on 2.1.337: #5 and #4", () => {
+test("on bench.db's periods, the set offered is b9dc07a on 2.1.337: #5 and #4", () => {
   const V6 = "2.1.336 (Claude Code)";
   const ps = [M(1, S, 4, { commit_sha: "3f4c0ff", claude_version: V6 }), M(2, S, 4, { commit_sha: "b46dd81", claude_version: V6 }),
     M(3, O, 4, { commit_sha: "49e95e2", claude_version: V6 }), M(4, S, 5, { commit_sha: "b9dc07a" }), M(5, O, 5, { commit_sha: "b9dc07a" })];
-  const pairs = sharedPairs(ps);
-  assert.deepEqual(pairs.map((p) => [p.commit, p.cli]), [["b9dc07a", V7]]);
-  assert.deepEqual(entriesAt(ps, [O, S], pairs[0]).map((e) => e.period.id), [5, 4]);
+  const sets = sharedSets(ps);
+  assert.deepEqual(sets.map((p) => [p.commit, p.clis]), [["b9dc07a", { claude: V7 }]]);
+  assert.deepEqual(entriesAt(ps, [O, S], sets[0]).map((e) => e.period.id), [5, 4]);
+});
+
+// Codex periods beside Claude Code's: the vendor column, codex --version in claude_version.
+test("a period's model is labelled with its vendor; a period from before the vendor column is Claude Code's", () => {
+  assert.equal(modelLabel({ model: G, vendor: "codex" }), "gpt-6.2-sol (Codex)");
+  assert.equal(modelLabel({ model: S, vendor: "claude" }), "claude-sonnet-5-5 (Claude Code)");
+  assert.equal(modelLabel({ model: S }), "claude-sonnet-5-5 (Claude Code)");
+  const [old, codex] = labelPeriods([{ id: 1, model: S }, { id: 2, model: G, vendor: "codex" }]);
+  assert.deepEqual([old.model, old.model_id, old.vendor], ["claude-sonnet-5-5 (Claude Code)", S, "claude"]);
+  assert.deepEqual([codex.model, codex.model_id, codex.vendor], ["gpt-6.2-sol (Codex)", G, "codex"]);
+  // Labelling twice changes nothing.
+  assert.equal(labelPeriods([codex])[0].model, "gpt-6.2-sol (Codex)");
+});
+test("the Models section compares a Claude Code model and a Codex model at one commit, each on its own CLI version", () => {
+  const ps = labelPeriods([M(1, S, 4, { commit_sha: "a" }), M(2, G, 5, { commit_sha: "a", vendor: "codex", claude_version: X1 }),
+    M(3, S, 3, { commit_sha: "z" })]);
+  const sets = sharedSets(ps);
+  assert.deepEqual(sets.map((x) => [x.commit, x.clis, x.models, x.last.id]),
+    [["a", { codex: X1, claude: V7 }, ["gpt-6.2-sol (Codex)", "claude-sonnet-5-5 (Claude Code)"], 2]]);
+  assert.deepEqual(entriesAt(ps, sets[0].models, sets[0]).map((e) => [e.model, e.period.id]),
+    [["gpt-6.2-sol (Codex)", 2], ["claude-sonnet-5-5 (Claude Code)", 1]]);
+  assert.deepEqual(versionsAt(ps, "a"), { codex: [X1], claude: [V7] });
+});
+test("a vendor with two CLI versions at one commit offers a set for each", () => {
+  const ps = labelPeriods([M(1, S, 3, { commit_sha: "a" }), M(2, G, 4, { commit_sha: "a", vendor: "codex", claude_version: X1 }),
+    M(3, G, 5, { commit_sha: "a", vendor: "codex", claude_version: X2 }), M(4, O, 6, { commit_sha: "a" })]);
+  assert.deepEqual(sharedSets(ps).map((x) => [x.clis.codex, x.clis.claude, x.models.length, x.last.id]),
+    [[X2, V7, 3, 4], [X1, V7, 3, 4]]);
+  const older = entriesAt(ps, sharedSets(ps)[1].models, at("a", V7, X1)).map((e) => e.period.id);
+  assert.deepEqual(older, [4, 2, 1]);
+});
+test("a commit where one vendor ran two models still compares them, as before", () => {
+  const ps = labelPeriods([M(1, S, 3, { commit_sha: "a" }), M(2, O, 4, { commit_sha: "a" }),
+    M(3, G, 5, { commit_sha: "b", vendor: "codex", claude_version: X1 })]);
+  assert.deepEqual(sharedSets(ps).map((x) => [x.commit, x.clis]), [["a", { claude: V7 }]]);
+});
+test("each model's score with the skill, and beside it without, – when it ran no baseline", () => {
+  assert.deepEqual(withWithout(0.8, 0.55, { ablation: "with-without" }), { with: "80%", without: "55% without" });
+  assert.deepEqual(withWithout(0.8, null, { ablation: "none" }), { with: "80%", without: "– without" });
+  assert.deepEqual(withWithout(0.8, 0.3, { ablation: "none" }), { with: "80%", without: "– without" });
+  assert.deepEqual(withWithout(null, null, { ablation: "with-without" }), { with: "–", without: "– without" });
+});
+test("the periods table's judge and tokens, – for a period recorded before them", () => {
+  assert.equal(judgeText({ judge_model: "claude-haiku-5-5", judge_transport: "claude-cli" }), "claude-haiku-5-5 (claude-cli)");
+  assert.equal(judgeText({}), "–");
+  assert.equal(tokensText({ input_tokens: 604000, output_tokens: 20004 }), "604K in, 20K out");
+  assert.equal(tokensText({ input_tokens: 25000000, output_tokens: 1500000 }), "25M in, 1.5M out");
+  assert.equal(tokensText({ cost_usd: 1.5 }), "–");
 });
 
 test("the picker groups periods by model, the model with the newest period first", () => {

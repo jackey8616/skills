@@ -6,10 +6,13 @@ artifacts. Unsupported models/settings must not silently select another judge.
 import json
 import os
 import re
+import shutil
+import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
 
+from .pins import BACKEND_VERSIONS, CODEX_JUDGE_EFFORT, CODEX_JUDGE_MODEL, JUDGE_CLI_VERSION
 from .process import run, version
 
 SYSTEM = ["You are a Claude agent, built on Anthropic's Claude Agent SDK.",
@@ -28,10 +31,28 @@ CLI_CONTEXT = ('Claude Code adds environment, model identity and date context. '
                'but its complete request is not byte-identical to the native internal judge.')
 
 
+# A Codex period's own judge: the native profile's criterion, prompt, three
+# votes and majority, asked of a pinned Codex model through the app-server.
+# Not byte-identical to Claude's judge: another model, its own instructions
+# around the system line, and no max_tokens or thinking settings to match.
+CODEX_PROFILE = {'reference': f"Codex CLI {BACKEND_VERSIONS['codex'].split()[-1]} app-server, the native profile's prompt",
+                 'model': CODEX_JUDGE_MODEL, 'reasoning_effort': CODEX_JUDGE_EFFORT,
+                 'system': [SYSTEM[-1]], 'tools': [], 'sandbox': 'read-only',
+                 'votes': 3, 'decision': 'strict majority', 'pass_parser': PROFILE['pass_parser'],
+                 'text_limit': PROFILE['text_limit'], 'trace_limit': PROFILE['trace_limit'], 'transport': 'codex', 'engine': 'codex app-server',
+                 'cli_version': BACKEND_VERSIONS['codex'],
+                 'additional_context': ('Codex adds its own base instructions and environment context; '
+                                        'the criterion, prompt and vote rule are the native profile\'s.')}
+
+
 def profile(transport='api', scoring='native'):
+    if transport == 'codex':
+        if scoring != 'native':
+            raise ValueError('The Codex judge runs the native profile only')
+        return dict(CODEX_PROFILE)
     result = {**PROFILE, 'transport': transport,
             'engine': 'claude -p' if transport == 'claude-cli' else 'Anthropic Messages API',
-            **({'cli_version': '2.1.314 (Claude Code)', 'additional_context': CLI_CONTEXT}
+            **({'cli_version': JUDGE_CLI_VERSION, 'additional_context': CLI_CONTEXT}
                if transport == 'claude-cli' else {})}
     if scoring in ('evidence-v1', 'evidence-v2'):
         from .structured_judge import SETTINGS, SETTINGS_V2
@@ -73,7 +94,7 @@ class CLIJudge:
 
     def __call__(self, text):
         if version('claude') != self.profile['cli_version']:
-            raise ValueError('Claude CLI judge requires the measured version 2.1.314')
+            raise ValueError(f'Claude CLI judge requires the measured version {JUDGE_CLI_VERSION}')
         self.votes += 1
         dest = self.output / f'vote-{self.votes}'
         cwd = dest / 'workdir'
@@ -104,6 +125,73 @@ class CLIJudge:
         # a completed vote solely because the counter is nonzero.
         return {'text': result['result'], 'model': self.profile['model'],
                 'process': proc, 'cli_result': result}
+
+
+class CodexJudge:
+    """Three independent votes, each a fresh Codex app-server thread with no
+    tools of its own, read-only, in an empty directory, its own CODEX_HOME.
+
+    Codex owns authentication: auth.json is copied into the private home, as
+    the execution adapter does, never read or written to an artifact.
+    """
+
+    def __init__(self, output, scoring='native'):
+        self.output = output
+        self.profile = profile('codex', scoring)
+        self.votes = 0
+
+    def params(self):
+        return {'model': self.profile['model'], 'approvalPolicy': 'never', 'sandbox': 'read-only',
+                'dynamicTools': [], 'developerInstructions': SYSTEM[-1],
+                'config': {'model_reasoning_effort': self.profile['reasoning_effort'],
+                           'features.multi_agent': False, 'features.hooks': False, 'web_search': 'disabled'}}
+
+    def request(self, text):
+        return {'kind': 'codex', 'thread': self.params(), 'input': text, 'artifact_directory': str(self.output),
+                'additional_context': self.profile['additional_context']}
+
+    def __call__(self, text):
+        from .app_server import AppServer, ProtocolError
+        if version('codex') != self.profile['cli_version']:
+            raise ValueError(f"Codex judge requires the measured version {self.profile['cli_version']}")
+        self.votes += 1
+        dest = self.output / f'vote-{self.votes}'
+        cwd = dest / 'workdir'
+        cwd.mkdir(parents=True)
+        (dest / 'request.json').write_text(json.dumps(self.request(text), indent=2) + '\n')
+
+        def no_tools(request):
+            raise ProtocolError('The judge has no tools: ' + str(request.get('tool')))
+
+        auth_home = Path(os.environ.get('CODEX_HOME', str(Path.home() / '.codex')))
+        try:
+            with tempfile.TemporaryDirectory(prefix='skills-judge-auth-') as private:
+                if (auth_home / 'auth.json').is_file():
+                    shutil.copyfile(auth_home / 'auth.json', Path(private) / 'auth.json')
+                    (Path(private) / 'auth.json').chmod(0o600)
+                env = {k: v for k, v in os.environ.items() if not k.startswith('CODEX_')}
+                env['CODEX_HOME'] = private
+                argv = ['codex', 'app-server', '--stdio', '-c', 'features.multi_agent=false']
+                with AppServer(argv, cwd, dest / 'transport', env, 180, no_tools) as server:
+                    server.initialize()
+                    started = server.start_thread({**self.params(), 'cwd': str(cwd)})
+                    if started.get('model') != self.profile['model']:
+                        raise ValueError(f'Codex judge model changed; see {dest / "transport"}')
+                    thread = started['thread']['id']
+                    turn = server.turn(thread, text)
+                    with server.condition:
+                        items = [p['item'] for method, p in server.notifications
+                                 if method == 'item/completed' and p.get('threadId') == thread
+                                 and p.get('turnId') == turn['id']]
+                    if any(i.get('type') not in ('userMessage', 'agentMessage', 'reasoning') for i in items):
+                        raise ValueError(f'Codex judge used a tool; see {dest / "transport"}')
+                    answers = [i.get('text') for i in items if i.get('type') == 'agentMessage'
+                               and i.get('phase') == 'final_answer']
+        except (ProtocolError, TimeoutError) as exc:
+            raise ValueError(f'Codex judge failed: {exc}; see {dest / "transport"}') from None
+        if len(answers) != 1 or not isinstance(answers[0], str):
+            raise ValueError(f'Codex judge gave no single final answer; see {dest / "transport"}')
+        return {'text': answers[0], 'model': self.profile['model']}
 
 
 class APIJudge:

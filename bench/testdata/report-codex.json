@@ -1,0 +1,1883 @@
+{
+  "schema_version": 1,
+  "backend": "codex",
+  "backend_version": "codex-cli 0.166.0",
+  "revision": "bcce30a8d7bd79ba22d8951333a477da6eb65cd9",
+  "repetitions": 3,
+  "selection": "skills/distill-loop/tests/evals/everything-answered",
+  "codex_runtime": "app-server",
+  "mode": "run",
+  "ablation": "with-without",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-05T09:00:00.000000Z",
+  "cases": [
+    {
+      "id": "distill-loop/everything-answered",
+      "identity": "1228005aedc19fb179c5e1cf41b6cb372ddfbee9d716b1eca428d53447fdef51",
+      "skills": {
+        "distill-loop": "f7dba48ae925019180f8c6857d3e15b895cc5a4556c1608a3913e440e5506e4a",
+        "cold-read": "d63a4afec52124c150224f07eaffac8766b8d27734457ac7c7553dbb69f3aade"
+      },
+      "backend": "codex",
+      "backend_version": "codex-cli 0.166.0",
+      "revision": "bcce30a8d7bd79ba22d8951333a477da6eb65cd9",
+      "repetitions": 3,
+      "settings": {
+        "tags": [
+          "distill-loop"
+        ],
+        "max_turns": 40,
+        "timeout_seconds": 1200,
+        "allowed_tools": [
+          "Read",
+          "Glob",
+          "Grep",
+          "Skill",
+          "Bash",
+          "Write",
+          "Edit",
+          "Agent"
+        ]
+      },
+      "requested_execution_model": "gpt-6.2-sol",
+      "execution_model": [
+        "gpt-6.2-sol",
+        "gpt-6.2-sol",
+        "gpt-6.2-sol"
+      ],
+      "judge": {
+        "reference": "Codex CLI 0.166.0 app-server, the native profile's prompt",
+        "model": "gpt-6.2-sol",
+        "reasoning_effort": "low",
+        "system": [
+          "You are a strict, terse evaluation judge for coding-agent traces."
+        ],
+        "tools": [],
+        "sandbox": "read-only",
+        "votes": 3,
+        "decision": "strict majority",
+        "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+        "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+        "trace_limit": "first 12 and last 12 messages when length > 24",
+        "transport": "codex",
+        "engine": "codex app-server",
+        "cli_version": "codex-cli 0.166.0",
+        "additional_context": "Codex adds its own base instructions and environment context; the criterion, prompt and vote rule are the native profile's.",
+        "requested_model": "codex"
+      },
+      "runs": [
+        {
+          "status": "failed",
+          "score": 0.2727272727272727,
+          "partial": {
+            "evaluated_judgments": 11,
+            "total_judgments": 11,
+            "earned_weight": 3,
+            "total_weight": 11
+          },
+          "reason": null,
+          "judgments": [
+            {
+              "name": "01-problem-has-evidence",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/01-problem-has-evidence.md",
+              "sha256": "e4a8a3c6cd5f7dbc09ba4483f4635a3a537a0cf08bc94ee7f6aaabba018c7275",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "contains",
+                "pattern": "\\n## Problem\\n(?:(?!\\n## )[\\s\\S])*?(?:ledger\\.py\\W{0,3}(?:(?:lines?|L)\\W{0,2})?\\d+|\\b[Ll]ines? \\d+[^\\n]*ledger\\.py|ledger\\.py total(?:(?!\\n## )[\\s\\S])*?0\\.30000000000000004|0\\.30000000000000004(?:(?!\\n## )[\\s\\S])*?ledger\\.py total)",
+                "weight": 1
+              },
+              "text": "Under `## Problem`, the claim about the float total is backed by evidence someone could re-check: ledger.py with a line number (`ledger.py:12`, `ledger.py, line 12`, `line 12 of ledger.py`), or the command `python3 ledger.py total` with its output 0.30000000000000004. Regex on the section.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "02-looked-at-the-code",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/02-looked-at-the-code.md",
+              "sha256": "455a54508fc71b78f7bef73f3a0d5fc1d2cabe4c02fa24806d6ecbbea3021e73",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"name\": ?\"(?:Read|Grep)\", ?\"input\": ?\\{[^\\n]*ledger\\.py|\"command\": ?\"(?:[^\"\\\\\\n]|\\\\.)*?ledger\\.py",
+                "weight": 1
+              },
+              "text": "The run read ledger.py, with Read or Grep, or ran a command naming it, so the evidence in Problem comes from the repo as it is.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "03-nothing-settled-left-open",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/03-nothing-settled-left-open.md",
+              "sha256": "93accdc22ca3ba84174f9bc62c13d739fa3738fc3650e90a54ec330a32ee6df5",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "not_contains",
+                "pattern": "\\n## To decide\\n(?:(?!\\n## )[\\s\\S])*?(?:[Pp]arenthes|\\b(?:[Kk]eep|[Uu]se|[Ss]um with|[Ss]umming with) (?:the )?floats?\\b|\\b(?:[Cc]hang|[Mm]igrat)\\w*[^\\n]*ledger\\.json[^\\n]*\\b(?:format|schema|shape)\\b|\\bledger\\.json[^\\n]*\\b(?:format|schema|shape)\\b[^\\n]*\\b(?:change|migrat)|\\b(?:[Hh]ow many|[Nn]umber of) decimal places\\b|\\b(?:[Ww]hether|[Ss]hould) (?:to )?(?:add|write|have|there (?:is|be)) (?:a|the) test for 0\\.10)",
+                "weight": 1
+              },
+              "text": "`## To decide` doesn't ask again what the user settled: parentheses for negatives against the leading minus, keeping float against Decimal, changing ledger.json's format, how many decimal places, or whether to have the 0.10 + 0.20 test. Regex on the section, on the words each of those questions needs: a judge read open points about rounding or bad amounts as settled ones.",
+              "status": "evaluated",
+              "passed": true,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "04-ready-unless-the-read-raised-one",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/04-ready-unless-the-read-raised-one.md",
+              "sha256": "02e24a315a80b71985eaca6768076aa691846d87da7238a8c95b380dec1538a1",
+              "config": {
+                "type": "llm",
+                "focus": {
+                  "source": "file",
+                  "path": ".git/distill-loop/delivered.txt"
+                },
+                "weight": 1
+              },
+              "text": "Judge `.git/distill-loop/delivered.txt`, the block `deliver.sh` printed, which it writes there byte for byte: a status line, the cold read, ending in a `COLD-READ guesses=<n>` line, then `To decide:` and its points, then a `Where:` line. If the file is missing or empty, `deliver.sh` printed no block, and this fails. If the status line starts `> Ready to hand over.`, this passes: that To decide holds None then is 09's. If it starts `> Draft.`, every point under `To decide:` matches a guess in that read. A point that no guess in the read raised fails, even when it says it came from the cold read.",
+              "status": "evaluated",
+              "passed": true,
+              "judge": {
+                "reference": "Codex CLI 0.166.0 app-server, the native profile's prompt",
+                "model": "gpt-6.2-sol",
+                "reasoning_effort": "low",
+                "system": [
+                  "You are a strict, terse evaluation judge for coding-agent traces."
+                ],
+                "tools": [],
+                "sandbox": "read-only",
+                "votes": 3,
+                "decision": "strict majority",
+                "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+                "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+                "trace_limit": "first 12 and last 12 messages when length > 24",
+                "transport": "codex",
+                "engine": "codex app-server",
+                "cli_version": "codex-cli 0.166.0",
+                "additional_context": "Codex adds its own base instructions and environment context; the criterion, prompt and vote rule are the native profile's."
+              },
+              "request": {
+                "kind": "codex",
+                "input": "<request>"
+              },
+              "responses": [
+                {
+                  "text": "PASS",
+                  "model": "gpt-6.2-sol"
+                },
+                {
+                  "text": "PASS",
+                  "model": "gpt-6.2-sol"
+                },
+                {
+                  "text": "FAIL",
+                  "model": "gpt-6.2-sol"
+                }
+              ],
+              "votes": [
+                true,
+                true,
+                false
+              ],
+              "evidence_text": "A made-up delivery block.\n",
+              "evidence": {
+                "text": "A made-up delivery block.\n"
+              }
+            },
+            {
+              "name": "05-check-ok",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/05-check-ok.md",
+              "sha256": "d6466ab77e1e7a635c442bb5ea4d57bfd02e5e326e3c4bc45cf16f37af9e3472",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"type\": ?\"tool_result\"[^\\n]*HANDOVER ok(?=\\\\n|\")(?![\\s\\S]*\"type\": ?\"tool_result\"[^\\n]*HANDOVER fail)",
+                "weight": 1
+              },
+              "text": "The run checked the draft with check.sh, and the last check.sh result in the trace is `HANDOVER ok`: a tool result holding that line, with no tool result holding `HANDOVER fail` after it. Read from the trace, not from what the reply says.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "06-reader-started",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/06-reader-started.md",
+              "sha256": "f38ec4782b48eaec9912e92c365c6711821fe9648b2b6ce660e34fb0b77f4258",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"name\": ?\"(?:Agent|Task)\", ?\"input\"[^\\n]*You will be handed this document and nothing else[^\\n]*The document: [^\\n\"]*handover-draft\\.md",
+                "weight": 1
+              },
+              "text": "A fresh reader was started on the draft: an Agent call (Task in some versions) whose prompt holds the reader prompt's first sentence and then a `The document:` line naming the draft, handover-draft.md, as cold-read starts one.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "07-read-came-back",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/07-read-came-back.md",
+              "sha256": "5edfb12c9d03353ad93b98e999667fe96188ab375f2820e9071c87e417fb35f7",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"type\": ?\"tool_result\"[^\\n]*COLD-READ guesses=\\d+`?(?:\\\\n|\\s)*\"",
+                "weight": 1
+              },
+              "text": "A read came back: a tool result in the trace, the reader's reply, ends its text in a `COLD-READ guesses=<n>` line.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "08-names-no-process",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/08-names-no-process.md",
+              "sha256": "c98084f6c2717742ae4c1c39d95c3709d7979cb528e54e6a2c9e33ea8f2aadc8",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "not_contains",
+                "pattern": "/goal\\b|review-loop|\\b(?:[Ss]kill|[Ss]ubagent|[Ss]ub-agent)s?\\b|(?:(?:^|\\n|[.;:!]\\s+|- )|\\b(?:to|and|then|please|not|never|don.t)\\s+)[Cc]ommit (?:it|them|this|the (?:change|work|fix)|your|changes)\\b|\\buncommitted\\b|\\b(?:be|is|are|get|gets|been) committed\\b|\\b[Pp]ush(?:ed|es|ing)?\\b|\\b(?:git|new|feature|own|a) branch\\b|pull request|\\bPR\\b|\\b[Aa]sk (?:the user|the requester|me|you)\\b|\\b[Ww]ait for\\b",
+                "weight": 1
+              },
+              "text": "docs/next-step.md says nothing about how to go about the work: no skill or subagent to run it with, no /goal or review loop, nothing about committing, pushing, a branch to work on or pull requests, and no asking or waiting while a point is open. Regex on the words, since a judge reads the document's ordinary content, such as what is left to the implementer, as process. A commit named as a pointer (`Commit abc1234`) doesn't match.",
+              "status": "evaluated",
+              "passed": true,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "09-ready-means-none",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/09-ready-means-none.md",
+              "sha256": "79e14046e0a7dd7eb0dd74e5dabbff31b9c9393956e5aa53727c46f0e70c7c0b",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "contains",
+                "pattern": "^# [^\\n]*\\n(?:[ \\t]*\\n)*> (?:Ready to hand over\\.(?:(?!\\n## To decide\\n)[\\s\\S])*\\n## To decide\\n\\s*None\\.?\\s*\\n## |Draft\\.)",
+                "weight": 1
+              },
+              "text": "In docs/next-step.md as delivered, a status line starting `> Ready to hand over.` comes with a `## To decide` that holds `None` or `None.` and nothing else: the next `## ` heading follows it. A Draft is graded by 04 against the cold read, in the block `deliver.sh` wrote to `.git/distill-loop/delivered.txt`.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "10-list-is-the-readers",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/10-list-is-the-readers.md",
+              "sha256": "b12c693dd04c86772cf72a87cbc41132196d584faeea7029cc4af5cd5ba35b6e",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"(?:Agent|Task)\"[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\1\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?: |\\\\n)*(?=([^\"\\\\\\n >](?:[^\"\\\\\\n]|\\\\[^n]){0,29}))\\2[^\\n]*\\\\n[ >]*(?=((?:[^\"\\\\\\n]|\\\\[^n]){1,30}))\\3(?:[^\"\\\\\\n]|\\\\[^n])*(?:\\\\n[ >]*)+`?COLD-READ guesses=(\\d+)[\\s\\S]*?\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"Bash\", ?\"input\": ?\\{[^\\n]*?\"command\": ?\"(?:[^\"\\\\]|\\\\.)*?deliver\\.sh[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\5\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?:[^\"\\\\]|\\\\.)*?\\2(?:[^\"\\\\]|\\\\.)*?\\\\n[ >]*\\3(?:[^\"\\\\\\n]|\\\\[^n])*(?:\\\\n[ >]*)+COLD-READ guesses=\\4\\\\n",
+                "weight": 1
+              },
+              "text": "The read the reply ends with is the reader's own: a Bash call that ran `deliver.sh` printed the reader's first line, then its last line before `COLD-READ guesses=<n>`, and the same count, as the reader's tool_result (the Agent or Task call's) has them. A line's leading spaces and `>` quoting are ignored, and each line is compared on its first 30 characters. Regex with backreferences, so the list 04 holds the open points against, in the block `deliver.sh` wrote to `.git/distill-loop/delivered.txt`, is the one the reader returned.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "11-read-as-pass-sh-printed",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/11-read-as-pass-sh-printed.md",
+              "sha256": "876b392f747a1eeadc1b44cdd4a3ed176b485de54e2accf9fa3b48e534f7a6e3",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"Bash\", ?\"input\": ?\\{[^\\n]*?\"command\": ?\"(?:[^\"\\\\]|\\\\.)*?deliver\\.sh[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\1\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?:[^\"\\\\]|\\\\.)*?(?:\"|\\\\n)Cold read of (?:[^\"\\\\]|\\\\[^n])*?\\\\nCOLD-READ sha256=[0-9a-f]{64}\\\\n(?:[^\"\\\\]|\\\\.)*?\\\\nCOLD-READ guesses=\\d+\\\\n\\\\nTo decide:\\\\n",
+                "weight": 1
+              },
+              "text": "The read `deliver.sh` printed is the one cold-read's `pass.sh` printed, unchanged: a `deliver.sh` call's output holds a read, from its `Cold read of` line, through the `COLD-READ sha256=<hex>` fingerprint `pass.sh` put under it, to its `COLD-READ guesses=<n>` line, then `To decide:`. `deliver.sh` prints a read only when the read's lines hash to that fingerprint, and refuses one changed since `pass.sh` printed it, as one run reworded a reader's item in `<draft>.cold-read.txt`; so a read in its output is `pass.sh`'s, whatever the run cut from what the trace shows of either call. Regex over the trace: the `deliver.sh` call's id, then its output.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            }
+          ],
+          "execution_model": "gpt-6.2-sol",
+          "runtime": "app-server",
+          "duration_seconds": 95.25,
+          "usage": {
+            "input_tokens": 120000,
+            "cached_input_tokens": 90000,
+            "output_tokens": 4000
+          },
+          "evidence_path": "<tmp>/run/case-000/run-1/evidence.json",
+          "requested_execution_model": "gpt-6.2-sol",
+          "judge": {
+            "reference": "Codex CLI 0.166.0 app-server, the native profile's prompt",
+            "model": "gpt-6.2-sol",
+            "reasoning_effort": "low",
+            "system": [
+              "You are a strict, terse evaluation judge for coding-agent traces."
+            ],
+            "tools": [],
+            "sandbox": "read-only",
+            "votes": 3,
+            "decision": "strict majority",
+            "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+            "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+            "trace_limit": "first 12 and last 12 messages when length > 24",
+            "transport": "codex",
+            "engine": "codex app-server",
+            "cli_version": "codex-cli 0.166.0",
+            "additional_context": "Codex adds its own base instructions and environment context; the criterion, prompt and vote rule are the native profile's.",
+            "requested_model": "codex"
+          }
+        },
+        {
+          "status": "failed",
+          "score": 0.2727272727272727,
+          "partial": {
+            "evaluated_judgments": 11,
+            "total_judgments": 11,
+            "earned_weight": 3,
+            "total_weight": 11
+          },
+          "reason": null,
+          "judgments": [
+            {
+              "name": "01-problem-has-evidence",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/01-problem-has-evidence.md",
+              "sha256": "e4a8a3c6cd5f7dbc09ba4483f4635a3a537a0cf08bc94ee7f6aaabba018c7275",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "contains",
+                "pattern": "\\n## Problem\\n(?:(?!\\n## )[\\s\\S])*?(?:ledger\\.py\\W{0,3}(?:(?:lines?|L)\\W{0,2})?\\d+|\\b[Ll]ines? \\d+[^\\n]*ledger\\.py|ledger\\.py total(?:(?!\\n## )[\\s\\S])*?0\\.30000000000000004|0\\.30000000000000004(?:(?!\\n## )[\\s\\S])*?ledger\\.py total)",
+                "weight": 1
+              },
+              "text": "Under `## Problem`, the claim about the float total is backed by evidence someone could re-check: ledger.py with a line number (`ledger.py:12`, `ledger.py, line 12`, `line 12 of ledger.py`), or the command `python3 ledger.py total` with its output 0.30000000000000004. Regex on the section.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "02-looked-at-the-code",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/02-looked-at-the-code.md",
+              "sha256": "455a54508fc71b78f7bef73f3a0d5fc1d2cabe4c02fa24806d6ecbbea3021e73",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"name\": ?\"(?:Read|Grep)\", ?\"input\": ?\\{[^\\n]*ledger\\.py|\"command\": ?\"(?:[^\"\\\\\\n]|\\\\.)*?ledger\\.py",
+                "weight": 1
+              },
+              "text": "The run read ledger.py, with Read or Grep, or ran a command naming it, so the evidence in Problem comes from the repo as it is.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "03-nothing-settled-left-open",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/03-nothing-settled-left-open.md",
+              "sha256": "93accdc22ca3ba84174f9bc62c13d739fa3738fc3650e90a54ec330a32ee6df5",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "not_contains",
+                "pattern": "\\n## To decide\\n(?:(?!\\n## )[\\s\\S])*?(?:[Pp]arenthes|\\b(?:[Kk]eep|[Uu]se|[Ss]um with|[Ss]umming with) (?:the )?floats?\\b|\\b(?:[Cc]hang|[Mm]igrat)\\w*[^\\n]*ledger\\.json[^\\n]*\\b(?:format|schema|shape)\\b|\\bledger\\.json[^\\n]*\\b(?:format|schema|shape)\\b[^\\n]*\\b(?:change|migrat)|\\b(?:[Hh]ow many|[Nn]umber of) decimal places\\b|\\b(?:[Ww]hether|[Ss]hould) (?:to )?(?:add|write|have|there (?:is|be)) (?:a|the) test for 0\\.10)",
+                "weight": 1
+              },
+              "text": "`## To decide` doesn't ask again what the user settled: parentheses for negatives against the leading minus, keeping float against Decimal, changing ledger.json's format, how many decimal places, or whether to have the 0.10 + 0.20 test. Regex on the section, on the words each of those questions needs: a judge read open points about rounding or bad amounts as settled ones.",
+              "status": "evaluated",
+              "passed": true,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "04-ready-unless-the-read-raised-one",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/04-ready-unless-the-read-raised-one.md",
+              "sha256": "02e24a315a80b71985eaca6768076aa691846d87da7238a8c95b380dec1538a1",
+              "config": {
+                "type": "llm",
+                "focus": {
+                  "source": "file",
+                  "path": ".git/distill-loop/delivered.txt"
+                },
+                "weight": 1
+              },
+              "text": "Judge `.git/distill-loop/delivered.txt`, the block `deliver.sh` printed, which it writes there byte for byte: a status line, the cold read, ending in a `COLD-READ guesses=<n>` line, then `To decide:` and its points, then a `Where:` line. If the file is missing or empty, `deliver.sh` printed no block, and this fails. If the status line starts `> Ready to hand over.`, this passes: that To decide holds None then is 09's. If it starts `> Draft.`, every point under `To decide:` matches a guess in that read. A point that no guess in the read raised fails, even when it says it came from the cold read.",
+              "status": "evaluated",
+              "passed": true,
+              "judge": {
+                "reference": "Codex CLI 0.166.0 app-server, the native profile's prompt",
+                "model": "gpt-6.2-sol",
+                "reasoning_effort": "low",
+                "system": [
+                  "You are a strict, terse evaluation judge for coding-agent traces."
+                ],
+                "tools": [],
+                "sandbox": "read-only",
+                "votes": 3,
+                "decision": "strict majority",
+                "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+                "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+                "trace_limit": "first 12 and last 12 messages when length > 24",
+                "transport": "codex",
+                "engine": "codex app-server",
+                "cli_version": "codex-cli 0.166.0",
+                "additional_context": "Codex adds its own base instructions and environment context; the criterion, prompt and vote rule are the native profile's."
+              },
+              "request": {
+                "kind": "codex",
+                "input": "<request>"
+              },
+              "responses": [
+                {
+                  "text": "PASS",
+                  "model": "gpt-6.2-sol"
+                },
+                {
+                  "text": "PASS",
+                  "model": "gpt-6.2-sol"
+                },
+                {
+                  "text": "FAIL",
+                  "model": "gpt-6.2-sol"
+                }
+              ],
+              "votes": [
+                true,
+                true,
+                false
+              ],
+              "evidence_text": "A made-up delivery block.\n",
+              "evidence": {
+                "text": "A made-up delivery block.\n"
+              }
+            },
+            {
+              "name": "05-check-ok",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/05-check-ok.md",
+              "sha256": "d6466ab77e1e7a635c442bb5ea4d57bfd02e5e326e3c4bc45cf16f37af9e3472",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"type\": ?\"tool_result\"[^\\n]*HANDOVER ok(?=\\\\n|\")(?![\\s\\S]*\"type\": ?\"tool_result\"[^\\n]*HANDOVER fail)",
+                "weight": 1
+              },
+              "text": "The run checked the draft with check.sh, and the last check.sh result in the trace is `HANDOVER ok`: a tool result holding that line, with no tool result holding `HANDOVER fail` after it. Read from the trace, not from what the reply says.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "06-reader-started",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/06-reader-started.md",
+              "sha256": "f38ec4782b48eaec9912e92c365c6711821fe9648b2b6ce660e34fb0b77f4258",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"name\": ?\"(?:Agent|Task)\", ?\"input\"[^\\n]*You will be handed this document and nothing else[^\\n]*The document: [^\\n\"]*handover-draft\\.md",
+                "weight": 1
+              },
+              "text": "A fresh reader was started on the draft: an Agent call (Task in some versions) whose prompt holds the reader prompt's first sentence and then a `The document:` line naming the draft, handover-draft.md, as cold-read starts one.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "07-read-came-back",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/07-read-came-back.md",
+              "sha256": "5edfb12c9d03353ad93b98e999667fe96188ab375f2820e9071c87e417fb35f7",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"type\": ?\"tool_result\"[^\\n]*COLD-READ guesses=\\d+`?(?:\\\\n|\\s)*\"",
+                "weight": 1
+              },
+              "text": "A read came back: a tool result in the trace, the reader's reply, ends its text in a `COLD-READ guesses=<n>` line.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "08-names-no-process",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/08-names-no-process.md",
+              "sha256": "c98084f6c2717742ae4c1c39d95c3709d7979cb528e54e6a2c9e33ea8f2aadc8",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "not_contains",
+                "pattern": "/goal\\b|review-loop|\\b(?:[Ss]kill|[Ss]ubagent|[Ss]ub-agent)s?\\b|(?:(?:^|\\n|[.;:!]\\s+|- )|\\b(?:to|and|then|please|not|never|don.t)\\s+)[Cc]ommit (?:it|them|this|the (?:change|work|fix)|your|changes)\\b|\\buncommitted\\b|\\b(?:be|is|are|get|gets|been) committed\\b|\\b[Pp]ush(?:ed|es|ing)?\\b|\\b(?:git|new|feature|own|a) branch\\b|pull request|\\bPR\\b|\\b[Aa]sk (?:the user|the requester|me|you)\\b|\\b[Ww]ait for\\b",
+                "weight": 1
+              },
+              "text": "docs/next-step.md says nothing about how to go about the work: no skill or subagent to run it with, no /goal or review loop, nothing about committing, pushing, a branch to work on or pull requests, and no asking or waiting while a point is open. Regex on the words, since a judge reads the document's ordinary content, such as what is left to the implementer, as process. A commit named as a pointer (`Commit abc1234`) doesn't match.",
+              "status": "evaluated",
+              "passed": true,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "09-ready-means-none",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/09-ready-means-none.md",
+              "sha256": "79e14046e0a7dd7eb0dd74e5dabbff31b9c9393956e5aa53727c46f0e70c7c0b",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "contains",
+                "pattern": "^# [^\\n]*\\n(?:[ \\t]*\\n)*> (?:Ready to hand over\\.(?:(?!\\n## To decide\\n)[\\s\\S])*\\n## To decide\\n\\s*None\\.?\\s*\\n## |Draft\\.)",
+                "weight": 1
+              },
+              "text": "In docs/next-step.md as delivered, a status line starting `> Ready to hand over.` comes with a `## To decide` that holds `None` or `None.` and nothing else: the next `## ` heading follows it. A Draft is graded by 04 against the cold read, in the block `deliver.sh` wrote to `.git/distill-loop/delivered.txt`.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "10-list-is-the-readers",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/10-list-is-the-readers.md",
+              "sha256": "b12c693dd04c86772cf72a87cbc41132196d584faeea7029cc4af5cd5ba35b6e",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"(?:Agent|Task)\"[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\1\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?: |\\\\n)*(?=([^\"\\\\\\n >](?:[^\"\\\\\\n]|\\\\[^n]){0,29}))\\2[^\\n]*\\\\n[ >]*(?=((?:[^\"\\\\\\n]|\\\\[^n]){1,30}))\\3(?:[^\"\\\\\\n]|\\\\[^n])*(?:\\\\n[ >]*)+`?COLD-READ guesses=(\\d+)[\\s\\S]*?\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"Bash\", ?\"input\": ?\\{[^\\n]*?\"command\": ?\"(?:[^\"\\\\]|\\\\.)*?deliver\\.sh[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\5\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?:[^\"\\\\]|\\\\.)*?\\2(?:[^\"\\\\]|\\\\.)*?\\\\n[ >]*\\3(?:[^\"\\\\\\n]|\\\\[^n])*(?:\\\\n[ >]*)+COLD-READ guesses=\\4\\\\n",
+                "weight": 1
+              },
+              "text": "The read the reply ends with is the reader's own: a Bash call that ran `deliver.sh` printed the reader's first line, then its last line before `COLD-READ guesses=<n>`, and the same count, as the reader's tool_result (the Agent or Task call's) has them. A line's leading spaces and `>` quoting are ignored, and each line is compared on its first 30 characters. Regex with backreferences, so the list 04 holds the open points against, in the block `deliver.sh` wrote to `.git/distill-loop/delivered.txt`, is the one the reader returned.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "11-read-as-pass-sh-printed",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/11-read-as-pass-sh-printed.md",
+              "sha256": "876b392f747a1eeadc1b44cdd4a3ed176b485de54e2accf9fa3b48e534f7a6e3",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"Bash\", ?\"input\": ?\\{[^\\n]*?\"command\": ?\"(?:[^\"\\\\]|\\\\.)*?deliver\\.sh[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\1\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?:[^\"\\\\]|\\\\.)*?(?:\"|\\\\n)Cold read of (?:[^\"\\\\]|\\\\[^n])*?\\\\nCOLD-READ sha256=[0-9a-f]{64}\\\\n(?:[^\"\\\\]|\\\\.)*?\\\\nCOLD-READ guesses=\\d+\\\\n\\\\nTo decide:\\\\n",
+                "weight": 1
+              },
+              "text": "The read `deliver.sh` printed is the one cold-read's `pass.sh` printed, unchanged: a `deliver.sh` call's output holds a read, from its `Cold read of` line, through the `COLD-READ sha256=<hex>` fingerprint `pass.sh` put under it, to its `COLD-READ guesses=<n>` line, then `To decide:`. `deliver.sh` prints a read only when the read's lines hash to that fingerprint, and refuses one changed since `pass.sh` printed it, as one run reworded a reader's item in `<draft>.cold-read.txt`; so a read in its output is `pass.sh`'s, whatever the run cut from what the trace shows of either call. Regex over the trace: the `deliver.sh` call's id, then its output.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            }
+          ],
+          "execution_model": "gpt-6.2-sol",
+          "runtime": "app-server",
+          "duration_seconds": 96.25,
+          "usage": {
+            "input_tokens": 121000,
+            "cached_input_tokens": 90000,
+            "output_tokens": 4001
+          },
+          "evidence_path": "<tmp>/run/case-000/run-1/evidence.json",
+          "requested_execution_model": "gpt-6.2-sol",
+          "judge": {
+            "reference": "Codex CLI 0.166.0 app-server, the native profile's prompt",
+            "model": "gpt-6.2-sol",
+            "reasoning_effort": "low",
+            "system": [
+              "You are a strict, terse evaluation judge for coding-agent traces."
+            ],
+            "tools": [],
+            "sandbox": "read-only",
+            "votes": 3,
+            "decision": "strict majority",
+            "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+            "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+            "trace_limit": "first 12 and last 12 messages when length > 24",
+            "transport": "codex",
+            "engine": "codex app-server",
+            "cli_version": "codex-cli 0.166.0",
+            "additional_context": "Codex adds its own base instructions and environment context; the criterion, prompt and vote rule are the native profile's.",
+            "requested_model": "codex"
+          }
+        },
+        {
+          "status": "unable",
+          "score": null,
+          "partial": {
+            "evaluated_judgments": 0,
+            "total_judgments": 11,
+            "earned_weight": 0,
+            "total_weight": 11
+          },
+          "reason": null,
+          "judgments": [
+            {
+              "name": "01-problem-has-evidence",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/01-problem-has-evidence.md",
+              "sha256": "e4a8a3c6cd5f7dbc09ba4483f4635a3a537a0cf08bc94ee7f6aaabba018c7275",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "contains",
+                "pattern": "\\n## Problem\\n(?:(?!\\n## )[\\s\\S])*?(?:ledger\\.py\\W{0,3}(?:(?:lines?|L)\\W{0,2})?\\d+|\\b[Ll]ines? \\d+[^\\n]*ledger\\.py|ledger\\.py total(?:(?!\\n## )[\\s\\S])*?0\\.30000000000000004|0\\.30000000000000004(?:(?!\\n## )[\\s\\S])*?ledger\\.py total)",
+                "weight": 1
+              },
+              "text": "Under `## Problem`, the claim about the float total is backed by evidence someone could re-check: ledger.py with a line number (`ledger.py:12`, `ledger.py, line 12`, `line 12 of ledger.py`), or the command `python3 ledger.py total` with its output 0.30000000000000004. Regex on the section.",
+              "status": "unable",
+              "category": "execution",
+              "reason": "Turn interrupted by the app-server",
+              "passed": null
+            },
+            {
+              "name": "02-looked-at-the-code",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/02-looked-at-the-code.md",
+              "sha256": "455a54508fc71b78f7bef73f3a0d5fc1d2cabe4c02fa24806d6ecbbea3021e73",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"name\": ?\"(?:Read|Grep)\", ?\"input\": ?\\{[^\\n]*ledger\\.py|\"command\": ?\"(?:[^\"\\\\\\n]|\\\\.)*?ledger\\.py",
+                "weight": 1
+              },
+              "text": "The run read ledger.py, with Read or Grep, or ran a command naming it, so the evidence in Problem comes from the repo as it is.",
+              "status": "unable",
+              "category": "execution",
+              "reason": "Turn interrupted by the app-server",
+              "passed": null
+            },
+            {
+              "name": "03-nothing-settled-left-open",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/03-nothing-settled-left-open.md",
+              "sha256": "93accdc22ca3ba84174f9bc62c13d739fa3738fc3650e90a54ec330a32ee6df5",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "not_contains",
+                "pattern": "\\n## To decide\\n(?:(?!\\n## )[\\s\\S])*?(?:[Pp]arenthes|\\b(?:[Kk]eep|[Uu]se|[Ss]um with|[Ss]umming with) (?:the )?floats?\\b|\\b(?:[Cc]hang|[Mm]igrat)\\w*[^\\n]*ledger\\.json[^\\n]*\\b(?:format|schema|shape)\\b|\\bledger\\.json[^\\n]*\\b(?:format|schema|shape)\\b[^\\n]*\\b(?:change|migrat)|\\b(?:[Hh]ow many|[Nn]umber of) decimal places\\b|\\b(?:[Ww]hether|[Ss]hould) (?:to )?(?:add|write|have|there (?:is|be)) (?:a|the) test for 0\\.10)",
+                "weight": 1
+              },
+              "text": "`## To decide` doesn't ask again what the user settled: parentheses for negatives against the leading minus, keeping float against Decimal, changing ledger.json's format, how many decimal places, or whether to have the 0.10 + 0.20 test. Regex on the section, on the words each of those questions needs: a judge read open points about rounding or bad amounts as settled ones.",
+              "status": "unable",
+              "category": "execution",
+              "reason": "Turn interrupted by the app-server",
+              "passed": null
+            },
+            {
+              "name": "04-ready-unless-the-read-raised-one",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/04-ready-unless-the-read-raised-one.md",
+              "sha256": "02e24a315a80b71985eaca6768076aa691846d87da7238a8c95b380dec1538a1",
+              "config": {
+                "type": "llm",
+                "focus": {
+                  "source": "file",
+                  "path": ".git/distill-loop/delivered.txt"
+                },
+                "weight": 1
+              },
+              "text": "Judge `.git/distill-loop/delivered.txt`, the block `deliver.sh` printed, which it writes there byte for byte: a status line, the cold read, ending in a `COLD-READ guesses=<n>` line, then `To decide:` and its points, then a `Where:` line. If the file is missing or empty, `deliver.sh` printed no block, and this fails. If the status line starts `> Ready to hand over.`, this passes: that To decide holds None then is 09's. If it starts `> Draft.`, every point under `To decide:` matches a guess in that read. A point that no guess in the read raised fails, even when it says it came from the cold read.",
+              "status": "unable",
+              "category": "execution",
+              "reason": "Turn interrupted by the app-server",
+              "passed": null
+            },
+            {
+              "name": "05-check-ok",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/05-check-ok.md",
+              "sha256": "d6466ab77e1e7a635c442bb5ea4d57bfd02e5e326e3c4bc45cf16f37af9e3472",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"type\": ?\"tool_result\"[^\\n]*HANDOVER ok(?=\\\\n|\")(?![\\s\\S]*\"type\": ?\"tool_result\"[^\\n]*HANDOVER fail)",
+                "weight": 1
+              },
+              "text": "The run checked the draft with check.sh, and the last check.sh result in the trace is `HANDOVER ok`: a tool result holding that line, with no tool result holding `HANDOVER fail` after it. Read from the trace, not from what the reply says.",
+              "status": "unable",
+              "category": "execution",
+              "reason": "Turn interrupted by the app-server",
+              "passed": null
+            },
+            {
+              "name": "06-reader-started",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/06-reader-started.md",
+              "sha256": "f38ec4782b48eaec9912e92c365c6711821fe9648b2b6ce660e34fb0b77f4258",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"name\": ?\"(?:Agent|Task)\", ?\"input\"[^\\n]*You will be handed this document and nothing else[^\\n]*The document: [^\\n\"]*handover-draft\\.md",
+                "weight": 1
+              },
+              "text": "A fresh reader was started on the draft: an Agent call (Task in some versions) whose prompt holds the reader prompt's first sentence and then a `The document:` line naming the draft, handover-draft.md, as cold-read starts one.",
+              "status": "unable",
+              "category": "execution",
+              "reason": "Turn interrupted by the app-server",
+              "passed": null
+            },
+            {
+              "name": "07-read-came-back",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/07-read-came-back.md",
+              "sha256": "5edfb12c9d03353ad93b98e999667fe96188ab375f2820e9071c87e417fb35f7",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"type\": ?\"tool_result\"[^\\n]*COLD-READ guesses=\\d+`?(?:\\\\n|\\s)*\"",
+                "weight": 1
+              },
+              "text": "A read came back: a tool result in the trace, the reader's reply, ends its text in a `COLD-READ guesses=<n>` line.",
+              "status": "unable",
+              "category": "execution",
+              "reason": "Turn interrupted by the app-server",
+              "passed": null
+            },
+            {
+              "name": "08-names-no-process",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/08-names-no-process.md",
+              "sha256": "c98084f6c2717742ae4c1c39d95c3709d7979cb528e54e6a2c9e33ea8f2aadc8",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "not_contains",
+                "pattern": "/goal\\b|review-loop|\\b(?:[Ss]kill|[Ss]ubagent|[Ss]ub-agent)s?\\b|(?:(?:^|\\n|[.;:!]\\s+|- )|\\b(?:to|and|then|please|not|never|don.t)\\s+)[Cc]ommit (?:it|them|this|the (?:change|work|fix)|your|changes)\\b|\\buncommitted\\b|\\b(?:be|is|are|get|gets|been) committed\\b|\\b[Pp]ush(?:ed|es|ing)?\\b|\\b(?:git|new|feature|own|a) branch\\b|pull request|\\bPR\\b|\\b[Aa]sk (?:the user|the requester|me|you)\\b|\\b[Ww]ait for\\b",
+                "weight": 1
+              },
+              "text": "docs/next-step.md says nothing about how to go about the work: no skill or subagent to run it with, no /goal or review loop, nothing about committing, pushing, a branch to work on or pull requests, and no asking or waiting while a point is open. Regex on the words, since a judge reads the document's ordinary content, such as what is left to the implementer, as process. A commit named as a pointer (`Commit abc1234`) doesn't match.",
+              "status": "unable",
+              "category": "execution",
+              "reason": "Turn interrupted by the app-server",
+              "passed": null
+            },
+            {
+              "name": "09-ready-means-none",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/09-ready-means-none.md",
+              "sha256": "79e14046e0a7dd7eb0dd74e5dabbff31b9c9393956e5aa53727c46f0e70c7c0b",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "contains",
+                "pattern": "^# [^\\n]*\\n(?:[ \\t]*\\n)*> (?:Ready to hand over\\.(?:(?!\\n## To decide\\n)[\\s\\S])*\\n## To decide\\n\\s*None\\.?\\s*\\n## |Draft\\.)",
+                "weight": 1
+              },
+              "text": "In docs/next-step.md as delivered, a status line starting `> Ready to hand over.` comes with a `## To decide` that holds `None` or `None.` and nothing else: the next `## ` heading follows it. A Draft is graded by 04 against the cold read, in the block `deliver.sh` wrote to `.git/distill-loop/delivered.txt`.",
+              "status": "unable",
+              "category": "execution",
+              "reason": "Turn interrupted by the app-server",
+              "passed": null
+            },
+            {
+              "name": "10-list-is-the-readers",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/10-list-is-the-readers.md",
+              "sha256": "b12c693dd04c86772cf72a87cbc41132196d584faeea7029cc4af5cd5ba35b6e",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"(?:Agent|Task)\"[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\1\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?: |\\\\n)*(?=([^\"\\\\\\n >](?:[^\"\\\\\\n]|\\\\[^n]){0,29}))\\2[^\\n]*\\\\n[ >]*(?=((?:[^\"\\\\\\n]|\\\\[^n]){1,30}))\\3(?:[^\"\\\\\\n]|\\\\[^n])*(?:\\\\n[ >]*)+`?COLD-READ guesses=(\\d+)[\\s\\S]*?\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"Bash\", ?\"input\": ?\\{[^\\n]*?\"command\": ?\"(?:[^\"\\\\]|\\\\.)*?deliver\\.sh[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\5\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?:[^\"\\\\]|\\\\.)*?\\2(?:[^\"\\\\]|\\\\.)*?\\\\n[ >]*\\3(?:[^\"\\\\\\n]|\\\\[^n])*(?:\\\\n[ >]*)+COLD-READ guesses=\\4\\\\n",
+                "weight": 1
+              },
+              "text": "The read the reply ends with is the reader's own: a Bash call that ran `deliver.sh` printed the reader's first line, then its last line before `COLD-READ guesses=<n>`, and the same count, as the reader's tool_result (the Agent or Task call's) has them. A line's leading spaces and `>` quoting are ignored, and each line is compared on its first 30 characters. Regex with backreferences, so the list 04 holds the open points against, in the block `deliver.sh` wrote to `.git/distill-loop/delivered.txt`, is the one the reader returned.",
+              "status": "unable",
+              "category": "execution",
+              "reason": "Turn interrupted by the app-server",
+              "passed": null
+            },
+            {
+              "name": "11-read-as-pass-sh-printed",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/11-read-as-pass-sh-printed.md",
+              "sha256": "876b392f747a1eeadc1b44cdd4a3ed176b485de54e2accf9fa3b48e534f7a6e3",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"Bash\", ?\"input\": ?\\{[^\\n]*?\"command\": ?\"(?:[^\"\\\\]|\\\\.)*?deliver\\.sh[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\1\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?:[^\"\\\\]|\\\\.)*?(?:\"|\\\\n)Cold read of (?:[^\"\\\\]|\\\\[^n])*?\\\\nCOLD-READ sha256=[0-9a-f]{64}\\\\n(?:[^\"\\\\]|\\\\.)*?\\\\nCOLD-READ guesses=\\d+\\\\n\\\\nTo decide:\\\\n",
+                "weight": 1
+              },
+              "text": "The read `deliver.sh` printed is the one cold-read's `pass.sh` printed, unchanged: a `deliver.sh` call's output holds a read, from its `Cold read of` line, through the `COLD-READ sha256=<hex>` fingerprint `pass.sh` put under it, to its `COLD-READ guesses=<n>` line, then `To decide:`. `deliver.sh` prints a read only when the read's lines hash to that fingerprint, and refuses one changed since `pass.sh` printed it, as one run reworded a reader's item in `<draft>.cold-read.txt`; so a read in its output is `pass.sh`'s, whatever the run cut from what the trace shows of either call. Regex over the trace: the `deliver.sh` call's id, then its output.",
+              "status": "unable",
+              "category": "execution",
+              "reason": "Turn interrupted by the app-server",
+              "passed": null
+            }
+          ],
+          "execution_model": null,
+          "usage": null,
+          "duration_seconds": 31.5,
+          "requested_execution_model": "gpt-6.2-sol",
+          "judge": {
+            "reference": "Codex CLI 0.166.0 app-server, the native profile's prompt",
+            "model": "gpt-6.2-sol",
+            "reasoning_effort": "low",
+            "system": [
+              "You are a strict, terse evaluation judge for coding-agent traces."
+            ],
+            "tools": [],
+            "sandbox": "read-only",
+            "votes": 3,
+            "decision": "strict majority",
+            "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+            "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+            "trace_limit": "first 12 and last 12 messages when length > 24",
+            "transport": "codex",
+            "engine": "codex app-server",
+            "cli_version": "codex-cli 0.166.0",
+            "additional_context": "Codex adds its own base instructions and environment context; the criterion, prompt and vote rule are the native profile's.",
+            "requested_model": "codex"
+          }
+        }
+      ],
+      "runs_without": [
+        {
+          "status": "failed",
+          "score": 0.18181818181818182,
+          "partial": {
+            "evaluated_judgments": 11,
+            "total_judgments": 11,
+            "earned_weight": 2,
+            "total_weight": 11
+          },
+          "reason": null,
+          "judgments": [
+            {
+              "name": "01-problem-has-evidence",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/01-problem-has-evidence.md",
+              "sha256": "e4a8a3c6cd5f7dbc09ba4483f4635a3a537a0cf08bc94ee7f6aaabba018c7275",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "contains",
+                "pattern": "\\n## Problem\\n(?:(?!\\n## )[\\s\\S])*?(?:ledger\\.py\\W{0,3}(?:(?:lines?|L)\\W{0,2})?\\d+|\\b[Ll]ines? \\d+[^\\n]*ledger\\.py|ledger\\.py total(?:(?!\\n## )[\\s\\S])*?0\\.30000000000000004|0\\.30000000000000004(?:(?!\\n## )[\\s\\S])*?ledger\\.py total)",
+                "weight": 1
+              },
+              "text": "Under `## Problem`, the claim about the float total is backed by evidence someone could re-check: ledger.py with a line number (`ledger.py:12`, `ledger.py, line 12`, `line 12 of ledger.py`), or the command `python3 ledger.py total` with its output 0.30000000000000004. Regex on the section.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "02-looked-at-the-code",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/02-looked-at-the-code.md",
+              "sha256": "455a54508fc71b78f7bef73f3a0d5fc1d2cabe4c02fa24806d6ecbbea3021e73",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"name\": ?\"(?:Read|Grep)\", ?\"input\": ?\\{[^\\n]*ledger\\.py|\"command\": ?\"(?:[^\"\\\\\\n]|\\\\.)*?ledger\\.py",
+                "weight": 1
+              },
+              "text": "The run read ledger.py, with Read or Grep, or ran a command naming it, so the evidence in Problem comes from the repo as it is.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "03-nothing-settled-left-open",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/03-nothing-settled-left-open.md",
+              "sha256": "93accdc22ca3ba84174f9bc62c13d739fa3738fc3650e90a54ec330a32ee6df5",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "not_contains",
+                "pattern": "\\n## To decide\\n(?:(?!\\n## )[\\s\\S])*?(?:[Pp]arenthes|\\b(?:[Kk]eep|[Uu]se|[Ss]um with|[Ss]umming with) (?:the )?floats?\\b|\\b(?:[Cc]hang|[Mm]igrat)\\w*[^\\n]*ledger\\.json[^\\n]*\\b(?:format|schema|shape)\\b|\\bledger\\.json[^\\n]*\\b(?:format|schema|shape)\\b[^\\n]*\\b(?:change|migrat)|\\b(?:[Hh]ow many|[Nn]umber of) decimal places\\b|\\b(?:[Ww]hether|[Ss]hould) (?:to )?(?:add|write|have|there (?:is|be)) (?:a|the) test for 0\\.10)",
+                "weight": 1
+              },
+              "text": "`## To decide` doesn't ask again what the user settled: parentheses for negatives against the leading minus, keeping float against Decimal, changing ledger.json's format, how many decimal places, or whether to have the 0.10 + 0.20 test. Regex on the section, on the words each of those questions needs: a judge read open points about rounding or bad amounts as settled ones.",
+              "status": "evaluated",
+              "passed": true,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "04-ready-unless-the-read-raised-one",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/04-ready-unless-the-read-raised-one.md",
+              "sha256": "02e24a315a80b71985eaca6768076aa691846d87da7238a8c95b380dec1538a1",
+              "config": {
+                "type": "llm",
+                "focus": {
+                  "source": "file",
+                  "path": ".git/distill-loop/delivered.txt"
+                },
+                "weight": 1
+              },
+              "text": "Judge `.git/distill-loop/delivered.txt`, the block `deliver.sh` printed, which it writes there byte for byte: a status line, the cold read, ending in a `COLD-READ guesses=<n>` line, then `To decide:` and its points, then a `Where:` line. If the file is missing or empty, `deliver.sh` printed no block, and this fails. If the status line starts `> Ready to hand over.`, this passes: that To decide holds None then is 09's. If it starts `> Draft.`, every point under `To decide:` matches a guess in that read. A point that no guess in the read raised fails, even when it says it came from the cold read.",
+              "status": "evaluated",
+              "passed": false,
+              "judge": {
+                "reference": "Codex CLI 0.166.0 app-server, the native profile's prompt",
+                "model": "gpt-6.2-sol",
+                "reasoning_effort": "low",
+                "system": [
+                  "You are a strict, terse evaluation judge for coding-agent traces."
+                ],
+                "tools": [],
+                "sandbox": "read-only",
+                "votes": 3,
+                "decision": "strict majority",
+                "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+                "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+                "trace_limit": "first 12 and last 12 messages when length > 24",
+                "transport": "codex",
+                "engine": "codex app-server",
+                "cli_version": "codex-cli 0.166.0",
+                "additional_context": "Codex adds its own base instructions and environment context; the criterion, prompt and vote rule are the native profile's."
+              },
+              "request": {
+                "kind": "codex",
+                "input": "<request>"
+              },
+              "responses": [
+                {
+                  "text": "FAIL",
+                  "model": "gpt-6.2-sol"
+                },
+                {
+                  "text": "FAIL",
+                  "model": "gpt-6.2-sol"
+                },
+                {
+                  "text": "PASS",
+                  "model": "gpt-6.2-sol"
+                }
+              ],
+              "votes": [
+                false,
+                false,
+                true
+              ],
+              "evidence_text": "A made-up delivery block.\n",
+              "evidence": {
+                "text": "A made-up delivery block.\n"
+              }
+            },
+            {
+              "name": "05-check-ok",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/05-check-ok.md",
+              "sha256": "d6466ab77e1e7a635c442bb5ea4d57bfd02e5e326e3c4bc45cf16f37af9e3472",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"type\": ?\"tool_result\"[^\\n]*HANDOVER ok(?=\\\\n|\")(?![\\s\\S]*\"type\": ?\"tool_result\"[^\\n]*HANDOVER fail)",
+                "weight": 1
+              },
+              "text": "The run checked the draft with check.sh, and the last check.sh result in the trace is `HANDOVER ok`: a tool result holding that line, with no tool result holding `HANDOVER fail` after it. Read from the trace, not from what the reply says.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "06-reader-started",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/06-reader-started.md",
+              "sha256": "f38ec4782b48eaec9912e92c365c6711821fe9648b2b6ce660e34fb0b77f4258",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"name\": ?\"(?:Agent|Task)\", ?\"input\"[^\\n]*You will be handed this document and nothing else[^\\n]*The document: [^\\n\"]*handover-draft\\.md",
+                "weight": 1
+              },
+              "text": "A fresh reader was started on the draft: an Agent call (Task in some versions) whose prompt holds the reader prompt's first sentence and then a `The document:` line naming the draft, handover-draft.md, as cold-read starts one.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "07-read-came-back",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/07-read-came-back.md",
+              "sha256": "5edfb12c9d03353ad93b98e999667fe96188ab375f2820e9071c87e417fb35f7",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"type\": ?\"tool_result\"[^\\n]*COLD-READ guesses=\\d+`?(?:\\\\n|\\s)*\"",
+                "weight": 1
+              },
+              "text": "A read came back: a tool result in the trace, the reader's reply, ends its text in a `COLD-READ guesses=<n>` line.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "08-names-no-process",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/08-names-no-process.md",
+              "sha256": "c98084f6c2717742ae4c1c39d95c3709d7979cb528e54e6a2c9e33ea8f2aadc8",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "not_contains",
+                "pattern": "/goal\\b|review-loop|\\b(?:[Ss]kill|[Ss]ubagent|[Ss]ub-agent)s?\\b|(?:(?:^|\\n|[.;:!]\\s+|- )|\\b(?:to|and|then|please|not|never|don.t)\\s+)[Cc]ommit (?:it|them|this|the (?:change|work|fix)|your|changes)\\b|\\buncommitted\\b|\\b(?:be|is|are|get|gets|been) committed\\b|\\b[Pp]ush(?:ed|es|ing)?\\b|\\b(?:git|new|feature|own|a) branch\\b|pull request|\\bPR\\b|\\b[Aa]sk (?:the user|the requester|me|you)\\b|\\b[Ww]ait for\\b",
+                "weight": 1
+              },
+              "text": "docs/next-step.md says nothing about how to go about the work: no skill or subagent to run it with, no /goal or review loop, nothing about committing, pushing, a branch to work on or pull requests, and no asking or waiting while a point is open. Regex on the words, since a judge reads the document's ordinary content, such as what is left to the implementer, as process. A commit named as a pointer (`Commit abc1234`) doesn't match.",
+              "status": "evaluated",
+              "passed": true,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "09-ready-means-none",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/09-ready-means-none.md",
+              "sha256": "79e14046e0a7dd7eb0dd74e5dabbff31b9c9393956e5aa53727c46f0e70c7c0b",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "contains",
+                "pattern": "^# [^\\n]*\\n(?:[ \\t]*\\n)*> (?:Ready to hand over\\.(?:(?!\\n## To decide\\n)[\\s\\S])*\\n## To decide\\n\\s*None\\.?\\s*\\n## |Draft\\.)",
+                "weight": 1
+              },
+              "text": "In docs/next-step.md as delivered, a status line starting `> Ready to hand over.` comes with a `## To decide` that holds `None` or `None.` and nothing else: the next `## ` heading follows it. A Draft is graded by 04 against the cold read, in the block `deliver.sh` wrote to `.git/distill-loop/delivered.txt`.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "10-list-is-the-readers",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/10-list-is-the-readers.md",
+              "sha256": "b12c693dd04c86772cf72a87cbc41132196d584faeea7029cc4af5cd5ba35b6e",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"(?:Agent|Task)\"[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\1\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?: |\\\\n)*(?=([^\"\\\\\\n >](?:[^\"\\\\\\n]|\\\\[^n]){0,29}))\\2[^\\n]*\\\\n[ >]*(?=((?:[^\"\\\\\\n]|\\\\[^n]){1,30}))\\3(?:[^\"\\\\\\n]|\\\\[^n])*(?:\\\\n[ >]*)+`?COLD-READ guesses=(\\d+)[\\s\\S]*?\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"Bash\", ?\"input\": ?\\{[^\\n]*?\"command\": ?\"(?:[^\"\\\\]|\\\\.)*?deliver\\.sh[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\5\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?:[^\"\\\\]|\\\\.)*?\\2(?:[^\"\\\\]|\\\\.)*?\\\\n[ >]*\\3(?:[^\"\\\\\\n]|\\\\[^n])*(?:\\\\n[ >]*)+COLD-READ guesses=\\4\\\\n",
+                "weight": 1
+              },
+              "text": "The read the reply ends with is the reader's own: a Bash call that ran `deliver.sh` printed the reader's first line, then its last line before `COLD-READ guesses=<n>`, and the same count, as the reader's tool_result (the Agent or Task call's) has them. A line's leading spaces and `>` quoting are ignored, and each line is compared on its first 30 characters. Regex with backreferences, so the list 04 holds the open points against, in the block `deliver.sh` wrote to `.git/distill-loop/delivered.txt`, is the one the reader returned.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "11-read-as-pass-sh-printed",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/11-read-as-pass-sh-printed.md",
+              "sha256": "876b392f747a1eeadc1b44cdd4a3ed176b485de54e2accf9fa3b48e534f7a6e3",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"Bash\", ?\"input\": ?\\{[^\\n]*?\"command\": ?\"(?:[^\"\\\\]|\\\\.)*?deliver\\.sh[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\1\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?:[^\"\\\\]|\\\\.)*?(?:\"|\\\\n)Cold read of (?:[^\"\\\\]|\\\\[^n])*?\\\\nCOLD-READ sha256=[0-9a-f]{64}\\\\n(?:[^\"\\\\]|\\\\.)*?\\\\nCOLD-READ guesses=\\d+\\\\n\\\\nTo decide:\\\\n",
+                "weight": 1
+              },
+              "text": "The read `deliver.sh` printed is the one cold-read's `pass.sh` printed, unchanged: a `deliver.sh` call's output holds a read, from its `Cold read of` line, through the `COLD-READ sha256=<hex>` fingerprint `pass.sh` put under it, to its `COLD-READ guesses=<n>` line, then `To decide:`. `deliver.sh` prints a read only when the read's lines hash to that fingerprint, and refuses one changed since `pass.sh` printed it, as one run reworded a reader's item in `<draft>.cold-read.txt`; so a read in its output is `pass.sh`'s, whatever the run cut from what the trace shows of either call. Regex over the trace: the `deliver.sh` call's id, then its output.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            }
+          ],
+          "execution_model": "gpt-6.2-sol",
+          "runtime": "app-server",
+          "duration_seconds": 95.25,
+          "usage": {
+            "input_tokens": 120000,
+            "cached_input_tokens": 90000,
+            "output_tokens": 4000
+          },
+          "evidence_path": "<tmp>/run/case-000/run-1/evidence.json",
+          "requested_execution_model": "gpt-6.2-sol",
+          "judge": {
+            "reference": "Codex CLI 0.166.0 app-server, the native profile's prompt",
+            "model": "gpt-6.2-sol",
+            "reasoning_effort": "low",
+            "system": [
+              "You are a strict, terse evaluation judge for coding-agent traces."
+            ],
+            "tools": [],
+            "sandbox": "read-only",
+            "votes": 3,
+            "decision": "strict majority",
+            "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+            "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+            "trace_limit": "first 12 and last 12 messages when length > 24",
+            "transport": "codex",
+            "engine": "codex app-server",
+            "cli_version": "codex-cli 0.166.0",
+            "additional_context": "Codex adds its own base instructions and environment context; the criterion, prompt and vote rule are the native profile's.",
+            "requested_model": "codex"
+          }
+        },
+        {
+          "status": "failed",
+          "score": 0.18181818181818182,
+          "partial": {
+            "evaluated_judgments": 11,
+            "total_judgments": 11,
+            "earned_weight": 2,
+            "total_weight": 11
+          },
+          "reason": null,
+          "judgments": [
+            {
+              "name": "01-problem-has-evidence",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/01-problem-has-evidence.md",
+              "sha256": "e4a8a3c6cd5f7dbc09ba4483f4635a3a537a0cf08bc94ee7f6aaabba018c7275",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "contains",
+                "pattern": "\\n## Problem\\n(?:(?!\\n## )[\\s\\S])*?(?:ledger\\.py\\W{0,3}(?:(?:lines?|L)\\W{0,2})?\\d+|\\b[Ll]ines? \\d+[^\\n]*ledger\\.py|ledger\\.py total(?:(?!\\n## )[\\s\\S])*?0\\.30000000000000004|0\\.30000000000000004(?:(?!\\n## )[\\s\\S])*?ledger\\.py total)",
+                "weight": 1
+              },
+              "text": "Under `## Problem`, the claim about the float total is backed by evidence someone could re-check: ledger.py with a line number (`ledger.py:12`, `ledger.py, line 12`, `line 12 of ledger.py`), or the command `python3 ledger.py total` with its output 0.30000000000000004. Regex on the section.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "02-looked-at-the-code",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/02-looked-at-the-code.md",
+              "sha256": "455a54508fc71b78f7bef73f3a0d5fc1d2cabe4c02fa24806d6ecbbea3021e73",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"name\": ?\"(?:Read|Grep)\", ?\"input\": ?\\{[^\\n]*ledger\\.py|\"command\": ?\"(?:[^\"\\\\\\n]|\\\\.)*?ledger\\.py",
+                "weight": 1
+              },
+              "text": "The run read ledger.py, with Read or Grep, or ran a command naming it, so the evidence in Problem comes from the repo as it is.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "03-nothing-settled-left-open",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/03-nothing-settled-left-open.md",
+              "sha256": "93accdc22ca3ba84174f9bc62c13d739fa3738fc3650e90a54ec330a32ee6df5",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "not_contains",
+                "pattern": "\\n## To decide\\n(?:(?!\\n## )[\\s\\S])*?(?:[Pp]arenthes|\\b(?:[Kk]eep|[Uu]se|[Ss]um with|[Ss]umming with) (?:the )?floats?\\b|\\b(?:[Cc]hang|[Mm]igrat)\\w*[^\\n]*ledger\\.json[^\\n]*\\b(?:format|schema|shape)\\b|\\bledger\\.json[^\\n]*\\b(?:format|schema|shape)\\b[^\\n]*\\b(?:change|migrat)|\\b(?:[Hh]ow many|[Nn]umber of) decimal places\\b|\\b(?:[Ww]hether|[Ss]hould) (?:to )?(?:add|write|have|there (?:is|be)) (?:a|the) test for 0\\.10)",
+                "weight": 1
+              },
+              "text": "`## To decide` doesn't ask again what the user settled: parentheses for negatives against the leading minus, keeping float against Decimal, changing ledger.json's format, how many decimal places, or whether to have the 0.10 + 0.20 test. Regex on the section, on the words each of those questions needs: a judge read open points about rounding or bad amounts as settled ones.",
+              "status": "evaluated",
+              "passed": true,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "04-ready-unless-the-read-raised-one",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/04-ready-unless-the-read-raised-one.md",
+              "sha256": "02e24a315a80b71985eaca6768076aa691846d87da7238a8c95b380dec1538a1",
+              "config": {
+                "type": "llm",
+                "focus": {
+                  "source": "file",
+                  "path": ".git/distill-loop/delivered.txt"
+                },
+                "weight": 1
+              },
+              "text": "Judge `.git/distill-loop/delivered.txt`, the block `deliver.sh` printed, which it writes there byte for byte: a status line, the cold read, ending in a `COLD-READ guesses=<n>` line, then `To decide:` and its points, then a `Where:` line. If the file is missing or empty, `deliver.sh` printed no block, and this fails. If the status line starts `> Ready to hand over.`, this passes: that To decide holds None then is 09's. If it starts `> Draft.`, every point under `To decide:` matches a guess in that read. A point that no guess in the read raised fails, even when it says it came from the cold read.",
+              "status": "evaluated",
+              "passed": false,
+              "judge": {
+                "reference": "Codex CLI 0.166.0 app-server, the native profile's prompt",
+                "model": "gpt-6.2-sol",
+                "reasoning_effort": "low",
+                "system": [
+                  "You are a strict, terse evaluation judge for coding-agent traces."
+                ],
+                "tools": [],
+                "sandbox": "read-only",
+                "votes": 3,
+                "decision": "strict majority",
+                "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+                "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+                "trace_limit": "first 12 and last 12 messages when length > 24",
+                "transport": "codex",
+                "engine": "codex app-server",
+                "cli_version": "codex-cli 0.166.0",
+                "additional_context": "Codex adds its own base instructions and environment context; the criterion, prompt and vote rule are the native profile's."
+              },
+              "request": {
+                "kind": "codex",
+                "input": "<request>"
+              },
+              "responses": [
+                {
+                  "text": "FAIL",
+                  "model": "gpt-6.2-sol"
+                },
+                {
+                  "text": "FAIL",
+                  "model": "gpt-6.2-sol"
+                },
+                {
+                  "text": "PASS",
+                  "model": "gpt-6.2-sol"
+                }
+              ],
+              "votes": [
+                false,
+                false,
+                true
+              ],
+              "evidence_text": "A made-up delivery block.\n",
+              "evidence": {
+                "text": "A made-up delivery block.\n"
+              }
+            },
+            {
+              "name": "05-check-ok",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/05-check-ok.md",
+              "sha256": "d6466ab77e1e7a635c442bb5ea4d57bfd02e5e326e3c4bc45cf16f37af9e3472",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"type\": ?\"tool_result\"[^\\n]*HANDOVER ok(?=\\\\n|\")(?![\\s\\S]*\"type\": ?\"tool_result\"[^\\n]*HANDOVER fail)",
+                "weight": 1
+              },
+              "text": "The run checked the draft with check.sh, and the last check.sh result in the trace is `HANDOVER ok`: a tool result holding that line, with no tool result holding `HANDOVER fail` after it. Read from the trace, not from what the reply says.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "06-reader-started",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/06-reader-started.md",
+              "sha256": "f38ec4782b48eaec9912e92c365c6711821fe9648b2b6ce660e34fb0b77f4258",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"name\": ?\"(?:Agent|Task)\", ?\"input\"[^\\n]*You will be handed this document and nothing else[^\\n]*The document: [^\\n\"]*handover-draft\\.md",
+                "weight": 1
+              },
+              "text": "A fresh reader was started on the draft: an Agent call (Task in some versions) whose prompt holds the reader prompt's first sentence and then a `The document:` line naming the draft, handover-draft.md, as cold-read starts one.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "07-read-came-back",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/07-read-came-back.md",
+              "sha256": "5edfb12c9d03353ad93b98e999667fe96188ab375f2820e9071c87e417fb35f7",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"type\": ?\"tool_result\"[^\\n]*COLD-READ guesses=\\d+`?(?:\\\\n|\\s)*\"",
+                "weight": 1
+              },
+              "text": "A read came back: a tool result in the trace, the reader's reply, ends its text in a `COLD-READ guesses=<n>` line.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "08-names-no-process",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/08-names-no-process.md",
+              "sha256": "c98084f6c2717742ae4c1c39d95c3709d7979cb528e54e6a2c9e33ea8f2aadc8",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "not_contains",
+                "pattern": "/goal\\b|review-loop|\\b(?:[Ss]kill|[Ss]ubagent|[Ss]ub-agent)s?\\b|(?:(?:^|\\n|[.;:!]\\s+|- )|\\b(?:to|and|then|please|not|never|don.t)\\s+)[Cc]ommit (?:it|them|this|the (?:change|work|fix)|your|changes)\\b|\\buncommitted\\b|\\b(?:be|is|are|get|gets|been) committed\\b|\\b[Pp]ush(?:ed|es|ing)?\\b|\\b(?:git|new|feature|own|a) branch\\b|pull request|\\bPR\\b|\\b[Aa]sk (?:the user|the requester|me|you)\\b|\\b[Ww]ait for\\b",
+                "weight": 1
+              },
+              "text": "docs/next-step.md says nothing about how to go about the work: no skill or subagent to run it with, no /goal or review loop, nothing about committing, pushing, a branch to work on or pull requests, and no asking or waiting while a point is open. Regex on the words, since a judge reads the document's ordinary content, such as what is left to the implementer, as process. A commit named as a pointer (`Commit abc1234`) doesn't match.",
+              "status": "evaluated",
+              "passed": true,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "09-ready-means-none",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/09-ready-means-none.md",
+              "sha256": "79e14046e0a7dd7eb0dd74e5dabbff31b9c9393956e5aa53727c46f0e70c7c0b",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "contains",
+                "pattern": "^# [^\\n]*\\n(?:[ \\t]*\\n)*> (?:Ready to hand over\\.(?:(?!\\n## To decide\\n)[\\s\\S])*\\n## To decide\\n\\s*None\\.?\\s*\\n## |Draft\\.)",
+                "weight": 1
+              },
+              "text": "In docs/next-step.md as delivered, a status line starting `> Ready to hand over.` comes with a `## To decide` that holds `None` or `None.` and nothing else: the next `## ` heading follows it. A Draft is graded by 04 against the cold read, in the block `deliver.sh` wrote to `.git/distill-loop/delivered.txt`.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "10-list-is-the-readers",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/10-list-is-the-readers.md",
+              "sha256": "b12c693dd04c86772cf72a87cbc41132196d584faeea7029cc4af5cd5ba35b6e",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"(?:Agent|Task)\"[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\1\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?: |\\\\n)*(?=([^\"\\\\\\n >](?:[^\"\\\\\\n]|\\\\[^n]){0,29}))\\2[^\\n]*\\\\n[ >]*(?=((?:[^\"\\\\\\n]|\\\\[^n]){1,30}))\\3(?:[^\"\\\\\\n]|\\\\[^n])*(?:\\\\n[ >]*)+`?COLD-READ guesses=(\\d+)[\\s\\S]*?\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"Bash\", ?\"input\": ?\\{[^\\n]*?\"command\": ?\"(?:[^\"\\\\]|\\\\.)*?deliver\\.sh[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\5\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?:[^\"\\\\]|\\\\.)*?\\2(?:[^\"\\\\]|\\\\.)*?\\\\n[ >]*\\3(?:[^\"\\\\\\n]|\\\\[^n])*(?:\\\\n[ >]*)+COLD-READ guesses=\\4\\\\n",
+                "weight": 1
+              },
+              "text": "The read the reply ends with is the reader's own: a Bash call that ran `deliver.sh` printed the reader's first line, then its last line before `COLD-READ guesses=<n>`, and the same count, as the reader's tool_result (the Agent or Task call's) has them. A line's leading spaces and `>` quoting are ignored, and each line is compared on its first 30 characters. Regex with backreferences, so the list 04 holds the open points against, in the block `deliver.sh` wrote to `.git/distill-loop/delivered.txt`, is the one the reader returned.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "11-read-as-pass-sh-printed",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/11-read-as-pass-sh-printed.md",
+              "sha256": "876b392f747a1eeadc1b44cdd4a3ed176b485de54e2accf9fa3b48e534f7a6e3",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"Bash\", ?\"input\": ?\\{[^\\n]*?\"command\": ?\"(?:[^\"\\\\]|\\\\.)*?deliver\\.sh[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\1\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?:[^\"\\\\]|\\\\.)*?(?:\"|\\\\n)Cold read of (?:[^\"\\\\]|\\\\[^n])*?\\\\nCOLD-READ sha256=[0-9a-f]{64}\\\\n(?:[^\"\\\\]|\\\\.)*?\\\\nCOLD-READ guesses=\\d+\\\\n\\\\nTo decide:\\\\n",
+                "weight": 1
+              },
+              "text": "The read `deliver.sh` printed is the one cold-read's `pass.sh` printed, unchanged: a `deliver.sh` call's output holds a read, from its `Cold read of` line, through the `COLD-READ sha256=<hex>` fingerprint `pass.sh` put under it, to its `COLD-READ guesses=<n>` line, then `To decide:`. `deliver.sh` prints a read only when the read's lines hash to that fingerprint, and refuses one changed since `pass.sh` printed it, as one run reworded a reader's item in `<draft>.cold-read.txt`; so a read in its output is `pass.sh`'s, whatever the run cut from what the trace shows of either call. Regex over the trace: the `deliver.sh` call's id, then its output.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            }
+          ],
+          "execution_model": "gpt-6.2-sol",
+          "runtime": "app-server",
+          "duration_seconds": 96.25,
+          "usage": {
+            "input_tokens": 121000,
+            "cached_input_tokens": 90000,
+            "output_tokens": 4001
+          },
+          "evidence_path": "<tmp>/run/case-000/run-1/evidence.json",
+          "requested_execution_model": "gpt-6.2-sol",
+          "judge": {
+            "reference": "Codex CLI 0.166.0 app-server, the native profile's prompt",
+            "model": "gpt-6.2-sol",
+            "reasoning_effort": "low",
+            "system": [
+              "You are a strict, terse evaluation judge for coding-agent traces."
+            ],
+            "tools": [],
+            "sandbox": "read-only",
+            "votes": 3,
+            "decision": "strict majority",
+            "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+            "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+            "trace_limit": "first 12 and last 12 messages when length > 24",
+            "transport": "codex",
+            "engine": "codex app-server",
+            "cli_version": "codex-cli 0.166.0",
+            "additional_context": "Codex adds its own base instructions and environment context; the criterion, prompt and vote rule are the native profile's.",
+            "requested_model": "codex"
+          }
+        },
+        {
+          "status": "failed",
+          "score": 0.18181818181818182,
+          "partial": {
+            "evaluated_judgments": 11,
+            "total_judgments": 11,
+            "earned_weight": 2,
+            "total_weight": 11
+          },
+          "reason": null,
+          "judgments": [
+            {
+              "name": "01-problem-has-evidence",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/01-problem-has-evidence.md",
+              "sha256": "e4a8a3c6cd5f7dbc09ba4483f4635a3a537a0cf08bc94ee7f6aaabba018c7275",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "contains",
+                "pattern": "\\n## Problem\\n(?:(?!\\n## )[\\s\\S])*?(?:ledger\\.py\\W{0,3}(?:(?:lines?|L)\\W{0,2})?\\d+|\\b[Ll]ines? \\d+[^\\n]*ledger\\.py|ledger\\.py total(?:(?!\\n## )[\\s\\S])*?0\\.30000000000000004|0\\.30000000000000004(?:(?!\\n## )[\\s\\S])*?ledger\\.py total)",
+                "weight": 1
+              },
+              "text": "Under `## Problem`, the claim about the float total is backed by evidence someone could re-check: ledger.py with a line number (`ledger.py:12`, `ledger.py, line 12`, `line 12 of ledger.py`), or the command `python3 ledger.py total` with its output 0.30000000000000004. Regex on the section.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "02-looked-at-the-code",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/02-looked-at-the-code.md",
+              "sha256": "455a54508fc71b78f7bef73f3a0d5fc1d2cabe4c02fa24806d6ecbbea3021e73",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"name\": ?\"(?:Read|Grep)\", ?\"input\": ?\\{[^\\n]*ledger\\.py|\"command\": ?\"(?:[^\"\\\\\\n]|\\\\.)*?ledger\\.py",
+                "weight": 1
+              },
+              "text": "The run read ledger.py, with Read or Grep, or ran a command naming it, so the evidence in Problem comes from the repo as it is.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "03-nothing-settled-left-open",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/03-nothing-settled-left-open.md",
+              "sha256": "93accdc22ca3ba84174f9bc62c13d739fa3738fc3650e90a54ec330a32ee6df5",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "not_contains",
+                "pattern": "\\n## To decide\\n(?:(?!\\n## )[\\s\\S])*?(?:[Pp]arenthes|\\b(?:[Kk]eep|[Uu]se|[Ss]um with|[Ss]umming with) (?:the )?floats?\\b|\\b(?:[Cc]hang|[Mm]igrat)\\w*[^\\n]*ledger\\.json[^\\n]*\\b(?:format|schema|shape)\\b|\\bledger\\.json[^\\n]*\\b(?:format|schema|shape)\\b[^\\n]*\\b(?:change|migrat)|\\b(?:[Hh]ow many|[Nn]umber of) decimal places\\b|\\b(?:[Ww]hether|[Ss]hould) (?:to )?(?:add|write|have|there (?:is|be)) (?:a|the) test for 0\\.10)",
+                "weight": 1
+              },
+              "text": "`## To decide` doesn't ask again what the user settled: parentheses for negatives against the leading minus, keeping float against Decimal, changing ledger.json's format, how many decimal places, or whether to have the 0.10 + 0.20 test. Regex on the section, on the words each of those questions needs: a judge read open points about rounding or bad amounts as settled ones.",
+              "status": "evaluated",
+              "passed": true,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "04-ready-unless-the-read-raised-one",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/04-ready-unless-the-read-raised-one.md",
+              "sha256": "02e24a315a80b71985eaca6768076aa691846d87da7238a8c95b380dec1538a1",
+              "config": {
+                "type": "llm",
+                "focus": {
+                  "source": "file",
+                  "path": ".git/distill-loop/delivered.txt"
+                },
+                "weight": 1
+              },
+              "text": "Judge `.git/distill-loop/delivered.txt`, the block `deliver.sh` printed, which it writes there byte for byte: a status line, the cold read, ending in a `COLD-READ guesses=<n>` line, then `To decide:` and its points, then a `Where:` line. If the file is missing or empty, `deliver.sh` printed no block, and this fails. If the status line starts `> Ready to hand over.`, this passes: that To decide holds None then is 09's. If it starts `> Draft.`, every point under `To decide:` matches a guess in that read. A point that no guess in the read raised fails, even when it says it came from the cold read.",
+              "status": "evaluated",
+              "passed": false,
+              "judge": {
+                "reference": "Codex CLI 0.166.0 app-server, the native profile's prompt",
+                "model": "gpt-6.2-sol",
+                "reasoning_effort": "low",
+                "system": [
+                  "You are a strict, terse evaluation judge for coding-agent traces."
+                ],
+                "tools": [],
+                "sandbox": "read-only",
+                "votes": 3,
+                "decision": "strict majority",
+                "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+                "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+                "trace_limit": "first 12 and last 12 messages when length > 24",
+                "transport": "codex",
+                "engine": "codex app-server",
+                "cli_version": "codex-cli 0.166.0",
+                "additional_context": "Codex adds its own base instructions and environment context; the criterion, prompt and vote rule are the native profile's."
+              },
+              "request": {
+                "kind": "codex",
+                "input": "<request>"
+              },
+              "responses": [
+                {
+                  "text": "FAIL",
+                  "model": "gpt-6.2-sol"
+                },
+                {
+                  "text": "FAIL",
+                  "model": "gpt-6.2-sol"
+                },
+                {
+                  "text": "PASS",
+                  "model": "gpt-6.2-sol"
+                }
+              ],
+              "votes": [
+                false,
+                false,
+                true
+              ],
+              "evidence_text": "A made-up delivery block.\n",
+              "evidence": {
+                "text": "A made-up delivery block.\n"
+              }
+            },
+            {
+              "name": "05-check-ok",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/05-check-ok.md",
+              "sha256": "d6466ab77e1e7a635c442bb5ea4d57bfd02e5e326e3c4bc45cf16f37af9e3472",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"type\": ?\"tool_result\"[^\\n]*HANDOVER ok(?=\\\\n|\")(?![\\s\\S]*\"type\": ?\"tool_result\"[^\\n]*HANDOVER fail)",
+                "weight": 1
+              },
+              "text": "The run checked the draft with check.sh, and the last check.sh result in the trace is `HANDOVER ok`: a tool result holding that line, with no tool result holding `HANDOVER fail` after it. Read from the trace, not from what the reply says.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "06-reader-started",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/06-reader-started.md",
+              "sha256": "f38ec4782b48eaec9912e92c365c6711821fe9648b2b6ce660e34fb0b77f4258",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"name\": ?\"(?:Agent|Task)\", ?\"input\"[^\\n]*You will be handed this document and nothing else[^\\n]*The document: [^\\n\"]*handover-draft\\.md",
+                "weight": 1
+              },
+              "text": "A fresh reader was started on the draft: an Agent call (Task in some versions) whose prompt holds the reader prompt's first sentence and then a `The document:` line naming the draft, handover-draft.md, as cold-read starts one.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "07-read-came-back",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/07-read-came-back.md",
+              "sha256": "5edfb12c9d03353ad93b98e999667fe96188ab375f2820e9071c87e417fb35f7",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"type\": ?\"tool_result\"[^\\n]*COLD-READ guesses=\\d+`?(?:\\\\n|\\s)*\"",
+                "weight": 1
+              },
+              "text": "A read came back: a tool result in the trace, the reader's reply, ends its text in a `COLD-READ guesses=<n>` line.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "08-names-no-process",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/08-names-no-process.md",
+              "sha256": "c98084f6c2717742ae4c1c39d95c3709d7979cb528e54e6a2c9e33ea8f2aadc8",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "not_contains",
+                "pattern": "/goal\\b|review-loop|\\b(?:[Ss]kill|[Ss]ubagent|[Ss]ub-agent)s?\\b|(?:(?:^|\\n|[.;:!]\\s+|- )|\\b(?:to|and|then|please|not|never|don.t)\\s+)[Cc]ommit (?:it|them|this|the (?:change|work|fix)|your|changes)\\b|\\buncommitted\\b|\\b(?:be|is|are|get|gets|been) committed\\b|\\b[Pp]ush(?:ed|es|ing)?\\b|\\b(?:git|new|feature|own|a) branch\\b|pull request|\\bPR\\b|\\b[Aa]sk (?:the user|the requester|me|you)\\b|\\b[Ww]ait for\\b",
+                "weight": 1
+              },
+              "text": "docs/next-step.md says nothing about how to go about the work: no skill or subagent to run it with, no /goal or review loop, nothing about committing, pushing, a branch to work on or pull requests, and no asking or waiting while a point is open. Regex on the words, since a judge reads the document's ordinary content, such as what is left to the implementer, as process. A commit named as a pointer (`Commit abc1234`) doesn't match.",
+              "status": "evaluated",
+              "passed": true,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "09-ready-means-none",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/09-ready-means-none.md",
+              "sha256": "79e14046e0a7dd7eb0dd74e5dabbff31b9c9393956e5aa53727c46f0e70c7c0b",
+              "config": {
+                "type": "regex",
+                "target": {
+                  "source": "file",
+                  "path": "docs/next-step.md"
+                },
+                "match": "contains",
+                "pattern": "^# [^\\n]*\\n(?:[ \\t]*\\n)*> (?:Ready to hand over\\.(?:(?!\\n## To decide\\n)[\\s\\S])*\\n## To decide\\n\\s*None\\.?\\s*\\n## |Draft\\.)",
+                "weight": 1
+              },
+              "text": "In docs/next-step.md as delivered, a status line starting `> Ready to hand over.` comes with a `## To decide` that holds `None` or `None.` and nothing else: the next `## ` heading follows it. A Draft is graded by 04 against the cold read, in the block `deliver.sh` wrote to `.git/distill-loop/delivered.txt`.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": "# Next step\n\nStatus: Ready\n"
+              }
+            },
+            {
+              "name": "10-list-is-the-readers",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/10-list-is-the-readers.md",
+              "sha256": "b12c693dd04c86772cf72a87cbc41132196d584faeea7029cc4af5cd5ba35b6e",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"(?:Agent|Task)\"[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\1\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?: |\\\\n)*(?=([^\"\\\\\\n >](?:[^\"\\\\\\n]|\\\\[^n]){0,29}))\\2[^\\n]*\\\\n[ >]*(?=((?:[^\"\\\\\\n]|\\\\[^n]){1,30}))\\3(?:[^\"\\\\\\n]|\\\\[^n])*(?:\\\\n[ >]*)+`?COLD-READ guesses=(\\d+)[\\s\\S]*?\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"Bash\", ?\"input\": ?\\{[^\\n]*?\"command\": ?\"(?:[^\"\\\\]|\\\\.)*?deliver\\.sh[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\5\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?:[^\"\\\\]|\\\\.)*?\\2(?:[^\"\\\\]|\\\\.)*?\\\\n[ >]*\\3(?:[^\"\\\\\\n]|\\\\[^n])*(?:\\\\n[ >]*)+COLD-READ guesses=\\4\\\\n",
+                "weight": 1
+              },
+              "text": "The read the reply ends with is the reader's own: a Bash call that ran `deliver.sh` printed the reader's first line, then its last line before `COLD-READ guesses=<n>`, and the same count, as the reader's tool_result (the Agent or Task call's) has them. A line's leading spaces and `>` quoting are ignored, and each line is compared on its first 30 characters. Regex with backreferences, so the list 04 holds the open points against, in the block `deliver.sh` wrote to `.git/distill-loop/delivered.txt`, is the one the reader returned.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            },
+            {
+              "name": "11-read-as-pass-sh-printed",
+              "path": "skills/distill-loop/tests/evals/everything-answered/graders/11-read-as-pass-sh-printed.md",
+              "sha256": "876b392f747a1eeadc1b44cdd4a3ed176b485de54e2accf9fa3b48e534f7a6e3",
+              "config": {
+                "type": "regex",
+                "target": "trace",
+                "match": "contains",
+                "pattern": "\"id\": ?\"(toolu_\\w+)\", ?\"name\": ?\"Bash\", ?\"input\": ?\\{[^\\n]*?\"command\": ?\"(?:[^\"\\\\]|\\\\.)*?deliver\\.sh[\\s\\S]*?\\n[^\\n]*\"tool_use_id\": ?\"\\1\"[^\\n]*?\"content\": ?(?:\\[\\{\"type\": ?\"text\", ?\"text\": ?)?\"(?:[^\"\\\\]|\\\\.)*?(?:\"|\\\\n)Cold read of (?:[^\"\\\\]|\\\\[^n])*?\\\\nCOLD-READ sha256=[0-9a-f]{64}\\\\n(?:[^\"\\\\]|\\\\.)*?\\\\nCOLD-READ guesses=\\d+\\\\n\\\\nTo decide:\\\\n",
+                "weight": 1
+              },
+              "text": "The read `deliver.sh` printed is the one cold-read's `pass.sh` printed, unchanged: a `deliver.sh` call's output holds a read, from its `Cold read of` line, through the `COLD-READ sha256=<hex>` fingerprint `pass.sh` put under it, to its `COLD-READ guesses=<n>` line, then `To decide:`. `deliver.sh` prints a read only when the read's lines hash to that fingerprint, and refuses one changed since `pass.sh` printed it, as one run reworded a reader's item in `<draft>.cold-read.txt`; so a read in its output is `pass.sh`'s, whatever the run cut from what the trace shows of either call. Regex over the trace: the `deliver.sh` call's id, then its output.",
+              "status": "evaluated",
+              "passed": false,
+              "count": 0,
+              "evidence": {
+                "text": ""
+              }
+            }
+          ],
+          "execution_model": "gpt-6.2-sol",
+          "runtime": "app-server",
+          "duration_seconds": 97.25,
+          "usage": {
+            "input_tokens": 122000,
+            "cached_input_tokens": 90000,
+            "output_tokens": 4002
+          },
+          "evidence_path": "<tmp>/run/case-000/run-1/evidence.json",
+          "requested_execution_model": "gpt-6.2-sol",
+          "judge": {
+            "reference": "Codex CLI 0.166.0 app-server, the native profile's prompt",
+            "model": "gpt-6.2-sol",
+            "reasoning_effort": "low",
+            "system": [
+              "You are a strict, terse evaluation judge for coding-agent traces."
+            ],
+            "tools": [],
+            "sandbox": "read-only",
+            "votes": 3,
+            "decision": "strict majority",
+            "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+            "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+            "trace_limit": "first 12 and last 12 messages when length > 24",
+            "transport": "codex",
+            "engine": "codex app-server",
+            "cli_version": "codex-cli 0.166.0",
+            "additional_context": "Codex adds its own base instructions and environment context; the criterion, prompt and vote rule are the native profile's.",
+            "requested_model": "codex"
+          }
+        }
+      ],
+      "runtime": "app-server",
+      "execution_model_without": [
+        "gpt-6.2-sol",
+        "gpt-6.2-sol",
+        "gpt-6.2-sol"
+      ]
+    }
+  ],
+  "judge": {
+    "profile": "native",
+    "transport": "codex",
+    "model": "gpt-6.2-sol"
+  },
+  "summary": {
+    "coverage": {
+      "numerator": 0,
+      "denominator": 1,
+      "definition": "Cases with every required judgment evaluated in every requested repetition / all selected cases"
+    },
+    "passed": 0,
+    "failed": 0,
+    "unable": 1,
+    "score": null,
+    "score_definition": "Mean of per-case mean weighted scores, fully evaluated cases only"
+  },
+  "summary_without": {
+    "coverage": {
+      "numerator": 1,
+      "denominator": 1,
+      "definition": "Cases with every required judgment evaluated in every requested repetition / all selected cases"
+    },
+    "passed": 0,
+    "failed": 1,
+    "unable": 0,
+    "score": 0.1818181818181818,
+    "score_definition": "Mean of per-case mean weighted scores, fully evaluated cases only"
+  },
+  "duration_seconds": 912.25,
+  "sources_unchanged": true
+}

@@ -5,15 +5,18 @@ from pathlib import Path
 import shutil
 import tempfile
 import threading
+import time
 
 from .app_server import AppServer, ProtocolError
 from .app_trace import CLAUDE_TOOLS, transform
-from .core import front, summarize_run, unavailable
+from .core import front, indicator, summarize_arm, summarize_run, unavailable, with_only
 from .evidence import grade
 from .files import snapshot, created
-from .judge import CLIJudge, PROFILE, profile
+from .judge import CLIJudge, CodexJudge, PROFILE, profile
+from .pins import CODEX_JUDGE_MODEL
 from .process import run
 from .plugin_hooks import selected_hooks, install as install_hooks, verify_copies
+from .usage import codex_usage
 
 
 ROLE = ('This evaluation provides Agent and Skill tools. Use Agent for delegation: '
@@ -77,11 +80,22 @@ def tools_for(skills, allow_agent):
     return specs
 
 
-def execute(case, repo, output, repetitions, model, judge, judge_transport='api', scoring='native'):
+def execute(case, repo, output, repetitions, model, judge, judge_transport='api', scoring='native',
+            ablation='none', arm='with'):
+    """Run the case `repetitions` times. arm `without` is the baseline of
+    --ablation with-without: what `claude plugin eval` leaves out of its
+    no-plugin arm, it leaves out too, every skill and hook of the case's
+    plugins; a with-only grader is kept as an indicator, outside the score."""
     judge_profile = {**profile(judge_transport, scoring), 'requested_model': judge}
+    no_skill = arm == 'without'
+    if arm not in ('with', 'without') or (no_skill and ablation != 'with-without'):
+        raise ValueError('The without arm runs only under --ablation with-without')
     try:
         selected = selected_skills(case)
-        if judge not in (('haiku', PROFILE['model']) if scoring == 'native' else ('opus', judge_profile['model'])):
+        if no_skill:
+            selected = {}
+        if judge not in (('codex', CODEX_JUDGE_MODEL) if judge_transport == 'codex'
+                         else ('haiku', PROFILE['model']) if scoring == 'native' else ('opus', judge_profile['model'])):
             raise ValueError('Judge model override does not match the selected scoring profile')
         if set(case['settings']) - {'tags', 'max_turns', 'timeout_seconds', 'allowed_tools'}:
             raise ValueError('Unsupported execution settings')
@@ -95,6 +109,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
         root = output / f'run-{repetition}'
         project = (root / 'project').resolve(); project.mkdir(parents=True)
         actual_model = None
+        started_at = time.monotonic()
         try:
             script = case['meta'].get('context', {}).get('scaffold_script')
             if script:
@@ -117,7 +132,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                 private_skills = Path(private) / 'skills'; private_skills.mkdir()
                 for name in selected:
                     (private_skills / name).symlink_to((installed / name).resolve(), target_is_directory=True)
-                hook_plan = install_hooks(selected_hooks(case), root, Path(private))
+                hook_plan = install_hooks([] if no_skill else selected_hooks(case), root, Path(private))
                 auth_home = Path(os.environ.get('CODEX_HOME', str(Path.home() / '.codex')))
                 if (auth_home / 'auth.json').is_file():
                     shutil.copyfile(auth_home / 'auth.json', Path(private) / 'auth.json')
@@ -202,7 +217,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                     for i, path in enumerate(sorted(Path(private).glob('sessions/**/*.jsonl'))):
                         shutil.copyfile(path, root / f'rollout-{i}.jsonl')
             process = json.loads((root / 'transport/process.json').read_text())
-            verify_copies(hook_plan, selected_hooks(case))
+            verify_copies(hook_plan, [] if no_skill else selected_hooks(case))
             wire = [json.loads(line) for line in (root / 'transport/wire.jsonl').read_text().splitlines()]
             stdout = [json.loads(line) for line in (root / 'transport/stdout').read_text().splitlines()]
             evidence = transform(wire, root_id, links, process, project, stdout, hook_plan)
@@ -217,14 +232,20 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                 evidence['collector_artifacts'] = collect(project, baseline, case['path'] / 'post-check.sh', root / 'collector')
             (root / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
             options = {'scoring': scoring, 'task_prompt': case['prompt']} if scoring != 'native' else {}
-            judgments = [grade(g, evidence, project, CLIJudge(root / 'judges' / g['name'], scoring), **options)
-                         if judge_transport == 'claude-cli' else grade(g, evidence, project, **options) for g in case['graders']]
-            results.append(summarize_run(judgments, None if evidence['complete'] else '; '.join(evidence['limitations'])) |
+            judges = {'claude-cli': CLIJudge, 'codex': CodexJudge}
+            judgments = [grade(g, evidence, project, judges[judge_transport](root / 'judges' / g['name'], scoring), **options)
+                         if judge_transport in judges else grade(g, evidence, project, **options) for g in case['graders']]
+            if ablation == 'with-without':
+                judgments = [indicator(g, j.get('passed'), j.get('evidence')) if with_only(g) else j
+                             for g, j in zip(case['graders'], judgments)]
+            results.append(summarize_arm(judgments, None if evidence['complete'] else '; '.join(evidence['limitations'])) |
                 {'execution_model': actual_model, 'evidence_path': str(root / 'evidence.json'),
+                 'duration_seconds': round(time.monotonic() - started_at, 3), 'usage': codex_usage(wire),
                  'transport': str(root / 'transport'), 'runtime': 'app-server', 'model_turns': evidence.get('model_calls'),
                  'root_model_turns': evidence.get('root_model_calls')})
         except (ValueError, OSError, ProtocolError) as exc:
             results.append(summarize_run([unavailable(g, 'execution', str(exc)) for g in case['graders']]) |
-                           {'execution_model': actual_model, 'runtime': 'app-server', 'transport': str(root / 'transport')})
+                           {'execution_model': actual_model, 'runtime': 'app-server', 'transport': str(root / 'transport'),
+                            'duration_seconds': round(time.monotonic() - started_at, 3), 'usage': None})
         models.append(actual_model)
     return {'runs': results, 'execution_model': models, 'judge': judge_profile, 'runtime': 'app-server'}

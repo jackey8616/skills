@@ -26,10 +26,18 @@ development macOS machine, distill-loop's heading check and two skills-replay
 scaffolds fail identically on the untouched base. Run those checks in the
 repository's Linux CI environment or with GNU tools on PATH. No billed run was added to CI.
 
-The measured runtime versions are Claude Code 2.1.314 and Codex CLI 0.166.0.
+The measured runtime versions are Claude Code 2.1.314 and Codex CLI 0.166.0,
+and the `claude-cli` judge's is Claude Code 2.1.314; all three are pinned in
+`eval_runner/pins.py`, which `evals.py`, the judge and `bench/bench.py` read.
+So is the `codex` judge's model and reasoning effort; it runs on the pinned
+Codex CLI.
 Other versions are reported as unavailable until their evidence format and
 judge configuration have been checked; version changes must not silently change
-what a comparison measures.
+what a comparison measures. `bench.py period` checks the pins before it asks to
+start, and refuses a period on any other version before any billed run,
+rather than recording a period of
+unable runs. Moving to a new version means measuring it here first, then
+changing the pin.
 
 Inventory all cases without executing models:
 
@@ -50,12 +58,20 @@ complete coverage, and exit 0 is complete coverage with all cases passing.
 ## Run on a machine with credentials
 
 These commands invoke paid models. Authenticate the execution CLIs there.
+A benchmark period has each vendor judge itself: a Codex period runs with
+`--judge-transport codex` (see "The Codex judge" below), and `bench.py`
+records no Codex period judged otherwise. The measurements below, made before
+that judge existed, judged Codex with Claude, to compare the two backends under
+one judge; `evals.py` still offers that for such a comparison.
 For Codex's LLM graders, `--judge-transport claude-cli` uses the local Claude
 CLI's normal authentication, including an existing Anthropic subscription.
 No API key is needed for that mode. The CLI's additional runtime context is
 recorded and described below. The default `--judge-transport api` instead reads
 `ANTHROPIC_API_KEY` and sends it only to Anthropic's HTTPS API; it never writes
 the key to artifacts. A ChatGPT login alone is not a Claude judge credential.
+`--judge-transport codex`, for a native Codex run only, has Codex judge its own
+run on a pinned judge model through the same `codex` sign-in; see "The Codex
+judge" below.
 
 Start with the same small case in both environments:
 
@@ -96,6 +112,55 @@ second refuses any value but 1:
 python3 evals.py skills --backend codex \
   --judge-transport claude-cli --runs 1 --concurrency 4 --output /tmp/skill-eval-codex-all
 ```
+
+### A baseline: `--ablation with-without`
+
+`--ablation with-without` runs each case a second time with no skill loaded,
+for either backend, so a model's score with the skill can be set against its
+score without it; `none`, the default, runs with the skills only. It needs
+`--judge-profile native`, and doubles the billed runs:
+
+```bash
+python3 evals.py skills --backend claude --ablation with-without --runs 1 --output /tmp/skill-eval-claude-ww
+python3 evals.py skills --backend codex --judge-transport claude-cli \
+  --ablation with-without --runs 1 --output /tmp/skill-eval-codex-ww
+```
+
+The baseline leaves out what `claude plugin eval --ablation with-without`
+leaves out of its no-plugin arm, for both backends: every plugin the case
+loads, so no skill and no hook. Claude runs `claude plugin eval --ablation
+with-without` once per case and normalizes each arm. Codex runs the case again
+in `case-<n>/without/`, its run's `skills/` empty, no hook installed, and the
+Skill tool naming no skill. Under with-without a with-only grader, `tool_used`
+on Skill, is a sign the skill fired rather than part of the score, as the
+native evaluator counts it: each run keeps it under `indicators`, outside the
+score, in both arms. `report.json` records `ablation`, keeps each case's runs
+with the skill under `runs` and without it under `runs_without`, and the
+summaries under `summary` and `summary_without`; an unable run in either arm
+makes the exit status 2.
+
+Each run also records `duration_seconds` and `usage`, its token counts:
+`input_tokens`, every input token, cache reads and writes included,
+`cached_input_tokens`, the cache reads among them, and `output_tokens`,
+reasoning included. Claude's come from the native trace's result event,
+`modelUsage` summed over every model the session called, subagents included;
+Codex's from every `rawResponse/completed` on every thread. `usage` is null
+when the record holds none. The report's top level records the requested
+`model`, `started_at`, the run's wall-clock `duration_seconds`, and `judge`:
+its `profile`, `transport` (`claude plugin eval` for Claude's native judge) and
+`model`.
+
+### Benchmark periods
+
+`bench/bench.py period` runs every case through `evals.py` for either vendor,
+`--vendor claude` (the default) or `--vendor codex`, with `--runs 3`,
+`--judge-profile native`, and `--judge-transport codex` for Codex, so each
+vendor judges itself, and
+records the report in `site/bench.db` with its vendor, CLI version, judge, token
+counts and duration; `bench.py ingest` records a `report.json` that already
+exists. README's "Benchmark" section has the commands and prerequisites.
+
+### The app-server profile
 
 The app-server profile records Skill calls, fresh-thread Agent delegation and
 the selected Stop hook. It is the Codex profile that evaluates every grader
@@ -282,9 +347,10 @@ is a run artifact, not another suite to maintain. It preserves the native JSON
 and copies each available original trace. Native scores remain in the report,
 and normalization checks them against the original weighted judgments. Native
 infrastructure errors (including expired OAuth) become unable to evaluate,
-not observed skill failures. Ablation is explicitly `none`: the command
-compares execution backends with the skills loaded, not a with/without-skill
-benchmark. Existing `claude plugin eval` commands keep their existing meaning.
+not observed skill failures. Ablation is `none` unless `--ablation
+with-without` is given, which passes it through and normalizes the native
+`without` arm too (above). Existing `claude plugin eval` commands keep their
+existing meaning.
 
 Codex gets the scaffolded project and selected skills/dependencies without their
 tests. A leading `/skill` invocation becomes `$skill` only in the run prompt.
@@ -353,6 +419,32 @@ checks the direct judge request against those measured settings. Fixed passing
 and failing examples separately exercise JavaScript regex flags, contains,
 not-contains, count matches, evidence targets, tool-input matching, count bounds,
 weights, missing evidence and native-score normalization.
+
+### The Codex judge
+
+`--judge-transport codex` judges a native Codex run with Codex itself: three
+votes, strict majority, the native profile's criterion, prompt, judge
+instruction and `PASS`/`FAIL` rule, asked of `CODEX_JUDGE_MODEL` at
+`CODEX_JUDGE_EFFORT` in `eval_runner/pins.py`, so the execution model never
+changes the judge. Each vote is a fresh `codex app-server` at the pinned
+Codex CLI, a new thread in an empty directory, read-only, approval `never`,
+no dynamic tools, multi-agent, hooks and web search off, and a private
+`CODEX_HOME` holding only a copy of `auth.json`, removed after the vote. A vote
+is unavailable, and so is the judgment, when the Codex CLI is another version,
+the thread starts on another model, the judge runs any tool, the turn fails, or
+it gives other than one final answer. Each vote's request and app-server wire
+are kept under `judges/<grader>/vote-<n>/`.
+
+It is not Claude's judge: another model, and Codex adds its own base
+instructions and environment context, disclosed in `judge.additional_context`.
+A Codex period's scores are comparable with other Codex periods judged the same
+way; across vendors, compare them knowing each was judged by its own vendor.
+The judge model has not yet been measured in a billed run. `--judge-transport
+codex` is refused with `--backend claude`, a judge profile other than
+`native`, and `--regrade-agent-trace`. `bench.py period --vendor codex` uses it,
+and `bench.py ingest` refuses a report whose judge isn't its own vendor's on the
+native profile: a Codex report judged by Claude, a Claude report judged by
+Codex.
 
 ### Evidence-based regrading
 

@@ -3,9 +3,10 @@ import json
 import shutil
 from pathlib import Path
 
-from .core import summarize_run, unavailable
+from .core import indicator, summarize_arm, summarize_run, unavailable, with_only
 from .process import run
 from .judge import PROFILE
+from .usage import claude_usage
 
 
 def unavailable_judgment(grader, observed):
@@ -37,16 +38,26 @@ def unavailable_judgment(grader, observed):
     return None
 
 
-def normalize(case, native, requested):
+def normalize(case, native, requested, arm='with', baseline=False):
+    """One arm's runs, `with` or, under --ablation with-without, `without`.
+
+    Under with-without the native evaluator counts a with-only grader as a
+    sign the plugin fired, not in the score: it is kept as an indicator.
+    """
     output = []
-    originals = native.get('arms', {}).get('with', [])
+    originals = native.get('arms', {}).get(arm, [])
     for i in range(requested):
         source = originals[i] if i < len(originals) else {}
         by_name = {g['name']: g for g in source.get('graders', [])}
         judgments = []
         for g in case['graders']:
             observed = by_name.get(g['name'])
-            if not observed:
+            if baseline and source and not source.get('error') and (
+                    (observed and (observed.get('withOnly') or observed.get('scored') is False))
+                    or (not observed and with_only(g))):
+                item = indicator(g, observed.get('passed') if observed and observed.get('scored') is not False else None,
+                                 {'native': observed} if observed else None)
+            elif not observed:
                 item = unavailable(g, 'missing_evidence', 'Native runner returned no judgment')
             elif source.get('error'):
                 item = unavailable(g, 'execution', source['error'])
@@ -60,16 +71,43 @@ def normalize(case, native, requested):
                 item = {**g, 'status': 'evaluated', 'passed': observed['passed'],
                         'evidence': {'trace': source.get('tracePath'), 'native': observed}}
             judgments.append(item)
-        result = summarize_run(judgments, source.get('error') or (None if source else 'Repetition not executed'))
+        result = summarize_arm(judgments, source.get('error') or (None if source else 'Repetition not executed'))
         result['native'] = source
         if result['score'] is not None and result['score'] != source.get('score'):
             result = summarize_run([unavailable(g, 'grading', 'Native score normalization mismatch')
                                     for g in case['graders']]) | {'native': source}
+        duration = source.get('durationSeconds')
+        result['duration_seconds'] = duration if isinstance(duration, (int, float)) and not isinstance(duration, bool) else None
         output.append(result)
     return output
 
 
-def execute(case, repo, output, repetitions, model, judge, scoring='native', judge_transport='api'):
+def keep_traces(case, output, runs, prefix):
+    """Copy each run's native trace, which the CLI can clean, and read the
+    execution model and token counts from it. Returns the models in run order."""
+    models = [None] * len(runs)
+    for i, result in enumerate(runs):
+        result.setdefault('usage', None)
+        trace = result.get('native', {}).get('tracePath')
+        if trace and Path(trace).is_file():
+            dest = output / f'{prefix}-{i + 1}.jsonl'
+            shutil.copyfile(trace, dest)
+            result['trace_copy'] = str(dest)
+            events = [json.loads(line) for line in dest.read_text().splitlines() if line.strip()]
+            actual_model = next((e.get('model') for e in events if e.get('type') == 'system' and e.get('subtype') == 'init'), None)
+            models[i] = actual_model
+            result['execution_model'] = actual_model
+            result['usage'] = claude_usage(events)
+            if actual_model is None:
+                result.update(summarize_run([unavailable(g, 'missing_evidence', 'Native execution model identity is missing') for g in case['graders']]))
+        elif result['status'] != 'unable':
+            result.update(summarize_run([unavailable(g, 'missing_evidence', 'Native trace unavailable')
+                                         for g in case['graders']]))
+    return models
+
+
+def execute(case, repo, output, repetitions, model, judge, scoring='native', judge_transport='api', ablation='none'):
+    baseline = ablation == 'with-without'
     # A disposable, byte-identical layout lets native relative plugins/scaffolds resolve.
     # It is a run artifact, never a second maintained suite.
     snapshot = output / 'source'
@@ -83,34 +121,23 @@ def execute(case, repo, output, repetitions, model, judge, scoring='native', jud
     result_path = output / 'native.json'
     argv = ['claude', 'plugin', 'eval', str(target),
             '--eval-dir', eval_dir, '--case', case['path'].name,
-            '--runs', str(repetitions), '--ablation', 'none', '--judge-model', PROFILE['model'] if judge == 'haiku' or scoring == 'evidence-v2' else judge,
+            '--runs', str(repetitions), '--ablation', ablation, '--judge-model', PROFILE['model'] if judge == 'haiku' or scoring == 'evidence-v2' else judge,
             '--scaffold', '--trust-plugin', '--no-publish', '--keep-temp',
             '--output-dir', str(output / 'native'), '--json', str(result_path),
             '--allow-tools', 'Bash', 'Write', 'Edit', 'Agent']
     if model:
         argv += ['--model', model]
     process = run(argv, snapshot, output / 'process',
-                  repetitions * (case['settings'].get('timeout_seconds', 600) + 600))
+                  repetitions * (2 if baseline else 1) * (case['settings'].get('timeout_seconds', 600) + 600))
     native = json.loads(result_path.read_text()) if result_path.is_file() else {}
     match = next((c for c in native.get('cases', []) if c['name'] == case['path'].name), {})
-    runs = normalize(case, match, repetitions)
+    runs = normalize(case, match, repetitions, 'with', baseline)
     # Native temporary trace paths can be cleaned by the CLI. Preserve readable copies now.
-    actual_models = [None] * repetitions
-    for i, result in enumerate(runs):
-        trace = result.get('native', {}).get('tracePath')
-        if trace and Path(trace).is_file():
-            dest = output / f'trace-{i + 1}.jsonl'
-            shutil.copyfile(trace, dest)
-            result['trace_copy'] = str(dest)
-            init = [json.loads(line) for line in dest.read_text().splitlines() if line.strip()]
-            actual_model = next((e.get('model') for e in init if e.get('type') == 'system' and e.get('subtype') == 'init'), None)
-            actual_models[i] = actual_model
-            result['execution_model'] = actual_model
-            if actual_model is None:
-                result.update(summarize_run([unavailable(g, 'missing_evidence', 'Native execution model identity is missing') for g in case['graders']]))
-        elif result['status'] != 'unable':
-            result.update(summarize_run([unavailable(g, 'missing_evidence', 'Native trace unavailable')
-                                         for g in case['graders']]))
+    actual_models = keep_traces(case, output, runs, 'trace')
+    without = None
+    if baseline:
+        without = normalize(case, match, repetitions, 'without', True)
+        keep_traces(case, output, without, 'trace-without')
     native_summary = None
     if scoring == 'evidence-v2':
         from .native_evidence import score
@@ -120,6 +147,7 @@ def execute(case, repo, output, repetitions, model, judge, scoring='native', jud
     return {'runs': runs, 'native_result': str(result_path), 'process': process,
             'execution_model': actual_models,
             **({'native_runs': native_summary} if native_summary is not None else {}),
+            **({'runs_without': without} if baseline else {}),
             'judge': (profile(judge_transport, scoring) if scoring == 'evidence-v2' else
                       {**PROFILE, 'requested_model': judge, 'engine': 'claude plugin eval',
-                       'version': native.get('claudeVersion'), 'ablation': 'none'})}
+                       'version': native.get('claudeVersion'), 'ablation': ablation})}
