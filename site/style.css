@@ -217,4 +217,6 @@ table.models .ncases { color: var(--text-secondary); font-weight: 400; font-size
 table.models th.case-name { font-weight: 400; padding-left: 20px; }
 table.models .period-cell { color: var(--text-secondary); font-size: 0.8rem; font-weight: 400; }
 table.models td.note-cell { color: var(--text-secondary); white-space: normal; }
-table.models caption { caption-side: top; text-align: left; color: var(--text-secondary); font-size: 0.85rem; padding-bottom: 4px; }
+.pair-pick { display: block; margin: 0 0 8px; color: var(--text-secondary); }
+.pair-pick select { max-width: 100%; }
+.pair-pick a { font-size: 0.85rem; }

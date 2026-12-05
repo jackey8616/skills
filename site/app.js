@@ -88,22 +88,30 @@ function latestForCompare(cols, model) {
   return complete ? { period: complete, partial: false } : { period: mine[mine.length - 1], partial: true };
 }
 
-// What the Models section compares for one skill: the newest commit and
-// claude --version, by their newest period, that two or more models ran, and
-// each model's latest complete period there, else its newest partial one,
-// marked partial. A model with no period there has none. cols: the skill's
-// periods, oldest first; models: the models to compare. Returns
-// { commit, cli, entries: [{ model, period, partial }] }, with commit and cli
-// null and no entries when no two models share one.
-function compareAt(cols, models) {
+// The commit and claude --version pairs two or more models ran, newest first
+// by each pair's newest period: what the Models section's picker offers.
+// periods: oldest first. Returns [{ commit, cli, models, last }], models in the
+// order of their newest period there, newest first; last, the pair's newest period.
+function sharedPairs(periods) {
   const key = (p) => p.commit_sha + "\u0000" + p.claude_version;
-  for (let i = cols.length - 1; i >= 0; i--) {
-    const k = key(cols[i]);
-    const same = cols.filter((p) => key(p) === k);
-    const entries = models.map((m) => ({ model: m, ...latestForCompare(same, m) })).filter((e) => e.period);
-    if (entries.length >= 2) return { commit: cols[i].commit_sha, cli: cols[i].claude_version, entries };
+  const seen = new Set();
+  const out = [];
+  for (let i = periods.length - 1; i >= 0; i--) {
+    const k = key(periods[i]);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const models = modelsByNewest(periods.filter((p) => key(p) === k));
+    if (models.length >= 2) out.push({ commit: periods[i].commit_sha, cli: periods[i].claude_version, models, last: periods[i] });
   }
-  return { commit: null, cli: null, entries: [] };
+  return out;
+}
+
+// Each model's period at `pair` among `cols`, oldest first: its latest complete
+// one there, else its newest partial one, marked partial. A model with no
+// period there has none. Returns [{ model, period, partial }].
+function entriesAt(cols, models, pair) {
+  const same = cols.filter((p) => p.commit_sha === pair.commit && p.claude_version === pair.cli);
+  return models.map((m) => ({ model: m, ...latestForCompare(same, m) })).filter((e) => e.period);
 }
 
 // The pass rate's path through the periods with a value, joined across those
@@ -244,6 +252,36 @@ function drawModels(results, periods, colorOf) {
       : "No period has results yet."));
     return;
   }
+  const ran = new Set(results.map((r) => r.period_id));
+  const pairs = sharedPairs(periods.filter((p) => ran.has(p.id)));
+  if (!pairs.length) {
+    box.append(el("p", { class: "note" }, "No two models have run at the same commit and claude --version yet, so there is nothing to compare. " +
+      "Run a period on another model at the commit and CLI of the latest one."));
+    return;
+  }
+  // The picker: the newest pair by default.
+  const label = el("label", { class: "pair-pick" }, "At ");
+  const pick = el("select", { "aria-label": "Commit and claude --version" });
+  pairs.forEach((p, i) => pick.append(el("option", { value: String(i) },
+    `${p.commit.slice(0, 12)}, ${p.cli}, ${shortDate(p.last.started_at)}: ${p.models.join(", ")}${i === 0 ? " (latest)" : ""}`)));
+  const commitLink = el("a", { class: "pair-commit" });
+  label.append(pick, " ", commitLink);
+  const holder = el("div", { class: "scroll" });
+  box.append(label, holder);
+  const draw = () => {
+    const pair = pairs[Number(pick.value)];
+    commitLink.href = `${REPO}/commit/${pair.commit}`;
+    commitLink.textContent = "commit";
+    commitLink.title = pair.commit;
+    holder.replaceChildren(modelsTable(results, periods, colorOf, all, pair));
+  };
+  pick.addEventListener("change", draw);
+  draw();
+}
+
+// The Models table at one commit and claude --version pair: a row a skill, each
+// model's pass rate there, and the skill's cases folded under it.
+function modelsTable(results, periods, colorOf, all, pair) {
   const cell = new Map(results.map((r) => [r.period_id + "\u0000" + r.skill + "\u0000" + r.case_name, r]));
   const t = el("table", { class: "models" });
   const head = el("tr");
@@ -255,24 +293,23 @@ function drawModels(results, periods, colorOf) {
   }
   t.appendChild(el("thead")).append(head);
   const skills = [...new Set(results.map((r) => r.skill))].sort();
-  const pairs = new Map();
   for (const s of skills) {
     const body = t.appendChild(el("tbody"));
     const ids = new Set(results.filter((r) => r.skill === s).map((r) => r.period_id));
     const cols = periods.filter((p) => ids.has(p.id));
-    const { commit, cli, entries } = compareAt(cols, all);
-    if (commit) pairs.set(commit + "\u0000" + cli, { commit, cli });
+    const entries = entriesAt(cols, all, pair);
+    const { commit, cli } = pair;
     // One row a skill: each model's pass rate and the period it comes from;
     // the skill's name unfolds its cases.
     const hr = el("tr", { class: "skill-head" });
     const name = el("th", { scope: "row" });
     hr.append(name);
-    if (!commit) {
+    if (entries.length < 2) {
       const ran = modelsByFirst(cols);
       name.textContent = s;
       hr.append(el("td", { colspan: String(all.length), class: "note-cell" }, ran.length === 1
         ? `Only ${ran[0]} has run ${s}'s cases, so there is no other model to compare.`
-        : `No two models have run ${s}'s cases at the same commit and claude --version, so there is nothing to compare yet.`));
+        : `Fewer than two models ran ${s}'s cases at this commit and claude --version. Pick another above.`));
       body.append(hr);
       continue;
     }
@@ -322,16 +359,7 @@ function drawModels(results, periods, colorOf) {
       for (const tr of caseRows) tr.hidden = !open;
     });
   }
-  const ps = [...pairs.values()];
-  const cap = el("caption");
-  if (ps.length === 1) {
-    cap.append("At commit ", el("a", { href: `${REPO}/commit/${ps[0].commit}`, title: ps[0].commit }, ps[0].commit.slice(0, 12)),
-      `, ${ps[0].cli}: the newest two or more models ran`);
-  } else if (ps.length) {
-    cap.append("At each skill's newest commit and claude --version two or more models ran; hover a skill for it");
-  }
-  if (ps.length) t.prepend(cap);
-  box.appendChild(el("div", { class: "scroll" })).append(t);
+  return t;
 }
 
 const TYPE_LABEL = { llm: "LLM judge", regex: "regex", tool_used: "tool use" };
@@ -782,7 +810,7 @@ async function main() {
 // In a browser, draw the page; under node, export the pure functions for site/app.test.js.
 if (typeof document !== "undefined") main();
 else if (typeof module !== "undefined") module.exports = {
-  compareAt,
+  sharedPairs, entriesAt,
   firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel,
   modelsByFirst, modelsByNewest, latestForCompare, previousSameModel, pickerGroups, ratePath,
 };

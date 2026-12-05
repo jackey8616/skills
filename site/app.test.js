@@ -2,12 +2,12 @@
 // The layout itself is checked by hand in a browser; this covers the choices
 // behind it: which period is shown, its change from the previous one of the
 // same model, which period the 2x2s show, the grader summary, the charts' axis
-// labels and their line per model, the periods the Models section compares
-// at the newest commit and CLI two models ran, and the period picker's groups.
+// labels and their line per model, the commit and CLI pairs the Models section
+// offers and each model's period at one, and the period picker's groups.
 "use strict";
 const assert = require("node:assert/strict");
 const {
-  compareAt, firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel,
+  sharedPairs, entriesAt, firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel,
   modelsByFirst, modelsByNewest, latestForCompare, previousSameModel, pickerGroups, ratePath,
 } = require("./app.js");
 
@@ -155,49 +155,42 @@ test("the previous period of the same model may be a partial one", () => {
   assert.equal(previousSameModel(ps, ps[4], () => true).id, 3);
 });
 
-const idsOf = (r) => r.entries.map((e) => [e.model, e.period.id]);
-test("the Models section compares at the newest commit and CLI two models ran", () => {
-  // Sonnet ran a later commit alone; Sonnet and Opus share "b", the newest shared.
-  const ps = [M(1, S, 3, { commit_sha: "a" }), M(2, O, 4, { commit_sha: "b" }), M(3, S, 4, { commit_sha: "b" }), M(4, S, 5, { commit_sha: "c" })];
-  const r = compareAt(ps, [S, O]);
-  assert.equal(r.commit, "b");
-  assert.equal(r.cli, "2.1.337 (Claude Code)");
-  assert.deepEqual(idsOf(r), [[S, 3], [O, 2]]);
+const V7 = "2.1.337 (Claude Code)", V8 = "2.1.338 (Claude Code)";
+const pairsOf = (ps) => sharedPairs(ps).map((p) => [p.commit, p.cli, p.models, p.last.id]);
+test("the Models picker offers each commit and CLI pair two models ran, newest first", () => {
+  // "a" twice, Sonnet and Opus; "b" Sonnet alone; "c" all three.
+  const ps = [M(1, S, 3, { commit_sha: "a" }), M(2, O, 3, { commit_sha: "a" }), M(3, S, 4, { commit_sha: "b" }),
+    M(4, H, 5, { commit_sha: "c" }), M(5, O, 5, { commit_sha: "c" }), M(6, S, 6, { commit_sha: "c" })];
+  assert.deepEqual(pairsOf(ps), [["c", V7, [S, O, H], 6], ["a", V7, [O, S], 2]]);
 });
-test("the same commit on another claude --version is not the same pair", () => {
-  // At "b", Sonnet ran 2.1.338 and Opus 2.1.337; both ran 2.1.337 at "a".
+test("the same commit on another claude --version is another pair", () => {
   const ps = [M(1, S, 3, { commit_sha: "a" }), M(2, O, 3, { commit_sha: "a" }),
-    M(3, O, 4, { commit_sha: "b" }), M(4, S, 5, { commit_sha: "b", claude_version: "2.1.338 (Claude Code)" })];
-  const r = compareAt(ps, [S, O]);
-  assert.equal(r.commit, "a");
-  assert.deepEqual(idsOf(r), [[S, 1], [O, 2]]);
+    M(3, O, 4, { commit_sha: "b" }), M(4, S, 5, { commit_sha: "b", claude_version: V8 })];
+  assert.deepEqual(pairsOf(ps), [["a", V7, [O, S], 2]]);
 });
 test("CLI versions compare as strings, as the periods table holds them", () => {
-  const ps = [M(1, S, 3, { claude_version: "2.1.337" }), M(2, O, 4)];
-  assert.equal(compareAt(ps, [S, O]).commit, null);
+  assert.deepEqual(sharedPairs([M(1, S, 3, { claude_version: "2.1.337" }), M(2, O, 4)]), []);
 });
-test("at that pair, a model's latest complete period, else its newest partial one", () => {
+test("no pair two models ran offers nothing", () => {
+  assert.deepEqual(sharedPairs([M(1, S, 4, { commit_sha: "a" }), M(2, O, 5, { commit_sha: "b" })]), []);
+  assert.deepEqual(sharedPairs(mixed.filter((p) => p.model === S)), []);
+});
+const at = (commit, cli = V7) => ({ commit, cli });
+test("at a pair, a model's latest complete period, else its newest partial one", () => {
   const ps = [M(1, S, 4, { commit_sha: "b" }), M(2, O, 4, { commit_sha: "b", partial: 1 }), M(3, S, 5, { commit_sha: "b", partial: 1 })];
-  const r = compareAt(ps, [S, O]);
-  assert.deepEqual(r.entries.map((e) => [e.period.id, e.partial]), [[1, false], [2, true]]);
+  assert.deepEqual(entriesAt(ps, [S, O], at("b")).map((e) => [e.model, e.period.id, e.partial]), [[S, 1, false], [O, 2, true]]);
 });
-test("a model with no period at that pair has none, never another commit's", () => {
-  const ps = [M(1, H, 3, { commit_sha: "a" }), M(2, S, 4, { commit_sha: "b" }), M(3, O, 5, { commit_sha: "b" }), M(4, H, 6, { commit_sha: "c" })];
-  const r = compareAt(ps, [O, S, H]);
-  assert.equal(r.commit, "b");
-  assert.deepEqual(idsOf(r), [[O, 3], [S, 2]]);
+test("a model with no period at the pair has none, never another commit's or CLI's", () => {
+  const ps = [M(1, H, 3, { commit_sha: "b", claude_version: V8 }), M(2, S, 4, { commit_sha: "b" }), M(3, O, 5, { commit_sha: "b" }), M(4, H, 6, { commit_sha: "c" })];
+  assert.deepEqual(entriesAt(ps, [O, S, H], at("b")).map((e) => [e.model, e.period.id]), [[O, 3], [S, 2]]);
 });
-test("no pair two models ran compares nothing", () => {
-  const ps = [M(1, S, 4, { commit_sha: "a" }), M(2, O, 5, { commit_sha: "b" })];
-  assert.deepEqual(compareAt(ps, [O, S]), { commit: null, cli: null, entries: [] });
-  assert.deepEqual(compareAt(mixed.filter((p) => p.model === S), [S, O]).entries, []);
-});
-test("on bench.db's periods, #4 and #5 at b9dc07a", () => {
-  const ps = [M(1, S, 4, { commit_sha: "3f4c0ff", claude_version: "2.1.336 (Claude Code)" }), M(2, S, 4, { commit_sha: "b46dd81", claude_version: "2.1.336 (Claude Code)" }),
-    M(3, O, 4, { commit_sha: "49e95e2", claude_version: "2.1.336 (Claude Code)" }), M(4, S, 5, { commit_sha: "b9dc07a" }), M(5, O, 5, { commit_sha: "b9dc07a" })];
-  const r = compareAt(ps, [O, S]);
-  assert.equal(r.commit, "b9dc07a");
-  assert.deepEqual(r.entries.map((e) => e.period.id), [5, 4]);
+test("on bench.db's periods, the pair offered is b9dc07a on 2.1.337: #5 and #4", () => {
+  const V6 = "2.1.336 (Claude Code)";
+  const ps = [M(1, S, 4, { commit_sha: "3f4c0ff", claude_version: V6 }), M(2, S, 4, { commit_sha: "b46dd81", claude_version: V6 }),
+    M(3, O, 4, { commit_sha: "49e95e2", claude_version: V6 }), M(4, S, 5, { commit_sha: "b9dc07a" }), M(5, O, 5, { commit_sha: "b9dc07a" })];
+  const pairs = sharedPairs(ps);
+  assert.deepEqual(pairs.map((p) => [p.commit, p.cli]), [["b9dc07a", V7]]);
+  assert.deepEqual(entriesAt(ps, [O, S], pairs[0]).map((e) => e.period.id), [5, 4]);
 });
 
 test("the picker groups periods by model, the model with the newest period first", () => {
