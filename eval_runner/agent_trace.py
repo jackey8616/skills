@@ -9,6 +9,7 @@ import hashlib
 import json
 import shlex
 
+from .core import input_text
 from .rollout import shell_arguments
 
 
@@ -275,7 +276,7 @@ def transform(events, rollouts, cwd):
                     {'type': 'tool_use', 'id': call_id, 'name': name, 'input': args}]}})
                 append(sid, call['delivery'][0] if native == 'spawn_agent' else call['output_event'], end,
                        {'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': call_id, 'content': output}]}})
-                result['calls'].append({'name': name, 'input': args, 'inputText': json.dumps(args, separators=(',', ':')),
+                result['calls'].append({'name': name, 'input': args, 'inputText': input_text(args),
                                         'input_available': native != 'spawn_agent' or call['agent_prompt'] is not None,
                                         'original_tool': native, 'session_id': sid, 'call_id': call_id})
             for index, item in session['items']:

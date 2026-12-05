@@ -79,7 +79,13 @@ python3 evals.py skills --backend codex --codex-runtime app-server \
 ```
 
 The app-server profile records Skill calls, fresh-thread Agent delegation and
-the selected Stop hook. It is the path for evaluating the full source suite.
+the selected Stop hook. It is the widest Codex profile, not a full one. On
+main's cases at `fa9545f`, 29 of the 54 have a required judgment it can't
+evaluate: a `tool_used` count of Write, Edit, NotebookEdit, Read, Glob or Grep
+calls, which it doesn't record as complete, or a `file_exists` grader (one
+case, five graders), which the runner doesn't implement. Those cases report
+`unable`, never a score; the other 25 can be fully evaluated. The 55/55
+coverage below was measured on the older revision's graders.
 Use the explicit `--codex-runtime app-server` flag; the default remains the older
 `exec` profile for existing callers.
 
@@ -799,9 +805,14 @@ edits are gone. Issue #77 forbids rewriting a case or judgment, and the skill
 changes were outside its scope. The runner's own tests that checked them went
 with them.
 
-Two translation changes make main's trace regexes readable on Codex evidence.
-Both apply only to the text a regex grader sees; a judge reads records as observed.
+Three translation changes make main's graders read Codex evidence as they read
+Claude's. The last two apply only to the text a regex grader sees; a judge reads
+records as observed.
 
+- Tool inputs are matched as Claude's evaluator matches them, against
+  `JSON.stringify` of the input, non-ASCII text kept as it is. They had been
+  Python's ASCII-escaped JSON, so an `input_match` naming `café` missed a
+  command that held it.
 - Ids take Claude's shape. Main's graders tie a call to its result, or a
   subagent's records to its Agent call, with `"id": "(toolu_\w+)"` and a
   backreference. Codex ids are `call_…` and similar, so no Codex run could match,

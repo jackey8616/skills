@@ -2,6 +2,7 @@
 import hashlib
 import json
 import re
+from decimal import Decimal
 from pathlib import Path
 
 import yaml
@@ -22,6 +23,42 @@ def manifest(root):
                                       'mode': p.lstat().st_mode & 0o777,
                                       'link': str(p.readlink()) if p.is_symlink() else None}
             for p in sorted(root.rglob('*')) if p.is_file()}
+
+
+def js_number(value):
+    """A float as ECMAScript's Number::toString writes it, from Python's
+    shortest round-tripping digits; NaN and the infinities are null."""
+    if value != value or value in (float('inf'), float('-inf')):
+        return 'null'
+    if value == 0:
+        return '0'
+    sign, raw, exponent = Decimal(repr(value)).as_tuple()
+    raw = ''.join(map(str, raw))
+    digits = raw.rstrip('0')
+    exponent += len(raw) - len(digits)
+    k, n = len(digits), len(digits) + exponent
+    if k <= n <= 21:
+        text = digits + '0' * (n - k)
+    elif 0 < n <= 21:
+        text = digits[:n] + '.' + digits[n:]
+    elif -6 < n <= 0:
+        text = '0.' + '0' * -n + digits
+    else:
+        text = digits[0] + ('.' + digits[1:] if k > 1 else '') + 'e' + ('+' if n > 0 else '-') + str(abs(n - 1))
+    return ('-' if sign else '') + text
+
+
+def input_text(value):
+    """A tool input as Claude's evaluator matches input_match against it:
+    JSON.stringify, compact, non-ASCII text kept as it is, numbers as
+    JavaScript writes them."""
+    if isinstance(value, float):
+        return js_number(value)
+    if isinstance(value, dict):
+        return '{' + ','.join(input_text(str(k)) + ':' + input_text(v) for k, v in value.items()) + '}'
+    if isinstance(value, (list, tuple)):
+        return '[' + ','.join(input_text(v) for v in value) + ']'
+    return json.dumps(value, ensure_ascii=False)
 
 
 def identity(files):

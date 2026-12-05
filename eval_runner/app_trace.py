@@ -7,6 +7,7 @@ import hashlib
 import json
 import shlex
 from pathlib import Path
+from .core import input_text
 from .plugin_hooks import HookTrace
 
 
@@ -310,7 +311,7 @@ def transform(wire, root_id, links, process, cwd, stdout, hook_plan=None):
                 rows.append((op['end_event'], tid, {'type': 'user', 'message': {'content': [
                     {'type': 'tool_result', 'tool_use_id': represented_id, 'content': output}]}}))
                 evidence['calls'].append({'name': name, 'input': arguments,
-                    'inputText': json.dumps(arguments, separators=(',', ':')), 'call_id': represented_id,
+                    'inputText': input_text(arguments), 'call_id': represented_id,
                     'session_id': tid, 'original_tool': start['type'], 'native_call_id': call_id})
         root_key = next(k for k in turns if k[0] == root_id)
         if not hooks.validate(final_positions.get(root_key, []), root_key[1], turn_ends[root_key]):

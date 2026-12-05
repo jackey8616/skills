@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 from . import judge
-from .core import unavailable
+from .core import input_text, unavailable
 
 
 def codex_events(events):
@@ -33,7 +33,7 @@ def codex_events(events):
             # a claim that Codex called Claude's Bash tool. Preserve both names.
             command = item['command']
             call = {'name': 'Bash', 'input': {'command': command},
-                    'inputText': json.dumps({'command': command}, separators=(',', ':')),
+                    'inputText': input_text({'command': command}),
                     'source_event': index, 'original_tool': 'command_execution'}
             calls.append(call)
             trace.append({'type': 'assistant', 'message': {'content': [

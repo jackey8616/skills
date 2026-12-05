@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from eval_runner import claude, codex, judge
-from eval_runner.core import aggregate, discover, summarize_run, unavailable
+from eval_runner.core import aggregate, discover, input_text, summarize_run, unavailable
 from eval_runner.evidence import claude_ids, claude_order, codex_events, grade, text_target
 
 REPO = Path(__file__).resolve().parents[2]
@@ -118,6 +118,26 @@ class GradingTests(unittest.TestCase):
         self.assertTrue(grade(grader, e, self.project)['passed'])
         e['calls'].append(e['calls'][-1])
         self.assertFalse(grade(grader, e, self.project)['passed'])
+
+    def test_tool_input_text_is_javascript_json_stringify(self):
+        # Claude's evaluator matches input_match against JSON.stringify(input),
+        # which keeps non-ASCII text as it is.
+        inputs = [{'command': 'echo café > notes.md'}, {'file_path': '/w/文件.md', 'content': 'a\n"b"\t\\ 😀'},
+                  {'prompt': 'x', 'n': 1, 'ok': True, 'none': None, 'list': [1.5, 'é']},
+                  {'whole': 1.0, 'big': 1e16, 'neg': -0.0, 'huge': 1e21, 'small': 1e-7, 'nested': [{'x': 2.0}]},
+                  [1e-5, 1e-6, 0.000123, 123456.789, 1.5e300, -2.5e-8, 1e20, 1.2345e21, 0.1, -3.0, 5e-324, 1.7976931348623157e308]]
+        stringify = subprocess.run(['node', '-e', 'const v = JSON.parse(require("fs").readFileSync(0, "utf8"));'
+                                    'process.stdout.write(JSON.stringify(v.map(x => JSON.stringify(x))))'],
+                                   input=json.dumps(inputs), capture_output=True, text=True, check=True)
+        self.assertEqual([input_text(i) for i in inputs], json.loads(stringify.stdout))
+        events = [{'type': 'item.completed', 'item': {'type': 'command_execution', 'id': 'x',
+                   'command': 'echo café > notes.md', 'exit_code': 0}},
+                  {'type': 'item.completed', 'item': {'type': 'agent_message', 'text': 'done'}}, {'type': 'turn.completed'}]
+        e = codex_events(events)
+        self.assertEqual(e['calls'][0]['inputText'], '{"command":"echo café > notes.md"}')
+        found = grade(g('tool_used', tool='Bash', input_match='café', min=1), e, self.project)
+        self.assertEqual((found['status'], found['passed']), ('evaluated', True))
+        self.assertFalse(grade(g('tool_used', tool='Bash', input_match='café', max=0), e, self.project)['passed'])
 
     def test_missing_or_partial_evidence_never_proves_absence(self):
         e = observed()

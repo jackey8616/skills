@@ -10,6 +10,8 @@ import json
 import re
 import shlex
 
+from .core import input_text
+
 
 def string_literal(token):
     """Decode only literal JS strings; never evaluate code or interpolation."""
@@ -130,7 +132,7 @@ def enrich(evidence, rollout, cwd):
                 block = {**content, 'input': {'command': command}}
                 record = {**record, 'message': {'id': group, 'content': [block]}}
                 calls.append({'name': 'Bash', 'input': block['input'],
-                              'inputText': json.dumps(block['input'], separators=(',', ':')),
+                              'inputText': input_text(block['input']),
                               'original_tool': 'exec_command', 'source_event': record['source_event']})
                 provenance.append({'trace_index': len(trace), 'call_id': content['id'],
                                    'model_response_id': source['response_id'],
