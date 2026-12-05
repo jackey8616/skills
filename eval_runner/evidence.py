@@ -123,11 +123,10 @@ def grade(g, evidence, project, llm_transport=judge.call, scoring='native', task
             supplied = {'text': text_target(target, evidence, project, cfg['type'] == 'llm', scoring in ('evidence-v1', 'evidence-v2'))}
         if cfg['type'] == 'llm':
             category = 'grading'
-            # Ownership/grouping prose cannot be decided from exec's flattened events.
+            # Ownership/grouping prose cannot be decided from evidence that lacks them.
             if cfg.get('focus') == 'trace' and not evidence['ownership']:
-                # Subagent workflows are rejected before execution, not guessed here.
                 if any(term in g['text'].lower() for term in ('subagent', 'parent_tool_use_id', 'parallel', 'simultaneous', "reviewer's command")):
-                    raise ValueError('Judgment requires ownership or grouping absent from Codex exec evidence')
+                    raise ValueError('Judgment requires ownership or grouping absent from this evidence')
             result = judge.grade(g['text'], target, supplied['text'], llm_transport, scoring, task_prompt,
                                  evidence.get('collector_artifacts') if target == 'trace' else None)
         elif cfg['type'] in ('regex', 'tool_used', 'file_exists'):
