@@ -5,6 +5,7 @@
 
 See deliver.sh for what it checks and prints. Standard library only.
 """
+import hashlib
 import os
 import re
 import subprocess
@@ -12,6 +13,7 @@ import sys
 
 FIRST = re.compile(r"Cold read of (/.+?)(?:\.|, by a second reader: the first returned no read\.)$")
 COUNT = re.compile(r"COLD-READ guesses=\d+$")
+PRINT = re.compile(r"COLD-READ sha256=([0-9a-f]{64})$")
 ISSUE = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/issues/(\d+)")
 
 
@@ -83,16 +85,25 @@ def main(argv):
                             "a document never read cold stays Draft")
     else:
         try:
-            with open(read, encoding="utf-8") as f:
-                body = trim(f.read().splitlines())
+            # Lines as pass.sh made them: split on "\n" alone, so a carriage
+            # return, form feed or U+2028 in a reader's item stays in its line.
+            with open(read, encoding="utf-8", newline="") as f:
+                body = trim(f.read().split("\n"))
         except (OSError, UnicodeDecodeError) as e:
             usage(f"deliver.sh: the cold read's output can not be read: {e}")
         if not body or not FIRST.match(body[0]):
             problems.append("read: its first line is not cold-read's pass.sh line, `Cold read of <path>.`")
         if not body or not COUNT.match(body[-1]):
             problems.append("read: its last line is not `COLD-READ guesses=<n>`, as pass.sh prints it")
+        m = PRINT.match(body[1]) if len(body) > 1 else None
+        if not m:
+            problems.append("read: its second line is not pass.sh's `COLD-READ sha256=<hex>` fingerprint")
+        elif hashlib.sha256(("\n".join(body[:1] + body[2:]) + "\n").encode("utf-8")).hexdigest() != m.group(1):
+            problems.append("read: it doesn't match its fingerprint, so it isn't pass.sh's output as printed; "
+                            "pass on the read as pass.sh printed it")
 
-    if any(re.match(r"\s*/goal\b", l) for l in lines):
+    # A /goal line, behind any list marker, quote mark or backtick.
+    if any(re.match(r"[ \t>`*-]*/goal\b", l) for l in lines):
         problems.append("document: a /goal line; the document says what the work is, not how to run it")
 
     where = None

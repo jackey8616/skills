@@ -98,10 +98,28 @@ head -n -1 "$READ" > "$WORK/cut.txt"
 refused "a read cut short: no count line" "read: its last line" "$DOC" "$WORK/cut.txt"
 printf 'Cold read of %s.\n\nCOLD-READ unavailable reason=no-read\n' "$DRAFT" > "$WORK/unavailable.txt"
 refused "an unavailable line in place of a count" "read: its last line" "$DOC" "$WORK/unavailable.txt"
+sed 's/with or without a BOM/with a BOM or none/' "$READ" > "$WORK/edited.txt"
+refused "a read changed after pass.sh printed it: an item reworded" "read: it doesn't match its fingerprint" "$DOC" "$WORK/edited.txt"
+sed '/^1\. /d' "$READ" > "$WORK/dropped.txt"
+refused "a read changed after pass.sh printed it: an item dropped" "read: it doesn't match its fingerprint" "$DOC" "$WORK/dropped.txt"
+sed 's/^COLD-READ guesses=.*/COLD-READ guesses=9/' "$READ" > "$WORK/recounted.txt"
+refused "a read changed after pass.sh printed it: another count" "read: it doesn't match its fingerprint" "$DOC" "$WORK/recounted.txt"
+for ch in $'\r' $'\x0c' $'\x1e' $'\xe2\x80\xa8' $'\xc2\x85'; do
+  printf '%s' "${READER/every field/every${ch}field}" | bash "$PASS" "$DRAFT" > "$WORK/odd.txt"
+  out="$(bash "$DELIVER" "$DOC" "$WORK/odd.txt" 2>&1)" && printf '%s\n' "$out" | grep -qF "every${ch}field" \
+    && ok "a reader's item holding $(printf '%s' "$ch" | od -An -tx1 | tr -d ' '), passed on unchanged, is delivered" \
+    || bad "an item holding $(printf '%s' "$ch" | od -An -tx1 | tr -d ' ')" "$out"
+done
+sed 2d "$READ" > "$WORK/unprinted.txt"
+refused "a read with no fingerprint line" "read: its second line" "$DOC" "$WORK/unprinted.txt"
 python3 -c 'import sys; t=open(sys.argv[1]).read(); open(sys.argv[2],"w").write(t.replace("## Constraints\nStandard library only.\n\n", ""))' "$FILLED" "$WORK/bad.md"
 refused "a document check.sh fails" "check.sh: ## Constraints: missing" "$WORK/bad.md" "$READ"
 python3 -c 'import sys; t=open(sys.argv[1]).read(); open(sys.argv[2],"w").write(t.replace("Standard library only.", "Standard library only.\n\n/goal implement docs/next-step.md"))' "$FILLED" "$WORK/goal.md"
 refused "a document with a /goal line" "document: a /goal line" "$WORK/goal.md" "$READ"
+for line in '- /goal do it' '> /goal do it' '`/goal do it`' '  * /goal do it'; do
+  python3 -c 'import sys; t=open(sys.argv[1]).read(); open(sys.argv[2],"w").write(t.replace("## Pointers\n", "## Pointers\n" + sys.argv[3] + "\n", 1))' "$FILLED" "$WORK/goal2.md" "$line"
+  refused "a /goal line behind a marker: $line" "document: a /goal line" "$WORK/goal2.md" "$READ"
+done
 
 echo "usage"
 run "$WORK/absent.md" "$READ"

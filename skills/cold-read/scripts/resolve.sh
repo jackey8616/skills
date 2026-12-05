@@ -7,7 +7,8 @@
 # line, and exits 0:
 #
 #   DOCUMENT <absolute path>      a file there, or an issue fetched to a file
-#   COLD-READ unavailable reason=no-file          a path with no file behind it
+#   COLD-READ unavailable reason=no-file          a path with no file behind it;
+#                                                 one word is taken for a path
 #   COLD-READ unavailable reason=not-a-document   a pull request, a bare number,
 #                                                 a host other than github.com
 #   COLD-READ unavailable reason=fetch-failed     an issue gh api can't fetch,
@@ -15,7 +16,7 @@
 #   COLD-READ unavailable reason=no-reader        --no-reader: no fresh reader
 #   ASK reason=none                no arguments
 #   ASK reason=several             not one file or one issue: two paths, a
-#                                  directory, text pasted in
+#                                  directory, text of more than one word
 #
 # An issue is #<n> (the repo `origin` points to), <owner>/<repo>#<n>, or its
 # github.com URL. It is fetched with `gh api repos/<owner>/<repo>/issues/<n>`

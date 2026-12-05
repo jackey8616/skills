@@ -6,6 +6,7 @@
 
 See each script for what it prints. Standard library only; gh, for an issue.
 """
+import hashlib
 import json
 import os
 import re
@@ -172,14 +173,18 @@ def pass_on(argv):
     if not m:
         refuse("the reply's last line that isn't blank is not `COLD-READ guesses=<n>`, "
                "so it is not a read", second)
-    if second:
-        print(f"Cold read of {doc}, by a second reader: the first returned no read.")
-    else:
-        print(f"Cold read of {doc}.")
-    print()
-    for line in lines[:-1]:
-        print(line)
-    print(f"COLD-READ guesses={m.group(1)}")
+    first = (f"Cold read of {doc}, by a second reader: the first returned no read." if second
+             else f"Cold read of {doc}.")
+    out = [first, ""] + lines[:-1] + [f"COLD-READ guesses={m.group(1)}"]
+    print(out[0])
+    print(fingerprint(out))
+    print("\n".join(out[1:]))
+
+
+def fingerprint(out):
+    """The `COLD-READ sha256=` line for pass.sh's output lines, itself left out:
+    the sha256 of those lines, each ended by a newline."""
+    return "COLD-READ sha256=" + hashlib.sha256(("\n".join(out) + "\n").encode("utf-8")).hexdigest()
 
 
 if __name__ == "__main__":

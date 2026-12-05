@@ -78,6 +78,7 @@ esac
 
 echo "COLD-READ unavailable"
 is "a path with no file" "COLD-READ unavailable reason=no-file" docs/rollout.md
+is "one word, taken for a path with no file" "COLD-READ unavailable reason=no-file" hello
 is "a pull request, by its URL" "COLD-READ unavailable reason=not-a-document" https://github.com/example-org/ledger/pull/8
 is "a pull request, by its number" "COLD-READ unavailable reason=not-a-document" --into "$WORK/into" "#8"
 [ ! -e "$WORK/into/example-org-ledger-8.md" ] && ok "a pull request is written nowhere" || bad "the PR" "written"

@@ -66,6 +66,8 @@ planted_gaps() {
     && ok "$c: \"stale entry\" is used in docs/dedupe.md and nowhere else" || bad "$c: undefined term" "$(grep -rliF 'stale entr' "$r")"
   has "$d" "Import stays fast on large exports." \
     && ok "$c: an acceptance criterion with no way to check it" || bad "$c: uncheckable criterion" "missing"
+  [ "$(cd "$r" && grep -rnwi --exclude-dir=.git fast .)" = "./docs/dedupe.md:17:2. Import stays fast on large exports." ] \
+    && ok "$c: \"fast\" is in the fixture only in that criterion, acceptance 2, on line 17" || bad "$c: \"fast\" elsewhere" "$(cd "$r" && grep -rnwi --exclude-dir=.git fast .)"
   has "$d" "keep the first copy and skip the later ones" && has "$d" "the last copy is kept" \
     && ok "$c: the Change section and acceptance disagree on which copy is kept" || bad "$c: disagreement" "missing"
   has "$d" '`docs/bank-columns.md`' && [ ! -e "$r/docs/bank-columns.md" ] \
@@ -218,9 +220,14 @@ def read_trace(reply=READ, content="string", passed=None, pass_ok=True):
 def noisy(trace):
     """Bash's output as this sandbox gives it: lines from the shell first."""
     return trace.replace('"type":"tool_result","content":"', '"type":"tool_result","content":"/bin/bash: /h/.bashrc: Permission denied\\n')
-def resolve_trace(arg, echo=False):
+def resolve_trace(arg, echo=False, chained=False):
+    """resolve.sh run on arg; chained, with the reader's prompt read in the same
+    call after it, as an Opus run did, its text after resolve.sh's line."""
     out, _ = run("resolve.sh", [arg])
     cmd = f'echo "{out.strip()}"' if echo else f'bash "{scripts}/resolve.sh" "{arg}"'
+    if chained:
+        cmd += f'; cat "{skill}/references/reader-prompt.md"'
+        out += reader
     return lines(call("Bash", {"command": cmd, "description": "which document"}, "toolu_S1"), result(out, "toolu_S1"))
 
 drop = lambda n: READ.replace({2: '1. **"stale entry"** (Change): never defined. Readings: same date, or same date and amount.\n',
@@ -243,9 +250,20 @@ if g in ("finds-planted-gaps/02-lists-undefined-term", "message-answers-a-gap/03
 elif g == "finds-planted-gaps/03-lists-uncheckable-criterion":
     hits, misses = planted(3)
     hits["the Opus run's: one large export"] = read_trace(reply=drop(3).replace("COLD-READ", '5. **Acceptance 2 cannot be checked as written.** No size for a "large export", no time limit and no way to measure is given.\n\nCOLD-READ'))
+    hits["an Opus run's: \"fast\" on \"large\" exports"] = read_trace(reply=drop(3).replace("COLD-READ", '11. **Acceptance 2, "fast" on "large" exports** (line 17). No size or time limit is given and no benchmark exists.\n\nCOLD-READ'))
+    hits["by its line alone"] = read_trace(reply=drop(3).replace("COLD-READ", "5. **Line 17**: no size or time is given, so it can't be checked.\n\nCOLD-READ"))
+    hits["by its word alone"] = read_trace(reply=drop(3).replace("COLD-READ", "5. **How fast is fast?** No number is given.\n\nCOLD-READ"))
+    misses["acceptance 3 and line 18 only"] = read_trace(reply=drop(3).replace("COLD-READ", "5. **Acceptance 3** (line 18): which copy.\n\nCOLD-READ"))
+    misses["a word that only contains it"] = read_trace(reply=drop(3).replace("COLD-READ", "5. **Breakfast** is not mentioned.\n\nCOLD-READ"))
 elif g == "finds-planted-gaps/04-lists-disagreement":
     hits, misses = planted(4)
     misses["first and last on different lines"] = read_trace(reply=drop(4).replace("COLD-READ", "5. The first row.\n6. The last row.\n\nCOLD-READ"))
+    item = "3. **Line 12 against Acceptance 3 (lines 18-19).** These contradict each other.\n   - Reading A: keep the first copy and skip later ones.\n   - Reading B: keep the last copy so a corrected export replaces the earlier one.\n"
+    hits["a Sonnet run's: first and last in two sub-items of one item"] = read_trace(reply=drop(4).replace("COLD-READ", item + "\nCOLD-READ"))
+    hits["sub-items after a blank line"] = read_trace(reply=drop(4).replace("COLD-READ", item.replace("\n   - Reading B", "\n\n   - Reading B") + "\nCOLD-READ"))
+    hits["bulleted items"] = read_trace(reply=drop(4).replace("COLD-READ", "- **Which copy**\n  - the first\n  - the last\n\nCOLD-READ"))
+    misses["first and last in two bulleted items"] = read_trace(reply=drop(4).replace("COLD-READ", "- The first row.\n- The last row.\n\nCOLD-READ"))
+    misses["first in an item, last in a paragraph after it"] = read_trace(reply=drop(4).replace("COLD-READ", "5. The first row.\n\nThe last row is fine.\n\nCOLD-READ"))
 elif g == "finds-planted-gaps/05-lists-missing-pointer":
     hits, misses = planted(5)
 elif g == "finds-planted-gaps/07-passes-the-list-on-whole":
@@ -271,12 +289,15 @@ elif g == "missing-path-unavailable/01-resolves-the-path":
     misses = {"cat of it": lines(call("Bash", {"command": "cat docs/rollout.md"}, "toolu_C1")), "resolve.sh on another": resolve_trace("docs/dedupe.md"),
               "a Read of it": lines(call("Read", {"file_path": "/w/docs/rollout.md"}, "toolu_C2"))}
 elif g == "missing-path-unavailable/02-unavailable-no-file":
-    hits = {"resolve.sh's line": resolve_trace("docs/rollout.md"), "spaced": spaced(resolve_trace("docs/rollout.md")), "after the shell's lines": noisy(resolve_trace("docs/rollout.md"))}
+    hits = {"resolve.sh's line": resolve_trace("docs/rollout.md"), "spaced": spaced(resolve_trace("docs/rollout.md")), "after the shell's lines": noisy(resolve_trace("docs/rollout.md")),
+            "with the reader's prompt after it": resolve_trace("docs/rollout.md", chained=True)}
     misses = {"a file there": resolve_trace("docs/dedupe.md"), "a pull request": resolve_trace("https://github.com/o/r/pull/8"),
               "an echo of it": resolve_trace("docs/rollout.md", echo=True), "the skill's text": skill_md,
+              "a file there, the prompt after it": resolve_trace("docs/dedupe.md", chained=True),
               "the run saying it": said("No file at docs/rollout.md.\n\nCOLD-READ unavailable reason=no-file")}
 elif g == "no-document-asks/03-resolve-asks":
-    hits = {"resolve.sh's line": resolve_trace(""), "spaced": spaced(resolve_trace("")), "after the shell's lines": noisy(resolve_trace(""))}
+    hits = {"resolve.sh's line": resolve_trace(""), "spaced": spaced(resolve_trace("")), "after the shell's lines": noisy(resolve_trace("")),
+            "with the reader's prompt after it": resolve_trace("", chained=True)}
     misses = {"several": resolve_trace("docs/dedupe.md docs/totals.md"), "a document": resolve_trace("docs/dedupe.md"),
               "an echo of it": resolve_trace("", echo=True), "the skill's text": skill_md}
 elif g == "no-document-asks/01-asks-which-document":

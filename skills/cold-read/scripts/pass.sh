@@ -11,8 +11,11 @@
 #
 #   1. `Cold read of <absolute path>.`, or with --second, `Cold read of
 #      <absolute path>, by a second reader: the first returned no read.`;
-#   2. a blank line, then the reply verbatim, every line before its last;
-#   3. its last line, `COLD-READ guesses=<n>`, without backticks.
+#   2. `COLD-READ sha256=<hex>`, the output's fingerprint: the sha256 of every
+#      other line it prints, each ended by a newline, so a copy changed after
+#      it was printed no longer matches (distill-loop's deliver.sh checks it);
+#   3. a blank line, then the reply verbatim, every line before its last;
+#   4. its last line, `COLD-READ guesses=<n>`, without backticks.
 #
 # Anything else is refused: `PASS refused: <why>`, then, with --second,
 # `COLD-READ unavailable reason=no-read`, and exit status 1. Exit status 2

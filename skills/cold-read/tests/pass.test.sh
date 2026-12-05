@@ -32,19 +32,31 @@ COLD-READ guesses=2'
 
 echo "a read"
 run "$READ" docs/dedupe.md
+# fp <text> — the fingerprint line for pass.sh's other lines, <text>: the
+# sha256 of them, each ended by a newline.
+fp() { printf 'COLD-READ sha256=%s' "$(printf '%s\n' "$1" | sha256sum | cut -d' ' -f1)"; }
 want="Cold read of $DOC.
+$(fp "Cold read of $DOC.
+
+$READ")
 
 $READ"
-[ "$rc" -eq 0 ] && [ "$out" = "$want" ] && ok "the document line, a blank line, then the reply verbatim, down to its count" \
+[ "$rc" -eq 0 ] && [ "$out" = "$want" ] && ok "the document line, its fingerprint, a blank line, then the reply verbatim, down to its count" \
   || bad "verbatim" "rc=$rc $(diff <(echo "$want") <(echo "$out"))"
+[ "$(printf '%s\n' "$out" | sed -n 2p)" = "$(fp "$(printf '%s\n' "$out" | sed 2d)")" ] \
+  && ok "the fingerprint is the sha256 of every other line printed" || bad "fingerprint" "$out"
+run "${READ/the first, or the last/the last, or the first}" docs/dedupe.md
+[ "$(printf '%s\n' "$out" | sed -n 2p)" != "$(printf '%s\n' "$want" | sed -n 2p)" ] \
+  && ok "another reply, another fingerprint" || bad "same fingerprint" "$out"
 run "$READ" "$DOC"
 [ "$(printf '%s\n' "$out" | head -n1)" = "Cold read of $DOC." ] && ok "an absolute path, as given" || bad "absolute" "$out"
 run "$READ" --second docs/dedupe.md
 [ "$rc" -eq 0 ] && [ "$(printf '%s\n' "$out" | head -n1)" = "Cold read of $DOC, by a second reader: the first returned no read." ] \
-  && [ "$(printf '%s\n' "$out" | sed 1,2d)" = "$READ" ] \
+  && [ "$(printf '%s\n' "$out" | sed 1,3d)" = "$READ" ] \
+  && [ "$(printf '%s\n' "$out" | sed -n 2p)" = "$(fp "$(printf '%s\n' "$out" | sed 2d)")" ] \
   && ok "--second says a second reader was needed, and passes the reply on the same" || bad "--second" "rc=$rc $out"
 run "${READ/COLD-READ guesses=2/\`COLD-READ guesses=2\`}"$'\n\n  \n' docs/dedupe.md
-[ "$rc" -eq 0 ] && [ "$(printf '%s\n' "$out" | tail -n1)" = "COLD-READ guesses=2" ] && [ "$(printf '%s\n' "$out" | sed 1,2d)" = "$READ" ] \
+[ "$rc" -eq 0 ] && [ "$(printf '%s\n' "$out" | tail -n1)" = "COLD-READ guesses=2" ] && [ "$(printf '%s\n' "$out" | sed 1,3d)" = "$READ" ] \
   && ok "backticks around the count and blank lines after it: the last line printed plain" || bad "backticks" "rc=$rc $out"
 run "  COLD-READ guesses=0" docs/dedupe.md
 [ "$rc" -eq 0 ] && [ "$(printf '%s\n' "$out" | tail -n1)" = "COLD-READ guesses=0" ] && ok "a read with no guesses" || bad "zero" "rc=$rc $out"

@@ -12,7 +12,11 @@
 # exit status 1:
 #   - a document check.sh doesn't pass;
 #   - a cold-read output whose first line isn't pass.sh's `Cold read of
-#     <path>.` line, or whose last isn't `COLD-READ guesses=<n>`;
+#     <path>.` line, whose second isn't its `COLD-READ sha256=<hex>`
+#     fingerprint, or whose last isn't `COLD-READ guesses=<n>`;
+#   - a cold-read output changed since pass.sh printed it: the sha256 of its
+#     lines but the fingerprint's, each ended by a newline, isn't the
+#     fingerprint;
 #   - `none`, with a status line that says Ready to hand over;
 #   - a document with a /goal line;
 #   - an issue URL that isn't https://github.com/<owner>/<repo>/issues/<n>.
