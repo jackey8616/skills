@@ -249,6 +249,40 @@ class AdapterTests(unittest.TestCase):
             reasons = [{j['reason'] for j in c['runs'][0]['judgments']} for c in report['cases'][2:]]
             self.assertEqual(reasons, [{'Execution pending'}] * (len(selected) - 2))
 
+    def test_ctrl_c_while_a_finished_case_is_recorded_keeps_its_result(self):
+        # Ctrl-C reaches the main thread while it stores a case that finished:
+        # the case keeps its result, the run still writes its whole report,
+        # and the cases not started stay pending, in either path.
+        selected = [c['id'] for c in discover(REPO, 'skills/distill-loop')]
+
+        class Run(dict):
+            raised = False
+
+            def setdefault(self, *args):
+                if not Run.raised:
+                    Run.raised = True
+                    raise KeyboardInterrupt
+                return super().setdefault(*args)
+
+        def execute(case, repo, dest, runs, *args, **kwargs):
+            if case['id'] != selected[0]:
+                time.sleep(0.5)
+            return {'runs': [Run(summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']]))
+                             for _ in range(runs)]}
+
+        for concurrency in ('1', '2'):
+            Run.raised = False
+            with self.subTest(concurrency=concurrency), tempfile.TemporaryDirectory() as temp:
+                with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
+                    rc = evals.main(['skills/distill-loop', '--backend', 'codex', '--judge-model', 'claude-haiku-5-5',
+                                     '--concurrency', concurrency, '--output', temp + '/run'])
+                report = json.loads(Path(temp, 'run/report.json').read_text())
+                self.assertEqual(rc, 2)
+                self.assertTrue(report['sources_unchanged'])
+                self.assertEqual(report['cases'][0]['runs'][0]['status'], 'passed')
+                later = [{j['reason'] for j in c['runs'][0]['judgments']} for c in report['cases'][2:]]
+                self.assertEqual(later, [{'Execution pending'}] * (len(selected) - 2))
+
     def test_ctrl_c_during_concurrent_cases_stops_every_child(self):
         selected = [c['id'] for c in discover(REPO, 'skills/distill-loop')]
         both = threading.Barrier(3, timeout=20)

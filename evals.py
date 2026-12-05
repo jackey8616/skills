@@ -140,9 +140,18 @@ def main(argv=None):
 
     if args.concurrency == 1 or args.catalog:
         for number, case in enumerate(cases):
-            record, interrupted = run_case(number, case)
-            record_case(number, record)
-            if interrupted:
+            result = None
+            try:
+                result = run_case(number, case)
+                record_case(number, result[0])
+            except KeyboardInterrupt:
+                # A Ctrl-C outside the case's execution, while it is stored
+                # say: a finished case keeps its result, else it was running.
+                if result is None:
+                    result = (dict(report['cases'][number], runs=interrupted_runs(case)), True)
+                record_case(number, result[0])
+                break
+            if result[1]:
                 break
     else:
         # Cases run on worker threads; a terminal's Ctrl-C reaches only this
@@ -154,11 +163,14 @@ def main(argv=None):
         recorded = set()
         try:
             for future in concurrent.futures.as_completed(futures):
-                recorded.add(future)
                 if future.result() is None:
+                    recorded.add(future)
                     continue
                 record, interrupted = future.result()
                 record_case(futures[future], record)
+                # Only once stored: a Ctrl-C while storing leaves it to the
+                # stop below, which stores its result again.
+                recorded.add(future)
                 if interrupted:
                     stopped = True
                     break
