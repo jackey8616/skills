@@ -15,13 +15,14 @@
       <h1>Skills eval benchmark</h1>
       <p class="lede">Each period runs every skill's behaviour evals once, by hand, on one model, through Claude Code or
         Codex, three runs a case. A model's label names its vendor.
-        A skill's pass rate is the mean of its cases' scores. Read from <a href="bench.db">bench.db</a> in the browser.
+        A skill's mean score is the mean of its cases' scores, a case's score the mean of its scored runs' weighted
+        grader scores. Read from <a href="bench.db">bench.db</a> in the browser.
         Source: <a href="https://github.com/jackey8616/skills">jackey8616/skills</a>.</p>
       <p id="status" class="note" role="status">Loading…</p>
     </header>
 
     <section id="skills-section" hidden>
-      <h2>Pass rate by skill</h2>
+      <h2>Mean score by skill</h2>
       <p class="note">One chart a skill, every period left to right, numbered as in the table of periods, and a line per model
         through its own periods, so one model's score is never joined to another's. A solid line with round points is the
         score with the skill; a dashed line with square points, in the same colour, is that model's score without it, in a
@@ -33,11 +34,14 @@
 
     <section id="models-section" hidden>
       <h2>Models</h2>
-      <p class="note">Each skill's pass rate on each model at one commit, each vendor on one version of its own CLI
+      <p class="note">Each skill's mean score on each model at one commit, each vendor on one version of its own CLI
         (<code>claude --version</code>, <code>codex --version</code>), so the skills, the cases and each CLI are the same and
         only the model differs. Pick any commit and any version of each CLI; by default, the newest combination two or more
-        models ran. Beside each score is the model's score without the skill, from a period run with
-        <code>--ablation with-without</code>, – for one run without a baseline. Each model's latest complete period there,
+        models ran. A model's figure is its mean score with the skill on only the cases every compared model scored, with
+        their count of the row's cases, unavailable when there are none, so a partial period can't reverse a ranking.
+        Under it are the model's means with and without the skill on only its cases scored in both, from a period run
+        with <code>--ablation with-without</code>, unavailable when there are none and – for one run without a baseline,
+        then how many cases each arm scored. Each model's latest complete period there,
         else its newest partial one, marked partial; a model with no period there shows –. Choose a skill to see its cases.</p>
       <div id="models"></div>
     </section>

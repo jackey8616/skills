@@ -4,12 +4,14 @@
 // same model, which period the 2x2s show, the grader summary, the charts' axis
 // labels and their line per model, each model's label naming its vendor, the
 // commit and per-vendor CLI versions the Models section offers and each model's
-// period there, its scores with and without the skill, and the period picker's groups.
+// period there, its scores with and without the skill, the Models table's means
+// and their case counts, and the period picker's groups.
 "use strict";
 const assert = require("node:assert/strict");
 const {
   sharedSets, entriesAt, pickerOptions, versionsAt, modelLabel, labelPeriods, withWithout, tokensText, judgeText, firstSentence, previousOf, baselineFor, shownPeriod, caseChange, axisLabel, periodLabel,
   modelsByFirst, modelsByNewest, latestForCompare, previousSameModel, pickerGroups, ratePath,
+  meanOf, compareSkill, modelsTable,
 } = require("./app.js");
 
 let passed = 0;
@@ -265,6 +267,117 @@ test("a model's line joins its own periods across the other model's", () => {
   assert.equal(ratePath(mixed, sonnet, x, y), "M0.0,50.0L10.0,60.0L30.0,70.0");
   assert.equal(ratePath(mixed, new Map([[3, 0.4]]), x, y), "M20.0,40.0");
   assert.equal(ratePath(mixed, new Map(), x, y), "");
+});
+
+// Issue #119's fixture: two periods at one commit, Claude complete and Codex
+// partial; case A scored with the skill by both, B by Claude alone with it and
+// by Codex only without it.
+const W = { commit_sha: "fixture", started_at: "2026-12-05", ablation: "with-without" };
+const demoPeriods = labelPeriods([
+  { ...W, id: 1, model: "Claude", vendor: "claude", claude_version: "a", partial: false },
+  { ...W, id: 2, model: "Codex", vendor: "codex", claude_version: "b", partial: true },
+]);
+const demoRows = [[1, "A", 0.8, 0.8], [1, "B", 0, 0], [2, "A", 0.6, null], [2, "B", null, 1]]
+  .map(([period_id, case_name, score, score_without]) => ({ period_id, skill: "demo", case_name, score, score_without, passes: 1, runs: 3 }));
+const demoSet = { commit: "fixture", clis: { claude: "a", codex: "b" } };
+
+// A DOM stand-in, enough for modelsTable: elements with children, attributes and text.
+class FakeNode {
+  constructor(tag) { this.tag = tag; this.children = []; this.attrs = {}; this.textContent = null; }
+  append(...cs) { this.children.push(...cs); }
+  appendChild(c) { this.children.push(c); return c; }
+  setAttribute(k, v) { this.attrs[k] = v; }
+  getAttribute(k) { return this.attrs[k]; }
+  addEventListener() {}
+  get text() { return (this.textContent ?? "") + this.children.map((c) => (typeof c === "string" ? c : c.text)).join(""); }
+  find(pred) {
+    if (pred(this)) return [this];
+    return this.children.flatMap((c) => (typeof c === "string" ? [] : c.find(pred)));
+  }
+}
+function renderModels(rows, periods, set) {
+  globalThis.document = { createElement: (tag) => new FakeNode(tag) };
+  try { return modelsTable(rows, periods, () => "#000", periods.map((p) => p.model), set); } finally { delete globalThis.document; }
+}
+// The rendered demo row: [header text, Claude's cell text, Codex's cell text].
+function demoCells(rows = demoRows, periods = demoPeriods) {
+  const t = renderModels(rows, periods, demoSet);
+  const head = t.find((n) => n.tag === "thead")[0].text;
+  const tds = t.find((n) => n.tag === "tr" && n.attrs.class === "skill-head")[0].children.filter((c) => c.tag === "td");
+  return [head, ...tds.map((td) => td.text)];
+}
+const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
+
+test("#119 1: the Models table's header says mean score, not pass rate", () => {
+  const [head] = demoCells();
+  assert.match(head, /mean score/);
+  assert.doesNotMatch(head, /pass rate/i);
+});
+test("#119 2: each model's main figure is its mean on the cases every model scored, with 1/2", () => {
+  const [, claude, codex] = demoCells();
+  assert.match(claude, /^80% 1\/2 shared/);
+  assert.match(codex, /^60% 1\/2 shared/);
+});
+test("#119 3: with against without only on paired cases; Codex has none, and no figure or delta", () => {
+  const [, claude, codex] = demoCells();
+  assert.match(claude, /40% · 40% without · 2\/2 paired/);
+  assert.match(codex, /with vs without unavailable · 0 paired/);
+  assert.doesNotMatch(codex, /100%/);
+  assert.doesNotMatch(codex, /pts/);
+});
+test("#119 4: each arm's own coverage is in the cell's text", () => {
+  const [, claude, codex] = demoCells();
+  assert.match(claude, /scored 2\/2 with · 2\/2 without/);
+  assert.match(codex, /scored 1\/2 with · 1\/2 without/);
+});
+test("#119 5: no case every model scored gives the cross-model figure as unavailable, 0/N", () => {
+  const rows = [{ case_name: "A", score: 0.5, score_without: null }];
+  const other = [{ case_name: "B", score: 0.9, score_without: null }];
+  const c = compareSkill([{ model: "x", period: { ablation: "none" }, rows }, { model: "y", period: { ablation: "none" }, rows: other }]);
+  assert.equal(c.expected, 2);
+  assert.equal(c.shared, 0);
+  assert.deepEqual(c.models.map((m) => m.shared), [null, null]);
+  const r = [[1, "A", 0.5, null], [2, "B", 0.9, null]].map(([period_id, case_name, score, score_without]) =>
+    ({ period_id, skill: "demo", case_name, score, score_without }));
+  const [, x, y] = demoCells(r);
+  assert.match(x, /^unavailable 0\/2 shared/);
+  assert.match(y, /^unavailable 0\/2 shared/);
+});
+test("#119 5: every case scored everywhere and in both arms gives meanOf's means, N/N", () => {
+  const a = [{ case_name: "A", score: 0.8, score_without: 0.2 }, { case_name: "B", score: 0.4, score_without: 0.6 }, { case_name: "C", score: 1, score_without: 0 }];
+  const b = [{ case_name: "A", score: 0.1, score_without: 0.3 }, { case_name: "B", score: 0.5, score_without: 0.7 }, { case_name: "C", score: 0.9, score_without: 0.4 }];
+  const p = { ablation: "with-without" };
+  const c = compareSkill([{ model: "x", period: p, rows: a }, { model: "y", period: p, rows: b }]);
+  assert.equal(c.expected, 3);
+  assert.equal(c.shared, 3);
+  c.models.forEach((m, i) => {
+    const rs = [a, b][i];
+    close(m.shared, meanOf(rs, "score"));
+    close(m.paired.with, meanOf(rs, "score"));
+    close(m.paired.without, meanOf(rs, "score_without"));
+    assert.deepEqual([m.with, m.without, m.paired.n], [3, 3, 3]);
+  });
+});
+test("#119 6: a period run with --ablation none shows – for the without-skill arm", () => {
+  const ps = demoPeriods.map((p) => (p.id === 2 ? { ...p, ablation: "none" } : p));
+  const rows = demoRows.map((r) => (r.period_id === 2 ? { ...r, score_without: null, score: r.case_name === "B" ? 0.2 : r.score } : r));
+  const [, claude, codex] = demoCells(rows, ps);
+  assert.match(codex, /^40% 2\/2 shared/);
+  assert.match(codex, /– without/);
+  assert.match(codex, /scored 2\/2 with · – without/);
+  assert.doesNotMatch(codex, /paired/);
+  assert.match(claude, /^40% 2\/2 shared/);
+  const c = compareSkill([{ model: "x", period: { ablation: "none" }, rows: [{ case_name: "A", score: 1, score_without: 0.5 }] }]);
+  assert.deepEqual([c.models[0].without, c.models[0].paired], [null, null]);
+});
+test("#119 7: a case row keeps its scores and its runs-all-passed tooltip", () => {
+  const t = renderModels(demoRows, demoPeriods, demoSet);
+  const caseRows = t.find((n) => n.tag === "tr" && n.attrs.class === "case-row");
+  assert.equal(caseRows.length, 2);
+  const a = caseRows[0].children.filter((c) => c.tag === "td");
+  assert.equal(a[0].text, "80% · 80% without");
+  assert.equal(a[0].title, "1/3 runs all passed, #1 2026-12-05");
+  assert.equal(a[1].text, "60% · – without");
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -209,6 +209,8 @@ table.models th.num { text-align: right; }
 table.models tbody tr.skill-head th, table.models tbody tr.skill-head td { background: var(--surface-0); border-top: 2px solid var(--border); }
 table.models tbody tr.skill-head th { font-weight: 600; }
 table.models tr.skill-head td.cell { font-weight: 600; vertical-align: top; }
+table.models tr.skill-head .without { font-weight: 400; }
+table.models .count, table.models .unavailable { color: var(--text-secondary); font-weight: 400; font-size: 0.8rem; }
 table.models .fold { font: inherit; font-weight: 600; color: var(--text-primary); background: none; border: 0; padding: 0; cursor: pointer; }
 table.models .fold:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
 table.models .chev { display: inline-block; width: 1em; color: var(--text-secondary); transition: transform 0.15s; }
