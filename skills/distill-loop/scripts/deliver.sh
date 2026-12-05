@@ -28,7 +28,16 @@
 #   3. a blank line, `To decide:`, then what the document holds under it;
 #   4. a blank line, then `Where: <absolute path>`, or
 #      `Where: issue #<n>, <URL>`.
-# Exit status 2 for wrong usage. Writes no file.
+#
+# Inside a git repo, it also writes what it printed, byte for byte, to
+# `.git/distill-loop/delivered.txt` in the repo the working directory is in
+# (under its git directory, `git rev-parse --absolute-git-dir`), never in the
+# working tree: the record of the last delivery, which an eval grader reads.
+# A second call replaces it; a refusal removes it, so it is there only when
+# the last call printed a block. Outside a repo it writes nothing. A write
+# that fails is said on stderr and changes neither the block nor the exit
+# status. Exit status 2 for wrong usage, which leaves that file alone and
+# writes nothing.
 set -u
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

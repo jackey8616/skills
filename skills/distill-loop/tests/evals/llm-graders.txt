@@ -1,4 +1,4 @@
 # The llm graders distill-loop's cases keep, and why each can't be a pattern.
 # check-evals.py refuses an llm grader missing from this list. One a line:
 # <case>/<grader file>: <why it can't be deterministic>
-everything-answered/04-ready-unless-the-read-raised-one.md: for a Draft, whether each point under To decide in deliver.sh's block matches one of the reader's guesses is a match of meaning between two free-text lists; 09 (Ready means None) holds the Ready half, 10 (the read deliver.sh printed is the reader's) and 11 (it is pass.sh's output, unchanged) the list itself, and 12 that the reply prints the block
+everything-answered/04-ready-unless-the-read-raised-one.md: for a Draft, whether each point under To decide in deliver.sh's block matches one of the reader's guesses is a match of meaning between two free-text lists; 09 (Ready means None) holds the Ready half, and 10 (the read deliver.sh printed is the reader's) and 11 (it is pass.sh's output, unchanged) the list itself; it reads the block from the file deliver.sh writes, .git/distill-loop/delivered.txt
