@@ -118,3 +118,24 @@ def aggregate(cases):
             'unable': len(cases) - len(complete),
             'score': sum(scores) / len(scores) if scores else None,
             'score_definition': 'Mean of per-case mean weighted scores, fully evaluated cases only'}
+
+
+def with_only(g):
+    """A grader `claude plugin eval --ablation with-without` counts as a sign
+    the skill fired, not in the score: `tool_used: Skill`."""
+    cfg = g['config']
+    return cfg.get('type') == 'tool_used' and cfg.get('tool') == 'Skill'
+
+
+def indicator(g, passed, evidence=None):
+    return {**g, 'status': 'indicator', 'passed': passed, 'evidence': evidence}
+
+
+def summarize_arm(judgments, reason=None):
+    """summarize_run over the scored judgments; an indicator, a with-only
+    grader under with-without, is kept beside them, outside the score."""
+    indicators = [j for j in judgments if j['status'] == 'indicator']
+    result = summarize_run([j for j in judgments if j['status'] != 'indicator'], reason)
+    if indicators:
+        result['indicators'] = indicators
+    return result

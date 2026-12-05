@@ -13,7 +13,8 @@
   <main class="viz-root">
     <header>
       <h1>Skills eval benchmark</h1>
-      <p class="lede">Each period runs every skill's behaviour evals once, by hand, on one model, three runs a case.
+      <p class="lede">Each period runs every skill's behaviour evals once, by hand, on one model, through Claude Code or
+        Codex, three runs a case. A model's label names its vendor.
         A skill's pass rate is the mean of its cases' scores. Read from <a href="bench.db">bench.db</a> in the browser.
         Source: <a href="https://github.com/jackey8616/skills">jackey8616/skills</a>.</p>
       <p id="status" class="note" role="status">Loading…</p>
@@ -32,17 +33,21 @@
 
     <section id="models-section" hidden>
       <h2>Models</h2>
-      <p class="note">Each skill's pass rate on each model at one commit and <code>claude --version</code>, so the skills, the
-        cases and the CLI are the same and only the model differs. Pick any commit and any CLI version; by default, the
-        newest pair two or more models ran. Each model's latest complete period there, else its newest partial one, marked
-        partial; a model with no period there shows –. Choose a skill to see its cases.</p>
+      <p class="note">Each skill's pass rate on each model at one commit, each vendor on one version of its own CLI
+        (<code>claude --version</code>, <code>codex --version</code>), so the skills, the cases and each CLI are the same and
+        only the model differs. Pick any commit and any version of each CLI; by default, the newest combination two or more
+        models ran. Beside each score is the model's score without the skill, from a period run with
+        <code>--ablation with-without</code>, – for one run without a baseline. Each model's latest complete period there,
+        else its newest partial one, marked partial; a model with no period there shows –. Choose a skill to see its cases.</p>
       <div id="models"></div>
     </section>
 
     <section id="cases-section" hidden>
       <h2>Cases: <select id="skill-pick" aria-label="Skill"></select> in <select id="period-pick" aria-label="Period"></select></h2>
       <p class="note">A case has several graders, each a check on one run. Its <strong>score</strong> is the share of its graders
-        a run passed, weighted, averaged over the period's runs, as <code>claude plugin eval --json</code> gives it.
+        a run passed, weighted, averaged over the period's runs that were scored, as <code>evals.py</code>'s report gives each
+        run's (a period recorded earlier: as <code>claude plugin eval --json</code> gave it). A run that couldn't be scored
+        counts as errored, and its period is partial.
         <strong>Runs all passed</strong> counts the runs that passed every grader. So a case can score 75% with no run
         passing: each run missed one grader of four. The tables show one period, the latest unless you pick another;
         the picker groups the periods by model. <strong>Change</strong> is the case's score against the previous period of
@@ -63,8 +68,9 @@
 
     <section id="periods-section" hidden>
       <h2>Periods</h2>
-      <p class="note">What each period ran on. A score can move because the model, the CLI, a skill or a case changed:
-        compare these between two periods.</p>
+      <p class="note">What each period ran on: the vendor, the model, its CLI's version, and the judge of its LLM graders.
+        A score can move because any of these, a skill or a case changed: compare them between two periods. A period
+        records its token counts; one recorded before them has a cost in USD instead.</p>
       <div class="scroll"><table id="periods"></table></div>
     </section>
   </main>

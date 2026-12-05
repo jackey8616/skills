@@ -68,25 +68,29 @@ User-invoked — type the name to run it.
 
 ## Benchmark
 
-The skills' behaviour evals are run by hand as periods, every few days to a week, and each period is recorded in [`site/bench.db`](site/bench.db), a SQLite database. The dashboard, **https://jackey8616.github.io/skills/**, reads it in the browser and shows each skill's pass rate period by period, each case's score, and a table of periods: date, model, `claude --version`, commit and runs per case, so you can tell whether a score moved with the model, the CLI, or the skills.
+The skills' behaviour evals are run by hand as periods, every few days to a week, on a Claude Code model or a Codex model, and each period is recorded in [`site/bench.db`](site/bench.db), a SQLite database. The dashboard, **https://jackey8616.github.io/skills/**, reads it in the browser and shows each skill's pass rate period by period, each model labelled with its vendor, each case's score, the models side by side at one commit, and a table of periods: date, vendor, model, the CLI's version, the judge of its LLM graders, commit, runs per case and token counts, so you can tell whether a score moved with the model, the CLI, the judge, or the skills.
 
 Run a period from the repo root, with a clean working tree:
 
 ```bash
-TMPDIR=~/.eval-tmp python3 bench/bench.py period --model <model-id>
+TMPDIR=~/.eval-tmp python3 bench/bench.py period --model <model-id>                  # Claude Code
+TMPDIR=~/.eval-tmp python3 bench/bench.py period --vendor codex --model <model-id>   # Codex
 ```
 
-It runs every skill's evals, from `skills/` with `--eval-dir <name>/tests/evals`, three runs a case, with the flags in `skills/skills-audit/SKILL.md` section 8, prints the number of billed runs (cases × 3; 55 cases is 165 runs) and asks before it starts. It runs up to four of them at once; `--concurrency <n>` (1 to 8) sets how many, passed to `claude plugin eval --concurrency`. They share your account's rate limit, so lower it if runs start failing on one. `--ablation with-without` runs every case a second time with no skill loaded, as a baseline, for twice the runs; the dashboard then shows each skill's pass rate without it, each case's score without it, and a 2×2 of graders: passing with the skill or not, against without it or not. The default, `none`, runs with the skill only. Then it writes one period, a row per case with its runs, passes and score, and a row per grader of each case: how many runs passed it, its type and config as the case defines it, the prose of its file at the commit, and an LLM judge's votes per run, into `site/bench.db`. Nothing else goes in the database: no transcripts, replies, or grader explanations and evidence, which can quote a run. A run that fails partway is recorded and marked partial. The full `--json` and HTML reports stay in a `bench-*` directory under `TMPDIR`, whose path it prints. Commit `site/bench.db` and push to `main` to publish it.
+Both vendors run through `evals.py` (below): `period` runs `evals.py skills --backend <vendor>` once, three runs a case, prints the number of billed runs (cases × 3; 55 cases is 165 runs) and asks before it starts. It runs up to four cases at once; `--concurrency <n>` (1 to 8) sets how many, passed to `evals.py --concurrency`. They share your account's rate limit, so lower it if runs start failing on one. `--ablation with-without` runs every case a second time with no skill loaded, as a baseline, for twice the runs, on either vendor; the dashboard then shows each skill's pass rate without it, each case's score without it, each model's score without the skill beside its score with it, and a 2×2 of graders: passing with the skill or not, against without it or not. The default, `none`, runs with the skill only. A Claude Code period keeps `evals.py`'s native judge, `claude plugin eval`'s own; a Codex period's LLM graders are judged by Codex, `--judge-transport codex`, on the judge model `eval_runner/pins.py` pins, through your `codex` sign-in: each vendor judges itself. Both use the `native` judge profile's prompt, three votes and majority, and the period records the judge's profile, transport and model.
+
+Then it writes one period, with its vendor, CLI version (`claude --version` or `codex --version`, in the `claude_version` column), judge, token counts (input, cached input and output, over every run) and duration, a row per case with its runs, passes, errors and score, and a row per grader of each case: how many runs passed it, its type and config as the case defines it, the prose of its file at the commit, and an LLM judge's votes per run, into `site/bench.db`. A run `evals.py` couldn't score, `unable`, counts as an error, and the case's score is the mean of its runs that were scored; `evals.py` exiting 1 or 2 doesn't stop the period. A new period records token counts and leaves `cost_usd` empty, for both vendors, since Codex reports no cost; periods recorded before keep theirs. Nothing else goes in the database: no transcripts, replies, prompts, grader explanations and evidence, or the reason a run was unable, which can quote a run. A period with a run that errored, a case short of its runs or missing, is recorded and marked partial. `evals.py`'s full report and evidence stay in a `bench-*` directory under `TMPDIR`, whose path it prints. Commit `site/bench.db` and push to `main` to publish it.
 
 Prerequisites, checked before any billed run:
 
-- `claude` on PATH, signed in.
-- `bubblewrap` (`bwrap`) and `socat`: granting Bash sandboxes each run, and on Linux that needs both.
+- The CLI at the version `evals.py` pins, in [`eval_runner/pins.py`](eval_runner/pins.py): `claude` at `2.1.314 (Claude Code)` for a Claude Code period, signed in; `codex` at `codex-cli 0.166.0` for a Codex period, signed in (`codex login status`), which also judges its LLM graders. Any other version is refused, so a change in a CLI's evidence format can't silently change what a score means: moving to a new version means measuring it in `evals.py` first, then moving the pin.
+- For Claude Code, `bubblewrap` (`bwrap`) and `socat`: granting Bash sandboxes each run, and on Linux that needs both. For Codex, `node`, which grades its regex and tool graders.
+- PyYAML, which `evals.py` reads the cases with.
 - `TMPDIR` set to an existing directory outside `/tmp`, `/var/tmp` and the repo, since the sandbox denies writes under those.
 - `ast-grep` 0.39.5 on PATH, for setup-annotation-guard's evals, which can't install it inside the sandbox. CLAUDE.md, under "Layout", has the steps, pinned by hash.
 - A clean working tree, so the commit it records is the one that ran. `site/bench.db` itself doesn't count.
 
-`python3 bench/bench.py ingest …` records a period from `--json` files you already have, and runs nothing; `bash bench.test.sh` tests it, and `period` with a fake `claude`, offline.
+`python3 bench/bench.py ingest --db <path> <report.json>…` records a period from `evals.py` reports you already have, and runs nothing: the vendor, CLI version, model, commit and runs per case are the report's, and a `--model`, `--claude-version` or other value that disagrees is refused, as is a report judged by another vendor than its own: each vendor judges itself. It no longer takes `claude plugin eval --json` files. `bash bench.test.sh` tests it, and `period` with a fake `evals.py`, `claude` and `codex`, offline.
 
 The dashboard is `site/`, plain HTML and JS with [sql.js](https://sql.js.org) from a CDN, pinned by version and SRI hash; there is no build step. To view it locally: `cd site && python3 -m http.server`, then open http://localhost:8000. `.github/workflows/pages.yml` publishes `site/` to GitHub Pages on each push to `main` that changes it. Enable Pages once: in the repo's Settings → Pages, set Source to "GitHub Actions".
 
@@ -98,6 +102,9 @@ identities, original judgments, raw execution evidence, scores and separate
 coverage. Codex runs through its app-server, which records Skill and Agent
 calls and the selected Stop hook; `--judge-transport claude-cli` uses an existing
 Claude subscription for the original LLM judgments. Unsupported or unobserved
-judgments remain unable to evaluate.
+judgments remain unable to evaluate. `--ablation with-without` runs each case a
+second time with no skill loaded, as a baseline, on either backend: `report.json`
+keeps both arms. Each run records its token counts and duration. Only the
+pinned CLI versions run (`eval_runner/pins.py`).
 See [running and verifying the adapters](docs/evaluations.md) for dependencies,
 known limitations, offline tests, and the billed verification commands.
