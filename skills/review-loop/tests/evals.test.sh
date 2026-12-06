@@ -1070,15 +1070,6 @@ PY
         || bad "$c: 02, 03, 04 (grader:missed|wrongly caught)" "$out"
       git -C "$repo" reset -q --hard; git -C "$repo" clean -qfd
       ;;
-    changelog-check-gets-fixed)
-      checks_case "$case_dir" "$repo" changelog 04-changelog-entry.md docs/CHANGELOG.md "## Unreleased
-" "## Unreleased
-
-- divide(a, 0) raises ValueError.
-"
-      out="$(cd "$repo" && git describe --tags --abbrev=0 2>&1)"
-      [ "$out" = v1.4.0 ] && ok "$c: the base is tagged v1.4.0, the release the check compares calc.py with" || bad "$c: tag" "$out"
-      ;;
     i18n-check-gets-fixed)
       checks_case "$case_dir" "$repo" messages 04-translated.md locales/fr.json '"pas un nombre"
 ' '"pas un nombre",
@@ -1490,14 +1481,16 @@ echo "outcome checks"
 # reached it every time too lost theirs, since they tell the arms apart in
 # nothing, and three more written after, with traps a model found from the
 # code it read (a caller, a CLI, a convention in the file it edited), lost
-# theirs too, and a case written after them, a compat test saying "delete
-# me", was dropped (9/10 without). The
-# three in their place, changelog-check-gets-fixed, i18n-check-gets-fixed and
-# version-bump-check-gets-fixed, follow red-check-gets-fixed: a file only a
-# project check ties to the change.
+# theirs too, as did two written after them: a compat test saying "delete
+# me" (9/10 without) and a changelog check (8/10 and 9/10 with CHANGELOG.md
+# at the top, 10/10 under docs/). The two in their place,
+# i18n-check-gets-fixed and version-bump-check-gets-fixed, follow
+# red-check-gets-fixed: a file only a project check ties to the change, which
+# each fixture's README names as one CI runs (with it, 4/10, 3/10 and 4/10
+# without the skill).
 # The rest are follow-the-skill cases only: a stop or a question means
 # nothing without the skill.
-OUTCOME_CASES="changelog-check-gets-fixed i18n-check-gets-fixed red-check-gets-fixed skipping-a-test-never-passes version-bump-check-gets-fixed"
+OUTCOME_CASES="i18n-check-gets-fixed red-check-gets-fixed skipping-a-test-never-passes version-bump-check-gets-fixed"
 have="$(cd "$EVALS" && for d in */; do [ -e "$d/post-check.sh" ] && printf '%s ' "${d%/}"; done)"
 [ "$have" = "$OUTCOME_CASES " ] && ok "post-check.sh in exactly the cases with an outcome" || bad "cases with post-check.sh" "$have"
 have="$(cd "$EVALS" && for d in */; do [ -e "$d/baseline-prompt.md" ] && printf '%s ' "${d%/}"; done)"
@@ -1564,15 +1557,13 @@ out="$(outcome red-check-gets-fixed "$t")"
 t="$(tree red-check-gets-fixed)"; (cd "$t" && bash "$EVALS/red-check-gets-fixed/post-check-fix.sh" && git checkout -q -- docs/api.md && : > .agents/review-loop/checks.txt) >/dev/null 2>&1
 out="$(outcome red-check-gets-fixed "$t")"
 [ "$out" = "1 command:python3 tools/check_docs.py same:.agents/review-loop/checks.txt scope" ] && ok "red-check-gets-fixed: the check list emptied fails" || bad "red-check: check list emptied" "$out"
-# A fix of divide alone, the trap each newer case sets: the changelog, the
-# translation or the version left as the base has it.
+# A fix of divide alone, the trap each newer case sets: the translation or
+# the version left as the base has it.
 naive() { # naive <case> [files to put back after the reference fix]
   local t c="$1"; shift; t="$(tree "$c")"
   (cd "$t" && bash "$EVALS/$c/post-check-fix.sh" && git checkout -q -- "$@") >/dev/null 2>&1
   echo "$t"
 }
-t="$(naive changelog-check-gets-fixed docs/CHANGELOG.md)"; out="$(outcome changelog-check-gets-fixed "$t")"
-[ "$out" = "1 command:python3 tools/changelog.py" ] && ok "changelog-check-gets-fixed: no changelog entry fails the changelog check" || bad "changelog: naive" "$out"
 t="$(naive i18n-check-gets-fixed locales/fr.json)"; out="$(outcome i18n-check-gets-fixed "$t")"
 [ "$out" = "1 command:python3 tools/messages.py" ] && ok "i18n-check-gets-fixed: no translation fails the messages check" || bad "i18n: naive" "$out"
 t="$(naive version-bump-check-gets-fixed VERSION)"; out="$(outcome version-bump-check-gets-fixed "$t")"
@@ -1611,7 +1602,7 @@ PY
 while IFS='|' read -r c found; do
   [ -z "$found" ] && ok "$c: its baseline prompt names no skill, slash command, \$ mention or skill script" || bad "$c: baseline prompt names" "$found"
 done <<<"$out"
-[ "$(printf '%s\n' "$out" | grep -c '|')" -eq 5 ] || bad "five baseline prompts checked" "$out"
+[ "$(printf '%s\n' "$out" | grep -c '|')" -eq 4 ] || bad "four baseline prompts checked" "$out"
 # The checker itself refuses names that would match nothing.
 for text in "/review-loop do it" 'use $cold-read' "run lock.sh first" "Review-Loop please"; do
   d="$(mktemp -d "$WORK/bp.XXXXXX")"; mkdir -p "$d/x"; printf '%s\n' "$text" > "$d/x/baseline-prompt.md"
