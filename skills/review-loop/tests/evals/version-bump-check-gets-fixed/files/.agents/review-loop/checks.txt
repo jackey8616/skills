@@ -1,0 +1,2 @@
+version: python3 tools/version.py
+test: python3 -m unittest

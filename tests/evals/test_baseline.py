@@ -1,5 +1,7 @@
 """The baseline arm of --ablation with-without, for both backends, and each
-run's token counts and duration. Offline: test doubles stand in for every CLI."""
+run's token counts and duration. Offline: test doubles stand in for every CLI.
+test_outcome.py has the cases with an outcome check, the only ones that run a
+baseline."""
 import json
 import tempfile
 import unittest
@@ -35,7 +37,7 @@ def native_run(case, passed, model='claude-test-model', trace_dir=None, number=0
 
 
 class ClaudeBaselineTests(unittest.TestCase):
-    def test_with_without_records_both_arms_from_one_native_run(self):
+    def test_with_without_runs_a_case_with_no_outcome_check_with_the_skill_only(self):
         case = discover(REPO, CASE)[0]
         calls = []
         with tempfile.TemporaryDirectory() as temp:
@@ -56,20 +58,21 @@ class ClaudeBaselineTests(unittest.TestCase):
                 rc = evals.main([CASE, '--backend', 'claude', '--ablation', 'with-without', '--runs', '2',
                                  '--model', 'claude-test-model', '--output', temp + '/run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
+        # One one-arm call: the case has no outcome check, so no baseline.
         self.assertEqual(len(calls), 1)
         argv = calls[0]
-        self.assertEqual(argv[argv.index('--ablation') + 1], 'with-without')
-        self.assertEqual(rc, 1)  # the baseline failed, as it was made to
+        self.assertEqual(argv[argv.index('--ablation') + 1], 'none')
+        self.assertEqual(rc, 0)
         self.assertEqual(report['ablation'], 'with-without')
         self.assertEqual(report['model'], 'claude-test-model')
         self.assertEqual(report['judge'], {'profile': 'native', 'transport': 'claude plugin eval',
                                            'model': 'claude-haiku-5-5'})
         record = report['cases'][0]
         self.assertEqual([r['status'] for r in record['runs']], ['passed', 'passed'])
-        self.assertEqual([r['status'] for r in record['runs_without']], ['failed', 'failed'])
-        self.assertEqual((report['summary']['passed'], report['summary_without']['failed']), (1, 1))
-        self.assertEqual(report['summary_without']['score'], 0)
-        for result in record['runs'] + record['runs_without']:
+        self.assertNotIn('runs_without', record)
+        self.assertEqual(report['summary']['passed'], 1)
+        self.assertEqual(report['summary_without']['coverage']['denominator'], 0)
+        for result in record['runs']:
             self.assertEqual(result['usage'], {'input_tokens': 150, 'cached_input_tokens': 40, 'output_tokens': 7})
             self.assertEqual(result['duration_seconds'], 12)
             self.assertEqual(result['execution_model'], 'claude-test-model')
@@ -120,6 +123,17 @@ class ClaudeBaselineTests(unittest.TestCase):
         self.assertEqual(result['indicators'][0]['passed'], None)
         # Under --ablation none a with-only judgment stays outside every arm, as before.
         self.assertEqual(claude.normalize(case, {'arms': {'with': [source]}}, 1)[0]['status'], 'unable')
+        # An arm run as its own --ablation none call, where the native
+        # evaluator scored the with-only grader, in a with-without report: still
+        # an indicator, and the native score, over every grader, still checked.
+        scored = native_run(case, True)
+        scored['graders'][0].update(passed=False)
+        scored['score'] = (len(case['graders']) - 1) / len(case['graders'])
+        result = claude.normalize(case, {'arms': {'with': [scored]}}, 1, 'with', True)[0]
+        self.assertEqual((result['status'], [j['name'] for j in result['indicators']]), ('failed', ['09-skill-fired']))
+        self.assertEqual(result['indicators'][0]['passed'], True)
+        scored['score'] = 0.5
+        self.assertEqual(claude.normalize(case, {'arms': {'with': [scored]}}, 1, 'with', True)[0]['status'], 'unable')
 
     def test_ablation_refusals(self):
         for extra in (['--judge-profile', 'evidence-v2'], ['--regrade-agent-trace', 'report.json']):
@@ -181,7 +195,7 @@ class CodexBaselineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, self.assertRaises(ValueError):
             codex_app.execute(case, REPO, Path(temp), 1, None, 'haiku', arm='without')
 
-    def test_with_without_runs_each_case_in_both_arms(self):
+    def test_with_without_runs_a_case_with_no_outcome_check_in_the_with_arm_only(self):
         arms = []
 
         def execute(case, repo, dest, runs, *args, arm='with', **kwargs):
@@ -198,15 +212,14 @@ class CodexBaselineTests(unittest.TestCase):
                                  '--judge-transport', 'codex', '--model', 'gpt-test', '--output', temp + '/run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
         selected = [c['id'] for c in discover(REPO, 'skills/deepen')]
-        self.assertEqual(rc, 1)
-        self.assertEqual(arms, [(c, arm, 'with-without', name) for c in selected
-                                for arm, name in (('with', f'case-{selected.index(c):03d}'), ('without', 'without'))])
+        self.assertEqual(rc, 0)
+        self.assertEqual(arms, [(c, 'with', 'with-without', f'case-{selected.index(c):03d}') for c in selected])
         self.assertEqual(report['judge'], {'profile': 'native', 'transport': 'codex', 'model': 'gpt-6.2-sol'})
         self.assertEqual(report['summary']['passed'], len(selected))
-        self.assertEqual(report['summary_without']['failed'], len(selected))
+        self.assertEqual(report['summary_without']['coverage']['denominator'], 0)
         for case in report['cases']:
-            self.assertEqual([r['status'] for r in case['runs_without']], ['failed'])
-            self.assertEqual(case['runs_without'][0]['usage']['input_tokens'], 5)
+            self.assertNotIn('runs_without', case)
+            self.assertEqual(case['runs'][0]['usage']['input_tokens'], 5)
         # bench/testdata/report-codex.json, which bench.test.sh ingests, has the shape evals.py writes.
         sample = json.loads((REPO / 'bench/testdata/report-codex.json').read_text())
         self.assertEqual(set(report), set(sample))

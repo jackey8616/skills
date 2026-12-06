@@ -174,27 +174,16 @@ select { font: inherit; font-size: 1rem; }
 .vote.fail { color: var(--text-primary); font-weight: 700; }
 .detail .missed { font-weight: 700; }
 
-svg .line.base { stroke: var(--c, var(--text-secondary)); stroke-width: 1.5; stroke-dasharray: 4 3; }
-svg .pt.base { fill: var(--surface-1); stroke: var(--c, var(--text-secondary)); stroke-width: 1.5; }
 .key { white-space: nowrap; }
 .sw { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--c, var(--series-1)); vertical-align: middle; }
-.sw.base { border-top: 2px dashed var(--c, var(--text-secondary)); }
 h3.sub { font-size: 1rem; margin: 16px 0 2px; }
 .delta { font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); }
 .delta.up, .delta.down { color: var(--text-primary); }
-.without { color: var(--text-secondary); font-size: 0.8rem; }
-.effect { display: inline-block; font-size: 0.72rem; padding: 0 5px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-secondary); margin-top: 2px; }
-.effect.helps { border-color: var(--series-1); color: var(--text-primary); }
-.effect.hurts { border-color: var(--text-primary); color: var(--text-primary); font-weight: 700; }
-table.matrix { margin: 6px 0 4px; }
-table.matrix caption { caption-side: top; text-align: left; color: var(--text-secondary); font-size: 0.85rem; padding-bottom: 4px; }
-table.matrix th { font-size: 0.85rem; white-space: normal; }
-td.mcell { text-align: center; min-width: 96px; white-space: normal; cursor: help; }
-.mcount { font-size: 1.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.mlabel { color: var(--text-secondary); font-size: 0.8rem; }
-td.mcell.helps { background: var(--seq-low); }
-td.mcell.helps .mlabel { color: var(--text-primary); }
-td.mcell.hurts .mcount { text-decoration: underline; text-decoration-thickness: 2px; }
+.scored { color: var(--text-secondary); font-size: 0.8rem; }
+table.outcome { margin: 6px 0 4px; }
+table.outcome caption { caption-side: top; text-align: left; color: var(--text-secondary); font-size: 0.85rem; padding-bottom: 4px; white-space: normal; }
+table.outcome tr.total th, table.outcome tr.total td { border-top: 2px solid var(--border); font-weight: 600; }
+.outcome-line { color: var(--text-secondary); font-size: 0.8rem; font-weight: 400; }
 
 /* The table of periods wraps its cells rather than outgrow the page. */
 #periods { width: 100%; }
@@ -209,7 +198,7 @@ table.models th.num { text-align: right; }
 table.models tbody tr.skill-head th, table.models tbody tr.skill-head td { background: var(--surface-0); border-top: 2px solid var(--border); }
 table.models tbody tr.skill-head th { font-weight: 600; }
 table.models tr.skill-head td.cell { font-weight: 600; vertical-align: top; }
-table.models tr.skill-head .without { font-weight: 400; }
+table.models tr.skill-head .scored, table.models tr.skill-head .outcome-line { font-weight: 400; }
 table.models .count, table.models .unavailable { color: var(--text-secondary); font-weight: 400; font-size: 0.8rem; }
 table.models .fold { font: inherit; font-weight: 600; color: var(--text-primary); background: none; border: 0; padding: 0; cursor: pointer; }
 table.models .fold:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }

@@ -8,6 +8,8 @@ set -uo pipefail
 
 REPLAY="$(cd "$(dirname "$0")/../scripts" && pwd)/replay.py"
 WORK="$(mktemp -d)"
+# replay.py resolves output paths; macOS's /var is a link to /private/var.
+WORK="$(cd "$WORK" && pwd -P)"
 trap 'rm -rf "$WORK"' EXIT
 
 pass=0
@@ -90,7 +92,7 @@ git log --oneline | wc -l > "$d/commits"
 git remote | wc -l > "$d/remotes"
 ls -A > "$d/files"
 if [ -d "$CLAUDE_CONFIG_DIR/skills/widget" ]; then
-  sed -i 's/-/+/' add.sh
+  sed 's/-/+/' add.sh > add.sh.tmp && mv add.sh.tmp add.sh
   echo '{"type":"assistant","message":{"content":[{"type":"text","text":"Fixing."},{"type":"tool_use","name":"Edit","input":{"file_path":"add.sh"}}]}}'
 else
   echo '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"gh pr view 7"}}]}}'
@@ -220,8 +222,8 @@ check "a task without test_command is refused" '! python3 "$REPLAY" run "$repo/r
 sed "s/^head: .*/head: 0123456789abcdef0123456789abcdef01234567/" "$task" > "$repo/replays/app/app-pr7/no-head.yaml"
 out=$(python3 "$REPLAY" run "$repo/replays/app/app-pr7/no-head.yaml" "$WORK/x" --model m --runs 0 2>&1); code=$?
 check "a head that isn't fetched is refused" '[ "$code" -ne 0 ] && echo "$out" | grep -q "no commit .* (head). Fetch it first"' "$out"
-sed "s/^head: .*/head: $base/" "$task" > "$repo/replays/app/app-pr7/no-op.yaml"
-sed -i 's/^test_command: .*/test_command: "true"/' "$repo/replays/app/app-pr7/no-op.yaml"
+sed -e "s/^head: .*/head: $base/" -e 's/^test_command: .*/test_command: "true"/' \
+  "$task" > "$repo/replays/app/app-pr7/no-op.yaml"
 python3 "$REPLAY" run "$repo/replays/app/app-pr7/no-op.yaml" "$WORK/y" --model m --runs 0 >/dev/null 2>&1
 s=$(python3 "$REPLAY" summarize "$WORK/y/app-pr7/"*)
 check "warns when the hidden tests pass on the base" 'echo "$s" | grep -q "already pass on the base"' "$s"

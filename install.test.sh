@@ -136,10 +136,16 @@ dir="$WORK/src-tested/skills-$sha/skills/alpha"
 mkdir -p "$dir/tests"
 echo "alpha from tested" > "$dir/SKILL.md"
 echo "exit 0" > "$dir/tests/alpha.test.sh"
+# A case's outcome check and the checker it runs: never readable by an agent
+# that has the skill installed.
+mkdir -p "$dir/tests/evals/case"
+echo "exit 0" > "$dir/tests/evals/case/post-check.sh"
+echo "# hidden test" > "$dir/tests/evals/post-check.py"
 tar -czf "$GH/codeload/$REPO/tar.gz/$sha" -C "$WORK/src-tested" "skills-$sha"
 resolve tested "$sha"
 run tested
 check "leaves tests/ out" '[ -f "$(C)/alpha/SKILL.md" ] && [ ! -e "$(C)/alpha/tests" ] && [ ! -e "$(A)/alpha/tests" ]'
+check "installs no outcome check or hidden test" '[ -z "$(find "$(C)" "$(A)" -name "post-check*")" ] && ! grep -rqs "hidden test" "$(C)" "$(A)"'
 run tested
 check "reports unchanged on re-run" '[ "$(grep -c "unchanged alpha" <<<"$OUT")" -eq 2 ]'
 

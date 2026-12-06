@@ -111,18 +111,22 @@ class RouteTests(unittest.TestCase):
                         self.assertEqual(saved['delivery']['reason'], STATES[state][2])
 
     def test_native_claude_execution_with_and_without_all_states(self):
-        case = {**CASE, 'graders': [GRADER]}
         for state in STATES:
             with self.subTest(state=state), tempfile.TemporaryDirectory() as tmp:
                 output = Path(tmp).resolve() / 'run'; output.mkdir()
+                post_check = Path(tmp) / 'post-check.sh'
+                post_check.write_text('exit 0\n')
+                case = {**CASE, 'graders': [GRADER], 'post_check': post_check,
+                        'baseline_prompt': 'Prepare the handover document and deliver it.'}
                 blocks = {}
                 def native(argv, cwd, process_output, timeout, **kwargs):
                     # The real adapter's disposable scaffold wrapper locates
                     # each native project. Stand in for execution, not collection.
                     self.assertTrue(kwargs.get('env', {}).get('DISTILL_LOOP_CAPTURE_TOKEN'))
-                    baselines = output / 'baselines'; baselines.mkdir()
+                    baselines = output / 'baselines'; baselines.mkdir(exist_ok=True)
                     arms = {}
-                    for arm in ('with', 'without'):
+                    selected_arm = 'without' if 'native-without.json' in argv[argv.index('--json') + 1] else 'with'
+                    for arm in (selected_arm,):
                         project = output / arm / 'home/cwd'
                         evidence, block = populate(project, state)
                         blocks[arm] = block
@@ -131,12 +135,14 @@ class RouteTests(unittest.TestCase):
                             *evidence['trace'], {'type': 'result', 'subtype': 'success' if evidence['complete'] else 'error',
                             'is_error': not evidence['complete'], 'stop_reason': 'end_turn', 'result': evidence['last_message']}]
                         trace = output / (arm + '.jsonl'); trace.write_text('\n'.join(map(json.dumps, events)))
-                        arms[arm] = [{'tracePath': str(trace), 'score': 0, 'graders': [
+                        arms['with'] = [{'tracePath': str(trace), 'score': 0, 'graders': [
                             {'name': GRADER['name'], 'weight': 1, 'passed': False, 'explanation': 'grader threw: missing file'}]}]
                     Path(argv[argv.index('--json') + 1]).write_text(json.dumps({'cases': [{'name': case['path'].name, 'arms': arms}]}))
                     return {'returncode': 0}
                 with patch('eval_runner.claude.run', native), patch('eval_runner.evidence.judge.grade', return_value={'passed': True}):
                     result = claude.execute(case, ROOT, output, 1, 'fixture', 'haiku', ablation='with-without')
+                self.assertTrue((output / 'instrumentation-without.json').is_file())
+                self.assertFalse(list((output / 'source-without').rglob('SKILL.md')))
                 for arm, key in [('with', 'runs'), ('without', 'runs_without')]:
                     self.assert_state(result[key][0], state, blocks[arm])
                     self.assertEqual(result[key][0]['native_normalized']['judgments'][0]['status'], 'unable')

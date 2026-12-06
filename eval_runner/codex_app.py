@@ -8,6 +8,7 @@ import tempfile
 import threading
 import time
 
+from . import outcome
 from .app_server import AppServer, ProtocolError
 from .app_trace import CLAUDE_TOOLS, transform
 from .core import front, indicator, summarize_arm, summarize_run, unavailable, with_only
@@ -86,7 +87,10 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
     """Run the case `repetitions` times. arm `without` is the baseline of
     --ablation with-without: what `claude plugin eval` leaves out of its
     no-plugin arm, it leaves out too, every skill and hook of the case's
-    plugins; a with-only grader is kept as an indicator, outside the score."""
+    plugins, and sends the case's baseline prompt, the user's request in plain
+    words, in place of its prompt; a with-only grader is kept as an indicator,
+    outside the score. A case with an outcome check has it run on a copy of
+    each run's final tree, in either arm."""
     judge_profile = {**profile(judge_transport, scoring), 'requested_model': judge}
     no_skill = arm == 'without'
     if arm not in ('with', 'without') or (no_skill and ablation != 'with-without'):
@@ -104,6 +108,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
             raise ValueError('Unsupported context settings')
     except (ValueError, OSError) as exc:
         return {'runs': [summarize_run([unavailable(g, 'execution', str(exc)) for g in case['graders']])
+                         | {'outcome': outcome.unable(str(exc)) if case.get('post_check') else None}
                          for _ in range(repetitions)], 'execution_model': [None] * repetitions, 'judge': judge_profile}
     results, models = [], []
     for repetition in range(1, repetitions + 1):
@@ -212,7 +217,9 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                             server.request('hooks/list', {'threadId': root_id})
                         prompt = case['prompt']
                         invocation = '/' + case['skill'].name
-                        if prompt == invocation or prompt.startswith(invocation + ' '):
+                        if no_skill and case.get('baseline_prompt'):
+                            prompt = case['baseline_prompt']
+                        elif prompt == invocation or prompt.startswith(invocation + ' '):
                             prompt = '$' + prompt[1:]
                         (root / 'prompt.txt').write_text(prompt)
                         server.turn(root_id, prompt)
@@ -230,6 +237,8 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
             after = snapshot(project)
             (root / 'files-after.json').write_text(json.dumps(after, indent=2) + '\n')
             evidence['created_files'] = created(before, after)
+            checked = (outcome.check(project, case['post_check'], root / 'outcome')
+                       if case.get('post_check') else None)
             if scoring == 'evidence-v2':
                 from .collector import collect
                 evidence['collector_artifacts'] = collect(project, baseline, case['path'] / 'post-check.sh', root / 'collector')
@@ -249,10 +258,11 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                 {'execution_model': actual_model, 'evidence_path': str(root / 'evidence.json'),
                  'duration_seconds': round(time.monotonic() - started_at, 3), 'usage': codex_usage(wire),
                  'transport': str(root / 'transport'), 'runtime': 'app-server', 'model_turns': evidence.get('model_calls'),
-                 'root_model_turns': evidence.get('root_model_calls')})
+                 'root_model_turns': evidence.get('root_model_calls'), 'outcome': checked})
         except (ValueError, OSError, ProtocolError) as exc:
             results.append(summarize_run([unavailable(g, 'execution', str(exc)) for g in case['graders']]) |
                            {'execution_model': actual_model, 'runtime': 'app-server', 'transport': str(root / 'transport'),
-                            'duration_seconds': round(time.monotonic() - started_at, 3), 'usage': None})
+                            'duration_seconds': round(time.monotonic() - started_at, 3), 'usage': None,
+                            'outcome': outcome.unable(str(exc)) if case.get('post_check') else None})
         models.append(actual_model)
     return {'runs': results, 'execution_model': models, 'judge': judge_profile, 'runtime': 'app-server'}

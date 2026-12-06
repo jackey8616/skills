@@ -24,9 +24,8 @@
     <section id="skills-section" hidden>
       <h2>Mean score by skill</h2>
       <p class="note">One chart a skill, every period left to right, numbered as in the table of periods, and a line per model
-        through its own periods, so one model's score is never joined to another's. A solid line with round points is the
-        score with the skill; a dashed line with square points, in the same colour, is that model's score without it, in a
-        period run with a baseline. A hollow point is a partial period: some runs didn't finish.
+        through its own periods, so one model's score is never joined to another's. A point is the mean score with the
+        skill: whether the skill was followed, by its cases' graders. A hollow point is a partial period: some runs didn't finish.
         Hover a point for its score and period. Choose a skill to see its cases.</p>
       <p id="skills-key" class="note keys"></p>
       <div id="skills" class="grid"></div>
@@ -39,9 +38,8 @@
         only the model differs. Pick any commit and any version of each CLI; by default, the newest combination two or more
         models ran. A model's figure is its mean score with the skill on only the cases every compared model scored, with
         their count of the row's cases, unavailable when there are none, so a partial period can't reverse a ranking.
-        Under it are the model's means with and without the skill on only its cases scored in both, from a period run
-        with <code>--ablation with-without</code>, unavailable when there are none and – for one run without a baseline,
-        then how many cases each arm scored. Each model's latest complete period there,
+        Under it is how many cases the model scored, and, for a skill whose cases have an outcome check, how often a run
+        reached the task's outcome with the skill and without it, on the cases that ran in both. Each model's latest complete period there,
         else its newest partial one, marked partial; a model with no period there shows –. Choose a skill to see its cases.</p>
       <div id="models"></div>
     </section>
@@ -57,11 +55,14 @@
         the picker groups the periods by model. <strong>Change</strong> is the case's score against the previous period of
         the same model, none when the model has no earlier one, so a change of model never reads as a change in the skill.
         Choose a case to see how many runs passed each grader.</p>
-      <h3 class="sub">With and without the skill</h3>
-      <p class="note">A period run with <code>--ablation with-without</code> runs every case a second time with no skill loaded,
-        as a baseline. A grader the skill helps passes with it and fails without it. Hover a cell for its graders.
-        The 2×2s show the period picked, or the latest run with a baseline before it, of whichever model; periods are
-        grouped by model, so a caption names the model when it isn't the picked period's.</p>
+      <h3 class="sub">Is the result better with the skill?</h3>
+      <p class="note">A case whose task has an outcome without the skill has an <strong>outcome check</strong>: a script run on
+        a copy of each run's final tree, a hidden test among its checks, that holds for an agent that never heard of the
+        skill. A period run with <code>--ablation with-without</code> runs those cases again with no skill loaded, sent the
+        user's request in plain words, and each case runs ten times in each arm. The table counts the runs that reached
+        the outcome, of the runs scored, in each arm, and puts each arm's tokens and time a run beside it, since a skill
+        can raise the outcome and cost more. The score above asks something else, whether the skill was followed, and is
+        shown with the skill only: a run without it can't follow it.</p>
       <div id="effect"></div>
       <h3 class="sub">Cases</h3>
       <div class="cases-layout">

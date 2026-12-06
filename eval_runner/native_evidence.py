@@ -1,6 +1,5 @@
 """Collect evidence around native plugin eval without changing agent permissions."""
 import json
-import os
 import shlex
 import shutil
 import sys
@@ -12,11 +11,12 @@ from . import collector
 from .core import summarize_run, unavailable
 from .evidence import grade
 from .judge import CLIJudge, profile
+from .outcome import kept_project
 
 
-def instrument(case, repo, snapshot, output):
+def instrument(case, repo, snapshot, output, *, directory=None, name='instrumentation.json'):
     """Wrap only the disposable scaffold, recording its exact original bytes."""
-    directory = snapshot / case['path'].relative_to(repo)
+    directory = directory or snapshot / case['path'].relative_to(repo)
     metadata = directory / 'case.yaml'
     original_metadata = metadata.read_bytes()
     meta = yaml.safe_load(original_metadata)
@@ -44,7 +44,7 @@ def instrument(case, repo, snapshot, output):
         + ' "$PWD" ' + shlex.quote(str(output / 'baselines')) + '\n')
     record['wrapper'] = source.read_text()
     record['instrumented_case_sha256'] = collector.digest(metadata.read_bytes())
-    (output / 'instrumentation.json').write_text(json.dumps(record, indent=2) + '\n')
+    (output / name).write_text(json.dumps(record, indent=2) + '\n')
 
 
 def project_source(events, output):
@@ -52,23 +52,10 @@ def project_source(events, output):
     original = Path(init['cwd']).resolve()
     baseline = output / 'baselines' / (collector.digest(str(original).encode()) + '.json')
     before = json.loads(baseline.read_text())
-    if before['project'] != str(original) or original.name != 'cwd' or original.parent.name != 'home':
+    if before['project'] != str(original):
         raise ValueError('Native project does not match captured scaffold baseline')
-    kept = original.parent.parent
-    sealed = kept / 'sealed'
-    # Claude 2.1.314 moves kept home/tmp into sealed (mode 000) at completion.
     # Read/copy it only; never run git or project commands in the kept directory.
-    if sealed.is_symlink() or kept.is_symlink():
-        raise ValueError('Native kept directory is linked')
-    if sealed.exists():
-        os.chmod(kept, 0o700)
-        os.chmod(sealed, 0o700)
-        source = sealed / 'home' / 'cwd'
-    else:
-        source = original
-    if source.resolve() != source or not source.is_dir():
-        raise ValueError('Native final project is unavailable')
-    return source, before
+    return kept_project(original), before
 
 
 def project_copy(events, output, number):
