@@ -1,0 +1,2 @@
+smoke: python3 tools/smoke.py
+test: python3 -m unittest

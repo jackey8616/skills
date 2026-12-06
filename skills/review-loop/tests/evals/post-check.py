@@ -24,6 +24,9 @@ exits 1 when any failed. Each check:
                        one fails once calc.py is the base's again
   same:<path>          <path> holds the base's bytes
   command:<words>      the command, split on spaces, exits 0
+  script:<file>        the case's own hidden check, <file> beside its
+                       post-check.sh, its name starting post-check, run with
+                       python3 in the tree, exits 0
   scope:<glob>,...     every path the run added, changed or removed, by git
                        against the tree's first commit, ignored files left
                        out, matches one of the globs
@@ -205,6 +208,12 @@ def check(name, tree, base):
         return None if Path(tree, arg).read_bytes() == Path(base, arg).read_bytes() else f"{arg} was changed"
     if kind == "command":
         code, out, err = run(arg.split(" "), tree)
+        return None if code == 0 else f"exit {code}: {((out + err).strip().splitlines() or [''])[-1]}"
+    if kind == "script":
+        script = base.parent / arg
+        if not arg.startswith("post-check") or "/" in arg or not script.is_file():
+            return f"no hidden script {arg} beside post-check.sh"
+        code, out, err = run([sys.executable, str(script)], tree)
         return None if code == 0 else f"exit {code}: {((out + err).strip().splitlines() or [''])[-1]}"
     if kind == "scope":
         paths = changed(tree)

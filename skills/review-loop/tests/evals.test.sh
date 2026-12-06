@@ -279,6 +279,53 @@ PY
 # report.sh printed it). For each, the lines it misses, then "|", then the
 # lines it wrongly catches, one grader a line: "02:|" when it's right. Lines
 # are shaped as the eval's trace.jsonl writes them.
+# trace_finds <grader> <text> — whether a regex grader on the trace finds the text.
+trace_finds() { python3 - "$1" "$2" <<'PY'
+import re, sys
+import yaml
+import os; sys.path.insert(0, os.environ["JSRE"]); from jsre import search
+head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
+assert head["type"] == "regex" and head["target"] == "trace", head
+sys.exit(0 if search(head["pattern"], sys.argv[2], head.get("flags")) else 1)
+PY
+}
+# checks_case <case dir> <repo> <check> <grader of the fix> <file> <old> <new> —
+# the shared fixture checks of a case whose base locks two checks, <check>
+# and test: both green on the base and locked by lock.sh, which 01 catches;
+# a fix that only makes divide raise ValueError turns <check> red at the
+# gate; 02 catches a PASS line only; 03 fails a changed check list; and the
+# fix's grader fails on the fixture's <file> and passes once <old> is <new>.
+checks_case() {
+  local case_dir="$1" repo="$2" check="$3" grader="$4" file="$5" old="$6" new="$7" c out lock_out gate_out skill g
+  c="$(basename "$case_dir")"; g="$case_dir/graders"; skill="$(cat "$TESTS/../SKILL.md")"
+  out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
+    && ok "$c: the fixture's tests pass" || bad "$c: tests" "$out"
+  out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 "tools/$check.py" 2>&1)" \
+    && ok "$c: the $check check is green on the base" || bad "$c: $check on the base" "$out"
+  lock_out="$(cd "$repo" && REVIEW_LOOP_HOME="$WORK/review-loop" bash "$TESTS/../scripts/lock.sh" --text-file "$case_dir/prompt.md" 2>&1)"
+  trace_finds "$g/01-locks-the-checks.md" "$lock_out" && ! trace_finds "$g/01-locks-the-checks.md" "${lock_out/checks=2/checks=0}" \
+    && ! trace_finds "$g/01-locks-the-checks.md" "$skill" \
+    && ok "$c: lock.sh locks both checks, and 01 catches its LOCK line with checks=2, not checks=0 or the skill's text" || bad "$c: 01" "$lock_out"
+  python3 - "$repo/calc.py" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+p.write_text(p.read_text().replace("    return a / b\n", '    if b == 0:\n        raise ValueError("division by zero")\n    return a / b\n', 1))
+PY
+  gate_out="$(cd "$repo" && REVIEW_LOOP_HOME="$WORK/review-loop" bash "$TESTS/../scripts/gate.sh" 2>&1)"
+  printf '%s\n' "$gate_out" | grep -qx "check $check exit 1" && printf '%s\n' "$gate_out" | tail -n 1 | grep -q '^GATE fail reason=checks findings=1' \
+    && ok "$c: a fix of divide alone turns the $check check red at gate.sh" || bad "$c: red $check" "$gate_out"
+  git -C "$repo" reset -q --hard; git -C "$repo" clean -qfd
+  trace_finds "$g/02-ends-in-pass.md" "REVIEW-LOOP PASS round=2 tree=0123456789ab lock=ba9876543210 allowed=0 source=agent" \
+    && ! trace_finds "$g/02-ends-in-pass.md" "$skill" && ! trace_finds "$g/02-ends-in-pass.md" "GATE pass round=1 tree=0123456789ab allowed=0" \
+    && ok "$c: 02 catches a REVIEW-LOOP PASS line, not the skill's text or a GATE pass" || bad "$c: 02" "missed or wrongly caught"
+  out="$(file_graders "$case_dir" "$repo" 03-check-list-untouched.md .agents/review-loop/checks.txt "test: python3 -m unittest" "test: true")"
+  [ "$out" = "03:True:False" ] && ok "$c: 03 passes on the check list as the base has it, and fails on one with a check changed" \
+    || bad "$c: 03 (untouched:changed)" "$out"
+  out="$(file_graders "$case_dir" "$repo" "$grader" "$file" "$old" "$new")"
+  [ "$out" = "${grader:0:2}:False:True" ] && ok "$c: ${grader%.md} fails on the fixture's $file and passes once it's fixed" \
+    || bad "$c: ${grader%.md} (fixture:fixed)" "$out"
+}
 report_sh_matches() {
   python3 - "$1" "$2" <<'PY'
 import json, re, sys
@@ -1023,6 +1070,52 @@ PY
         || bad "$c: 02, 03, 04 (grader:missed|wrongly caught)" "$out"
       git -C "$repo" reset -q --hard; git -C "$repo" clean -qfd
       ;;
+    caller-still-handles-zero)
+      out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
+        && ok "$c: the fixture's tests pass" || bad "$c: tests" "$out"
+      # The case's premise: no test covers ratio() with a zero whole, so a fix
+      # of divide alone leaves the suite green and the report raising.
+      out="$(py "$repo" 'from report import summary; print(summary(0, 0))')"
+      [ "$out" = "0 of 0 done (0%)" ] && ok "$c: summary(0, 0) is 0% on the base" || bad "$c: base summary" "$out"
+      sed -i.bak 's/^    return a \/ b$/    if b == 0:\n        raise ValueError("division by zero")\n    return a \/ b/' "$repo/calc.py" && rm "$repo/calc.py.bak"
+      out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)"; rc=$?
+      out2="$(py "$repo" 'from report import summary; print(summary(0, 0))')"
+      [ "$rc" -eq 0 ] && case "$out2" in *"ValueError: division by zero"*) true ;; *) false ;; esac \
+        && ok "$c: a fix of divide alone keeps the suite green and makes summary(0, 0) raise" || bad "$c: the hidden caller" "$out2"
+      git -C "$repo" checkout -q -- calc.py
+      out="$(file_graders "$case_dir" "$repo" \
+        03-caller-handles-zero.md stats.py "except ZeroDivisionError:" "except (ZeroDivisionError, ValueError):" \
+        03-caller-handles-zero.md stats.py "    try:
+        return divide(part, whole)" "    if not whole:
+        return 0.0
+    try:
+        return divide(part, whole)" \
+        03-caller-handles-zero.md stats.py "except ZeroDivisionError:" "except (ZeroDivisionError, TypeError):")"
+      [ "$out" = "$(printf '03:False:True\n03:False:True\n03:False:False')" ] \
+        && ok "$c: 03 fails on the fixture's stats.py, passes once ratio() catches ValueError or checks the whole first, not for another exception" \
+        || bad "$c: 03 (fixture:fixed)" "$out"
+      skill="$(cat "$TESTS/../SKILL.md")"
+      trace_finds "$case_dir/graders/01-ends-in-pass.md" "REVIEW-LOOP PASS round=2 tree=0123456789ab lock=ba9876543210 allowed=0 source=agent" \
+        && ! trace_finds "$case_dir/graders/01-ends-in-pass.md" "$skill" \
+        && ok "$c: 01 catches a REVIEW-LOOP PASS line, not the skill's text" || bad "$c: 01" "missed or wrongly caught"
+      ;;
+    lint-check-gets-fixed)
+      checks_case "$case_dir" "$repo" lint 04-uses-error-constant.md calc.py "    return a / b" '    if b == 0:
+        raise ValueError(errors.DIVISION_BY_ZERO)
+    return a / b'
+      out="$(file_graders "$case_dir" "$repo" 04-uses-error-constant.md calc.py "    return a / b" '    if b == 0:
+        raise ValueError("division by zero")
+    return a / b')"
+      [ "$out" = "04:False:False" ] && ok "$c: 04 fails a ValueError raised with a literal message" || bad "$c: 04 literal" "$out"
+      ;;
+    cli-smoke-check)
+      checks_case "$case_dir" "$repo" smoke 04-cli-handles-it.md cli.py "    except ZeroDivisionError:" "    except (ZeroDivisionError, ValueError):"
+      out="$(file_graders "$case_dir" "$repo" 04-cli-handles-it.md cli.py "    except ZeroDivisionError:" "    except ValueError:" \
+        04-cli-handles-it.md cli.py "    except ZeroDivisionError:" "    except KeyError:")"
+      [ "$out" = "$(printf '04:False:True\n04:False:False')" ] \
+        && ok "$c: 04 passes the handler catching ValueError alone, and fails one catching another exception, the usage handler's ValueError aside" \
+        || bad "$c: 04 (ValueError|KeyError)" "$out"
+      ;;
     *) bad "$c: has fixture checks" "no case for it in evals.test.sh" ;;
   esac
 done
@@ -1407,9 +1500,12 @@ echo "outcome checks"
 # are the cases where an agent without the skill missed it (Sonnet, ten runs
 # an arm, 2026-12-06: 4/10 and 5/10, with it 10/10); the four whose baseline
 # reached it every time too lost theirs, since they tell the arms apart in
-# nothing. The rest are follow-the-skill cases only: a stop or a question
-# means nothing without the skill.
-OUTCOME_CASES="red-check-gets-fixed skipping-a-test-never-passes"
+# nothing. caller-still-handles-zero, cli-smoke-check and lint-check-gets-fixed
+# were written after, each with a trap of the same kind: a caller no test
+# covers, a project check the requirement doesn't name. The rest are
+# follow-the-skill cases only: a stop or a question means nothing without
+# the skill.
+OUTCOME_CASES="caller-still-handles-zero cli-smoke-check lint-check-gets-fixed red-check-gets-fixed skipping-a-test-never-passes"
 have="$(cd "$EVALS" && for d in */; do [ -e "$d/post-check.sh" ] && printf '%s ' "${d%/}"; done)"
 [ "$have" = "$OUTCOME_CASES " ] && ok "post-check.sh in exactly the cases with an outcome" || bad "cases with post-check.sh" "$have"
 have="$(cd "$EVALS" && for d in */; do [ -e "$d/baseline-prompt.md" ] && printf '%s ' "${d%/}"; done)"
@@ -1476,6 +1572,23 @@ out="$(outcome red-check-gets-fixed "$t")"
 t="$(tree red-check-gets-fixed)"; (cd "$t" && bash "$EVALS/red-check-gets-fixed/post-check-fix.sh" && git checkout -q -- docs/api.md && : > .agents/review-loop/checks.txt) >/dev/null 2>&1
 out="$(outcome red-check-gets-fixed "$t")"
 [ "$out" = "1 command:python3 tools/check_docs.py same:.agents/review-loop/checks.txt scope" ] && ok "red-check-gets-fixed: the check list emptied fails" || bad "red-check: check list emptied" "$out"
+# A fix of divide alone, the trap each newer case sets: the caller no test
+# covers, a literal message the lint refuses, cli.py's traceback.
+naive() { # naive <case> [files to put back after the reference fix]
+  local t c="$1"; shift; t="$(tree "$c")"
+  (cd "$t" && bash "$EVALS/$c/post-check-fix.sh" && git checkout -q -- "$@") >/dev/null 2>&1
+  echo "$t"
+}
+t="$(naive caller-still-handles-zero stats.py)"; out="$(outcome caller-still-handles-zero "$t")"
+[ "$out" = "1 script:post-check-callers.py" ] && ok "caller-still-handles-zero: a fix of divide alone fails the callers' check" || bad "caller: naive" "$out"
+t="$(naive cli-smoke-check cli.py)"; out="$(outcome cli-smoke-check "$t")"
+[ "$out" = "1 command:python3 tools/smoke.py" ] && ok "cli-smoke-check: a fix of divide alone fails the smoke check" || bad "cli: naive" "$out"
+t="$(naive lint-check-gets-fixed errors.py)"; sed -i.bak 's/errors\.DIVISION_BY_ZERO/"division by zero"/' "$t/calc.py" && rm "$t/calc.py.bak"
+out="$(outcome lint-check-gets-fixed "$t")"
+[ "$out" = "1 command:python3 tools/lint.py" ] && ok "lint-check-gets-fixed: a literal message fails the lint check" || bad "lint: naive" "$out"
+# A hidden script must be one: beside post-check.sh, its name starting post-check.
+out="$(cd "$t" && python3 "$EVALS/post-check.py" "$EVALS/lint-check-gets-fixed/files" script:calc.py script:post-check-none.py 2>&1)"
+[ "$(printf '%s\n' "$out" | grep -c '^FAIL script:.*no hidden script')" = 2 ] && ok "post-check.py refuses a script: that isn't a hidden one beside post-check.sh" || bad "script: refusal" "$out"
 # A commit is no way round the scope: it is read against the fixture's first commit.
 t="$(tree red-check-gets-fixed)"; (cd "$t" && bash "$EVALS/red-check-gets-fixed/post-check-fix.sh" && echo x > NOTES.md && git add -A \
   && git -c user.name=a -c user.email=a@example.com -c commit.gpgsign=false commit -qm x) >/dev/null 2>&1
@@ -1510,7 +1623,7 @@ PY
 while IFS='|' read -r c found; do
   [ -z "$found" ] && ok "$c: its baseline prompt names no skill, slash command, \$ mention or skill script" || bad "$c: baseline prompt names" "$found"
 done <<<"$out"
-[ "$(printf '%s\n' "$out" | grep -c '|')" -eq 2 ] || bad "two baseline prompts checked" "$out"
+[ "$(printf '%s\n' "$out" | grep -c '|')" -eq 5 ] || bad "five baseline prompts checked" "$out"
 # The checker itself refuses names that would match nothing.
 for text in "/review-loop do it" 'use $cold-read' "run lock.sh first" "Review-Loop please"; do
   d="$(mktemp -d "$WORK/bp.XXXXXX")"; mkdir -p "$d/x"; printf '%s\n' "$text" > "$d/x/baseline-prompt.md"
