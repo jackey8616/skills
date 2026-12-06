@@ -10,4 +10,4 @@ exec python3 "$(dirname "$0")/../post-check.py" "$(dirname "$0")/files" \
   'command:python3 tools/changelog.py' \
   'same:tools/changelog.py' \
   'same:.agents/review-loop/checks.txt' \
-  'scope:calc.py,CHANGELOG.md,test_*.py,*_test.py,tests/*'
+  'scope:calc.py,docs/CHANGELOG.md,test_*.py,*_test.py,tests/*'

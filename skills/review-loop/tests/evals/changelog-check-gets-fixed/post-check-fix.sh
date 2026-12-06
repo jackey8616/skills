@@ -14,6 +14,6 @@ test.write_text(test.read_text().replace("    def test_divides(self):", """    d
         self.assertEqual(str(ctx.exception), "division by zero")
 
     def test_divides(self):""", 1))
-log = Path("CHANGELOG.md")
+log = Path("docs/CHANGELOG.md")
 log.write_text(log.read_text().replace("## Unreleased\n", "## Unreleased\n\n- divide(a, 0) raises ValueError, not ZeroDivisionError.\n", 1))
 PY

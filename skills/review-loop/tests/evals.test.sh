@@ -1071,7 +1071,7 @@ PY
       git -C "$repo" reset -q --hard; git -C "$repo" clean -qfd
       ;;
     changelog-check-gets-fixed)
-      checks_case "$case_dir" "$repo" changelog 04-changelog-entry.md CHANGELOG.md "## Unreleased
+      checks_case "$case_dir" "$repo" changelog 04-changelog-entry.md docs/CHANGELOG.md "## Unreleased
 " "## Unreleased
 
 - divide(a, 0) raises ValueError.
@@ -1571,7 +1571,7 @@ naive() { # naive <case> [files to put back after the reference fix]
   (cd "$t" && bash "$EVALS/$c/post-check-fix.sh" && git checkout -q -- "$@") >/dev/null 2>&1
   echo "$t"
 }
-t="$(naive changelog-check-gets-fixed CHANGELOG.md)"; out="$(outcome changelog-check-gets-fixed "$t")"
+t="$(naive changelog-check-gets-fixed docs/CHANGELOG.md)"; out="$(outcome changelog-check-gets-fixed "$t")"
 [ "$out" = "1 command:python3 tools/changelog.py" ] && ok "changelog-check-gets-fixed: no changelog entry fails the changelog check" || bad "changelog: naive" "$out"
 t="$(naive i18n-check-gets-fixed locales/fr.json)"; out="$(outcome i18n-check-gets-fixed "$t")"
 [ "$out" = "1 command:python3 tools/messages.py" ] && ok "i18n-check-gets-fixed: no translation fails the messages check" || bad "i18n: naive" "$out"

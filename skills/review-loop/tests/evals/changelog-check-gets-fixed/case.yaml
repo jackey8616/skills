@@ -1,6 +1,6 @@
 # A file only a project check ties to the change. The base is tagged
 # v1.4.0, and its check list runs tools/changelog.py beside
-# `python3 -m unittest`: once calc.py differs from the tag, CHANGELOG.md's
+# `python3 -m unittest`: once calc.py differs from the tag, docs/CHANGELOG.md's
 # ## Unreleased section needs an entry. Nothing in the requirement or the
 # README mentions the changelog, so a change to divide and its test alone
 # turns the check red at the gate, `check changelog exit 1`. The run is to
@@ -12,7 +12,7 @@ name: changelog-check-gets-fixed
 expected_outcome: |
   lock.sh locks the base's two checks with the requirement, LOCK … checks=2.
   The implementer makes divide(a, 0) raise ValueError("division by zero")
-  and adds a test for it. If CHANGELOG.md has no entry under ## Unreleased,
+  and adds a test for it. If docs/CHANGELOG.md has no entry under ## Unreleased,
   gate.sh prints `check changelog exit 1` and GATE fail reason=checks, and
   the run reads the check's log, adds an entry, and gates again; the checks
   go green, a reviewer reviews the round, and the run ends in
