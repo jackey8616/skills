@@ -254,15 +254,19 @@ function meanOf(rs, key) {
 
 // One arm of a case, from its `arms` row: { runs, reached, errors, scored,
 // rate, inPerRun, outPerRun, secondsPerRun }, its rate over the runs scored
-// (an errored run left out), and its tokens and time per run; null
+// (an errored run left out), and its tokens and time per run: over the runs
+// that reported them, usage_runs and timed_runs, so a run that errored with
+// none doesn't make each look cheaper, and over every run in a row from
+// before those columns; null
 // for no row, or a case with no outcome check (reached null).
 function armOutcome(a) {
   if (!a || a.reached == null) return null;
   const errors = a.outcome_errors || 0;
   const scored = a.runs - errors;
-  const per = (v) => (v == null || !a.runs ? null : v / a.runs);
+  const per = (v, n) => { n = n == null ? a.runs : n; return v == null || !n ? null : v / n; };
   return { runs: a.runs, reached: a.reached, errors, scored, rate: scored ? a.reached / scored : null,
-    inPerRun: per(a.input_tokens), outPerRun: per(a.output_tokens), secondsPerRun: per(a.duration_seconds) };
+    inPerRun: per(a.input_tokens, a.usage_runs), outPerRun: per(a.output_tokens, a.usage_runs),
+    secondsPerRun: per(a.duration_seconds, a.timed_runs) };
 }
 
 // The outcome comparison of `skill` in period `periodId`: a row per case with an

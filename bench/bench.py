@@ -41,7 +41,8 @@ the default) or Codex (`--vendor codex`). It:
      its graders; one row per grader of each case, with how many runs it
      passed in; and one `arms` row per case and arm, with how many runs
      reached the outcome, for a case that has an outcome check, and the
-     arm's tokens and duration, into the database.
+     arm's tokens and duration and how many runs reported each, into the
+     database.
 
 A with-without period answers whether the skill makes the result better on
 the outcome alone: the baseline arm's grader verdicts, which ask whether a
@@ -159,6 +160,8 @@ CREATE TABLE IF NOT EXISTS arms (
   cached_input_tokens INTEGER,
   output_tokens INTEGER,
   duration_seconds REAL,
+  usage_runs INTEGER,
+  timed_runs INTEGER,
   PRIMARY KEY (period_id, skill, case_name, arm)
 );
 """
@@ -174,6 +177,7 @@ ADDED_COLUMNS = {
     "graders": (("type", "TEXT"), ("config", "TEXT"), ("description", "TEXT"), ("votes", "TEXT"),
                 ("with_only", "INTEGER"), ("runs_without", "INTEGER"), ("passes_without", "INTEGER"),
                 ("votes_without", "TEXT")),
+    "arms": (("usage_runs", "INTEGER"), ("timed_runs", "INTEGER")),
 }
 ABLATIONS = ("none", "with-without")
 TOKENS = ("input_tokens", "cached_input_tokens", "output_tokens")
@@ -300,12 +304,15 @@ def count(runs):
 
 def arm_row(skill, name, arm, runs):
     """One `arms` row: (skill, case, arm, runs, reached, outcome_errors, input,
-    cached and output tokens, duration). reached and outcome_errors are None
+    cached and output tokens, duration, usage_runs, timed_runs). reached and outcome_errors are None
     for a case with no outcome check. A run whose check couldn't run, or that
     never reached one judgment, as when the CLI failed, is an outcome error;
     one `unable` only because a grader couldn't read what the agent left
     keeps the outcome it reached, as evals.py counts it. Tokens and duration
-    are summed over the arm's runs that have them, None with none."""
+    are summed over the arm's runs that have them, None with none, and
+    usage_runs and timed_runs count those runs, so a cost a run divides by
+    them and not by every run: an errored run that reported no usage would
+    make each run look cheaper."""
     outcomes = [r.get("outcome") for r in runs]
     checked = any(isinstance(o, dict) for o in outcomes)
 
@@ -322,7 +329,7 @@ def arm_row(skill, name, arm, runs):
                  if isinstance(r.get("duration_seconds"), (int, float)) and not isinstance(r.get("duration_seconds"), bool)]
     return (skill, name, arm, len(runs), reached if checked else None, errors if checked else None,
             *((sum(u.get(k) or 0 for u in usage) for k in TOKENS) if usage else (None,) * 3),
-            round(sum(durations), 3) if durations else None)
+            round(sum(durations), 3) if durations else None, len(usage), len(durations))
 
 
 def read_report(path, commit=None):
@@ -472,7 +479,8 @@ def write_period(db, *, started_at, model, claude_version, commit, runs_per_case
             )
             con.executemany(
                 "INSERT INTO arms (period_id, skill, case_name, arm, runs, reached, outcome_errors, input_tokens,"
-                " cached_input_tokens, output_tokens, duration_seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [(pid, *a) for a in arms],
             )
     finally:

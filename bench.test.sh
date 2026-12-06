@@ -93,7 +93,7 @@ check "no reason a run was unable, no prompt, judgment text, trace or evidence" 
 check "nothing of an outcome check: no log, check line or reason" \
   '! grep -a -q -e "outcome.txt" -e "divide-raises" -e "suite-passes" -e "FAIL " -e "post-check" -e "Execution pending" "$DB" "$DBX"'
 check "the arms table holds numbers, and the case's and arm's names" \
-  '[ "$(q "$DBX" "select group_concat(name || \" \" || type) from pragma_table_info(\"arms\")")" = "period_id INTEGER,skill TEXT,case_name TEXT,arm TEXT,runs INTEGER,reached INTEGER,outcome_errors INTEGER,input_tokens INTEGER,cached_input_tokens INTEGER,output_tokens INTEGER,duration_seconds REAL" ]'
+  '[ "$(q "$DBX" "select group_concat(name || \" \" || type) from pragma_table_info(\"arms\")")" = "period_id INTEGER,skill TEXT,case_name TEXT,arm TEXT,runs INTEGER,reached INTEGER,outcome_errors INTEGER,input_tokens INTEGER,cached_input_tokens INTEGER,output_tokens INTEGER,duration_seconds REAL,usage_runs INTEGER,timed_runs INTEGER" ]'
 
 echo "ingest: what it refuses"
 for args in "--model claude-other|model" "--claude-version 2.1.337 (Claude Code)|claude version" "--vendor codex|vendor" \
@@ -478,6 +478,16 @@ runs = [{\"status\": \"unable\", \"outcome\": {\"status\": \"missed\"}, \"judgme
         {\"status\": \"failed\", \"outcome\": {\"status\": \"unable\"}, \"judgments\": ev}]
 print(bench.arm_row(\"s\", \"c\", \"without\", runs)[3:6])
 ")" = "(4, 1, 2)" ]'
+
+check "an arm counts the runs that reported tokens and a duration, for a cost a run over them" \
+  '[ "$(cd "$ROOT/bench" && python3 -c "
+import bench
+runs = [{\"usage\": {\"input_tokens\": 100, \"output_tokens\": 1}, \"duration_seconds\": 60.0, \"outcome\": {\"status\": \"reached\"}},
+        {\"usage\": {\"input_tokens\": 300, \"output_tokens\": 3}, \"duration_seconds\": 20.0, \"outcome\": {\"status\": \"missed\"}},
+        {\"status\": \"failed\", \"duration_seconds\": 5.0},
+        {\"status\": \"failed\"}]
+print(bench.arm_row(\"s\", \"c\", \"without\", runs)[3:])
+")" = "(4, 1, 2, 400, 0, 4, 85.0, 2, 3)" ]'
 
 echo "site: sql.js pinned, with SRI"
 check "index.html loads sql.js from a pinned version with an integrity hash" \

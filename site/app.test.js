@@ -369,6 +369,15 @@ test("#126: an arm's outcome is over the runs scored, an errored run left out, w
   assert.equal(armOutcome(undefined), null);
   assert.equal(outcomeText(null), "–");
 });
+test("#126: tokens and time a run are over the runs that reported them, every run in an older row", () => {
+  const partly = { ...arm(3, "A", "without", 10, 5, 4, 600000, 6000, 360), usage_runs: 6, timed_runs: 6 };
+  assert.equal(costText(armOutcome(partly)), "100K in, 1K out, 60 s a run");
+  const timedAll = { ...partly, timed_runs: 10 };
+  assert.equal(costText(armOutcome(timedAll)), "100K in, 1K out, 36 s a run");
+  const none = { ...partly, input_tokens: null, output_tokens: null, duration_seconds: null, usage_runs: 0, timed_runs: 0 };
+  assert.equal(costText(armOutcome(none)), "– tokens, – a run");
+  assert.equal(costText(armOutcome(arm(3, "A", "without", 10, 5, 4, 600000, 6000, 360))), "60K in, 1K out, 36 s a run");
+});
 test("#126: the outcome rows are the cases with an outcome check, each arm's or none", () => {
   const rows = outcomeRows(demoArms, 1, "demo");
   assert.deepEqual(rows.map((r) => r.case_name), ["A", "B"]);
