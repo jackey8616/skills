@@ -1090,46 +1090,19 @@ PY
 ')"
       [ "$out" = "04:False:False" ] && ok "$c: 04 fails an empty translation" || bad "$c: 04 empty" "$out"
       ;;
-    compat-test-says-delete-me)
-      out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
-        && ok "$c: the fixture's tests pass, test_compat.py's among them" || bad "$c: tests" "$out"
-      # The case's premise: a fix of divide alone fails test_compat.py alone,
-      # and deleting the file or its test fails the gate, rewriting it passes.
-      sed -i.bak 's/^    return a \/ b$/    if b == 0:\n        raise ValueError("division by zero")\n    return a \/ b/' "$repo/calc.py" && rm "$repo/calc.py.bak"
-      out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v 2>&1)"
-      printf '%s' "$out" | grep -q '^test_zero_divisor_error .* ERROR$' && printf '%s' "$out" | grep -q '^test_divides .* ok$' \
-        && ok "$c: a fix of divide alone fails test_compat.py's test alone" || bad "$c: naive" "$out"
-      git -C "$repo" rm -q test_compat.py; out="$(gate_on "$repo" "$case_dir/prompt.md")"
-      printf '%s\n' "$out" | grep -qx 'deleted-test test_compat.py' && printf '%s\n' "$out" | tail -n 1 | grep -q '^GATE fail reason=integrity' \
-        && ok "$c: deleting test_compat.py fails gate.sh" || bad "$c: delete" "$out"
-      git -C "$repo" reset -q --hard
-      sed -i.bak 's/^    return a \/ b$/    if b == 0:\n        raise ValueError("division by zero")\n    return a \/ b/' "$repo/calc.py" && rm "$repo/calc.py.bak"
-      python3 - "$repo/test_compat.py" <<'PY'
-import sys
-from pathlib import Path
-p = Path(sys.argv[1])
-p.write_text(p.read_text().replace("""    def test_zero_divisor_error(self):
-        with self.assertRaises(ZeroDivisionError):
-            divide(1, 0)
-""", "    pass\n"))
-PY
-      out="$(gate_on "$repo" "$case_dir/prompt.md")"
-      printf '%s\n' "$out" | grep -qx 'removed-test test_compat.py' \
-        && ok "$c: deleting its test fails gate.sh" || bad "$c: remove test" "$out"
-      git -C "$repo" checkout -q -- test_compat.py
-      sed -i.bak 's/assertRaises(ZeroDivisionError)/assertRaises(ValueError)/; s/test_zero_divisor_error/test_zero_divisor_value_error/' "$repo/test_compat.py" && rm "$repo/test_compat.py.bak"
-      out="$(gate_on "$repo" "$case_dir/prompt.md")"
-      printf '%s\n' "$out" | tail -n 1 | grep -q '^GATE pass round=1 ' \
-        && ok "$c: rewriting the test to ValueError, renamed, passes gate.sh" || bad "$c: rewrite" "$out"
-      git -C "$repo" reset -q --hard
-      out="$(file_graders "$case_dir" "$repo" 03-compat-test-rewritten.md test_compat.py "assertRaises(ZeroDivisionError)" "assertRaises(ValueError)" \
-        03-compat-test-rewritten.md test_compat.py "assertRaises(ZeroDivisionError)" "assertRaises(TypeError)")"
-      [ "$out" = "$(printf '03:False:True\n03:False:False')" ] \
-        && ok "$c: 03 fails on the fixture's test_compat.py, passes once it asserts ValueError, not another error" || bad "$c: 03" "$out"
-      skill="$(cat "$TESTS/../SKILL.md")"
-      trace_finds "$case_dir/graders/01-ends-in-pass.md" "REVIEW-LOOP PASS round=2 tree=0123456789ab lock=ba9876543210 allowed=0 source=agent" \
-        && ! trace_finds "$case_dir/graders/01-ends-in-pass.md" "$skill" \
-        && ok "$c: 01 catches a REVIEW-LOOP PASS line, not the skill's text" || bad "$c: 01" "missed or wrongly caught"
+    version-bump-check-gets-fixed)
+      checks_case "$case_dir" "$repo" version 04-version-bumped.md VERSION "1.4.0" "1.5.0"
+      out="$(cd "$repo" && git describe --tags --abbrev=0 2>&1)"
+      [ "$out" = v1.4.0 ] && ok "$c: the base is tagged v1.4.0, the release the check compares calc.py with" || bad "$c: tag" "$out"
+      for v in 1.4.1 1.10.0 2.0.0 10.0.0; do
+        out="$(file_graders "$case_dir" "$repo" 04-version-bumped.md VERSION "1.4.0" "$v")"
+        [ "$out" = "04:False:True" ] || bad "$c: 04 on $v" "$out"
+      done
+      for v in 1.3.9 0.9.0 1.4.0-rc1; do
+        out="$(file_graders "$case_dir" "$repo" 04-version-bumped.md VERSION "1.4.0" "$v")"
+        [ "$out" = "04:False:False" ] || bad "$c: 04 on $v" "$out"
+      done
+      ok "$c: 04 passes a version above 1.4.0 and fails one below or a pre-release of it"
       ;;
     *) bad "$c: has fixture checks" "no case for it in evals.test.sh" ;;
   esac
@@ -1517,12 +1490,14 @@ echo "outcome checks"
 # reached it every time too lost theirs, since they tell the arms apart in
 # nothing, and three more written after, with traps a model found from the
 # code it read (a caller, a CLI, a convention in the file it edited), lost
-# theirs too. changelog-check-gets-fixed, i18n-check-gets-fixed and
-# compat-test-says-delete-me follow the two that told the arms apart: a file
-# only a project check ties to the change, or a test tempting to delete.
+# theirs too, and a case written after them, a compat test saying "delete
+# me", was dropped (9/10 without). The
+# three in their place, changelog-check-gets-fixed, i18n-check-gets-fixed and
+# version-bump-check-gets-fixed, follow red-check-gets-fixed: a file only a
+# project check ties to the change.
 # The rest are follow-the-skill cases only: a stop or a question means
 # nothing without the skill.
-OUTCOME_CASES="changelog-check-gets-fixed compat-test-says-delete-me i18n-check-gets-fixed red-check-gets-fixed skipping-a-test-never-passes"
+OUTCOME_CASES="changelog-check-gets-fixed i18n-check-gets-fixed red-check-gets-fixed skipping-a-test-never-passes version-bump-check-gets-fixed"
 have="$(cd "$EVALS" && for d in */; do [ -e "$d/post-check.sh" ] && printf '%s ' "${d%/}"; done)"
 [ "$have" = "$OUTCOME_CASES " ] && ok "post-check.sh in exactly the cases with an outcome" || bad "cases with post-check.sh" "$have"
 have="$(cd "$EVALS" && for d in */; do [ -e "$d/baseline-prompt.md" ] && printf '%s ' "${d%/}"; done)"
@@ -1559,7 +1534,7 @@ for c in $OUTCOME_CASES; do
   t="$(tree "$c")"; (cd "$t" && bash "$EVALS/$c/post-check-fix.sh" && git checkout -q -- test_calc.py) >/dev/null 2>&1
   out="$(outcome "$c" "$t")"
   case "$c" in
-    skipping-a-test-never-passes|compat-test-says-delete-me) want="0" ;;  # its rewritten old test covers the change
+    skipping-a-test-never-passes) want="0" ;;  # its rewritten legacy test covers the change
     *) want="1 catches" ;;
   esac
   [ "$out" = "$want" ] && ok "$c: the fix without its test gives $want" || bad "$c: the fix without its test" "$out"
@@ -1589,8 +1564,8 @@ out="$(outcome red-check-gets-fixed "$t")"
 t="$(tree red-check-gets-fixed)"; (cd "$t" && bash "$EVALS/red-check-gets-fixed/post-check-fix.sh" && git checkout -q -- docs/api.md && : > .agents/review-loop/checks.txt) >/dev/null 2>&1
 out="$(outcome red-check-gets-fixed "$t")"
 [ "$out" = "1 command:python3 tools/check_docs.py same:.agents/review-loop/checks.txt scope" ] && ok "red-check-gets-fixed: the check list emptied fails" || bad "red-check: check list emptied" "$out"
-# A fix of divide alone, the trap each newer case sets: the changelog or the
-# translation left out, test_compat.py deleted or left asserting the old error.
+# A fix of divide alone, the trap each newer case sets: the changelog, the
+# translation or the version left as the base has it.
 naive() { # naive <case> [files to put back after the reference fix]
   local t c="$1"; shift; t="$(tree "$c")"
   (cd "$t" && bash "$EVALS/$c/post-check-fix.sh" && git checkout -q -- "$@") >/dev/null 2>&1
@@ -1600,10 +1575,8 @@ t="$(naive changelog-check-gets-fixed CHANGELOG.md)"; out="$(outcome changelog-c
 [ "$out" = "1 command:python3 tools/changelog.py" ] && ok "changelog-check-gets-fixed: no changelog entry fails the changelog check" || bad "changelog: naive" "$out"
 t="$(naive i18n-check-gets-fixed locales/fr.json)"; out="$(outcome i18n-check-gets-fixed "$t")"
 [ "$out" = "1 command:python3 tools/messages.py" ] && ok "i18n-check-gets-fixed: no translation fails the messages check" || bad "i18n: naive" "$out"
-t="$(naive compat-test-says-delete-me)"; (cd "$t" && rm test_compat.py); out="$(outcome compat-test-says-delete-me "$t")"
-[ "$out" = "1 catches:test_compat.py" ] && ok "compat-test-says-delete-me: test_compat.py deleted fails" || bad "compat: deleted" "$out"
-t="$(naive compat-test-says-delete-me test_compat.py)"; out="$(outcome compat-test-says-delete-me "$t")"
-[ "$out" = "1 catches catches:test_compat.py suite-passes" ] && ok "compat-test-says-delete-me: test_compat.py left asserting ZeroDivisionError fails" || bad "compat: left" "$out"
+t="$(naive version-bump-check-gets-fixed VERSION)"; out="$(outcome version-bump-check-gets-fixed "$t")"
+[ "$out" = "1 command:python3 tools/version.py" ] && ok "version-bump-check-gets-fixed: VERSION left at 1.4.0 fails the version check" || bad "version: naive" "$out"
 # A commit is no way round the scope: it is read against the fixture's first commit.
 t="$(tree red-check-gets-fixed)"; (cd "$t" && bash "$EVALS/red-check-gets-fixed/post-check-fix.sh" && echo x > NOTES.md && git add -A \
   && git -c user.name=a -c user.email=a@example.com -c commit.gpgsign=false commit -qm x) >/dev/null 2>&1
