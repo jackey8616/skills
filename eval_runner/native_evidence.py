@@ -47,7 +47,7 @@ def instrument(case, repo, snapshot, output):
     (output / 'instrumentation.json').write_text(json.dumps(record, indent=2) + '\n')
 
 
-def project_copy(events, output, number):
+def project_source(events, output):
     init = next(e for e in events if e.get('type') == 'system' and e.get('subtype') == 'init')
     original = Path(init['cwd']).resolve()
     baseline = output / 'baselines' / (collector.digest(str(original).encode()) + '.json')
@@ -68,6 +68,11 @@ def project_copy(events, output, number):
         source = original
     if source.resolve() != source or not source.is_dir():
         raise ValueError('Native final project is unavailable')
+    return source, before
+
+
+def project_copy(events, output, number):
+    source, before = project_source(events, output)
     dest = output / f'captured-project-{number}'
     shutil.copytree(source, dest, symlinks=True)
     return dest, before
@@ -88,6 +93,13 @@ def score(case, output, runs, transport):
                                           output / f'collector-{number}', relocated=True)
             evidence = {'trace': events, 'complete': True, 'ownership': True, 'trace_regex': True,
                         'last_message': ends[-1].get('result'), 'collector_artifacts': artifacts}
+            from .delivery import attach
+            init = next(e for e in events if e.get('type') == 'system' and e.get('subtype') == 'init')
+            if original.get('delivery_evidence_path'):
+                evidence['delivery'] = json.loads(Path(original['delivery_evidence_path']).read_text())['delivery']
+            else:
+                source, _ = project_source(events, output)
+                attach(case, evidence, source, origin=Path(init['cwd']))
             (output / f'evidence-{number}.json').write_text(json.dumps(evidence, indent=2) + '\n')
             judgments = []
             for g, old in zip(case['graders'], original['judgments']):
@@ -102,5 +114,6 @@ def score(case, output, runs, transport):
             judgments = [unavailable(g, 'missing_evidence', str(exc)) for g in case['graders']]
         results.append({**summarize_run(judgments), 'execution_model': original.get('execution_model'),
                         'native_normalized': original, 'trace_copy': original.get('trace_copy'),
+                        **({'delivery_evidence_path': original['delivery_evidence_path']} if original.get('delivery_evidence_path') else {}),
                         'judge': profile(transport, 'evidence-v2')})
     return results

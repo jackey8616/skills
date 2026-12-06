@@ -1,5 +1,7 @@
 """Run the native Claude evaluator and preserve its scores alongside normalization."""
 import json
+import os
+import secrets
 import shutil
 from pathlib import Path
 
@@ -112,7 +114,9 @@ def execute(case, repo, output, repetitions, model, judge, scoring='native', jud
     # It is a run artifact, never a second maintained suite.
     snapshot = output / 'source'
     shutil.copytree(repo / 'skills', snapshot / 'skills')
-    if scoring == 'evidence-v2':
+    from .delivery import applies
+    has_delivery = any(applies(g) for g in case['graders'])
+    if scoring == 'evidence-v2' or has_delivery:
         from .native_evidence import instrument
         instrument(case, repo, snapshot, output)
     has_dependencies = bool(case['meta'].get('plugins'))
@@ -127,8 +131,13 @@ def execute(case, repo, output, repetitions, model, judge, scoring='native', jud
             '--allow-tools', 'Bash', 'Write', 'Edit', 'Agent']
     if model:
         argv += ['--model', model]
+    environment = None
+    if has_delivery:
+        token = secrets.token_hex(32)
+        (output / 'delivery-token.json').write_text(json.dumps(token) + '\n')
+        environment = {**os.environ, 'DISTILL_LOOP_CAPTURE_TOKEN': token}
     process = run(argv, snapshot, output / 'process',
-                  repetitions * (2 if baseline else 1) * (case['settings'].get('timeout_seconds', 600) + 600))
+                  repetitions * (2 if baseline else 1) * (case['settings'].get('timeout_seconds', 600) + 600), **({'env': environment} if environment else {}))
     native = json.loads(result_path.read_text()) if result_path.is_file() else {}
     match = next((c for c in native.get('cases', []) if c['name'] == case['path'].name), {})
     runs = normalize(case, match, repetitions, 'with', baseline)
@@ -138,6 +147,11 @@ def execute(case, repo, output, repetitions, model, judge, scoring='native', jud
     if baseline:
         without = normalize(case, match, repetitions, 'without', True)
         keep_traces(case, output, without, 'trace-without')
+    if has_delivery:
+        from .native_delivery import score_delivery
+        runs = score_delivery(case, output, runs, judge_transport, 'with')
+        if without is not None:
+            without = score_delivery(case, output, without, judge_transport, 'without')
     native_summary = None
     if scoring == 'evidence-v2':
         from .native_evidence import score

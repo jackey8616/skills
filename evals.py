@@ -45,6 +45,8 @@ def main(argv=None):
                         help='with-without also runs every case with no skill loaded, as a baseline: twice the runs')
     parser.add_argument('--regrade-agent-trace', type=Path,
                         help='Transform and regrade a saved Codex report in a new output directory; no execution model is run')
+    parser.add_argument('--regrade-delivery', type=Path,
+                        help='Recover validated delivery evidence from a retained report; preserve other judgments and scoring profile')
     args = parser.parse_args(argv)
     if args.judge_transport == 'codex' and (args.backend != 'codex' or args.judge_profile != 'native'):
         parser.error('--judge-transport codex judges a Codex run with --judge-profile native only')
@@ -70,6 +72,12 @@ def main(argv=None):
         parser.error('--runs must be between 1 and 50')
     if not 1 <= args.concurrency <= 8:
         parser.error('--concurrency must be between 1 and 8')
+    if args.regrade_delivery:
+        if (args.regrade_agent_trace or args.catalog or args.ablation != 'none' or args.selection != 'skills'
+                or args.model or args.runs != 1 or args.concurrency != 1 or args.judge_model not in judge_aliases):
+            parser.error('--regrade-delivery uses captured settings; execution overrides are not allowed')
+        from eval_runner.delivery_regrade import run
+        return run(args.regrade_delivery, repo, output, args.judge_transport, args.judge_profile)
     if args.regrade_agent_trace:
         if (args.backend != 'codex' or args.catalog or args.ablation != 'none'
                 or args.selection != 'skills' or args.model or args.runs != 1 or args.concurrency != 1

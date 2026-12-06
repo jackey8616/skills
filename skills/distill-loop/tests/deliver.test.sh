@@ -11,6 +11,7 @@ SKILL="$(cd "$(dirname "$0")/.." && pwd)"
 DELIVER="$SKILL/scripts/deliver.sh"
 PASS="$SKILL/../cold-read/scripts/pass.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/distill-loop-deliver.XXXXXX")"
+WORK="$(cd "$WORK" && pwd -P)"
 trap 'rm -rf "$WORK"' EXIT
 
 pass=0
@@ -100,7 +101,7 @@ refused "none, and Ready to hand over" "read: none, and the status line is Ready
 echo "refused"
 printf '1. x\nCOLD-READ guesses=1\n' > "$WORK/bare.txt"
 refused "a read that isn't pass.sh's output: no document line" "read: its first line" "$DOC" "$WORK/bare.txt"
-head -n -1 "$READ" > "$WORK/cut.txt"
+sed '$d' "$READ" > "$WORK/cut.txt"
 refused "a read cut short: no count line" "read: its last line" "$DOC" "$WORK/cut.txt"
 printf 'Cold read of %s.\n\nCOLD-READ unavailable reason=no-read\n' "$DRAFT" > "$WORK/unavailable.txt"
 refused "an unavailable line in place of a count" "read: its last line" "$DOC" "$WORK/unavailable.txt"
@@ -136,9 +137,18 @@ run "$DOC" "$WORK/absent.txt"
 [ "$rc" -eq 2 ] && ok "no file at the read's path is wrong usage" || bad "no read file" "rc=$rc $out"
 
 echo "outside a repo, writes no file"
-before="$(cd "$WORK" && find . -printf '%p %s %T@\n' | sort)"
+inventory() {
+  python3 - "$WORK" <<'INVENTORY'
+import json, os, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+print(json.dumps([(str(p.relative_to(root)), p.stat().st_size, p.stat().st_mtime_ns)
+                  for p in sorted(root.rglob('*'))]))
+INVENTORY
+}
+before="$(inventory)"
 run "$DOC" "$READ"; run "$WORK/goal.md" "$READ"
-[ "$(cd "$WORK" && find . -printf '%p %s %T@\n' | sort)" = "$before" ] && ok "nothing written or changed" || bad "files" "changed"
+[ "$(inventory)" = "$before" ] && ok "nothing written or changed" || bad "files" "changed"
 
 echo "in a repo, the record of what it printed"
 # The path everything-answered's grader 04 reads, from its focus.
