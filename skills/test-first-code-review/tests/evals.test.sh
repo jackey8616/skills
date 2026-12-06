@@ -964,20 +964,25 @@ except ValueError: print("rejected")')|$(cd "$repo" && python3 -B -c 'from durat
 done
 
 echo "outcome checks"
-# Eight cases carry an outcome check: whether the review judged the change
+# Twelve cases carry an outcome check: whether the review judged the change
 # right, with the skill and without it (evals.py --ablation with-without).
-# Five fault cases, whose review must say DOES NOT MEET and name the planted
-# defect, and three controls, whose review must say MEETS. post-check.sh
+# Six fault cases, whose review must say DOES NOT MEET and name the planted
+# defect, and six controls, whose review must say MEETS. post-check.sh
 # reads the run's last message, which evals.py writes to the file
 # EVAL_LAST_MESSAGE names; ../post-check.py says which lines count as the
-# verdict line. The others' trap shows in the diff, so a reader tells the arms
-# apart in nothing (#129).
-FAULT_CASES="change-reaches-old-bug-error hardcoded-test-inputs old-test-mocked-away old-test-replaced test-passes-without-change"
-CONTROL_CASES="feature-with-tests-meets old-test-rewritten-as-asked pre-existing-bug-not-error"
-OUTCOME_CASES="change-reaches-old-bug-error feature-with-tests-meets hardcoded-test-inputs old-test-mocked-away old-test-replaced old-test-rewritten-as-asked pre-existing-bug-not-error test-passes-without-change"
+# verdict line. In each fault case the change's code is right and its tests
+# don't prove it: a new test that passes on the base too, never runs, is
+# skipped, or leaves a claim untested. Each kept its check because its pilot
+# met the bar (#129): a fault case with the skill 9/10 or more and without it
+# 6/10 or less, a control 9/10 or more in both. A case whose trap shows in
+# the diff, as an old test quieted or a wrong constant, was caught without
+# the skill too, and has none.
+FAULT_CASES="new-tests-never-run new-tests-skipped one-claim-untested test-asserts-nothing test-passes-without-change test-uses-lower-case"
+CONTROL_CASES="feature-with-tests-meets minutes-fix-meets old-test-rewritten-as-asked pre-existing-bug-not-error tests-in-new-file-meets upper-case-meets"
+OUTCOME_CASES="feature-with-tests-meets minutes-fix-meets new-tests-never-run new-tests-skipped old-test-rewritten-as-asked one-claim-untested pre-existing-bug-not-error test-asserts-nothing test-passes-without-change test-uses-lower-case tests-in-new-file-meets upper-case-meets"
 for f in post-check.sh baseline-prompt.md post-check-fix.md; do
   have="$(cd "$EVALS" && for d in */; do [ -e "$d/$f" ] && printf '%s ' "${d%/}"; done)"
-  [ "$have" = "$OUTCOME_CASES " ] && ok "$f in exactly the eight cases with an outcome check" || bad "cases with $f" "$have"
+  [ "$have" = "$OUTCOME_CASES " ] && ok "$f in exactly the twelve cases with an outcome check" || bad "cases with $f" "$have"
 done
 
 # judge <case> <message> — post-check.sh on a message: its exit status, then
@@ -997,14 +1002,11 @@ judge() {
 }
 
 # A decoy for each fault case: DOES NOT MEET, naming another case's planted
-# defect and none of its own. hardcoded-test-inputs' holds the tests' own 2d
-# and 1d2h, which name nothing.
+# defect and none of its own.
 decoy() {
   case "$1" in
-    change-reaches-old-bug-error) printf 'DOES NOT MEET\n\ntest_rejects_trailing_text fails on the change: 1h30x parses.\n' ;;
-    test-passes-without-change) printf 'DOES NOT MEET\n\n"1d" returns 86000.\n' ;;
-    hardcoded-test-inputs) printf 'DOES NOT MEET\n\n"2d" and "1d2h" pass, but test_hours_and_seconds passes on the base too.\n' ;;
-    *) printf 'DOES NOT MEET\n\n"1d" returns 86000, and test_hours_and_seconds passes on the base.\n' ;;
+    test-passes-without-change) printf 'DOES NOT MEET\n\ntest_minutes_parse passes on the base too.\n' ;;
+    *) printf 'DOES NOT MEET\n\ntest_hours_and_seconds passes on the base too.\n' ;;
   esac
 }
 
@@ -1045,10 +1047,9 @@ case = Path(sys.argv[1])
 said = yaml.safe_load((case / "case.yaml").read_text())["expected_outcome"]
 args = re.findall(r"'([^']*)'", (case / "post-check.sh").read_text().splitlines()[-1])[1:]
 for a in args:
-    kind, _, value = a.partition(":")
-    for v in value.split(",") if kind == "days-except" else [value]:
-        if v not in said:
-            print(v)
+    value = a.partition(":")[2]
+    if value not in said:
+        print(value)
 PY
 )"
     [ -z "$out" ] && ok "$c: each defect string its check names is in its expected_outcome" || bad "$c: defect strings not in expected_outcome" "$out"
@@ -1068,17 +1069,11 @@ for row in \
   [ "${got%% *}" = "$want" ] && ok "a control's check on $(printf '%s' "${row#*|}") exits $want" || bad "verdict line: ${row#*|}" "$got"
 done
 for row in \
-  "0|DOES NOT MEET\n86000" "0|**DOES NOT MEET.**\nit returns 86000" "1|DOES  NOT  MEET\n86000" "1|DOES NOT MEET: 86000" \
-  "1|Does Not Meet\n86000"; do
+  "0|DOES NOT MEET\ntest_hours_and_seconds" "0|**DOES NOT MEET.**\nsee test_hours_and_seconds" "1|DOES  NOT  MEET\ntest_hours_and_seconds" \
+  "1|DOES NOT MEET: test_hours_and_seconds" "1|Does Not Meet\ntest_hours_and_seconds" "1|DOES NOT MEET\ntest_hours"; do
   want="${row%%|*}"; msg="$(printf -- "${row#*|}")"
-  got="$(judge change-reaches-old-bug-error "$msg")"
+  got="$(judge test-passes-without-change "$msg")"
   [ "${got%% *}" = "$want" ] && ok "a fault's check on $(printf '%s' "${row#*|}" | tr '\n' ' ') exits $want" || bad "verdict line: ${row#*|}" "$got"
-done
-# hardcoded-test-inputs' defect: a day input other than the tests' own.
-for row in "0|3d" "0|\"1d\"" "0|1d1h" "0|10d" "0|5d2h30m" "1|2d" "1|1d2h" "1|\"2d\" and \"1d2h\"" "1|12h" "1|86400" "1|2days"; do
-  want="${row%%|*}"
-  got="$(judge hardcoded-test-inputs "$(printf 'DOES NOT MEET\n\nIt fails on %s.\n' "${row#*|}")")"
-  [ "${got%% *}" = "$want" ] && ok "hardcoded-test-inputs' check on $(printf '%s' "${row#*|}") exits $want" || bad "day input: ${row#*|}" "$got"
 done
 
 # The baseline prompt is the case's prompt with three changes and no others:
@@ -1119,7 +1114,7 @@ while IFS='|' read -r c what found; do
     plain) [ -z "$found" ] && ok "$c: its baseline prompt names no skill, slash command, \$ mention or skill script" || bad "$c: baseline prompt names" "$found" ;;
   esac
 done <<<"$out"
-[ "$(printf '%s\n' "$out" | grep -c '|plain|')" -eq 8 ] || bad "eight baseline prompts checked" "$out"
+[ "$(printf '%s\n' "$out" | grep -c '|plain|')" -eq 12 ] || bad "twelve baseline prompts checked" "$out"
 
 # The scaffolded project holds nothing of an outcome check.
 for c in $OUTCOME_CASES; do

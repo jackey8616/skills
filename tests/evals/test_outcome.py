@@ -26,7 +26,7 @@ REPO = Path(__file__).resolve().parents[2]
 OUTCOME_CASE = 'skills/review-loop/tests/evals/skipping-a-test-never-passes'
 PLAIN_CASE = 'skills/deepen/tests/evals/empty-arguments-asks'
 # A case whose product is a reply: its outcome check reads the last message.
-REVIEW_CASE = 'skills/test-first-code-review/tests/evals/old-test-replaced'
+REVIEW_CASE = 'skills/test-first-code-review/tests/evals/test-passes-without-change'
 REVIEW_FIX = (REPO / REVIEW_CASE / 'post-check-fix.md').read_text()
 HIDDEN = sorted(p for p in (REPO / 'skills').rglob('post-check*') if p.is_file())
 
@@ -158,7 +158,7 @@ class ClaudeOutcomeTests(unittest.TestCase):
         record = report['cases'][0]
         self.assertEqual([r['outcome']['status'] for r in record['runs'] + record['runs_without']], ['reached'] * 2)
         log = Path(record['runs'][0]['outcome']['log']).read_text()
-        self.assertEqual(log, 'ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_rejects_trailing_text\n')
+        self.assertEqual(log, 'ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_hours_and_seconds\n')
         self.assertEqual(calls[1]['prompt'], (REPO / REVIEW_CASE / 'baseline-prompt.md').read_text().strip())
         self.assertEqual(calls[1]['skills'], [])
         self.assertEqual(hidden_in(out), [])
@@ -343,7 +343,7 @@ class MessageTests(unittest.TestCase):
         self.assertEqual(outcome.check(self.project, check, self.temp / 'a', REVIEW_FIX)['status'], 'reached')
         missed = outcome.check(self.project, check, self.temp / 'b')
         self.assertEqual((missed['status'], missed['ok'], missed['failed']), ('missed', 0, 1))
-        self.assertEqual(outcome.check(self.project, check, self.temp / 'c', 'MEETS\ntest_rejects_trailing_text\n')['status'],
+        self.assertEqual(outcome.check(self.project, check, self.temp / 'c', 'MEETS\ntest_hours_and_seconds\n')['status'],
                          'missed')
 
     def test_the_claude_adapter_reads_the_last_root_result(self):

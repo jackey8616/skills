@@ -16,10 +16,8 @@ a fenced block doesn't count, nor does one such as `Verdict: MEETS`.
 
 A fault case's review must also name its planted defect, by one of <name>:
 
-    name:<text>                the text, anywhere in the message: a test's
-                               name or the input that breaks
-    days-except:<in>,<in>...   a duration input that starts with days, as
-                               3d or 1d5h, other than the ones listed
+    name:<text>    the text, anywhere in the message: the name of the test
+                   that proves nothing, or of what it leaves untested
 
 It prints one `ok …` or `FAIL …` line per check and exits 1 when any failed.
 Given no message, it prints one FAIL line saying so and exits 1: a check
@@ -31,7 +29,6 @@ import sys
 
 VERDICTS = ("MEETS", "DOES NOT MEET")
 TRIM = " \t\r*_`"
-DAYS = re.compile(r"(?<![\w.])\d+d(?:\d+[hms])*(?!\w)")
 
 
 def verdict_lines(text):
@@ -61,9 +58,6 @@ def names(text, spec):
     kind, _, value = spec.partition(":")
     if kind == "name":
         return (value in text), value
-    if kind == "days-except":
-        other = [t for t in DAYS.findall(text) if t not in value.split(",")]
-        return bool(other), (other[0] if other else "a day input other than " + value.replace(",", " and "))
     raise SystemExit("post-check.py: unknown defect %r" % spec)
 
 
