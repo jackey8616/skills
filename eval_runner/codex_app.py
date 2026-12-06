@@ -89,7 +89,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
     plugins, and sends the case's baseline prompt, the user's request in plain
     words, in place of its prompt; a with-only grader is kept as an indicator,
     outside the score. A case with an outcome check has it run on a copy of
-    each run's final tree, in either arm."""
+    each run's final tree, with the run's last message, in either arm."""
     judge_profile = {**profile(judge_transport, scoring), 'requested_model': judge}
     no_skill = arm == 'without'
     if arm not in ('with', 'without') or (no_skill and ablation != 'with-without'):
@@ -234,7 +234,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
             after = snapshot(project)
             (root / 'files-after.json').write_text(json.dumps(after, indent=2) + '\n')
             evidence['created_files'] = created(before, after)
-            checked = (outcome.check(project, case['post_check'], root / 'outcome')
+            checked = (outcome.check(project, case['post_check'], root / 'outcome', evidence.get('last_message'))
                        if case.get('post_check') else None)
             if scoring == 'evidence-v2':
                 from .collector import collect

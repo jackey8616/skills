@@ -125,7 +125,13 @@ every run of such a case, every arm, ablation and profile, on a throwaway copy
 of the tree the run left, and records it as the run's `outcome`: `reached`
 when it exits 0, `missed` otherwise, with its `ok` and `FAIL` counts and a log,
 `outcome.txt`, in the run's directory; `unable` when the run left no tree to
-check. It is not a grader and never moves a score. The agent can't read it:
+check. A task whose product is a reply, a review say, isn't in the tree: the
+check is also handed the run's last message, the root agent's final reply as
+each backend's evidence carries it (the last root `result` event of Claude's
+trace, the root thread's last final answer in Codex's), in a file beside the
+copy, never in it, whose path is in `EVAL_LAST_MESSAGE`. A run that ended with
+no last message runs the check with no `EVAL_LAST_MESSAGE`: a check that reads
+the message fails, and the run `missed`. It is not a grader and never moves a score. The agent can't read it:
 no scaffold copies it into the project, Codex installs no skill's `tests/`, and
 the copy of `skills/` Claude's adapter hands `claude plugin eval` leaves out
 every file under a `tests/` whose name starts with `post-check`. Such a case

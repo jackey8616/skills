@@ -119,9 +119,18 @@ def keep_traces(case, output, runs, prefix):
     return models
 
 
+def last_message(events):
+    """The run's last message: the last root result event's text, as
+    native_evidence reads it, or None when the run ended with none."""
+    ends = [e for e in events if e.get('type') == 'result' and not e.get('parent_tool_use_id')]
+    text = ends[-1].get('result') if ends else None
+    return text if isinstance(text, str) else None
+
+
 def outcomes(case, output, runs, prefix):
     """Run the case's post-check.sh on each run's final tree, as the kept
-    trace's init event names it. Without one, every run's outcome is None."""
+    trace's init event names it, with the run's last message. Without one,
+    every run's outcome is None."""
     for i, result in enumerate(runs):
         if not case.get('post_check'):
             result['outcome'] = None
@@ -130,7 +139,8 @@ def outcomes(case, output, runs, prefix):
             dest = output / f'{prefix}-{i + 1}'
             events = [json.loads(line) for line in Path(result['trace_copy']).read_text().splitlines() if line.strip()]
             init = next(e for e in events if e.get('type') == 'system' and e.get('subtype') == 'init')
-            result['outcome'] = outcome.check(outcome.kept_project(init['cwd']), case['post_check'], dest)
+            result['outcome'] = outcome.check(outcome.kept_project(init['cwd']), case['post_check'], dest,
+                                              last_message(events))
         except (OSError, ValueError, KeyError, TypeError, StopIteration) as exc:
             result['outcome'] = outcome.unable(f'No final tree to check: {exc}')
 

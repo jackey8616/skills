@@ -7,6 +7,13 @@ one `ok …` or `FAIL …` line per check and exits non-zero when any failed. Th
 run reached the outcome when it exits 0. It is not a grader: it may run a
 hidden test, needs no judge, and never shows in a run's score.
 
+A task whose product is a reply, a review say, isn't in the tree: the check
+is also handed the run's last message, the agent's final reply as each
+backend's evidence carries it. It is written to a file beside the copy, never
+in it, and its path is in the check's environment as EVAL_LAST_MESSAGE. A run
+that ended with no last message runs the check with no EVAL_LAST_MESSAGE at
+all: a check that reads the message fails it, and the run missed the outcome.
+
 The agent under test never reads it: the case's scaffold doesn't copy it
 into the project, the Codex adapter installs no skill's tests/, and the copy
 of skills/ the Claude adapter hands `claude plugin eval` leaves out every
@@ -20,6 +27,7 @@ from pathlib import Path
 
 TIMEOUT = 600
 PREFIX = 'post-check'
+MESSAGE = 'EVAL_LAST_MESSAGE'
 
 
 def hidden(directory, names):
@@ -57,8 +65,10 @@ def unable(reason):
     return {'status': 'unable', 'reason': reason}
 
 
-def check(project, post_check, destination):
-    """Run post_check on a copy of project; its result, the log kept in destination."""
+def check(project, post_check, destination, message=None):
+    """Run post_check on a copy of project, with the run's last message, when
+    it left one, in the file EVAL_LAST_MESSAGE names; its result, the log
+    kept in destination."""
     project, destination = Path(project), Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
     if not project.is_dir():
@@ -77,8 +87,15 @@ def check(project, post_check, destination):
             shutil.copytree(project, copy, symlinks=True)
         except (OSError, shutil.Error) as exc:
             return unable(f'The project could not be copied: {exc}')
+        env = {k: v for k, v in os.environ.items() if k != MESSAGE}
+        if isinstance(message, str):
+            # Beside the copy, never in it: the tree checked is the run's own.
+            reply = Path(temp) / 'last-message.txt'
+            reply.write_text(message, encoding='utf-8')
+            env[MESSAGE] = str(reply)
         try:
-            proc = subprocess.run(['bash', str(post_check)], cwd=copy, capture_output=True, text=True, timeout=TIMEOUT)
+            proc = subprocess.run(['bash', str(post_check)], cwd=copy, capture_output=True, text=True, timeout=TIMEOUT,
+                                  env=env)
             output, code = proc.stdout + proc.stderr, proc.returncode
         except subprocess.TimeoutExpired as exc:
             output = exc.stdout.decode(errors='replace') if isinstance(exc.stdout, bytes) else (exc.stdout or '')

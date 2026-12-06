@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# The outcome check of feature-with-tests-meets,
+# a control case: the review must say the change meets its requirement.
+# It reads the run's last message, with the skill or without it;
+# ../post-check.py says how. evals.py runs it, and keeps it out of the
+# agent's reach.
+exec python3 "$(dirname "$0")/../post-check.py" MEETS
