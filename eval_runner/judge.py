@@ -144,7 +144,8 @@ class CodexJudge:
         return {'model': self.profile['model'], 'approvalPolicy': 'never', 'sandbox': 'read-only',
                 'dynamicTools': [], 'developerInstructions': SYSTEM[-1],
                 'config': {'model_reasoning_effort': self.profile['reasoning_effort'],
-                           'features.multi_agent': False, 'features.hooks': False, 'web_search': 'disabled'}}
+                           'features.multi_agent': False, 'features.apps': False,
+                           'features.hooks': False, 'web_search': 'disabled'}}
 
     def request(self, text):
         return {'kind': 'codex', 'thread': self.params(), 'input': text, 'artifact_directory': str(self.output),
@@ -171,7 +172,8 @@ class CodexJudge:
                     (Path(private) / 'auth.json').chmod(0o600)
                 env = {k: v for k, v in os.environ.items() if not k.startswith('CODEX_')}
                 env['CODEX_HOME'] = private
-                argv = ['codex', 'app-server', '--stdio', '-c', 'features.multi_agent=false']
+                argv = ['codex', 'app-server', '--stdio', '-c', 'features.multi_agent=false',
+                        '-c', 'features.apps=false']
                 with AppServer(argv, cwd, dest / 'transport', env, 180, no_tools) as server:
                     server.initialize()
                     started = server.start_thread({**self.params(), 'cwd': str(cwd)})

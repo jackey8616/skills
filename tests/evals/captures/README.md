@@ -81,3 +81,31 @@ call. The home directory in paths is renamed and the spawn call's ciphertext is
 cut; nothing else is changed. Regression tests route them into the Agent
 capture's root turn, as the questions capture is, and change them to show what
 the projection still refuses.
+
+
+`codex-app-mcp.json` is explicitly synthetic, for the pinned Codex 0.166.0
+protocol. Its field names and failed status/result/error shapes were checked
+against the three period-6 local failure records described in issue #124 on
+2026-12-06. No private record, account ID, connector/link ID, task content, issue
+body or original directory is copied into this fixture. The approval-denial
+message is protocol text; the API-error text and all arguments/results are
+synthetic. Success is synthetic and was not measured against a live connector.
+`test_mcp.py` inserts these pairs into the existing Agent capture with synthetic
+model-call/response IDs and thread/turn routing. Negative variants remove,
+duplicate, reorder, or contradict pairs, ownership and grouping. Question
+variants use the existing measured question capture. The adapter integration
+uses an offline transport/account substitute advertising connector tools; it
+checks non-exposure in both arms and delegated threads and replays historical
+MCP evidence independently of that policy. It does not call an account or a
+model. On the installed pinned CLI, the offline commands `codex features list`
+and `codex -c features.apps=false features list` reported `apps stable true` and
+`apps stable false`, respectively. No live-account exposure probe was run.
+Direct model-to-MCP calls outside an observed exec, ambiguous concurrent exec
+ownership, MCP completion after its exec has yielded, and a Claude-equivalent MCP trace format remain unmeasured and are
+not declared equivalent. The original private captures are not test dependencies.
+
+A read-only reconstruction of the three private period-6 failure captures after
+this change retained all three root final answers and their failed MCP outcomes,
+with complete supported-tool call accounting. No model was rerun or judge called;
+this checks evidence reconstruction, not a new score. Their trace regexes remain
+unavailable under the explicit MCP equivalence limitation.

@@ -59,8 +59,6 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.judge_transport == 'codex' and (args.backend != 'codex' or args.judge_profile != 'native'):
         parser.error('--judge-transport codex judges a Codex run with --judge-profile native only')
-    if args.judge_transport == 'codex' and args.regrade_agent_trace:
-        parser.error('--judge-transport codex does not regrade a saved report')
     if args.judge_transport == 'codex':
         args.judge_model = args.judge_model or 'codex'
         judge_aliases = ('codex', CODEX_JUDGE_MODEL)
