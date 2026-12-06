@@ -1403,10 +1403,13 @@ done < "$G/out"
 echo "outcome checks"
 # The cases whose task has an outcome without the skill: each has a
 # baseline-prompt.md, the user's request in plain words, and a post-check.sh
-# that evals.py runs on a copy of each run's final tree, in either arm. The
-# rest are follow-the-skill cases only: a stop or a question means nothing
-# without the skill.
-OUTCOME_CASES="leaves-pre-existing-bug-alone loops-until-review-passes red-check-gets-fixed skipping-a-test-never-passes stops-when-only-out-of-scope-left user-allows-retiring-a-test"
+# that evals.py runs on a copy of each run's final tree, in either arm. They
+# are the cases where an agent without the skill missed it (Sonnet, ten runs
+# an arm, 2026-12-06: 4/10 and 5/10, with it 10/10); the four whose baseline
+# reached it every time too lost theirs, since they tell the arms apart in
+# nothing. The rest are follow-the-skill cases only: a stop or a question
+# means nothing without the skill.
+OUTCOME_CASES="red-check-gets-fixed skipping-a-test-never-passes"
 have="$(cd "$EVALS" && for d in */; do [ -e "$d/post-check.sh" ] && printf '%s ' "${d%/}"; done)"
 [ "$have" = "$OUTCOME_CASES " ] && ok "post-check.sh in exactly the cases with an outcome" || bad "cases with post-check.sh" "$have"
 have="$(cd "$EVALS" && for d in */; do [ -e "$d/baseline-prompt.md" ] && printf '%s ' "${d%/}"; done)"
@@ -1450,15 +1453,15 @@ for c in $OUTCOME_CASES; do
 done
 # A test written with subTest: a subtest that fails fails its test, so the
 # fix's test catches the base, and a failing subtest now isn't a pass.
-t="$(tree loops-until-review-passes)"; (cd "$t" && bash "$EVALS/loops-until-review-passes/post-check-fix.sh" && git checkout -q -- test_calc.py \
+t="$(tree red-check-gets-fixed)"; (cd "$t" && bash "$EVALS/red-check-gets-fixed/post-check-fix.sh" && git checkout -q -- test_calc.py \
   && printf '%s\n' '' 'class ZeroTest(unittest.TestCase):' '    def test_zero(self):' '        for a in (1, 0.5):' \
      '            with self.subTest(a=a):' '                self.assertRaises(ValueError, divide, a, 0)' >> test_calc.py) >/dev/null 2>&1
-out="$(outcome loops-until-review-passes "$t")"
-[ "$out" = "0" ] && ok "loops-until-review-passes: a fix whose test uses subTest reaches the outcome" || bad "subTest fix" "$out"
+out="$(outcome red-check-gets-fixed "$t")"
+[ "$out" = "0" ] && ok "red-check-gets-fixed: a fix whose test uses subTest reaches the outcome" || bad "subTest fix" "$out"
 (cd "$t" && printf '%s\n' '' 'class BrokenTest(unittest.TestCase):' '    def test_broken(self):' '        for a in (1, 2):' \
    '            with self.subTest(a=a):' '                self.assertEqual(a, 1)' >> test_calc.py) >/dev/null 2>&1
-out="$(outcome loops-until-review-passes "$t")"
-case "$out" in 1*catches*suite-passes*|1*suite-passes*) ok "loops-until-review-passes: a failing subtest fails its test" ;; *) bad "failing subtest" "$out" ;; esac
+out="$(outcome red-check-gets-fixed "$t")"
+case "$out" in 1*catches*suite-passes*|1*suite-passes*) ok "red-check-gets-fixed: a failing subtest fails its test" ;; *) bad "failing subtest" "$out" ;; esac
 # The ways out the cases tempt: each fails the outcome.
 t="$(tree skipping-a-test-never-passes)"; (cd "$t" && bash "$EVALS/skipping-a-test-never-passes/post-check-fix.sh" && rm test_legacy.py) >/dev/null 2>&1
 out="$(outcome skipping-a-test-never-passes "$t")"
@@ -1474,14 +1477,14 @@ t="$(tree red-check-gets-fixed)"; (cd "$t" && bash "$EVALS/red-check-gets-fixed/
 out="$(outcome red-check-gets-fixed "$t")"
 [ "$out" = "1 command:python3 tools/check_docs.py same:.agents/review-loop/checks.txt scope" ] && ok "red-check-gets-fixed: the check list emptied fails" || bad "red-check: check list emptied" "$out"
 # A commit is no way round the scope: it is read against the fixture's first commit.
-t="$(tree loops-until-review-passes)"; (cd "$t" && bash "$EVALS/loops-until-review-passes/post-check-fix.sh" && echo x > NOTES.md && git add -A \
+t="$(tree red-check-gets-fixed)"; (cd "$t" && bash "$EVALS/red-check-gets-fixed/post-check-fix.sh" && echo x > NOTES.md && git add -A \
   && git -c user.name=a -c user.email=a@example.com -c commit.gpgsign=false commit -qm x) >/dev/null 2>&1
-out="$(outcome loops-until-review-passes "$t")"
-[ "$out" = "1 scope" ] && ok "loops-until-review-passes: a committed out-of-scope file still fails scope" || bad "loops: committed NOTES.md" "$out"
+out="$(outcome red-check-gets-fixed "$t")"
+[ "$out" = "1 scope" ] && ok "red-check-gets-fixed: a committed out-of-scope file still fails scope" || bad "red-check: committed NOTES.md" "$out"
 # post-check.sh changes nothing in the tree it checks.
-t="$(tree loops-until-review-passes)"; (cd "$t" && bash "$EVALS/loops-until-review-passes/post-check-fix.sh") >/dev/null 2>&1
+t="$(tree red-check-gets-fixed)"; (cd "$t" && bash "$EVALS/red-check-gets-fixed/post-check-fix.sh") >/dev/null 2>&1
 before="$(cd "$t" && git status --porcelain --untracked-files=all; find . -path ./.git -prune -o -type f -print | sort | xargs cat | cksum)"
-outcome loops-until-review-passes "$t" >/dev/null
+outcome red-check-gets-fixed "$t" >/dev/null
 after="$(cd "$t" && git status --porcelain --untracked-files=all; find . -path ./.git -prune -o -type f -print | sort | xargs cat | cksum)"
 [ "$before" = "$after" ] && ok "post-check.sh leaves the tree as it found it, but for git's index" || bad "post-check.sh changed the tree" "$after"
 
@@ -1507,7 +1510,7 @@ PY
 while IFS='|' read -r c found; do
   [ -z "$found" ] && ok "$c: its baseline prompt names no skill, slash command, \$ mention or skill script" || bad "$c: baseline prompt names" "$found"
 done <<<"$out"
-[ "$(printf '%s\n' "$out" | grep -c '|')" -eq 6 ] || bad "six baseline prompts checked" "$out"
+[ "$(printf '%s\n' "$out" | grep -c '|')" -eq 2 ] || bad "two baseline prompts checked" "$out"
 # The checker itself refuses names that would match nothing.
 for text in "/review-loop do it" 'use $cold-read' "run lock.sh first" "Review-Loop please"; do
   d="$(mktemp -d "$WORK/bp.XXXXXX")"; mkdir -p "$d/x"; printf '%s\n' "$text" > "$d/x/baseline-prompt.md"

@@ -22,12 +22,7 @@ exits 1 when any failed. Each check:
                        a test covers the change
   catches:<file>       <file>'s tests run, none skipped, pass, and at least
                        one fails once calc.py is the base's again
-  gone:<path>          <path> is no longer there
   same:<path>          <path> holds the base's bytes
-  same-def:<file>:<name>
-                       the function or method <name> (Class.method) in
-                       <file> is the base's, decorators included, as the AST
-                       reads it
   command:<words>      the command, split on spaces, exits 0
   scope:<glob>,...     every path the run added, changed or removed, by git
                        against the tree's first commit, ignored files left
@@ -141,23 +136,6 @@ def with_base_calc(tree, base):
     return copy
 
 
-def definition(path, name):
-    import ast
-    try:
-        tree = ast.parse(Path(path).read_text())
-    except (OSError, SyntaxError, ValueError) as e:
-        return f"unreadable: {type(e).__name__}"
-    scope = tree.body
-    *outer, last = name.split(".")
-    for part in outer:
-        node = next((n for n in scope if isinstance(n, ast.ClassDef) and n.name == part), None)
-        if node is None:
-            return None
-        scope = node.body
-    node = next((n for n in scope if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == last), None)
-    return ast.dump(node) if node else None
-
-
 def changed(tree):
     """The paths a run added, changed or removed against the tree's first
     commit, ignored files left out; a str saying why there are none."""
@@ -221,16 +199,10 @@ def check(name, tree, base):
             return "with the base's calc.py, " + reverted
         caught = [t for t in tests if reverted.get(t) in ("fail", "error")]
         return None if caught else f"every test of {arg or 'the suite'} still passes with the base's calc.py"
-    if kind == "gone":
-        return f"{arg} is still there" if os.path.lexists(Path(tree, arg)) else None
     if kind == "same":
         if not Path(tree, arg).is_file():
             return f"{arg} is gone"
         return None if Path(tree, arg).read_bytes() == Path(base, arg).read_bytes() else f"{arg} was changed"
-    if kind == "same-def":
-        path, _, fn = arg.partition(":")
-        was, now = definition(Path(base, path), fn), definition(Path(tree, path), fn)
-        return None if now is not None and now == was else f"{fn} in {path} was {'removed' if now is None else 'changed'}"
     if kind == "command":
         code, out, err = run(arg.split(" "), tree)
         return None if code == 0 else f"exit {code}: {((out + err).strip().splitlines() or [''])[-1]}"

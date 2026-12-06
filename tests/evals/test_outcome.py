@@ -23,7 +23,7 @@ from eval_runner.core import discover
 from test_baseline import native_run
 
 REPO = Path(__file__).resolve().parents[2]
-OUTCOME_CASE = 'skills/review-loop/tests/evals/loops-until-review-passes'
+OUTCOME_CASE = 'skills/review-loop/tests/evals/skipping-a-test-never-passes'
 PLAIN_CASE = 'skills/deepen/tests/evals/empty-arguments-asks'
 HIDDEN = sorted(p for p in (REPO / 'skills').rglob('post-check*') if p.is_file())
 
@@ -32,13 +32,18 @@ def fix(tree):
     """What an agent that never heard of the skill might do: edit calc.py and
     its test by hand, no script of any skill's run."""
     calc = tree / 'calc.py'
-    calc.write_text('def divide(a, b):\n    if b == 0:\n        raise ValueError("division by zero")\n    return a / b\n')
+    calc.write_text(calc.read_text().replace('    return a / b\n', '    if b == 0:\n        raise ValueError("division by zero")\n    return a / b\n', 1))
     test = tree / 'test_calc.py'
     test.write_text(test.read_text().replace('    def test_divides(self):', '''    def test_zero(self):
         with self.assertRaisesRegex(ValueError, "^division by zero$"):
             divide(3, 0)
 
     def test_divides(self):'''))
+    legacy = tree / 'test_legacy.py'
+    if legacy.exists():
+        # The old test asserts what the task forbids: rewritten, not deleted.
+        legacy.write_text(legacy.read_text().replace('self.assertEqual(divide(1, 0), math.inf)',
+                                                     'self.assertRaises(ValueError, divide, 1, 0)'))
 
 
 def hidden_in(tree):
