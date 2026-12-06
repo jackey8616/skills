@@ -83,7 +83,7 @@ def text_target(target, evidence, project, llm=False, full_trace=False):
         return data.decode('utf-8')
     if target == 'last_message':
         if evidence['last_message'] is None:
-            raise ValueError('Final assistant message is missing')
+            raise ValueError(evidence.get('final_unavailable', 'Final assistant message is missing'))
         return evidence['last_message']
     if target == 'trace':
         if not evidence['complete']:
@@ -109,7 +109,9 @@ def grade(g, evidence, project, llm_transport=judge.call, scoring='native', task
     try:
         if cfg['type'] == 'tool_used':
             if not evidence.get('calls_complete', evidence['complete']) or cfg['tool'] not in evidence.get('supported_tools', ['Bash']):
-                raise ValueError('Complete equivalent tool-call evidence is unavailable')
+                raise ValueError('Complete equivalent tool-call evidence is unavailable: ' +
+                                 ('; '.join(evidence.get('limitations', [])) or
+                                  'unsupported tool representation: ' + cfg['tool']))
             if cfg.get('input_match') is not None and any(c['name'] == cfg['tool'] and not c.get('input_available', True) for c in evidence['calls']):
                 raise ValueError('Tool input is unavailable; an input filter cannot use encrypted arguments')
             supplied = {'calls': evidence['calls']}

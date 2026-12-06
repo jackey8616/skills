@@ -105,8 +105,8 @@ but a case that waits out its whole time limit is unable; eight Codex cases at
 once did that once, so keep a Codex run to `--concurrency 4` or lower. Ctrl-C stops every running child process: each case caught running
 is recorded `Interrupted by operator`, and the cases not started stay
 `Execution pending`, as in a sequential run. `--catalog` and
-`--regrade-agent-trace` run no model, so the first ignores the option and the
-second refuses any value but 1:
+`--regrade-agent-trace` run no task agent; regrading may still call the judge.
+The first ignores the option and the second refuses any value but 1:
 
 ```bash
 python3 evals.py skills --backend codex \
@@ -198,6 +198,9 @@ checks the checkout, and `--catalog` names any grader it can't):
   Grep. The app-server projection is closed: an unknown tool, item or response
   leaves the evidence incomplete, and every count is then unable. Complete
   evidence holds every call the run made, so a count is what was observed.
+  A complete native MCP pair is known to be a distinct server/tool invocation,
+  so it does not invalidate these supported-tool counts, including zero counts.
+  MCP calls never become Bash, Skill, Agent or another supported tool.
   apply_patch's add is a Write with the file's whole content, its update or
   delete an Edit with the diff, each with the absolute `file_path`. Codex has
   no Read, Glob, Grep or NotebookEdit tool, so their count is zero; it reads
@@ -298,6 +301,19 @@ and evidence includes `model_calls_by_thread`. This corrects the earlier
 conservative total-count check without increasing any case's limit. Every
 completed thread must have recorded response boundaries. The limit is checked
 after capture; the wall-clock timeout remains the live execution bound.
+Account-provided connector tools are disabled with the pinned Codex 0.166.0
+`features.apps=false` setting, both on the app-server command line and in every
+root and delegated thread's configuration. Both ablation arms use this policy;
+removing skills and hooks in the baseline does not enable connectors. The Codex
+judge uses the same setting. Shell/file operations and the supplied Skill/Agent
+tools remain available according to this adapter's profile; `allowed_tools` is
+not claimed to govern connectors. Private `CODEX_HOME`, disabled personal skills,
+and approval `never` alone do not prevent connector exposure. Offline transport
+substitutes advertise account tools and test that neither root nor child exposes
+or dispatches them in either arm. The installed pinned CLI's offline feature
+listing confirms the setting is recognized; these tests are not a live-account
+exposure measurement. Approval policy remains `never`.
+
 Private authentication copies are deleted after execution; transport, rollout
 and file evidence remain in the output.
 
@@ -310,8 +326,31 @@ Edit with their actual paths and diffs. Raw code and
 wait calls remain under Codex names, including rejected attempts with no native
 operation. Shell calls are never invented from JavaScript. Each projected row
 retains its wire position and actual parent delegation identity. Unsupported
-native operations, unknown plugins and incomplete evidence remain unable;
-this path does not yet claim support for every case.
+native operations, unknown plugins and incomplete evidence remain unable.
+
+Native `mcpToolCall` start/completion pairs retain server and tool separately,
+arguments, status, structured result and error, thread/turn and operation IDs,
+enclosing model call and response group, parent Agent attribution, and original
+wire positions in `mcp_calls`. Their trace names are `Codex:MCP:` plus a JSON
+server/tool pair, not a Claude tool alias. Approval denial with null result and
+API failure in result content with null error remain failed operations; neither
+proves a successful external action or by itself a broken transport. Valid pairs
+preserve surrounding supported calls. Duplicated, missing, mismatched or
+ambiguously owned operations invalidate complete counts and trace assertions.
+Arbitrary trace regexes remain unavailable even for complete MCP records: their
+Claude-equivalent representation has not been established. A filtered trace is
+never passed to a regex as if complete.
+
+Root final answers have an independent validation pass over the original wire:
+thread/turn RPCs, final-message ownership and order, response boundary, completion,
+and selected Stop hooks. It can retain an answer despite unsupported or broken
+operation evidence, but never substitute a child answer or an async question.
+Missing/contradictory root lifecycle evidence leaves the final target unavailable
+with its own diagnostic. File targets and captured created-file inventories do
+not depend on MCP translation. Evaluated pass/fail judgments remain in the report
+alongside unavailable judgments; a required unavailable judgment still makes the
+run `unable` with null score. See `tests/evals/captures/README.md` for measured
+records, synthetic MCP fixtures and unmeasured shapes.
 
 The selected test-only Stop-hook plugin is supported without changing its files.
 The adapter copies its command assets outside the fixture, verifies their bytes
@@ -338,6 +377,16 @@ unsupported execution setting. Complete model-run coverage is recorded below.
 hashes their wire, stdout, process and delegation records without rerunning the
 agent. It recomputes model-call counts and retries trace/tool judgments and
 previously unavailable final-answer judgments; file judgments stay as recorded.
+For `with-without` reports this reconstructs both `runs` and `runs_without` into
+separate artifact directories, recomputes both summaries, and keeps with-only
+indicators outside the score. Both arms start as pending, so an interruption
+cannot present stale baseline judgments as newly regraded. Missing arms or
+changed grader definitions in either arm are refused. Legacy reports require both
+arms for every case; current reports may explicitly mark a case without an outcome
+check as with-only. Captured outcomes are retained without rerunning their checks,
+and outcome coverage is recomputed from the updated judgments. The original judge profile,
+including `--judge-transport codex`, must match; regrading can call that judge,
+but never reruns the task agent.
 A run that ended before any evidence, a failed scaffold or a case that ran out
 its time limit, has nothing to regrade, and carries over unable as it was; any
 other run without its captured transport and evidence is refused.
@@ -467,7 +516,7 @@ A Codex period's scores are comparable with other Codex periods judged the same
 way; across vendors, compare them knowing each was judged by its own vendor.
 The judge model has not yet been measured in a billed run. `--judge-transport
 codex` is refused with `--backend claude`, a judge profile other than
-`native`, and `--regrade-agent-trace`. `bench.py period --vendor codex` uses it,
+`native`. Saved native Codex reports can be regraded with the same transport. `bench.py period --vendor codex` uses it,
 and `bench.py ingest` refuses a report whose judge isn't its own vendor's on the
 native profile: a Codex report judged by Claude, a Claude report judged by
 Codex.

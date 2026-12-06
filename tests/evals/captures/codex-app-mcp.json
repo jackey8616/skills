@@ -1,0 +1,14 @@
+{
+  "protocol": "codex-cli 0.166.0",
+  "source": "Explicitly synthetic MCP pairs; field shapes checked against local 2026-12-06 failure records. No account identifiers or task payloads retained.",
+  "start": {
+    "type": "mcpToolCall", "id": "mcp-operation", "server": "codex_apps",
+    "tool": "github.create_issue", "arguments": {"repository": "fixture/demo", "title": "Synthetic task"},
+    "status": "inProgress", "result": null, "error": null
+  },
+  "outcomes": {
+    "success": {"status": "completed", "result": {"content": [{"type": "text", "text": "Synthetic completed result"}], "structuredContent": {"number": 7}}, "error": null},
+    "approval_denial": {"status": "failed", "result": null, "error": {"message": "MCP tool call requires approval, but approval policy is never"}},
+    "api_failure": {"status": "failed", "result": {"content": [{"type": "text", "text": "GitHub HTTP 422 Validation Failed"}], "isError": true}, "error": null}
+  }
+}

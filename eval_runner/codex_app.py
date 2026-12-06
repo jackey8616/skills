@@ -150,6 +150,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                 specs = tools_for(selected, 'Agent' in case['settings'].get('allowed_tools', []))
                 params = {'cwd': str(project), 'approvalPolicy': 'never', 'sandbox': 'workspace-write',
                     'dynamicTools': specs, 'config': {'skills.config': disabled, 'features.multi_agent': False,
+                        'features.apps': False,
                         'features.hooks': bool(hook_plan), 'bypass_hook_trust': bool(hook_plan),
                         'web_search': 'disabled'}, 'developerInstructions': ROLE}
                 if model:
@@ -200,7 +201,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                     return {'success': True, 'contentItems': [{'type': 'inputText', 'text': text}]}
 
                 argv = ['codex', 'app-server', '--stdio', '-c', 'features.executed_tool_call_metadata=true',
-                        '-c', 'features.multi_agent=false']
+                        '-c', 'features.multi_agent=false', '-c', 'features.apps=false']
                 try:
                     with AppServer(argv, project, root / 'transport', env,
                                    case['settings'].get('timeout_seconds', 600), handler) as server:
