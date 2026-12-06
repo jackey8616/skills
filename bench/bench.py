@@ -24,8 +24,8 @@ the default) or Codex (`--vendor codex`). It:
   3. finds every skill with evals: skills/<name>/tests/evals/, its cases the
      directories there other than results, mocks and benchmarks;
   4. prints the number of billed runs and asks yes or no: RUNS for each case,
-     OUTCOME_RUNS for a case with an outcome check (a post-check.sh beside its
-     case.yaml), and with --ablation with-without the outcome cases again,
+     OUTCOME_RUNS for a case with an outcome check (a post-check.sh and a
+     baseline-prompt.md beside its case.yaml), and with --ablation with-without the outcome cases again,
      without the skill;
   5. runs `evals.py skills --backend <vendor>` once, from the repo root, its
      --output a directory under TMPDIR, with --runs RUNS, --outcome-runs
@@ -211,14 +211,17 @@ def git(*args):
 
 
 def has_outcome(skill, case):
-    """Whether a case has an outcome check, and so runs OUTCOME_RUNS times."""
-    return (ROOT / "skills" / skill / "tests" / "evals" / case / "post-check.sh").is_file()
+    """Whether a case has an outcome check, and so runs OUTCOME_RUNS times: a
+    post-check.sh and a baseline-prompt.md, as evals.py reads one. A
+    post-check.sh alone is claude plugin eval's own check after a run."""
+    d = ROOT / "skills" / skill / "tests" / "evals" / case
+    return (d / "post-check.sh").is_file() and (d / "baseline-prompt.md").is_file()
 
 
 def has_baseline(skill, case):
     """Whether a with-without period runs the case without the skill too: it
-    has an outcome check to judge it by and a baseline prompt to send it."""
-    return has_outcome(skill, case) and (ROOT / "skills" / skill / "tests" / "evals" / case / "baseline-prompt.md").is_file()
+    has an outcome check, and with it a baseline prompt to send."""
+    return has_outcome(skill, case)
 
 
 def skills_with_evals():

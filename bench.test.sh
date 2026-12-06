@@ -199,13 +199,15 @@ printf -- '---\ntype: regex\ntarget: trace\npattern: x\n---\n\nThe run says x.\n
 # alpha/one has an outcome check and a baseline prompt: it runs OUTCOME_RUNS times, in both arms.
 printf 'exit 0\n' > "$REPO/skills/alpha/tests/evals/one/post-check.sh"
 printf 'Make it say x.\n' > "$REPO/skills/alpha/tests/evals/one/baseline-prompt.md"
+# alpha/two has a post-check.sh alone, claude plugin eval's own: no outcome check.
+printf 'exit 0\n' > "$REPO/skills/alpha/tests/evals/two/post-check.sh"
 touch "$REPO/skills/alpha/tests/evals/results/.keep" "$REPO/skills/beta/tests/evals/benchmarks/.keep" \
   "$REPO/skills/beta/tests/evals/mocks/.keep" "$REPO/skills/gamma/tests/x.test.sh"
 CALLS="$WORK/calls.log"
 # A fake evals.py: its argv logged, and a report.json in evals.py's shape,
-# a case with a post-check.sh run --outcome-runs times, each run's outcome
-# reached or missed, and under --ablation with-without, when it has a
-# baseline-prompt.md too, run again without the skill. FAKE_UNABLE=<case> makes that
+# a case with a post-check.sh and a baseline-prompt.md run --outcome-runs times, each run's outcome
+# reached or missed, and under --ablation with-without run again without the
+# skill. FAKE_UNABLE=<case> makes that
 # case's last run unable and exits 2, as evals.py does; FAKE_PENDING=<skill>
 # leaves that skill's cases pending, as an interruption does; FAKE_SHORT=<case>
 # gives that case one run fewer; FAKE_NO_BASELINE=<case> leaves out its
@@ -251,7 +253,7 @@ def unable(category, checked=False):
 cases = []
 for i, path in enumerate(sorted(root.glob("skills/*/tests/evals/*/case.yaml"))):
     skill, name = path.parts[-5], path.parent.name
-    checked = (path.parent / "post-check.sh").is_file()
+    checked = (path.parent / "post-check.sh").is_file() and (path.parent / "baseline-prompt.md").is_file()
     want = a.outcome_runs if checked else a.runs
     n = want - 1 if name == os.environ.get("FAKE_SHORT") else want
     if skill == os.environ.get("FAKE_PENDING"):
@@ -263,7 +265,7 @@ for i, path in enumerate(sorted(root.glob("skills/*/tests/evals/*/case.yaml"))):
         if name == os.environ.get("FAKE_UNABLE"):
             runs[-1] = unable("execution", checked)
     c = {"id": f"{skill}/{name}", "backend": a.backend, "runs": runs, "repetitions": want, "outcome_check": checked}
-    if a.ablation == "with-without" and checked and (path.parent / "baseline-prompt.md").is_file() \
+    if a.ablation == "with-without" and checked \
             and name != os.environ.get("FAKE_NO_BASELINE"):
         c["runs_without"] = without
     cases.append(c)

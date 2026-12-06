@@ -239,6 +239,18 @@ class CodexOutcomeTests(unittest.TestCase):
         self.assertEqual(report['cases'][0]['runs'][0]['outcome']['status'], 'missed')
 
 
+class DiscoveryTests(unittest.TestCase):
+    def test_an_outcome_check_takes_a_baseline_prompt_too(self):
+        self.assertIsNotNone(discover(REPO, OUTCOME_CASE)[0]['post_check'])
+        # Cases with claude plugin eval's own post-check.sh and no baseline prompt.
+        for c in ('skills/mine-deviation/tests/evals/files-skill-issue',
+                  'skills/mine-deviation/tests/evals/no-source-reports',
+                  'skills/setup-annotation-guard/tests/evals/full-setup-with-answers'):
+            self.assertTrue((REPO / c / 'post-check.sh').is_file(), c)
+            self.assertFalse((REPO / c / 'baseline-prompt.md').is_file(), c)
+            self.assertIsNone(discover(REPO, c)[0]['post_check'], c)
+
+
 class HiddenTests(unittest.TestCase):
     def test_the_outcome_checks_are_there_to_hide(self):
         names = {p.name for p in HIDDEN}

@@ -118,7 +118,9 @@ python3 evals.py skills --backend codex \
 A case may carry an outcome check, `post-check.sh` beside its `case.yaml`,
 and a baseline prompt, `baseline-prompt.md`: the same task as `prompt.md`,
 asked as a user without the skill would ask it, naming no skill, slash
-command, `$` mention or skill script. `evals.py` runs the outcome check in
+command, `$` mention or skill script. It takes both: a `post-check.sh` with
+no baseline prompt is `claude plugin eval`'s own check after a run, which
+`collect.py` reads, not an outcome check. `evals.py` runs the outcome check in
 every run of such a case, every arm, ablation and profile, on a throwaway copy
 of the tree the run left, and records it as the run's `outcome`: `reached`
 when it exits 0, `missed` otherwise, with its `ok` and `FAIL` counts and a log,
