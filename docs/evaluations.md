@@ -115,10 +115,28 @@ python3 evals.py skills --backend codex \
 
 ### A baseline: `--ablation with-without`
 
-`--ablation with-without` runs each case a second time with no skill loaded,
-for either backend, so a model's score with the skill can be set against its
-score without it; `none`, the default, runs with the skills only. It needs
-`--judge-profile native`, and doubles the billed runs:
+A case may carry an outcome check, `post-check.sh` beside its `case.yaml`,
+and a baseline prompt, `baseline-prompt.md`: the same task as `prompt.md`,
+asked as a user without the skill would ask it, naming no skill, slash
+command, `$` mention or skill script. `evals.py` runs the outcome check in
+every run of such a case, every arm, ablation and profile, on a throwaway copy
+of the tree the run left, and records it as the run's `outcome`: `reached`
+when it exits 0, `missed` otherwise, with its `ok` and `FAIL` counts and a log,
+`outcome.txt`, in the run's directory; `unable` when the run left no tree to
+check. It is not a grader and never moves a score. The agent can't read it:
+no scaffold copies it into the project, Codex installs no skill's `tests/`, and
+the copy of `skills/` Claude's adapter hands `claude plugin eval` leaves out
+every file under a `tests/` whose name starts with `post-check`. Such a case
+runs `--outcome-runs <n>` times, `--runs` when not given. `report.json`'s
+`outcome` holds, per arm, its cases, runs, runs reached and errors, and the
+rate over runs scored, an unable run an error and left out.
+
+`--ablation with-without` runs each case that has both an outcome check and a
+baseline prompt a second time with no skill loaded, sent the baseline prompt,
+for either backend, so the outcome with the skill can be set against the
+outcome without it; other cases run with the skills only, and record no
+`runs_without`. `none`, the default, runs with the skills only. It needs
+`--judge-profile native`:
 
 ```bash
 python3 evals.py skills --backend claude --ablation with-without --runs 1 --output /tmp/skill-eval-claude-ww
@@ -128,8 +146,11 @@ python3 evals.py skills --backend codex --judge-transport claude-cli \
 
 The baseline leaves out what `claude plugin eval --ablation with-without`
 leaves out of its no-plugin arm, for both backends: every plugin the case
-loads, so no skill and no hook. Claude runs `claude plugin eval --ablation
-with-without` once per case and normalizes each arm. Codex runs the case again
+loads, so no skill and no hook. Claude runs each arm as its own `claude plugin
+eval --ablation none` call, since the CLI sends both arms one prompt: the
+with arm as the case is, the baseline against an empty plugin holding a copy
+of the case with `plugins:` removed and `prompt.md`'s body replaced by the
+baseline prompt. Codex runs the case again
 in `case-<n>/without/`, its run's `skills/` empty, no hook installed, and the
 Skill tool naming no skill. Under with-without a with-only grader, `tool_used`
 on Skill, is a sign the skill fired rather than part of the score, as the
@@ -137,7 +158,8 @@ native evaluator counts it: each run keeps it under `indicators`, outside the
 score, in both arms. `report.json` records `ablation`, keeps each case's runs
 with the skill under `runs` and without it under `runs_without`, and the
 summaries under `summary` and `summary_without`; an unable run in either arm
-makes the exit status 2.
+makes the exit status 2. The baseline's graders don't set the exit status:
+they measure following a skill it never had, and nothing counts them.
 
 Each run also records `duration_seconds` and `usage`, its token counts:
 `input_tokens`, every input token, cache reads and writes included,
@@ -154,8 +176,8 @@ its `profile`, `transport` (`claude plugin eval` for Claude's native judge) and
 
 `bench/bench.py period` runs every case through `evals.py` for either vendor,
 `--vendor claude` (the default) or `--vendor codex`, with `--runs 3`,
-`--judge-profile native`, and `--judge-transport codex` for Codex, so each
-vendor judges itself, and
+`--judge-profile native`, `--outcome-runs 10`, and `--judge-transport codex` for
+Codex, so each vendor judges itself, and
 records the report in `site/bench.db` with its vendor, CLI version, judge, token
 counts and duration; `bench.py ingest` records a `report.json` that already
 exists. README's "Benchmark" section has the commands and prerequisites.
@@ -347,9 +369,8 @@ is a run artifact, not another suite to maintain. It preserves the native JSON
 and copies each available original trace. Native scores remain in the report,
 and normalization checks them against the original weighted judgments. Native
 infrastructure errors (including expired OAuth) become unable to evaluate,
-not observed skill failures. Ablation is `none` unless `--ablation
-with-without` is given, which passes it through and normalizes the native
-`without` arm too (above). Existing `claude plugin eval` commands keep their
+not observed skill failures. Each call passes `--ablation none`; under
+`--ablation with-without` the baseline is a second call (above). Existing `claude plugin eval` commands keep their
 existing meaning.
 
 Codex gets the scaffolded project and selected skills/dependencies without their

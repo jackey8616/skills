@@ -23,19 +23,29 @@ the default) or Codex (`--vendor codex`). It:
      sandbox;
   3. finds every skill with evals: skills/<name>/tests/evals/, its cases the
      directories there other than results, mocks and benchmarks;
-  4. prints the number of billed runs, cases x RUNS, twice that with
-     --ablation with-without, and asks yes or no;
+  4. prints the number of billed runs and asks yes or no: RUNS for each case,
+     OUTCOME_RUNS for a case with an outcome check (a post-check.sh beside its
+     case.yaml), and with --ablation with-without the outcome cases again,
+     without the skill;
   5. runs `evals.py skills --backend <vendor>` once, from the repo root, its
-     --output a directory under TMPDIR, with --runs RUNS, --model,
-     --concurrency (default CONCURRENCY, 1 to 8), --judge-profile native and
-     --ablation: none, the default, runs each case with its skill only;
-     with-without runs it a second time without, the baseline, and the
-     database keeps both arms. Each vendor judges itself: a Codex period's
-     llm graders are judged by Codex on the judge model pins.py pins,
+     --output a directory under TMPDIR, with --runs RUNS, --outcome-runs
+     OUTCOME_RUNS, --model, --concurrency (default CONCURRENCY, 1 to 8),
+     --judge-profile native and --ablation: none, the default, runs each case
+     with its skill only; with-without also runs each case that has an
+     outcome check and a baseline prompt without the skill, sent that
+     prompt, the baseline. Each vendor judges itself: a Codex period's llm
+     graders are judged by Codex on the judge model pins.py pins,
      --judge-transport codex; a Claude period keeps evals.py's native judge;
   6. writes one period, with its vendor, judge, token counts and duration,
-     one result row per case, and one row per grader of each case, with how
-     many runs it passed in, into the database.
+     one result row per case, with the skill: whether it was followed, by
+     its graders; one row per grader of each case, with how many runs it
+     passed in; and one `arms` row per case and arm, with how many runs
+     reached the outcome, for a case that has an outcome check, and the
+     arm's tokens and duration, into the database.
+
+A with-without period answers whether the skill makes the result better on
+the outcome alone: the baseline arm's grader verdicts, which ask whether a
+skill it never had was followed, are neither stored nor counted.
 
 evals.py exiting 1 (a failed case) or 2 (a run it could not score) does not
 stop the period: what its report.json holds is recorded. A case missing from
@@ -73,6 +83,8 @@ from eval_runner.pins import BACKEND_VERSIONS, SELF_JUDGE_TRANSPORT  # noqa: E40
 
 DEFAULT_DB = ROOT / "site" / "bench.db"
 RUNS = 3
+# A case with an outcome check runs more: three runs can't tell 2/3 from 3/3.
+OUTCOME_RUNS = 10
 CONCURRENCY = 4
 NOT_CASES = {"results", "mocks", "benchmarks"}
 VENDORS = ("claude", "codex")
@@ -99,7 +111,8 @@ CREATE TABLE IF NOT EXISTS periods (
   judge_model TEXT,
   input_tokens INTEGER,
   cached_input_tokens INTEGER,
-  output_tokens INTEGER
+  output_tokens INTEGER,
+  outcome_runs_per_case INTEGER
 );
 CREATE TABLE IF NOT EXISTS results (
   period_id INTEGER NOT NULL REFERENCES periods(id),
@@ -134,13 +147,28 @@ CREATE TABLE IF NOT EXISTS graders (
   votes_without TEXT,
   PRIMARY KEY (period_id, skill, case_name, grader)
 );
+CREATE TABLE IF NOT EXISTS arms (
+  period_id INTEGER NOT NULL REFERENCES periods(id),
+  skill TEXT NOT NULL,
+  case_name TEXT NOT NULL,
+  arm TEXT NOT NULL,
+  runs INTEGER NOT NULL,
+  reached INTEGER,
+  outcome_errors INTEGER,
+  input_tokens INTEGER,
+  cached_input_tokens INTEGER,
+  output_tokens INTEGER,
+  duration_seconds REAL,
+  PRIMARY KEY (period_id, skill, case_name, arm)
+);
 """
 # Columns added after a table was first written, for older databases. A
 # period written before `vendor` was Claude Code's: the only vendor then.
 ADDED_COLUMNS = {
     "periods": (("ablation", "TEXT NOT NULL DEFAULT 'none'"), ("vendor", "TEXT NOT NULL DEFAULT 'claude'"),
                 ("judge_profile", "TEXT"), ("judge_transport", "TEXT"), ("judge_model", "TEXT"),
-                ("input_tokens", "INTEGER"), ("cached_input_tokens", "INTEGER"), ("output_tokens", "INTEGER")),
+                ("input_tokens", "INTEGER"), ("cached_input_tokens", "INTEGER"), ("output_tokens", "INTEGER"),
+                ("outcome_runs_per_case", "INTEGER")),
     "results": (("runs_without", "INTEGER"), ("passes_without", "INTEGER"), ("errors_without", "INTEGER"),
                 ("score_without", "REAL")),
     "graders": (("type", "TEXT"), ("config", "TEXT"), ("description", "TEXT"), ("votes", "TEXT"),
@@ -176,6 +204,17 @@ def connect(db):
 
 def git(*args):
     return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=True).stdout
+
+
+def has_outcome(skill, case):
+    """Whether a case has an outcome check, and so runs OUTCOME_RUNS times."""
+    return (ROOT / "skills" / skill / "tests" / "evals" / case / "post-check.sh").is_file()
+
+
+def has_baseline(skill, case):
+    """Whether a with-without period runs the case without the skill too: it
+    has an outcome check to judge it by and a baseline prompt to send it."""
+    return has_outcome(skill, case) and (ROOT / "skills" / skill / "tests" / "evals" / case / "baseline-prompt.md").is_file()
 
 
 def skills_with_evals():
@@ -259,6 +298,26 @@ def count(runs):
             sum(scores) / len(scores) if scores else None)
 
 
+def arm_row(skill, name, arm, runs):
+    """One `arms` row: (skill, case, arm, runs, reached, outcome_errors, input,
+    cached and output tokens, duration). reached and outcome_errors are None
+    for a case with no outcome check; a run that is `unable`, or whose check
+    couldn't run, is an outcome error. Tokens and duration are summed over
+    the arm's runs that have them, None with none."""
+    outcomes = [r.get("outcome") for r in runs]
+    checked = any(isinstance(o, dict) for o in outcomes)
+    errors = sum(1 for r, o in zip(runs, outcomes)
+                 if r.get("status") == "unable" or not isinstance(o, dict) or o.get("status") not in ("reached", "missed"))
+    reached = sum(1 for r, o in zip(runs, outcomes)
+                  if r.get("status") != "unable" and isinstance(o, dict) and o.get("status") == "reached")
+    usage = [r.get("usage") for r in runs if isinstance(r.get("usage"), dict)]
+    durations = [r.get("duration_seconds") for r in runs
+                 if isinstance(r.get("duration_seconds"), (int, float)) and not isinstance(r.get("duration_seconds"), bool)]
+    return (skill, name, arm, len(runs), reached if checked else None, errors if checked else None,
+            *((sum(u.get(k) or 0 for u in usage) for k in TOKENS) if usage else (None,) * 3),
+            round(sum(durations), 3) if durations else None)
+
+
 def read_report(path, commit=None):
     """Read one evals.py report.json, run with --ablation none or with-without.
 
@@ -279,6 +338,13 @@ def read_report(path, commit=None):
     under with-without, as a sign the skill fired rather than in the score.
     No grader's explanation or evidence is kept, nor why a run was unable:
     each can quote a run's output.
+
+    Under with-without only the cases with an outcome check run without the
+    skill. Their baseline runs count in meta's `arms` alone, a row per case
+    and arm (`arm_row`): the baseline's grader verdicts ask whether a skill it
+    never had was followed, so the four *_without columns stay None and no
+    grader row counts it. meta's `expected` holds each case's runs per arm,
+    and `outcome_runs_per_case` the report's runs of an outcome case.
     """
     try:
         data = json.loads(Path(path).read_text())
@@ -309,7 +375,7 @@ def read_report(path, commit=None):
                          f"{own!r}, the native profile: each vendor judges itself")
     # A grader's prose is read at the commit the report ran at.
     commit = commit or data.get("revision")
-    rows, graders, usage = [], [], []
+    rows, graders, usage, arms, expected = [], [], [], [], {}
     for case in data["cases"]:
         cid = str(case.get("id") or "")
         skill, _, name = cid.partition("/")
@@ -317,28 +383,30 @@ def read_report(path, commit=None):
             raise ValueError(f"{path}: a case's id {cid!r} is not <skill>/<case>")
         runs = case.get("runs") or []
         without = case.get("runs_without") or [] if baseline else []
-        if baseline and len(without) != len(runs):
+        if not baseline and case.get("runs_without"):
+            raise ValueError(f"{path}: {cid} has runs without the skill in a report run with --ablation none")
+        if without and len(without) != len(runs):
             raise ValueError(f"{path}: {cid} has {len(runs)} runs with the skill and {len(without)} without")
         if runs and all(pending(r) for r in runs):
             continue
-        rows.append((skill, name, *count(runs), *(count(without) if baseline else (None,) * 4)))
+        expected[(skill, name)] = case.get("repetitions") or data.get("repetitions")
+        rows.append((skill, name, *count(runs), *(None,) * 4))
+        arms.append(arm_row(skill, name, "with", runs))
+        if without:
+            arms.append(arm_row(skill, name, "without", without))
         usage += [r.get("usage") for r in runs + without]
         seen, votes = tally_graders(runs)
-        seen_w, votes_w = tally_graders(without) if baseline else ({}, {})
-        names = sorted(set(seen) | set(seen_w))
+        names = sorted(seen)
         case_dir = f"{skill}/tests/evals/{name}"
         for pos, gname in enumerate(names):
-            g = seen.get(gname) or [*seen_w[gname][:1], 0, 0, *seen_w[gname][3:]]
-            w = seen_w.get(gname)
+            g = seen[gname]
             graders.append((
                 skill, name, gname, pos, g[0], g[1], g[2], g[4],
                 json.dumps(g[5], sort_keys=True) if g[5] else None,
                 grader_description(commit, case_dir, gname),
                 votes.get(gname),
-                max(g[3], w[3] if w else 0) if baseline else None,
-                (w[1] if w else 0) if baseline else None,
-                (w[2] if w else 0) if baseline else None,
-                votes_w.get(gname),
+                g[3] if baseline else None,
+                None, None, None,
             ))
     usage = [u for u in usage if isinstance(u, dict)]
     meta = {
@@ -347,6 +415,7 @@ def read_report(path, commit=None):
         "model": model,
         "commit": data.get("revision"),
         "runs_per_case": data.get("repetitions"),
+        "outcome_runs_per_case": data.get("outcome_repetitions"),
         "ablation": ablation,
         "judge": (judge.get("profile"), judge.get("transport"), judge.get("model")),
         "started_at": data.get("started_at"),
@@ -354,12 +423,15 @@ def read_report(path, commit=None):
         "tokens": {k: sum(u.get(k) or 0 for u in usage) for k in TOKENS} if usage else None,
         "sources_unchanged": data.get("sources_unchanged") is not False,
         "graders": graders,
+        "arms": arms,
+        "expected": expected,
     }
     return rows, meta
 
 
 def write_period(db, *, started_at, model, claude_version, commit, runs_per_case, partial, rows, duration,
-                 graders=(), ablation="none", vendor="claude", judge=(None, None, None), tokens=None, cost=None):
+                 graders=(), ablation="none", vendor="claude", judge=(None, None, None), tokens=None, cost=None,
+                 arms=(), outcome_runs_per_case=None):
     for field, value in (("model", model), ("CLI version", claude_version), ("commit", commit), ("date", started_at)):
         if not str(value or "").strip():
             raise ValueError(f"the period's {field} is empty")
@@ -374,9 +446,10 @@ def write_period(db, *, started_at, model, claude_version, commit, runs_per_case
             cur = con.execute(
                 "INSERT INTO periods (started_at, model, claude_version, commit_sha, runs_per_case, partial, cost_usd,"
                 " duration_seconds, ablation, vendor, judge_profile, judge_transport, judge_model, input_tokens,"
-                " cached_input_tokens, output_tokens) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " cached_input_tokens, output_tokens, outcome_runs_per_case)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (started_at, model, claude_version, commit, runs_per_case, int(partial), cost, duration, ablation,
-                 vendor, *judge, *(tokens.get(k) for k in TOKENS)),
+                 vendor, *judge, *(tokens.get(k) for k in TOKENS), outcome_runs_per_case),
             )
             pid = cur.lastrowid
             con.executemany(
@@ -390,6 +463,11 @@ def write_period(db, *, started_at, model, claude_version, commit, runs_per_case
                 " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [(pid, *g) for g in graders],
             )
+            con.executemany(
+                "INSERT INTO arms (period_id, skill, case_name, arm, runs, reached, outcome_errors, input_tokens,"
+                " cached_input_tokens, output_tokens, duration_seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [(pid, *a) for a in arms],
+            )
     finally:
         con.close()
     return pid
@@ -397,7 +475,8 @@ def write_period(db, *, started_at, model, claude_version, commit, runs_per_case
 
 # What every report of one period has to agree on, and the meta key it is under.
 AGREE = (("vendor", "vendor"), ("CLI version", "cli_version"), ("model", "model"), ("commit", "commit"),
-         ("runs per case", "runs_per_case"), ("ablation", "ablation"), ("judge", "judge"))
+         ("runs per case", "runs_per_case"), ("outcome runs per case", "outcome_runs_per_case"),
+         ("ablation", "ablation"), ("judge", "judge"))
 
 
 def read_reports(files, commit=None):
@@ -407,7 +486,7 @@ def read_reports(files, commit=None):
     per case, ablation and judge: one period has one of each. A file that
     can't be read or disagrees raises ValueError, and nothing is recorded.
     """
-    rows, graders, durations, tokens, first, unchanged = [], [], [], [], None, True
+    rows, graders, arms, expected, durations, tokens, first, unchanged = [], [], [], {}, [], [], None, True
     for f in files:
         try:
             r, meta = read_report(f, commit)
@@ -420,6 +499,8 @@ def read_reports(files, commit=None):
                 raise ValueError(f"{f}: {label} is {meta[key]!r}, the period's {first[key]!r}")
         rows += r
         graders += meta["graders"]
+        arms += meta["arms"]
+        expected.update(meta["expected"])
         durations.append(meta["duration"])
         if meta["tokens"]:
             tokens.append(meta["tokens"])
@@ -429,16 +510,17 @@ def read_reports(files, commit=None):
         if (r[0], r[1]) in seen:
             raise ValueError(f"{r[0]}/{r[1]} is in more than one report")
         seen.add((r[0], r[1]))
-    return {**first, "rows": rows, "graders": graders,
+    return {**first, "rows": rows, "graders": graders, "arms": arms, "expected": expected,
             "duration": sum(durations) if durations and None not in durations else None,
             "tokens": {k: sum(t[k] for t in tokens) for k in TOKENS} if tokens else None,
             "sources_unchanged": unchanged}
 
 
-def short_runs(row, runs):
-    """Whether a result row has fewer runs than asked for, or an error, in either arm."""
+def short_runs(row, runs, arms=()):
+    """Whether a result row has fewer runs than asked for, or an error, with the
+    skill, or its baseline arm, among `arms`, fewer runs or an outcome error."""
     with_short = row[2] < runs or row[4]
-    without_short = row[6] is not None and (row[6] < runs or row[8])
+    without_short = any(a[3] < runs or a[5] for a in arms if (a[0], a[1], a[2]) == (row[0], row[1], "without"))
     return bool(with_short or without_short)
 
 
@@ -461,13 +543,15 @@ def cmd_ingest(args):
         if given is not None and given != period[key]:
             die(f"{flag} {given!r} disagrees with the report's {period[key]!r}; nothing recorded")
     rows = period["rows"]
-    partial = args.partial or not period["sources_unchanged"] or any(short_runs(r, period["runs_per_case"] or 0) for r in rows)
+    partial = args.partial or not period["sources_unchanged"] or any(
+        short_runs(r, period["expected"].get((r[0], r[1])) or period["runs_per_case"] or 0, period["arms"]) for r in rows)
     try:
         pid = write_period(
             args.db, started_at=args.started_at or period["started_at"] or now_iso(), model=period["model"],
             claude_version=period["cli_version"], commit=period["commit"], runs_per_case=period["runs_per_case"],
             partial=partial, rows=rows, duration=period["duration"], graders=period["graders"],
             ablation=period["ablation"], vendor=period["vendor"], judge=period["judge"], tokens=period["tokens"],
+            arms=period["arms"], outcome_runs_per_case=period["outcome_runs_per_case"],
         )
     except (ValueError, sqlite3.Error) as e:
         die(str(e))
@@ -576,11 +660,17 @@ def cmd_period(args):
         die("no skill under skills/ has eval cases")
     for name, c in skills.items():
         print(f"bench: {name}: {len(c)} cases")
-    arms = 2 if args.ablation == "with-without" else 1
-    billed = cases * RUNS * arms
-    per = f"{RUNS} runs" + (" x 2 arms, with and without the skill" if arms == 2 else "")
+    outcome = [(s, c) for s, cs in skills.items() for c in cs if has_outcome(s, c)]
+    based = [(s, c) for s, c in outcome if has_baseline(s, c)] if args.ablation == "with-without" else []
+    plain = cases - len(outcome)
+    billed = plain * RUNS + len(outcome) * OUTCOME_RUNS + len(based) * OUTCOME_RUNS
+    per = f"{plain} cases x {RUNS} runs"
+    if outcome:
+        per += f" + {len(outcome)} with an outcome check x {OUTCOME_RUNS} runs"
+    if based:
+        per += f" + {len(based)} of them again without the skill x {OUTCOME_RUNS} runs"
     label = {"claude": "Claude Code", "codex": "Codex"}[args.vendor]
-    if not ask(f"bench: {len(skills)} skills, {cases} cases x {per} = {billed} billed runs on {label} {args.model}, "
+    if not ask(f"bench: {len(skills)} skills, {per} = {billed} billed runs on {label} {args.model}, "
                f"{args.concurrency} at once. Run them? [y/N]"):
         die("not run; nothing recorded")
 
@@ -589,7 +679,7 @@ def cmd_period(args):
     report = out / "evals" / "report.json"
     print(f"bench: period on {label} {args.model}, commit {commit}, output in {out}")
     cmd = [sys.executable, str(ROOT / "evals.py"), "skills", "--backend", args.vendor, "--output", str(out / "evals"),
-           "--runs", str(RUNS), "--concurrency", str(args.concurrency), "--model", args.model,
+           "--runs", str(RUNS), "--outcome-runs", str(OUTCOME_RUNS), "--concurrency", str(args.concurrency), "--model", args.model,
            "--judge-profile", "native", "--ablation", args.ablation]
     if args.vendor == "codex":
         # Each vendor judges itself: Codex, on its pinned judge model.
@@ -614,7 +704,8 @@ def cmd_period(args):
         period = read_reports([report], commit)
     except ValueError as e:
         die(f"{e}; nothing recorded")
-    expect = {"vendor": args.vendor, "model": args.model, "commit": commit, "runs_per_case": RUNS, "ablation": args.ablation}
+    expect = {"vendor": args.vendor, "model": args.model, "commit": commit, "runs_per_case": RUNS,
+              "outcome_runs_per_case": OUTCOME_RUNS, "ablation": args.ablation}
     for key, want in expect.items():
         if period[key] != want:
             die(f"evals.py's report says {key} {period[key]!r}, not {want!r}; nothing recorded")
@@ -626,19 +717,26 @@ def cmd_period(args):
     missing = sorted(expected - got)
     for s, c in missing:
         print(f"bench: no result for {s}/{c}", file=sys.stderr)
-    short = [r for r in rows if short_runs(r, RUNS)]
+    runs_of = lambda r: OUTCOME_RUNS if has_outcome(r[0], r[1]) else RUNS
+    without = {(a[0], a[1]): a for a in period["arms"] if a[2] == "without"}
+    missing_base = sorted((s, c) for s, c in based if (s, c) in got and (s, c) not in without)
+    for s, c in missing_base:
+        print(f"bench: no baseline for {s}/{c}", file=sys.stderr)
+    short = [r for r in rows if short_runs(r, runs_of(r), period["arms"])]
     for r in short:
-        print(f"bench: {r[0]}/{r[1]}: {r[2]} of {RUNS} runs, {r[4]} with an error"
-              + (f"; without the skill {r[6]} of {RUNS}, {r[8]} with an error" if r[6] is not None else ""), file=sys.stderr)
+        w = without.get((r[0], r[1]))
+        print(f"bench: {r[0]}/{r[1]}: {r[2]} of {runs_of(r)} runs, {r[4]} with an error"
+              + (f"; without the skill {w[3]} of {runs_of(r)}, {w[5]} with an outcome error" if w else ""), file=sys.stderr)
     if not period["sources_unchanged"]:
         print("bench: evals.py found the cases changed while they ran", file=sys.stderr)
-    partial = interrupted or rc not in (0, 1, 2) or bool(missing) or bool(short) or not period["sources_unchanged"]
+    partial = (interrupted or rc not in (0, 1, 2) or bool(missing) or bool(missing_base) or bool(short)
+               or not period["sources_unchanged"])
     try:
         pid = write_period(
             args.db, started_at=period["started_at"] or now_iso(), model=args.model, claude_version=period["cli_version"],
             commit=commit, runs_per_case=RUNS, partial=partial, rows=rows, duration=period["duration"],
             graders=period["graders"], ablation=period["ablation"], vendor=args.vendor, judge=period["judge"],
-            tokens=period["tokens"],
+            tokens=period["tokens"], arms=period["arms"], outcome_runs_per_case=OUTCOME_RUNS,
         )
     except (ValueError, sqlite3.Error) as e:
         die(str(e))
@@ -657,7 +755,7 @@ def main(argv=None):
                     help="claude runs Claude Code, codex runs Codex through its app-server")
     sp.add_argument("--concurrency", "-j", type=int, default=CONCURRENCY)
     sp.add_argument("--ablation", choices=ABLATIONS, default="none",
-                    help="with-without also runs every case without the skill, for a baseline: twice the runs")
+                    help="with-without also runs each case with an outcome check without the skill, for a baseline")
     sp.add_argument("--db", default=str(DEFAULT_DB))
     sp.set_defaults(fn=cmd_period)
 

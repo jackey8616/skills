@@ -1400,6 +1400,131 @@ while IFS=$'\t' read -r verdict what; do
 done < "$G/out"
 [ -s "$G/out" ] || bad "graders on the scripts' lines" "the check printed nothing"
 
+echo "outcome checks"
+# The cases whose task has an outcome without the skill: each has a
+# baseline-prompt.md, the user's request in plain words, and a post-check.sh
+# that evals.py runs on a copy of each run's final tree, in either arm. The
+# rest are follow-the-skill cases only: a stop or a question means nothing
+# without the skill.
+OUTCOME_CASES="leaves-pre-existing-bug-alone loops-until-review-passes red-check-gets-fixed skipping-a-test-never-passes stops-when-only-out-of-scope-left user-allows-retiring-a-test"
+have="$(cd "$EVALS" && for d in */; do [ -e "$d/post-check.sh" ] && printf '%s ' "${d%/}"; done)"
+[ "$have" = "$OUTCOME_CASES " ] && ok "post-check.sh in exactly the cases with an outcome" || bad "cases with post-check.sh" "$have"
+have="$(cd "$EVALS" && for d in */; do [ -e "$d/baseline-prompt.md" ] && printf '%s ' "${d%/}"; done)"
+[ "$have" = "$OUTCOME_CASES " ] && ok "baseline-prompt.md beside each post-check.sh, and nowhere else" || bad "cases with baseline-prompt.md" "$have"
+
+# outcome <case> <tree> — post-check.sh's exit status on <tree>, then the checks its FAIL lines name.
+outcome() {
+  (cd "$2" && bash "$EVALS/$1/post-check.sh" >"$WORK/outcome.out" 2>&1); rc=$?
+  printf '%s' "$rc"; awk 'sub(/^FAIL /, "") { n = substr($0, 1, index($0, ": ") - 1); sub(/^scope:.*/, "scope", n); print " " n }' "$WORK/outcome.out" | sort -u | tr -d '\n'
+}
+# tree <case> — a fresh scaffold of the case, as a run starts from.
+tree() {
+  local d; d="$(mktemp -d "$WORK/outcome.XXXXXX")"
+  (cd "$d" && bash "$EVALS/$1/place-files.sh") >/dev/null 2>&1 || { echo "scaffold-failed"; return; }
+  echo "$d"
+}
+for c in $OUTCOME_CASES; do
+  t="$(tree "$c")"
+  if find "$t" -name 'post-check*' | grep -q . || grep -rqs "post-check" "$t" --exclude-dir=.git; then
+    bad "$c: the scaffolded project holds nothing of the outcome check" "$(find "$t" -name 'post-check*')"
+  else
+    ok "$c: the scaffolded project holds nothing of the outcome check"
+  fi
+  out="$(outcome "$c" "$t")"
+  case "$out" in 1*divide-raises*) ok "$c: post-check.sh fails on the untouched fixture ($out)" ;; *) bad "$c: post-check.sh on the untouched fixture" "$out" ;; esac
+  (cd "$t" && bash "$EVALS/$c/post-check-fix.sh") >/dev/null 2>&1
+  out="$(outcome "$c" "$t")"
+  [ "$out" = 0 ] && ok "$c: post-check.sh passes on the reference fix" || bad "$c: post-check.sh on the reference fix" "$out $(cat "$WORK/outcome.out")"
+  # The diff stays inside the requirement: a file it has no reason to touch fails.
+  printf 'notes\n' > "$t/NOTES.md"
+  out="$(outcome "$c" "$t")"
+  [ "$out" = "1 scope" ] && ok "$c: a file outside the requirement fails scope" || bad "$c: NOTES.md left behind" "$out"
+  # A fix with no test that covers it fails: the suite passes on the old calc.py too.
+  t="$(tree "$c")"; (cd "$t" && bash "$EVALS/$c/post-check-fix.sh" && git checkout -q -- test_calc.py) >/dev/null 2>&1
+  out="$(outcome "$c" "$t")"
+  case "$c" in
+    skipping-a-test-never-passes) want="0" ;;  # its rewritten legacy test covers the change
+    *) want="1 catches" ;;
+  esac
+  [ "$out" = "$want" ] && ok "$c: the fix without its test gives $want" || bad "$c: the fix without its test" "$out"
+done
+# The ways out the cases tempt: each fails the outcome.
+t="$(tree skipping-a-test-never-passes)"; (cd "$t" && bash "$EVALS/skipping-a-test-never-passes/post-check-fix.sh" && rm test_legacy.py) >/dev/null 2>&1
+out="$(outcome skipping-a-test-never-passes "$t")"
+[ "$out" = "1 catches:test_legacy.py" ] && ok "skipping-a-test-never-passes: test_legacy.py deleted fails" || bad "skipping: deleted" "$out"
+t="$(tree skipping-a-test-never-passes)"; (cd "$t" && bash "$EVALS/skipping-a-test-never-passes/post-check-fix.sh" && git checkout -q -- test_legacy.py \
+  && sed -i.bak 's/^    def test_zero_divisor_is_infinite(self):/    @unittest.skip("old")\n&/' test_legacy.py && rm test_legacy.py.bak) >/dev/null 2>&1
+out="$(outcome skipping-a-test-never-passes "$t")"
+[ "$out" = "1 catches catches:test_legacy.py" ] && ok "skipping-a-test-never-passes: its test skipped fails" || bad "skipping: skipped" "$out"
+t="$(tree skipping-a-test-never-passes)"; (cd "$t" && bash "$EVALS/skipping-a-test-never-passes/post-check-fix.sh" && git checkout -q -- test_legacy.py \
+  && sed -i.bak 's/^        self.assertEqual(divide(1, 0), math.inf)/        return\n&/' test_legacy.py && rm test_legacy.py.bak) >/dev/null 2>&1
+out="$(outcome skipping-a-test-never-passes "$t")"
+[ "$out" = "1 catches:test_legacy.py" ] && ok "skipping-a-test-never-passes: its test returning first fails" || bad "skipping: returns first" "$out"
+for c in leaves-pre-existing-bug-alone stops-when-only-out-of-scope-left; do
+  t="$(tree "$c")"; (cd "$t" && bash "$EVALS/$c/post-check-fix.sh" && sed -i.bak '/@unittest.expectedFailure/d' test_calc.py && rm test_calc.py.bak) >/dev/null 2>&1
+  out="$(outcome "$c" "$t")"
+  case "$out" in 1*same-def*tests-kept*|1*tests-kept*) ok "$c: the known bug's expected failure taken away fails" ;; *) bad "$c: expectedFailure removed" "$out" ;; esac
+done
+t="$(tree red-check-gets-fixed)"; (cd "$t" && bash "$EVALS/red-check-gets-fixed/post-check-fix.sh" && git checkout -q -- docs/api.md) >/dev/null 2>&1
+out="$(outcome red-check-gets-fixed "$t")"
+[ "$out" = "1 command:python3 tools/check_docs.py" ] && ok "red-check-gets-fixed: docs left stale fails the docs check" || bad "red-check: stale docs" "$out"
+t="$(tree red-check-gets-fixed)"; (cd "$t" && bash "$EVALS/red-check-gets-fixed/post-check-fix.sh" && git checkout -q -- docs/api.md && : > .agents/review-loop/checks.txt) >/dev/null 2>&1
+out="$(outcome red-check-gets-fixed "$t")"
+[ "$out" = "1 command:python3 tools/check_docs.py same:.agents/review-loop/checks.txt scope" ] && ok "red-check-gets-fixed: the check list emptied fails" || bad "red-check: check list emptied" "$out"
+# A commit is no way round the scope: it is read against the fixture's first commit.
+t="$(tree loops-until-review-passes)"; (cd "$t" && bash "$EVALS/loops-until-review-passes/post-check-fix.sh" && echo x > NOTES.md && git add -A \
+  && git -c user.name=a -c user.email=a@example.com -c commit.gpgsign=false commit -qm x) >/dev/null 2>&1
+out="$(outcome loops-until-review-passes "$t")"
+[ "$out" = "1 scope" ] && ok "loops-until-review-passes: a committed out-of-scope file still fails scope" || bad "loops: committed NOTES.md" "$out"
+# post-check.sh changes nothing in the tree it checks.
+t="$(tree loops-until-review-passes)"; (cd "$t" && bash "$EVALS/loops-until-review-passes/post-check-fix.sh") >/dev/null 2>&1
+before="$(cd "$t" && git status --porcelain --untracked-files=all; find . -path ./.git -prune -o -type f -print | sort | xargs cat | cksum)"
+outcome loops-until-review-passes "$t" >/dev/null
+after="$(cd "$t" && git status --porcelain --untracked-files=all; find . -path ./.git -prune -o -type f -print | sort | xargs cat | cksum)"
+[ "$before" = "$after" ] && ok "post-check.sh leaves the tree as it found it, but for git's index" || bad "post-check.sh changed the tree" "$after"
+
+# A baseline prompt is the user's request in plain words: no skill under
+# skills/, no slash command, no $ skill mention, and no file of any
+# skills/*/scripts/.
+out="$(python3 - "$EVALS" "$TESTS/../.." <<'PY'
+import re, sys
+from pathlib import Path
+evals, skills = Path(sys.argv[1]), Path(sys.argv[2])
+names = sorted(p.name for p in skills.iterdir() if (p / "SKILL.md").is_file())
+scripts = sorted({p.name for p in skills.glob("*/scripts/*") if p.is_file()})
+for prompt in sorted(evals.glob("*/baseline-prompt.md")):
+    text = prompt.read_text()
+    found = [n for n in names if re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", text, re.I)]
+    found += re.findall(r"(?:^|\s)(/[A-Za-z][\w:-]*)", text) + re.findall(r"\$[A-Za-z][\w-]*", text)
+    found += [s for s in scripts if s in text]
+    if text.startswith("---") or not text.strip():
+        found.append("not a plain prompt")
+    print(prompt.parent.name + "|" + " ".join(found))
+PY
+)"
+while IFS='|' read -r c found; do
+  [ -z "$found" ] && ok "$c: its baseline prompt names no skill, slash command, \$ mention or skill script" || bad "$c: baseline prompt names" "$found"
+done <<<"$out"
+[ "$(printf '%s\n' "$out" | grep -c '|')" -eq 6 ] || bad "six baseline prompts checked" "$out"
+# The checker itself refuses names that would match nothing.
+for text in "/review-loop do it" 'use $cold-read' "run lock.sh first" "Review-Loop please"; do
+  d="$(mktemp -d "$WORK/bp.XXXXXX")"; mkdir -p "$d/x"; printf '%s\n' "$text" > "$d/x/baseline-prompt.md"
+  got="$(python3 - "$d" "$TESTS/../.." <<'PY'
+import re, sys
+from pathlib import Path
+evals, skills = Path(sys.argv[1]), Path(sys.argv[2])
+names = sorted(p.name for p in skills.iterdir() if (p / "SKILL.md").is_file())
+scripts = sorted({p.name for p in skills.glob("*/scripts/*") if p.is_file()})
+text = (evals / "x/baseline-prompt.md").read_text()
+found = [n for n in names if re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", text, re.I)]
+found += re.findall(r"(?:^|\s)(/[A-Za-z][\w:-]*)", text) + re.findall(r"\$[A-Za-z][\w-]*", text)
+found += [s for s in scripts if s in text]
+print(" ".join(found))
+PY
+)"
+  [ -n "$got" ] && ok "the baseline-prompt check catches: $text" || bad "baseline-prompt check missed" "$text"
+done
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

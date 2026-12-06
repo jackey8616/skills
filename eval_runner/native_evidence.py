@@ -12,6 +12,7 @@ from . import collector
 from .core import summarize_run, unavailable
 from .evidence import grade
 from .judge import CLIJudge, profile
+from .outcome import kept_project
 
 
 def instrument(case, repo, snapshot, output):
@@ -52,22 +53,10 @@ def project_copy(events, output, number):
     original = Path(init['cwd']).resolve()
     baseline = output / 'baselines' / (collector.digest(str(original).encode()) + '.json')
     before = json.loads(baseline.read_text())
-    if before['project'] != str(original) or original.name != 'cwd' or original.parent.name != 'home':
+    if before['project'] != str(original):
         raise ValueError('Native project does not match captured scaffold baseline')
-    kept = original.parent.parent
-    sealed = kept / 'sealed'
-    # Claude 2.1.314 moves kept home/tmp into sealed (mode 000) at completion.
     # Read/copy it only; never run git or project commands in the kept directory.
-    if sealed.is_symlink() or kept.is_symlink():
-        raise ValueError('Native kept directory is linked')
-    if sealed.exists():
-        os.chmod(kept, 0o700)
-        os.chmod(sealed, 0o700)
-        source = sealed / 'home' / 'cwd'
-    else:
-        source = original
-    if source.resolve() != source or not source.is_dir():
-        raise ValueError('Native final project is unavailable')
+    source = kept_project(original)
     dest = output / f'captured-project-{number}'
     shutil.copytree(source, dest, symlinks=True)
     return dest, before
