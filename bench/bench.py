@@ -301,15 +301,22 @@ def count(runs):
 def arm_row(skill, name, arm, runs):
     """One `arms` row: (skill, case, arm, runs, reached, outcome_errors, input,
     cached and output tokens, duration). reached and outcome_errors are None
-    for a case with no outcome check; a run that is `unable`, or whose check
-    couldn't run, is an outcome error. Tokens and duration are summed over
-    the arm's runs that have them, None with none."""
+    for a case with no outcome check. A run whose check couldn't run, or that
+    never reached one judgment, as when the CLI failed, is an outcome error;
+    one `unable` only because a grader couldn't read what the agent left
+    keeps the outcome it reached, as evals.py counts it. Tokens and duration
+    are summed over the arm's runs that have them, None with none."""
     outcomes = [r.get("outcome") for r in runs]
     checked = any(isinstance(o, dict) for o in outcomes)
-    errors = sum(1 for r, o in zip(runs, outcomes)
-                 if r.get("status") == "unable" or not isinstance(o, dict) or o.get("status") not in ("reached", "missed"))
-    reached = sum(1 for r, o in zip(runs, outcomes)
-                  if r.get("status") != "unable" and isinstance(o, dict) and o.get("status") == "reached")
+
+    def errored(r):
+        o = r.get("outcome")
+        if not isinstance(o, dict) or o.get("status") not in ("reached", "missed"):
+            return True
+        return r.get("status") == "unable" and not any(
+            isinstance(j, dict) and j.get("status") == "evaluated" for j in r.get("judgments") or [])
+    errors = sum(1 for r in runs if errored(r))
+    reached = sum(1 for r in runs if not errored(r) and r["outcome"]["status"] == "reached")
     usage = [r.get("usage") for r in runs if isinstance(r.get("usage"), dict)]
     durations = [r.get("duration_seconds") for r in runs
                  if isinstance(r.get("duration_seconds"), (int, float)) and not isinstance(r.get("duration_seconds"), bool)]

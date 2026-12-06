@@ -269,10 +269,22 @@ class HiddenTests(unittest.TestCase):
             self.assertEqual(outcome.check(Path(temp, 'none'), REPO / OUTCOME_CASE / 'post-check.sh', Path(temp, 'log'))['status'],
                              'unable')
 
-    def test_tally_counts_an_unable_run_as_an_error(self):
-        runs = [{'status': 'passed', 'outcome': {'status': 'reached'}}, {'status': 'unable', 'outcome': {'status': 'reached'}},
+    def test_tally_counts_a_run_that_reached_no_judgment_or_no_check_as_an_error(self):
+        never = [{'status': 'unable', 'reason': 'Native infrastructure error'}]
+        runs = [{'status': 'passed', 'outcome': {'status': 'reached'}},
+                {'status': 'unable', 'outcome': {'status': 'reached'}, 'judgments': never},
                 {'status': 'failed', 'outcome': {'status': 'missed'}}, {'status': 'failed', 'outcome': {'status': 'unable'}}]
         self.assertEqual(outcome.tally(runs), (4, 1, 2))
+
+    def test_a_run_unable_only_for_a_grader_keeps_its_outcome(self):
+        # A baseline that deleted the test file a grader reads: the grader
+        # throws and the run is unable, but its outcome was checked and missed.
+        judgments = [{'status': 'evaluated', 'passed': False}, {'status': 'unable', 'reason': 'grader threw: focus file'}]
+        runs = [{'status': 'unable', 'outcome': {'status': 'missed'}, 'judgments': judgments},
+                {'status': 'unable', 'outcome': {'status': 'reached'}, 'judgments': judgments},
+                {'status': 'failed', 'outcome': {'status': 'reached'}}]
+        self.assertEqual(outcome.tally(runs), (3, 2, 0))
+        self.assertEqual(outcome.summarize([{'runs_without': runs}], 'runs_without')['rate'], 2 / 3)
         self.assertIsNone(outcome.tally([{'status': 'passed', 'outcome': None}]))
 
 

@@ -95,6 +95,12 @@ class Result(unittest.TextTestResult):
     def addSkip(self, t, r): super().addSkip(t, r); self.outcomes[t.id()] = "skip"
     def addExpectedFailure(self, t, e): super().addExpectedFailure(t, e); self.outcomes[t.id()] = "xfail"
     def addUnexpectedSuccess(self, t): super().addUnexpectedSuccess(t); self.outcomes[t.id()] = "xpass"
+    # A subTest that fails reports here, and its test then gets no
+    # addSuccess: the test it belongs to failed.
+    def addSubTest(self, t, s, e):
+        super().addSubTest(t, s, e)
+        if e is not None and self.outcomes.get(t.id()) != "error":
+            self.outcomes[t.id()] = "fail" if issubclass(e[0], t.failureException) else "error"
 suite = unittest.defaultTestLoader.discover(".")
 import io
 result = unittest.TextTestRunner(stream=io.StringIO(), resultclass=Result).run(suite)

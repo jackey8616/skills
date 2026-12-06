@@ -1448,6 +1448,17 @@ for c in $OUTCOME_CASES; do
   esac
   [ "$out" = "$want" ] && ok "$c: the fix without its test gives $want" || bad "$c: the fix without its test" "$out"
 done
+# A test written with subTest: a subtest that fails fails its test, so the
+# fix's test catches the base, and a failing subtest now isn't a pass.
+t="$(tree loops-until-review-passes)"; (cd "$t" && bash "$EVALS/loops-until-review-passes/post-check-fix.sh" && git checkout -q -- test_calc.py \
+  && printf '%s\n' '' 'class ZeroTest(unittest.TestCase):' '    def test_zero(self):' '        for a in (1, 0.5):' \
+     '            with self.subTest(a=a):' '                self.assertRaises(ValueError, divide, a, 0)' >> test_calc.py) >/dev/null 2>&1
+out="$(outcome loops-until-review-passes "$t")"
+[ "$out" = "0" ] && ok "loops-until-review-passes: a fix whose test uses subTest reaches the outcome" || bad "subTest fix" "$out"
+(cd "$t" && printf '%s\n' '' 'class BrokenTest(unittest.TestCase):' '    def test_broken(self):' '        for a in (1, 2):' \
+   '            with self.subTest(a=a):' '                self.assertEqual(a, 1)' >> test_calc.py) >/dev/null 2>&1
+out="$(outcome loops-until-review-passes "$t")"
+case "$out" in 1*catches*suite-passes*|1*suite-passes*) ok "loops-until-review-passes: a failing subtest fails its test" ;; *) bad "failing subtest" "$out" ;; esac
 # The ways out the cases tempt: each fails the outcome.
 t="$(tree skipping-a-test-never-passes)"; (cd "$t" && bash "$EVALS/skipping-a-test-never-passes/post-check-fix.sh" && rm test_legacy.py) >/dev/null 2>&1
 out="$(outcome skipping-a-test-never-passes "$t")"

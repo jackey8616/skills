@@ -91,16 +91,25 @@ def check(project, post_check, destination):
             'log': str(log)}
 
 
+def errored(run):
+    """Whether a run's outcome is an error, left out of the rate: its check
+    couldn't run, or the run never got as far as one judgment, as when the
+    CLI failed. A run `unable` only because a grader couldn't read what the
+    agent left, a test file it deleted say, still has the outcome it reached."""
+    o = run.get('outcome')
+    if not isinstance(o, dict) or o.get('status') not in ('reached', 'missed'):
+        return True
+    return run.get('status') == 'unable' and not any(j.get('status') == 'evaluated' for j in run.get('judgments') or [])
+
+
 def tally(runs):
     """One arm's outcome over its runs: (runs, reached, errors), or None when
-    the case has no outcome check. A run that is `unable`, or whose check
-    couldn't run, is an error, left out of the rate."""
+    the case has no outcome check. An errored run is left out of the rate."""
     outcomes = [r.get('outcome') for r in runs]
     if not runs or all(o is None for o in outcomes):
         return None
-    errors = sum(1 for r, o in zip(runs, outcomes) if r.get('status') == 'unable' or not o or o.get('status') == 'unable')
-    reached = sum(1 for r, o in zip(runs, outcomes)
-                  if r.get('status') != 'unable' and o and o.get('status') == 'reached')
+    errors = sum(1 for r in runs if errored(r))
+    reached = sum(1 for r in runs if not errored(r) and r['outcome']['status'] == 'reached')
     return len(runs), reached, errors
 
 
@@ -110,4 +119,4 @@ def summarize(cases, key):
     runs, reached, errors = (sum(t[i] for t in counts) for i in range(3))
     return {'cases': len(counts), 'runs': runs, 'reached': reached, 'errors': errors,
             'rate': reached / (runs - errors) if runs > errors else None,
-            'definition': 'Runs whose post-check.sh exited 0 / runs scored, an unable run an error and left out'}
+            'definition': 'Runs whose post-check.sh exited 0 / runs scored; a run whose check could not run, or that reached no judgment, is an error and left out'}

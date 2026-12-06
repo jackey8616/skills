@@ -129,7 +129,10 @@ the copy of `skills/` Claude's adapter hands `claude plugin eval` leaves out
 every file under a `tests/` whose name starts with `post-check`. Such a case
 runs `--outcome-runs <n>` times, `--runs` when not given. `report.json`'s
 `outcome` holds, per arm, its cases, runs, runs reached and errors, and the
-rate over runs scored, an unable run an error and left out.
+rate over runs scored. A run whose check couldn't run, or that never reached
+one judgment, as when the CLI failed, is an error and left out; one `unable`
+only because a grader couldn't read what the agent left, a test file it
+deleted say, keeps the outcome it reached.
 
 `--ablation with-without` runs each case that has both an outcome check and a
 baseline prompt a second time with no skill loaded, sent the baseline prompt,

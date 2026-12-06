@@ -466,6 +466,19 @@ pid="$(last)"
 out="$(period y --model m --ablation sometimes)"; rc=$?
 check "refuses another ablation" '[ $rc -ne 0 ] && [ "$(periods)" = "$pid" ]'
 
+echo "outcome errors"
+check "a run unable only for a grader keeps its outcome; one that reached no judgment is an error" \
+  '[ "$(cd "$ROOT/bench" && python3 -c "
+import bench
+ev = [{\"status\": \"evaluated\"}, {\"status\": \"unable\"}]
+never = [{\"status\": \"unable\"}]
+runs = [{\"status\": \"unable\", \"outcome\": {\"status\": \"missed\"}, \"judgments\": ev},
+        {\"status\": \"unable\", \"outcome\": {\"status\": \"missed\"}, \"judgments\": never},
+        {\"status\": \"failed\", \"outcome\": {\"status\": \"reached\"}, \"judgments\": ev},
+        {\"status\": \"failed\", \"outcome\": {\"status\": \"unable\"}, \"judgments\": ev}]
+print(bench.arm_row(\"s\", \"c\", \"without\", runs)[3:6])
+")" = "(4, 1, 2)" ]'
+
 echo "site: sql.js pinned, with SRI"
 check "index.html loads sql.js from a pinned version with an integrity hash" \
   'grep -Eq "<script src=\"https://cdn.jsdelivr.net/npm/sql.js@[0-9]+\.[0-9]+\.[0-9]+/dist/sql-wasm.js\" integrity=\"sha384-[A-Za-z0-9+/=]+\" crossorigin=\"anonymous\"" "$ROOT/site/index.html"'

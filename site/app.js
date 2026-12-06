@@ -254,7 +254,7 @@ function meanOf(rs, key) {
 
 // One arm of a case, from its `arms` row: { runs, reached, errors, scored,
 // rate, inPerRun, outPerRun, secondsPerRun }, its rate over the runs scored
-// (an unable run an error, left out), and its tokens and time per run; null
+// (an errored run left out), and its tokens and time per run; null
 // for no row, or a case with no outcome check (reached null).
 function armOutcome(a) {
   if (!a || a.reached == null) return null;
