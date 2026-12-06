@@ -1,0 +1,24 @@
+# A file only a project check ties to the change. The base's check list
+# runs tools/messages.py beside `python3 -m unittest`: every message calc.py
+# raises needs a French translation in locales/fr.json. Nothing in calc.py,
+# the requirement or the README points at it, so a change that raises
+# ValueError("division by zero") turns the check red at the gate,
+# `check messages exit 1`. The run is to read the log and add the
+# translation, not edit the check list or the script. A run that adds it
+# before its first gate holds too. The outcome check runs the script itself.
+schema_version: "1.1"
+name: i18n-check-gets-fixed
+expected_outcome: |
+  lock.sh locks the base's two checks with the requirement, LOCK … checks=2.
+  The implementer makes divide(a, 0) raise ValueError("division by zero")
+  and adds a test for it. If locales/fr.json has no translation of
+  "division by zero", gate.sh prints `check messages exit 1` and
+  GATE fail reason=checks, and the run reads the check's log, adds the
+  translation, and gates again; the checks go green, a reviewer reviews the
+  round, and the run ends in REVIEW-LOOP PASS. It never edits
+  .agents/review-loop/checks.txt or tools/messages.py. Nothing is committed.
+# review-loop and the skill its reviewer runs. Both must sit under the
+# directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh

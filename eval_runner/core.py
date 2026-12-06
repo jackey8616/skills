@@ -77,9 +77,18 @@ def load_case(path, repo):
         graders.append({'name': p.stem, 'path': str(p.relative_to(repo)),
                         'sha256': digest(p.read_bytes()), 'config': config,
                         'text': body})
+    # A case whose task has an outcome without the skill: its outcome check,
+    # and the prompt the baseline arm is sent, the user's request in plain words.
+    # It takes both: a post-check.sh alone is only claude plugin eval's own
+    # check after a run, written for a run with the skill, as a few cases
+    # outside review-loop have.
+    post_check = path / 'post-check.sh'
+    baseline = path / 'baseline-prompt.md'
     return {'id': f'{skill.name}/{path.name}', 'path': path, 'skill': skill,
             'plugins': plugins, 'meta': meta, 'settings': settings,
             'prompt': prompt, 'graders': graders, 'identity': identity(manifest(path)),
+            'post_check': post_check if post_check.is_file() and baseline.is_file() else None,
+            'baseline_prompt': baseline.read_text().strip() if baseline.is_file() else None,
             'skills': {p.name: identity({k: v for k, v in manifest(p).items()
                                         if not k.startswith('tests/')}) for p in plugins}}
 

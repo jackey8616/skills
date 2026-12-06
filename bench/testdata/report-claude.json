@@ -402,7 +402,8 @@
             "engine": "claude plugin eval",
             "version": "2.1.314",
             "ablation": "none"
-          }
+          },
+          "outcome": null
         },
         {
           "status": "failed",
@@ -738,7 +739,8 @@
             "engine": "claude plugin eval",
             "version": "2.1.314",
             "ablation": "none"
-          }
+          },
+          "outcome": null
         },
         {
           "status": "unable",
@@ -937,14 +939,16 @@
             "engine": "claude plugin eval",
             "version": "2.1.314",
             "ablation": "none"
-          }
+          },
+          "outcome": null
         }
       ],
       "native_result": "<tmp>",
       "process": {
         "returncode": 0,
         "timeout": false
-      }
+      },
+      "outcome_check": false
     }
   ],
   "judge": {
@@ -965,5 +969,16 @@
     "score_definition": "Mean of per-case mean weighted scores, fully evaluated cases only"
   },
   "duration_seconds": 128.5,
-  "sources_unchanged": true
+  "sources_unchanged": true,
+  "outcome_repetitions": 3,
+  "outcome": {
+    "with": {
+      "cases": 0,
+      "runs": 0,
+      "reached": 0,
+      "errors": 0,
+      "rate": null,
+      "definition": "Runs whose post-check.sh exited 0 / runs scored, an unable run an error and left out"
+    }
+  }
 }

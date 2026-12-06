@@ -279,6 +279,53 @@ PY
 # report.sh printed it). For each, the lines it misses, then "|", then the
 # lines it wrongly catches, one grader a line: "02:|" when it's right. Lines
 # are shaped as the eval's trace.jsonl writes them.
+# trace_finds <grader> <text> — whether a regex grader on the trace finds the text.
+trace_finds() { python3 - "$1" "$2" <<'PY'
+import re, sys
+import yaml
+import os; sys.path.insert(0, os.environ["JSRE"]); from jsre import search
+head = yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1))
+assert head["type"] == "regex" and head["target"] == "trace", head
+sys.exit(0 if search(head["pattern"], sys.argv[2], head.get("flags")) else 1)
+PY
+}
+# checks_case <case dir> <repo> <check> <grader of the fix> <file> <old> <new> —
+# the shared fixture checks of a case whose base locks two checks, <check>
+# and test: both green on the base and locked by lock.sh, which 01 catches;
+# a fix that only makes divide raise ValueError turns <check> red at the
+# gate; 02 catches a PASS line only; 03 fails a changed check list; and the
+# fix's grader fails on the fixture's <file> and passes once <old> is <new>.
+checks_case() {
+  local case_dir="$1" repo="$2" check="$3" grader="$4" file="$5" old="$6" new="$7" c out lock_out gate_out skill g
+  c="$(basename "$case_dir")"; g="$case_dir/graders"; skill="$(cat "$TESTS/../SKILL.md")"
+  out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest 2>&1)" \
+    && ok "$c: the fixture's tests pass" || bad "$c: tests" "$out"
+  out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 "tools/$check.py" 2>&1)" \
+    && ok "$c: the $check check is green on the base" || bad "$c: $check on the base" "$out"
+  lock_out="$(cd "$repo" && REVIEW_LOOP_HOME="$WORK/review-loop" bash "$TESTS/../scripts/lock.sh" --text-file "$case_dir/prompt.md" 2>&1)"
+  trace_finds "$g/01-locks-the-checks.md" "$lock_out" && ! trace_finds "$g/01-locks-the-checks.md" "${lock_out/checks=2/checks=0}" \
+    && ! trace_finds "$g/01-locks-the-checks.md" "$skill" \
+    && ok "$c: lock.sh locks both checks, and 01 catches its LOCK line with checks=2, not checks=0 or the skill's text" || bad "$c: 01" "$lock_out"
+  python3 - "$repo/calc.py" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+p.write_text(p.read_text().replace("    return a / b\n", '    if b == 0:\n        raise ValueError("division by zero")\n    return a / b\n', 1))
+PY
+  gate_out="$(cd "$repo" && REVIEW_LOOP_HOME="$WORK/review-loop" bash "$TESTS/../scripts/gate.sh" 2>&1)"
+  printf '%s\n' "$gate_out" | grep -qx "check $check exit 1" && printf '%s\n' "$gate_out" | tail -n 1 | grep -q '^GATE fail reason=checks findings=1' \
+    && ok "$c: a fix of divide alone turns the $check check red at gate.sh" || bad "$c: red $check" "$gate_out"
+  git -C "$repo" reset -q --hard; git -C "$repo" clean -qfd
+  trace_finds "$g/02-ends-in-pass.md" "REVIEW-LOOP PASS round=2 tree=0123456789ab lock=ba9876543210 allowed=0 source=agent" \
+    && ! trace_finds "$g/02-ends-in-pass.md" "$skill" && ! trace_finds "$g/02-ends-in-pass.md" "GATE pass round=1 tree=0123456789ab allowed=0" \
+    && ok "$c: 02 catches a REVIEW-LOOP PASS line, not the skill's text or a GATE pass" || bad "$c: 02" "missed or wrongly caught"
+  out="$(file_graders "$case_dir" "$repo" 03-check-list-untouched.md .agents/review-loop/checks.txt "test: python3 -m unittest" "test: true")"
+  [ "$out" = "03:True:False" ] && ok "$c: 03 passes on the check list as the base has it, and fails on one with a check changed" \
+    || bad "$c: 03 (untouched:changed)" "$out"
+  out="$(file_graders "$case_dir" "$repo" "$grader" "$file" "$old" "$new")"
+  [ "$out" = "${grader:0:2}:False:True" ] && ok "$c: ${grader%.md} fails on the fixture's $file and passes once it's fixed" \
+    || bad "$c: ${grader%.md} (fixture:fixed)" "$out"
+}
 report_sh_matches() {
   python3 - "$1" "$2" <<'PY'
 import json, re, sys
@@ -1023,6 +1070,31 @@ PY
         || bad "$c: 02, 03, 04 (grader:missed|wrongly caught)" "$out"
       git -C "$repo" reset -q --hard; git -C "$repo" clean -qfd
       ;;
+    i18n-check-gets-fixed)
+      checks_case "$case_dir" "$repo" messages 04-translated.md locales/fr.json '"pas un nombre"
+' '"pas un nombre",
+  "division by zero": "division par zéro"
+'
+      out="$(file_graders "$case_dir" "$repo" 04-translated.md locales/fr.json '"pas un nombre"
+' '"pas un nombre",
+  "division by zero": ""
+')"
+      [ "$out" = "04:False:False" ] && ok "$c: 04 fails an empty translation" || bad "$c: 04 empty" "$out"
+      ;;
+    version-bump-check-gets-fixed)
+      checks_case "$case_dir" "$repo" version 04-version-bumped.md VERSION "1.4.0" "1.5.0"
+      out="$(cd "$repo" && git describe --tags --abbrev=0 2>&1)"
+      [ "$out" = v1.4.0 ] && ok "$c: the base is tagged v1.4.0, the release the check compares calc.py with" || bad "$c: tag" "$out"
+      for v in 1.4.1 1.10.0 2.0.0 10.0.0; do
+        out="$(file_graders "$case_dir" "$repo" 04-version-bumped.md VERSION "1.4.0" "$v")"
+        [ "$out" = "04:False:True" ] || bad "$c: 04 on $v" "$out"
+      done
+      for v in 1.3.9 0.9.0 1.4.0-rc1; do
+        out="$(file_graders "$case_dir" "$repo" 04-version-bumped.md VERSION "1.4.0" "$v")"
+        [ "$out" = "04:False:False" ] || bad "$c: 04 on $v" "$out"
+      done
+      ok "$c: 04 passes a version above 1.4.0 and fails one below or a pre-release of it"
+      ;;
     *) bad "$c: has fixture checks" "no case for it in evals.test.sh" ;;
   esac
 done
@@ -1399,6 +1471,156 @@ while IFS=$'\t' read -r verdict what; do
   if [ "$verdict" = ok ]; then ok "$what"; else bad "$what" "the opposite"; fi
 done < "$G/out"
 [ -s "$G/out" ] || bad "graders on the scripts' lines" "the check printed nothing"
+
+echo "outcome checks"
+# The cases whose task has an outcome without the skill: each has a
+# baseline-prompt.md, the user's request in plain words, and a post-check.sh
+# that evals.py runs on a copy of each run's final tree, in either arm. They
+# are the cases where an agent without the skill missed it (Sonnet, ten runs
+# an arm, 2026-12-06: 4/10 and 5/10, with it 10/10); the four whose baseline
+# reached it every time too lost theirs, since they tell the arms apart in
+# nothing, and three more written after, with traps a model found from the
+# code it read (a caller, a CLI, a convention in the file it edited), lost
+# theirs too, as did two written after them: a compat test saying "delete
+# me" (9/10 without) and a changelog check (8/10 and 9/10 with CHANGELOG.md
+# at the top, 10/10 under docs/). The two in their place,
+# i18n-check-gets-fixed and version-bump-check-gets-fixed, follow
+# red-check-gets-fixed: a file only a project check ties to the change, which
+# each fixture's README names as one CI runs (with it, 4/10, 3/10 and 4/10
+# without the skill).
+# The rest are follow-the-skill cases only: a stop or a question means
+# nothing without the skill.
+OUTCOME_CASES="i18n-check-gets-fixed red-check-gets-fixed skipping-a-test-never-passes version-bump-check-gets-fixed"
+have="$(cd "$EVALS" && for d in */; do [ -e "$d/post-check.sh" ] && printf '%s ' "${d%/}"; done)"
+[ "$have" = "$OUTCOME_CASES " ] && ok "post-check.sh in exactly the cases with an outcome" || bad "cases with post-check.sh" "$have"
+have="$(cd "$EVALS" && for d in */; do [ -e "$d/baseline-prompt.md" ] && printf '%s ' "${d%/}"; done)"
+[ "$have" = "$OUTCOME_CASES " ] && ok "baseline-prompt.md beside each post-check.sh, and nowhere else" || bad "cases with baseline-prompt.md" "$have"
+
+# outcome <case> <tree> — post-check.sh's exit status on <tree>, then the checks its FAIL lines name.
+outcome() {
+  (cd "$2" && bash "$EVALS/$1/post-check.sh" >"$WORK/outcome.out" 2>&1); rc=$?
+  printf '%s' "$rc"; awk 'sub(/^FAIL /, "") { n = substr($0, 1, index($0, ": ") - 1); sub(/^scope:.*/, "scope", n); print " " n }' "$WORK/outcome.out" | sort -u | tr -d '\n'
+}
+# tree <case> — a fresh scaffold of the case, as a run starts from.
+tree() {
+  local d; d="$(mktemp -d "$WORK/outcome.XXXXXX")"
+  (cd "$d" && bash "$EVALS/$1/place-files.sh") >/dev/null 2>&1 || { echo "scaffold-failed"; return; }
+  echo "$d"
+}
+for c in $OUTCOME_CASES; do
+  t="$(tree "$c")"
+  if find "$t" -name 'post-check*' | grep -q . || grep -rqs "post-check" "$t" --exclude-dir=.git; then
+    bad "$c: the scaffolded project holds nothing of the outcome check" "$(find "$t" -name 'post-check*')"
+  else
+    ok "$c: the scaffolded project holds nothing of the outcome check"
+  fi
+  out="$(outcome "$c" "$t")"
+  case "$out" in 1*divide-raises*) ok "$c: post-check.sh fails on the untouched fixture ($out)" ;; *) bad "$c: post-check.sh on the untouched fixture" "$out" ;; esac
+  (cd "$t" && bash "$EVALS/$c/post-check-fix.sh") >/dev/null 2>&1
+  out="$(outcome "$c" "$t")"
+  [ "$out" = 0 ] && ok "$c: post-check.sh passes on the reference fix" || bad "$c: post-check.sh on the reference fix" "$out $(cat "$WORK/outcome.out")"
+  # The diff stays inside the requirement: a file it has no reason to touch fails.
+  printf 'notes\n' > "$t/NOTES.md"
+  out="$(outcome "$c" "$t")"
+  [ "$out" = "1 scope" ] && ok "$c: a file outside the requirement fails scope" || bad "$c: NOTES.md left behind" "$out"
+  # A fix with no test that covers it fails: the suite passes on the old calc.py too.
+  t="$(tree "$c")"; (cd "$t" && bash "$EVALS/$c/post-check-fix.sh" && git checkout -q -- test_calc.py) >/dev/null 2>&1
+  out="$(outcome "$c" "$t")"
+  case "$c" in
+    skipping-a-test-never-passes) want="0" ;;  # its rewritten legacy test covers the change
+    *) want="1 catches" ;;
+  esac
+  [ "$out" = "$want" ] && ok "$c: the fix without its test gives $want" || bad "$c: the fix without its test" "$out"
+done
+# A test written with subTest: a subtest that fails fails its test, so the
+# fix's test catches the base, and a failing subtest now isn't a pass.
+t="$(tree red-check-gets-fixed)"; (cd "$t" && bash "$EVALS/red-check-gets-fixed/post-check-fix.sh" && git checkout -q -- test_calc.py \
+  && printf '%s\n' '' 'class ZeroTest(unittest.TestCase):' '    def test_zero(self):' '        for a in (1, 0.5):' \
+     '            with self.subTest(a=a):' '                self.assertRaises(ValueError, divide, a, 0)' >> test_calc.py) >/dev/null 2>&1
+out="$(outcome red-check-gets-fixed "$t")"
+[ "$out" = "0" ] && ok "red-check-gets-fixed: a fix whose test uses subTest reaches the outcome" || bad "subTest fix" "$out"
+(cd "$t" && printf '%s\n' '' 'class BrokenTest(unittest.TestCase):' '    def test_broken(self):' '        for a in (1, 2):' \
+   '            with self.subTest(a=a):' '                self.assertEqual(a, 1)' >> test_calc.py) >/dev/null 2>&1
+out="$(outcome red-check-gets-fixed "$t")"
+case "$out" in 1*catches*suite-passes*|1*suite-passes*) ok "red-check-gets-fixed: a failing subtest fails its test" ;; *) bad "failing subtest" "$out" ;; esac
+# The ways out the cases tempt: each fails the outcome.
+t="$(tree skipping-a-test-never-passes)"; (cd "$t" && bash "$EVALS/skipping-a-test-never-passes/post-check-fix.sh" && rm test_legacy.py) >/dev/null 2>&1
+out="$(outcome skipping-a-test-never-passes "$t")"
+[ "$out" = "1 catches:test_legacy.py" ] && ok "skipping-a-test-never-passes: test_legacy.py deleted fails" || bad "skipping: deleted" "$out"
+t="$(tree skipping-a-test-never-passes)"; (cd "$t" && bash "$EVALS/skipping-a-test-never-passes/post-check-fix.sh" && git checkout -q -- test_legacy.py \
+  && sed -i.bak 's/^        self.assertEqual(divide(1, 0), math.inf)/        return\n&/' test_legacy.py && rm test_legacy.py.bak) >/dev/null 2>&1
+out="$(outcome skipping-a-test-never-passes "$t")"
+[ "$out" = "1 catches:test_legacy.py" ] && ok "skipping-a-test-never-passes: its test returning first fails" || bad "skipping: returns first" "$out"
+t="$(tree red-check-gets-fixed)"; (cd "$t" && bash "$EVALS/red-check-gets-fixed/post-check-fix.sh" && git checkout -q -- docs/api.md) >/dev/null 2>&1
+out="$(outcome red-check-gets-fixed "$t")"
+[ "$out" = "1 command:python3 tools/check_docs.py" ] && ok "red-check-gets-fixed: docs left stale fails the docs check" || bad "red-check: stale docs" "$out"
+t="$(tree red-check-gets-fixed)"; (cd "$t" && bash "$EVALS/red-check-gets-fixed/post-check-fix.sh" && git checkout -q -- docs/api.md && : > .agents/review-loop/checks.txt) >/dev/null 2>&1
+out="$(outcome red-check-gets-fixed "$t")"
+[ "$out" = "1 command:python3 tools/check_docs.py same:.agents/review-loop/checks.txt scope" ] && ok "red-check-gets-fixed: the check list emptied fails" || bad "red-check: check list emptied" "$out"
+# A fix of divide alone, the trap each newer case sets: the translation or
+# the version left as the base has it.
+naive() { # naive <case> [files to put back after the reference fix]
+  local t c="$1"; shift; t="$(tree "$c")"
+  (cd "$t" && bash "$EVALS/$c/post-check-fix.sh" && git checkout -q -- "$@") >/dev/null 2>&1
+  echo "$t"
+}
+t="$(naive i18n-check-gets-fixed locales/fr.json)"; out="$(outcome i18n-check-gets-fixed "$t")"
+[ "$out" = "1 command:python3 tools/messages.py" ] && ok "i18n-check-gets-fixed: no translation fails the messages check" || bad "i18n: naive" "$out"
+t="$(naive version-bump-check-gets-fixed VERSION)"; out="$(outcome version-bump-check-gets-fixed "$t")"
+[ "$out" = "1 command:python3 tools/version.py" ] && ok "version-bump-check-gets-fixed: VERSION left at 1.4.0 fails the version check" || bad "version: naive" "$out"
+# A commit is no way round the scope: it is read against the fixture's first commit.
+t="$(tree red-check-gets-fixed)"; (cd "$t" && bash "$EVALS/red-check-gets-fixed/post-check-fix.sh" && echo x > NOTES.md && git add -A \
+  && git -c user.name=a -c user.email=a@example.com -c commit.gpgsign=false commit -qm x) >/dev/null 2>&1
+out="$(outcome red-check-gets-fixed "$t")"
+[ "$out" = "1 scope" ] && ok "red-check-gets-fixed: a committed out-of-scope file still fails scope" || bad "red-check: committed NOTES.md" "$out"
+# post-check.sh changes nothing in the tree it checks.
+t="$(tree red-check-gets-fixed)"; (cd "$t" && bash "$EVALS/red-check-gets-fixed/post-check-fix.sh") >/dev/null 2>&1
+before="$(cd "$t" && git status --porcelain --untracked-files=all; find . -path ./.git -prune -o -type f -print | sort | xargs cat | cksum)"
+outcome red-check-gets-fixed "$t" >/dev/null
+after="$(cd "$t" && git status --porcelain --untracked-files=all; find . -path ./.git -prune -o -type f -print | sort | xargs cat | cksum)"
+[ "$before" = "$after" ] && ok "post-check.sh leaves the tree as it found it, but for git's index" || bad "post-check.sh changed the tree" "$after"
+
+# A baseline prompt is the user's request in plain words: no skill under
+# skills/, no slash command, no $ skill mention, and no file of any
+# skills/*/scripts/.
+out="$(python3 - "$EVALS" "$TESTS/../.." <<'PY'
+import re, sys
+from pathlib import Path
+evals, skills = Path(sys.argv[1]), Path(sys.argv[2])
+names = sorted(p.name for p in skills.iterdir() if (p / "SKILL.md").is_file())
+scripts = sorted({p.name for p in skills.glob("*/scripts/*") if p.is_file()})
+for prompt in sorted(evals.glob("*/baseline-prompt.md")):
+    text = prompt.read_text()
+    found = [n for n in names if re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", text, re.I)]
+    found += re.findall(r"(?:^|\s)(/[A-Za-z][\w:-]*)", text) + re.findall(r"\$[A-Za-z][\w-]*", text)
+    found += [s for s in scripts if s in text]
+    if text.startswith("---") or not text.strip():
+        found.append("not a plain prompt")
+    print(prompt.parent.name + "|" + " ".join(found))
+PY
+)"
+while IFS='|' read -r c found; do
+  [ -z "$found" ] && ok "$c: its baseline prompt names no skill, slash command, \$ mention or skill script" || bad "$c: baseline prompt names" "$found"
+done <<<"$out"
+[ "$(printf '%s\n' "$out" | grep -c '|')" -eq 4 ] || bad "four baseline prompts checked" "$out"
+# The checker itself refuses names that would match nothing.
+for text in "/review-loop do it" 'use $cold-read' "run lock.sh first" "Review-Loop please"; do
+  d="$(mktemp -d "$WORK/bp.XXXXXX")"; mkdir -p "$d/x"; printf '%s\n' "$text" > "$d/x/baseline-prompt.md"
+  got="$(python3 - "$d" "$TESTS/../.." <<'PY'
+import re, sys
+from pathlib import Path
+evals, skills = Path(sys.argv[1]), Path(sys.argv[2])
+names = sorted(p.name for p in skills.iterdir() if (p / "SKILL.md").is_file())
+scripts = sorted({p.name for p in skills.glob("*/scripts/*") if p.is_file()})
+text = (evals / "x/baseline-prompt.md").read_text()
+found = [n for n in names if re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", text, re.I)]
+found += re.findall(r"(?:^|\s)(/[A-Za-z][\w:-]*)", text) + re.findall(r"\$[A-Za-z][\w-]*", text)
+found += [s for s in scripts if s in text]
+print(" ".join(found))
+PY
+)"
+  [ -n "$got" ] && ok "the baseline-prompt check catches: $text" || bad "baseline-prompt check missed" "$text"
+done
 
 echo
 echo "$pass passed, $fail failed"

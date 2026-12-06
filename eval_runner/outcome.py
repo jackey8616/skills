@@ -1,0 +1,122 @@
+"""A case's outcome check: its post-check.sh, run on a copy of a run's final tree.
+
+A case whose task has an outcome without the skill has a post-check.sh beside
+its case.yaml. evals.py runs it in every run of that case, in every arm,
+ablation and profile, on a throwaway copy of the tree the run left: it prints
+one `ok …` or `FAIL …` line per check and exits non-zero when any failed. The
+run reached the outcome when it exits 0. It is not a grader: it may run a
+hidden test, needs no judge, and never shows in a run's score.
+
+The agent under test never reads it: the case's scaffold doesn't copy it
+into the project, the Codex adapter installs no skill's tests/, and the copy
+of skills/ the Claude adapter hands `claude plugin eval` leaves out every
+file whose name starts with post-check (`hidden`).
+"""
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+TIMEOUT = 600
+PREFIX = 'post-check'
+
+
+def hidden(directory, names):
+    """shutil.copytree's ignore: the outcome checks under a skill's tests/,
+    a case's post-check.sh, its reference fix and their shared checker."""
+    if 'tests' not in Path(directory).parts:
+        return set()
+    return {n for n in names if n.startswith(PREFIX)}
+
+
+def kept_project(cwd):
+    """The final tree of a `claude plugin eval --keep-temp` run whose project
+    was `cwd`, as its trace's init event names it. Claude 2.1.314 moves the
+    kept home and tmp into `sealed` (mode 000) when the run completes: it is
+    opened for reading here, and nothing runs in it."""
+    original = Path(cwd).resolve()
+    if original.name != 'cwd' or original.parent.name != 'home':
+        raise ValueError('Native project is not a kept run directory')
+    kept = original.parent.parent
+    sealed = kept / 'sealed'
+    if sealed.is_symlink() or kept.is_symlink():
+        raise ValueError('Native kept directory is linked')
+    if sealed.exists():
+        os.chmod(kept, 0o700)
+        os.chmod(sealed, 0o700)
+        source = sealed / 'home' / 'cwd'
+    else:
+        source = original
+    if source.resolve() != source or not source.is_dir():
+        raise ValueError('Native final project is unavailable')
+    return source
+
+
+def unable(reason):
+    return {'status': 'unable', 'reason': reason}
+
+
+def check(project, post_check, destination):
+    """Run post_check on a copy of project; its result, the log kept in destination."""
+    project, destination = Path(project), Path(destination)
+    destination.mkdir(parents=True, exist_ok=True)
+    if not project.is_dir():
+        return unable('The run left no project to check')
+    for path in project.rglob('*'):
+        if path.is_symlink():
+            target = os.readlink(path)
+            # Its checks run project code in the copy: a link out of it could
+            # send their writes back to the run's tree, or anywhere.
+            if os.path.isabs(target) or project.resolve() not in (path.parent.resolve() / target).resolve().parents:
+                return unable('The project holds a link out of it: ' + str(path.relative_to(project)))
+    log = destination / 'outcome.txt'
+    with tempfile.TemporaryDirectory(prefix='eval-outcome-') as temp:
+        copy = Path(temp) / 'project'
+        try:
+            shutil.copytree(project, copy, symlinks=True)
+        except (OSError, shutil.Error) as exc:
+            return unable(f'The project could not be copied: {exc}')
+        try:
+            proc = subprocess.run(['bash', str(post_check)], cwd=copy, capture_output=True, text=True, timeout=TIMEOUT)
+            output, code = proc.stdout + proc.stderr, proc.returncode
+        except subprocess.TimeoutExpired as exc:
+            output = exc.stdout.decode(errors='replace') if isinstance(exc.stdout, bytes) else (exc.stdout or '')
+            output += f'\nTimed out after {TIMEOUT} seconds.\n'
+            code = None
+    log.write_text(output)
+    lines = output.splitlines()
+    return {'status': 'reached' if code == 0 else 'missed', 'returncode': code,
+            'ok': sum(l.startswith('ok ') for l in lines), 'failed': sum(l.startswith('FAIL ') for l in lines),
+            'log': str(log)}
+
+
+def errored(run):
+    """Whether a run's outcome is an error, left out of the rate: its check
+    couldn't run, or the run never got as far as one judgment, as when the
+    CLI failed. A run `unable` only because a grader couldn't read what the
+    agent left, a test file it deleted say, still has the outcome it reached."""
+    o = run.get('outcome')
+    if not isinstance(o, dict) or o.get('status') not in ('reached', 'missed'):
+        return True
+    return run.get('status') == 'unable' and not any(j.get('status') == 'evaluated' for j in run.get('judgments') or [])
+
+
+def tally(runs):
+    """One arm's outcome over its runs: (runs, reached, errors), or None when
+    the case has no outcome check. An errored run is left out of the rate."""
+    outcomes = [r.get('outcome') for r in runs]
+    if not runs or all(o is None for o in outcomes):
+        return None
+    errors = sum(1 for r in runs if errored(r))
+    reached = sum(1 for r in runs if not errored(r) and r['outcome']['status'] == 'reached')
+    return len(runs), reached, errors
+
+
+def summarize(cases, key):
+    """The outcome over every case that has one, in arm `key` (runs or runs_without)."""
+    counts = [t for t in (tally(c.get(key) or []) for c in cases) if t]
+    runs, reached, errors = (sum(t[i] for t in counts) for i in range(3))
+    return {'cases': len(counts), 'runs': runs, 'reached': reached, 'errors': errors,
+            'rate': reached / (runs - errors) if runs > errors else None,
+            'definition': 'Runs whose post-check.sh exited 0 / runs scored; a run whose check could not run, or that reached no judgment, is an error and left out'}
