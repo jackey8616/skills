@@ -929,3 +929,74 @@ fail those graders where the run never did what main now asks, such as
 holding a copy of the case with llm graders. No source case is edited. The
 historical results above were measured on the old revision's cases and skills;
 nothing was rerun on main's.
+
+
+### Delivery evidence under the sandbox
+
+For `distill-loop/everything-answered` grader 04, the adapter collects a delivery
+snapshot before grading (`delivery` in `evidence.json`, or
+`delivery-<arm>-<n>.json` for native Claude). It contains the exact source text,
+SHA-256s, document bytes, source diagnostics, and a versioned policy identity.
+The optional `.git/distill-loop/delivered.txt` remains outside the working tree;
+no new agent write permission or baseline skill installation is needed.
+
+The collector checks file containment, regular-file type, single hard link,
+UTF-8, nonbinary content and the 10 MiB limit before accepting a file source.
+It independently examines captured tool results and the final response, and
+runs the repository's actual document and cold-read checks on a temporary copy
+of the captured document/read. Its reconstructed block must match the source
+byte for byte. A baseline delivery need not invoke the writer, but must supply
+that same document/read evidence. A block alone is insufficient.
+
+An unsafe optional file is never read. A verified independent source can still
+be graded, with the security diagnostic retained. A save denial is likewise
+retained but does not override usable evidence. A complete capture establishing
+nonproduction, a safely collected empty record, or observed validation failure
+is an evaluated failure with its own reason. Unavailable validation, an
+incomplete capture, or an unsafe/unreadable source without usable evidence stays
+unable. Other file graders retain their existing missing-evidence behavior.
+The evaluator supplies a fresh `DISTILL_LOOP_CAPTURE_TOKEN` to execution. The
+writer uses it to authenticate a small stderr receipt (event ID, working
+directory, outcome and block SHA-256). The collector binds it to this run,
+ignores duplicate event IDs and receipts from other runs/projects, and never
+sends the token to a content judge. This separates real writer events from a
+log printed in the same compound shell command. Authenticated writer events
+from child agents in the same project share this lifecycle; their tool IDs stay
+scoped to their owning agent. Unrelated child prose and other projects do not. The token is generated harness
+state, not a user credential; an agent can read its own environment, so this is
+provenance/replay protection for honest captures, not protection against an
+agent deliberately forging its evidence. Standalone writer output is unchanged
+when no token is supplied. Older unsigned captures use supported shell-operation
+evidence; an ambiguous mixed-command refusal without an independent intact
+record stays unavailable.
+
+The last observed refusal invalidates earlier delivery evidence, even if the
+optional record's deletion failed; wrong usage leaves the last record alone.
+
+This policy applies to Codex app-server native, evidence-v1 and evidence-v2
+scoring and native Claude evaluation through `claude plugin eval`, including
+both supported native ablation arms. Claude's original normalized result is
+preserved as `native_normalized`; the adapter replaces only grader 04 after
+collection. Claude evidence-v2 uses the same captured delivery. Judge profiles
+retain their own content criteria. These collections do not run billed models;
+the subsequent LLM content judgment uses the route's judge.
+
+Historical recovery is explicit:
+
+```bash
+python3 evals.py --backend codex --regrade-delivery /path/to/report.json \
+  --output /new/output --judge-transport claude-cli
+```
+
+Use the source's backend, judge transport and `--judge-profile`. Recovery keeps
+that scoring identity, both arms and every other judgment. It accepts the exact
+current case identity or the published pre-fix identity recorded in
+`eval_runner/delivery_compat.json`, not arbitrary changed definitions. The new
+judgment attributes its original definition/status and applied definition to the
+source report hash. Original reports are never overwritten. Saved delivery
+snapshots are revalidated; older captures can use safely supplied document text
+from another original file judgment together with the intact captured delivery.
+No historical path reads the retained project. Without sufficient retained
+validation evidence the judgment remains unable; editing a project later cannot
+make it gradeable. Recovery invokes judges only for usable content, never reruns
+the execution model, and does not convert one scoring profile into another.

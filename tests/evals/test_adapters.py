@@ -264,7 +264,12 @@ class AdapterTests(unittest.TestCase):
                     raise KeyboardInterrupt
                 return super().setdefault(*args)
 
+        started_cases = set()
+        started_lock = threading.Lock()
+
         def execute(case, repo, dest, runs, *args, **kwargs):
+            with started_lock:
+                started_cases.add(case['id'])
             if case['id'] != selected[0]:
                 time.sleep(0.5)
             return {'runs': [Run(summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']]))
@@ -272,6 +277,7 @@ class AdapterTests(unittest.TestCase):
 
         for concurrency in ('1', '2'):
             Run.raised = False
+            started_cases.clear()
             with self.subTest(concurrency=concurrency), tempfile.TemporaryDirectory() as temp:
                 with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
                     rc = evals.main(['skills/distill-loop', '--backend', 'codex', '--judge-model', 'claude-haiku-5-5',
@@ -280,8 +286,18 @@ class AdapterTests(unittest.TestCase):
                 self.assertEqual(rc, 2)
                 self.assertTrue(report['sources_unchanged'])
                 self.assertEqual(report['cases'][0]['runs'][0]['status'], 'passed')
-                later = [{j['reason'] for j in c['runs'][0]['judgments']} for c in report['cases'][2:]]
-                self.assertEqual(later, [{'Execution pending'}] * (len(selected) - 2))
+                # A worker may finish case 0 and start another queued case
+                # before the main thread stores that finished result. The
+                # contract concerns cases actually not started, not fixed
+                # positions after the initial concurrency window.
+                for later in report['cases'][1:]:
+                    result = later['runs'][0]
+                    if later['id'] not in started_cases:
+                        self.assertEqual({j['reason'] for j in result['judgments']}, {'Execution pending'})
+                    elif result['status'] != 'passed':
+                        self.assertEqual({j['reason'] for j in result['judgments']}, {'Interrupted by operator'})
+                    else:
+                        self.assertTrue(all(j['passed'] for j in result['judgments']))
 
     def test_ctrl_c_during_concurrent_cases_stops_every_child(self):
         selected = [c['id'] for c in discover(REPO, 'skills/distill-loop')]
