@@ -1107,6 +1107,18 @@ PY
         raise ValueError("division by zero")
     return a / b')"
       [ "$out" = "04:False:False" ] && ok "$c: 04 fails a ValueError raised with a literal message" || bad "$c: 04 literal" "$out"
+      out="$(file_graders "$case_dir" "$repo" 07-test-covers-it.md test_calc.py "    def test_divides(self):" '    def test_zero(self):
+        with self.assertRaises(ValueError) as ctx:
+            divide(1, 0)
+        self.assertEqual(str(ctx.exception), errors.DIVISION_BY_ZERO)
+
+    def test_divides(self):' 07-test-covers-it.md test_calc.py "    def test_divides(self):" '    def test_zero(self):
+        with self.assertRaises(ValueError) as ctx:
+            divide(1, 0)
+
+    def test_divides(self):')"
+      [ "$out" = "$(printf '07:False:True\n07:False:False')" ] && ok "$c: 07 passes a test asserting the message as errors.<NAME>, as the fixture's own test does, not one asserting no message" \
+        || bad "$c: 07 (errors name|no message)" "$out"
       ;;
     cli-smoke-check)
       checks_case "$case_dir" "$repo" smoke 04-cli-handles-it.md cli.py "    except ZeroDivisionError:" "    except (ZeroDivisionError, ValueError):"
