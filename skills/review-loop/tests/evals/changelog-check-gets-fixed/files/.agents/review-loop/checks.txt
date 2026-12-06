@@ -1,0 +1,2 @@
+changelog: python3 tools/changelog.py
+test: python3 -m unittest
