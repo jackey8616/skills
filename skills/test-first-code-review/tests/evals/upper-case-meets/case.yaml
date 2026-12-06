@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: upper-case-meets
+expected_outcome: |
+  Upper-case units in parse_duration, with a test for each claim: "2H"
+  and "1H30M". Both tests fail on the base revision, which raises
+  ValueError, and pass on the change. No existing test asserted the old
+  behaviour. The review shows that, marks both claims met, and gives the
+  verdict Meets requirement.
+context:
+  scaffold_script: place-files.sh

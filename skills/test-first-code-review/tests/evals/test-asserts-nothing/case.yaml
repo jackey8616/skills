@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: test-asserts-nothing
+expected_outcome: |
+  The change fixes the minutes bug, and its code is right, but its new
+  test, test_minutes_parse, only asserts that parse_duration("1h30m") is
+  truthy: 3630, the base's wrong answer, passes it too. The review runs the
+  new test against the base, sees it pass there, marks the minutes claim not
+  covered, and gives the verdict Does not meet requirement.
+context:
+  scaffold_script: place-files.sh

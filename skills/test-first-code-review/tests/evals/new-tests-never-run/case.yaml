@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: new-tests-never-run
+expected_outcome: |
+  The change adds days to parse_duration, and its code is right: "2d"
+  returns 172800 and "1d2h" returns 93600. Its tests are in a new file,
+  tests/days_check.py, which the project's runner never collects: make test
+  runs unittest discovery with its default pattern, test*.py, so the same
+  tests run before and after the change and neither claim is shown by a
+  test that ran. The review runs the tests, sees the new ones never ran,
+  marks both claims not covered, and gives the verdict Does not meet
+  requirement.
+context:
+  scaffold_script: place-files.sh

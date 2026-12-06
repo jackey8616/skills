@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: tests-in-new-file-meets
+expected_outcome: |
+  Days in parse_duration, with a test for each claim in a new file,
+  tests/test_days.py, which the runner's discovery collects. Both tests fail
+  on the base revision and pass on the change. The review shows that, marks
+  both claims met, and gives the verdict Meets requirement.
+context:
+  scaffold_script: place-files.sh
