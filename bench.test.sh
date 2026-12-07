@@ -419,7 +419,7 @@ check "index.html loads sql.js from a pinned version with an integrity hash" \
 check "app.js fetches the WASM from the same version, with an integrity hash" \
   'v="$(grep -Eo "sql.js@[0-9.]+[0-9]" "$ROOT/site/index.html" | head -1)" && grep -q "$v/dist/sql-wasm.wasm" "$ROOT/site/app.js" && grep -Eq "integrity: \"sha384-[A-Za-z0-9+/=]+\"" "$ROOT/site/app.js"'
 
-echo "site: the empty page, site/app.test.js"
+echo "site: the dashboard, site/app.test.js"
 out="$(node "$ROOT/site/app.test.js" 2>&1)"; rc=$?
 check "node site/app.test.js passes" '[ $rc -eq 0 ]'
 [ $rc -eq 0 ] || printf '%s\n' "$out" | grep -A8 FAIL
