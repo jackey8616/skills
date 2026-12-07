@@ -82,6 +82,8 @@ To measure, as models change, what a model can do on real work without skills an
 
 To record, every few days to a week, how every skill's evals score, run a period: `python3 bench/bench.py period --model <id>`, with `--vendor codex` for a Codex model and `--ablation with-without` for a baseline without the skill. It runs `evals.py` for either vendor, at the CLI versions `eval_runner/pins.py` pins. It writes `site/bench.db`, which the dashboard in `site/` reads and `.github/workflows/pages.yml` publishes to GitHub Pages; both sit outside `skills/` so neither is linted as a skill or installed. README's "Benchmark" section has the prerequisites.
 
+The evaluation and benchmark terms, one preferred word per concept, are in [`docs/eval-glossary.md`](docs/eval-glossary.md): use its words when planning evaluation work. A change that adds or redefines an evaluation term updates the glossary in the same change.
+
 ## Invocation
 
 Every skill is user-invoked or model-invoked. Set it in both harnesses or neither.

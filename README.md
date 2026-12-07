@@ -68,6 +68,8 @@ User-invoked — type the name to run it.
 
 ## Benchmark
 
+The evaluation and benchmark terms used here, one preferred word per concept: [docs/eval-glossary.md](docs/eval-glossary.md).
+
 The skills' behaviour evals are run by hand as periods, every few days to a week, on a Claude Code model or a Codex model, and each period is recorded in [`site/bench.db`](site/bench.db), a SQLite database. The dashboard, **https://jackey8616.github.io/skills/**, reads it in the browser and shows each skill's mean score, the mean of its cases' scores, period by period, each model labelled with its vendor, each case's score, the models side by side at one commit, each compared only on cases every model scored, and a table of periods: date, vendor, model, the CLI's version, the judge of its LLM graders, commit, runs per case and token counts, so you can tell whether a score moved with the model, the CLI, the judge, or the skills. It answers two questions apart. Does the agent follow the skill? That is the score, with the skill only. Is the result better with the skill? That is the outcome: for a case with an outcome check, the share of runs whose final tree passed it, with the skill and without it, each arm's tokens and time a run beside it.
 
 Run a period from the repo root, with a clean working tree:
