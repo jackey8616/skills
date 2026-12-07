@@ -92,8 +92,10 @@ body {
 code, .grader-head code, #grader-dialog h3 {
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
-/* Figures in a column line up. */
-.rates td, .runs td, .tip { font-variant-numeric: tabular-nums; }
+/* Figures in a column line up: tabular digits in the cells that hold only
+   figures. Inter's tabular forms widen a hyphen too, so never on names. */
+.rates td.fig, .rates td.stat, .runs td:is(:nth-child(1), :nth-child(2), :nth-child(8), :nth-child(9), :nth-child(10)),
+.partial-cases td:nth-child(n+4) { font-variant-numeric: tabular-nums; }
 main {
   max-width: 1200px;
   margin: 0 auto;
@@ -243,6 +245,9 @@ thead th { font-weight: 600; }
 .runs { font-size: 0.85em; }
 .runs td, .runs th { vertical-align: middle; white-space: nowrap; }
 .run-model { display: flex; align-items: center; }
+.partial-run h3 .sub { display: inline; margin-left: 8px; }
+.partial-cases { font-size: 0.85em; }
+.partial-cases td, .partial-cases th { white-space: nowrap; }
 .tip {
   position: fixed;
   z-index: 10;

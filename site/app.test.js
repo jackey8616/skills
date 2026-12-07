@@ -494,6 +494,54 @@ test("index.html holds the status line and the container app.js fills in, and lo
   assert.match(html, /<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/sql\.js@[0-9.]+\/dist\/sql-wasm\.js" integrity="sha384-[A-Za-z0-9+/=]+" crossorigin="anonymous"><\/script>/);
 });
 
+// ---- The Partial report ----------------------------------------------------------
+
+test("on the committed bench.db, the Partial report lists each partial shown run's cases that errored or fell short, as the result tables hold them", () => {
+  const blocks = compareBlocks(latestRuns(committed.runs));
+  const report = app.partialReport(committed, blocks);
+  const partial = query(COMMITTED, "SELECT id FROM benchmark_runs WHERE partial = 1").map((r) => r[0]);
+  assert.deepEqual(report.map((p) => p.run.id), partial);
+  for (const { run, items } of report) {
+    const want = [];
+    for (const kind of ["complete", "follow"]) {
+      for (const [skill, c, runs, errors, usage] of query(COMMITTED, `SELECT skill, case_name, runs, errors, usage_runs FROM ${kind}_results
+        WHERE benchmark_run_id = ${run.id} AND (errors > 0 OR runs < ${run[`${kind}_runs_per_case`]}) ORDER BY skill, case_name`)) {
+        want.push({ kind, skill, case: c, runs, of: run[`${kind}_runs_per_case`], errors, usage, missing: false });
+      }
+    }
+    assert.deepEqual(items, want);
+  }
+  assert.ok(report[0].items.length > 0, "the committed partial run has cases that explain it");
+  const section = page.match(/<section id="partial">[\s\S]*?<\/section>/)[0];
+  const at = (id) => page.indexOf(`<section id="${id}">`);
+  assert.ok(at("follow") < at("partial") && at("partial") < at("runs"), "after the follow rate, before the runs table");
+  const [skill, c, runs, errors, usage] = query(COMMITTED, "SELECT skill, case_name, runs, errors, usage_runs FROM follow_results WHERE benchmark_run_id = 3 AND errors > 0 ORDER BY skill, case_name LIMIT 1")[0];
+  assert.ok(section.includes(`<tr data-rate="follow" data-skill="${skill}" data-case="${c}"><td>Follow rate</td><td>${skill}</td><td>${c}</td>` +
+    `<td>${runs} of 3</td><td>${errors}</td><td>${usage} of ${runs}</td></tr>`));
+});
+test("the Partial report: a case another run at the commit has and it lacks, a partial run no case explains, and none with no partial run shown", () => {
+  const file = madeDb([
+    run(1, "a"), run(2, "b", { partial: 1 }), run(3, "c", { partial: 1, commit: "d".repeat(40) }),
+    complete(1, "s", "c1", 10, 5, 0), complete(2, "s", "c1", 10, 5, 0),
+    follow(1, "s", "c1", 3, 3, 0, 1), follow(1, "s", "c2", 3, 3, 0, 1), follow(2, "s", "c1", 2, 2, 0, 1),
+    follow(3, "s", "c1", 3, 3, 0, 1),
+  ].join("\n"));
+  const data = loadData(pyDb(file));
+  const report = app.partialReport(data, compareBlocks(latestRuns(data.runs)));
+  assert.deepEqual(report.map((p) => [p.run.id, p.items.map((i) => [i.kind, i.case, i.runs, i.missing])]), [
+    [3, []],
+    [2, [["follow", "c1", 2, false], ["follow", "c2", 0, true]]],
+  ]);
+  const html = renderPage(data);
+  assert.match(html, /<td>Follow rate<\/td><td>s<\/td><td>c2<\/td><td colspan="3">not in this run<\/td>/);
+  assert.match(html, /<td>Follow rate<\/td><td>s<\/td><td>c1<\/td><td>2 of 3<\/td><td>0<\/td><td>2 of 2<\/td>/);
+  assert.match(html, /c \(Claude Code\)<span class="partial-mark"[^>]*>partial<\/span><span class="sub">#3, Commit ddddddd<\/span><\/h3><p class="note">None of its cases explains it/);
+  const whole = madeDb([run(1, "a"), follow(1, "s", "c1", 3, 3, 0, 1)].join("\n"));
+  assert.doesNotMatch(pageOf(whole), /id="partial"/, "no section when no shown run is partial");
+  const later = madeDb([run(1, "a", { partial: 1 }), run(2, "a"), follow(1, "s", "c1", 3, 1, 2, 1), follow(2, "s", "c1", 3, 3, 0, 1)].join("\n"));
+  assert.doesNotMatch(pageOf(later), /id="partial"/, "an earlier partial run the sections don't show isn't reported");
+});
+
 // ---- Languages -----------------------------------------------------------------
 
 const I18N = require("./i18n.js");
@@ -560,7 +608,7 @@ test("in Traditional Chinese the committed bench.db's page has the same figures,
       `${pct(reached, runs - errors)}${mark(id) ? " 不完整" : ""} 達成 ${reached} / 共 ${runs} 次 · 出錯 ${errors}`);
     assert.ok(zh.includes(`達成\u00a0${reached} / 共\u00a0${runs}\u00a0次 · 出錯\u00a0${errors}`), "a count kept on the line of its label");
     for (const w of ["<h2>完成率</h2>", "<h2>遵循率</h2>", "<th scope=\"col\">Skill 與 case</th>", ">詳情</button>", "<th scope=\"row\">每次 run</th>",
-      "<th scope=\"row\">總計</th>", ">開始時間</th>", "<h2>Benchmark run 紀錄</h2>", ">關閉</button>"]) assert.ok(zh.includes(w), w);
+      "<th scope=\"row\">總計</th>", ">開始時間</th>", "<h2>Benchmark run 紀錄</h2>", ">關閉</button>", "<h2>不完整報告</h2>", "<th scope=\"col\">回報 token 的 run</th>"]) assert.ok(zh.includes(w), w);
     const words = wordsOf(zh, committed);
     for (const w of ["reached", "missed", "errored", "passed", "score", "not run", "Per run", "Cached", "In all", "Outcome",
       "Skill and case", "all cases", "Details", "Close", "Commit is", "Started", "Model", "Judge", "Runs per case", "Input",

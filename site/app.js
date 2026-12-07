@@ -468,6 +468,63 @@ function cardsSection(data) {
   return `<section id="skills"><h2>${t("skills.title")}</h2><p class="note">${t("skills.note")}</p>${cardKey(data, colors)}<div class="cards">${cards}</div></section>`;
 }
 
+// The Partial report: for each partial run among those the rate sections
+// show, what the database says went short. A case of either rate whose runs
+// errored or fell short of the run's runs per case, and one that another run
+// at the same commit has and it lacks. Why a run errored isn't recorded
+// (bench.py keeps no run's output), nor that the cases changed while it ran:
+// a partial run none of its cases explains says so. Returns
+// [{ run, items: [{ kind, skill, case, runs, of, errors, usage, missing }] }].
+function partialReport(data, blocks) {
+  const out = [];
+  for (const block of blocks) {
+    for (const run of block.runs.filter((r) => r.partial)) {
+      const items = [];
+      for (const kind of ["complete", "follow"]) {
+        const rs = kind === "complete" ? data.complete : data.follow;
+        const of = run[`${kind}_runs_per_case`] ?? null;
+        const mine = rs.filter((r) => r.benchmark_run_id === run.id);
+        for (const r of mine) {
+          if (r.errors > 0 || (of != null && r.runs < of)) {
+            items.push({ kind, skill: r.skill, case: r.case_name, runs: r.runs, of, errors: r.errors, usage: r.usage_runs ?? null, missing: false });
+          }
+        }
+        const have = new Set(mine.map((r) => `${r.skill}\u0000${r.case_name}`));
+        const others = rs.filter((r) => r.benchmark_run_id !== run.id && block.runs.some((b) => b.id === r.benchmark_run_id));
+        for (const k of uniq(others.map((r) => `${r.skill}\u0000${r.case_name}`))) {
+          if (have.has(k)) continue;
+          const [skill, c] = k.split("\u0000");
+          items.push({ kind, skill, case: c, runs: 0, of, errors: 0, usage: null, missing: true });
+        }
+      }
+      const order = (i) => `${i.kind === "complete" ? 0 : 1}\u0000${i.skill}\u0000${i.case}`;
+      items.sort((x, y) => (order(x) < order(y) ? -1 : order(x) > order(y) ? 1 : 0));
+      out.push({ run, items });
+    }
+  }
+  return out;
+}
+
+function partialSection(data, blocks) {
+  const report = partialReport(data, blocks);
+  if (!report.length) return "";
+  const parts = report.map(({ run, items }) => {
+    const head = `<h3>${esc(modelLabel(run))}${partialMark()}<span class="sub">#${run.id}, ` +
+      `${t("block.commit")} ${esc(String(run.commit_sha).slice(0, 7))}</span></h3>`;
+    if (!items.length) return `<div class="partial-run">${head}<p class="note">${t("partialReport.unexplained")}</p></div>`;
+    const rows = items.map((i) => `<tr data-rate="${i.kind}" data-skill="${esc(i.skill)}" data-case="${esc(i.case)}">` +
+      `<td>${t(`rate.${i.kind}`)}</td><td>${esc(i.skill)}</td><td>${esc(i.case)}</td>` +
+      (i.missing
+        ? `<td colspan="3">${t("partialReport.missing")}</td>`
+        : `<td>${t("partialReport.runs", i.runs, i.of ?? "–")}</td><td>${i.errors}</td><td>${t("partialReport.runs", i.usage ?? "–", i.runs)}</td>`) +
+      "</tr>").join("");
+    return `<div class="partial-run">${head}<div class="scroll"><table class="partial-cases"><thead><tr>` +
+      ["rate", "skill", "case", "runs", "errored", "tokens"].map((k) => `<th scope="col">${t(`partialReport.col.${k}`)}</th>`).join("") +
+      `</tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  });
+  return `<section id="partial"><h2>${t("partialReport.title")}</h2><p class="note">${t("partialReport.note")}</p>${parts.join("")}</section>`;
+}
+
 // The runs table's columns: each its heading, the benchmark_runs columns it
 // shows, and how it writes them. A column shows when the database has any of
 // its fields; a field none of them names is shown as stored, after them.
@@ -513,6 +570,7 @@ function renderPage(data) {
     cardsSection(data),
     rateSection("complete", data, blocks),
     rateSection("follow", data, blocks),
+    partialSection(data, blocks),
     runsSection(data),
     graderDialogHtml(),
   ].join("");
@@ -694,6 +752,6 @@ if (typeof document !== "undefined") main();
 else if (typeof module !== "undefined") {
   module.exports = {
     setLang, t, notShownText, tokens, statusText, countRuns, loadData, rows, completeFigure, followFigure, latestRuns, compareBlocks,
-    cardSeries, skillCard, renderPage, esc,
+    cardSeries, skillCard, partialReport, renderPage, esc,
   };
 }

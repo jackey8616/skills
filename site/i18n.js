@@ -89,6 +89,21 @@ const STRINGS = {
     "runs.cached": (t) => `${t} cached`,
     "runs.output": "Output",
     "runs.time": "Time",
+
+    "partialReport.title": "Partial report",
+    "partialReport.note": "What went short in each partial run shown above: the cases whose runs errored or fell short " +
+      "of its runs per case, and those another run at the same commit has and it lacks. Why a run errored isn't " +
+      "recorded: the database keeps no run's output.",
+    "partialReport.unexplained": "None of its cases explains it: the reason isn't recorded. The cases may have " +
+      "changed while it ran.",
+    "partialReport.missing": "not in this run",
+    "partialReport.runs": (n, of) => `${n} of ${of}`,
+    "partialReport.col.rate": "Rate",
+    "partialReport.col.skill": "Skill",
+    "partialReport.col.case": "Case",
+    "partialReport.col.runs": "Runs",
+    "partialReport.col.errored": "Errored",
+    "partialReport.col.tokens": "Tokens reported",
   },
 
   "zh-TW": {
@@ -166,6 +181,19 @@ const STRINGS = {
     "runs.cached": (t) => `快取 ${t}`,
     "runs.output": "輸出",
     "runs.time": "時間",
+
+    "partialReport.title": "不完整報告",
+    "partialReport.note": "上方顯示的每筆不完整 run 缺了什麼：run 出錯或少於每個 case 應跑次數的 case，以及同一個 commit " +
+      "的其他 run 有、這筆卻沒有的 case。run 出錯的原因沒有記錄：資料庫不保存任何 run 的輸出。",
+    "partialReport.unexplained": "沒有任何 case 能說明原因：原因沒有記錄，可能是執行期間 case 被改了。",
+    "partialReport.missing": "這筆 run 沒有",
+    "partialReport.runs": (n, of) => `${n} / ${of}`,
+    "partialReport.col.rate": "比率",
+    "partialReport.col.skill": "Skill",
+    "partialReport.col.case": "Case",
+    "partialReport.col.runs": "Run 數",
+    "partialReport.col.errored": "出錯",
+    "partialReport.col.tokens": "回報 token 的 run",
   },
 };
 
