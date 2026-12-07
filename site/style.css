@@ -199,4 +199,4 @@ svg .pt { cursor: default; }
 .filter-text { margin: 0; font-weight: 600; }
 .filter-note { margin: 2px 0 0; font-size: 0.85em; }
 .filter-note[hidden] { display: none; }
-.filter[hidden], .rates[hidden], tbody[hidden], .block:has(> .rates[hidden]) > h3 { display: none; }
+.filter[hidden], .rates[hidden], tbody[hidden], .block:has(> .rates[hidden]) > h3, .block:has(> .rates[hidden]) > .alone { display: none; }
