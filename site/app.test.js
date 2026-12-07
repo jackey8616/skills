@@ -173,7 +173,7 @@ test("the runs table writes each run as the rest of the page does: its time to t
   assert.deepEqual(tds, [
     "1",
     "2026-12-01 00:00 UTC",
-    'a<span class="partial-mark" title="A partial benchmark run: a run errored, or a case is short of its runs">partial</span><span class="sub">Claude Code</span>',
+    '<div class="run-model"><div>a<span class="sub">Claude Code</span></div><span class="partial-mark" title="A partial benchmark run: a run errored, or a case is short of its runs">partial</span></div>',
     "2.1.314 (Claude Code)",
     `<a href="https://github.com/jackey8616/skills/commit/${"f".repeat(40)}"><code>fffffff</code></a>`,
     'judge<span class="sub">through claude plugin eval</span>',

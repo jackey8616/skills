@@ -184,6 +184,7 @@ thead th { font-weight: 600; }
 .scroll { overflow-x: auto; }
 .runs { font-size: 0.85em; }
 .runs td, .runs th { vertical-align: middle; white-space: nowrap; }
+.run-model { display: flex; align-items: center; }
 .tip {
   position: fixed;
   z-index: 10;

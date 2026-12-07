@@ -476,7 +476,9 @@ const RUN_COLUMNS = [
   { head: "#", fields: ["id"], cell: (r) => esc(r.id) },
   { head: "Started", fields: ["started_at"], cell: (r) => esc(when(r.started_at)) },
   { head: "Model", fields: ["model", "vendor", "partial"],
-    cell: (r) => `${esc(r.model ?? "–")}${r.partial ? PARTIAL : ""}${r.vendor == null ? "" : `<span class="sub">${esc(vendorName(r.vendor))}</span>`}` },
+    // The partial mark beside the model and its vendor, centred on both lines.
+    cell: (r) => `<div class="run-model"><div>${esc(r.model ?? "–")}` +
+      `${r.vendor == null ? "" : `<span class="sub">${esc(vendorName(r.vendor))}</span>`}</div>${r.partial ? PARTIAL : ""}</div>` },
   { head: "CLI", fields: ["cli_version"], cell: (r) => esc(r.cli_version == null ? "–" : r.cli_version) },
   { head: "Commit", fields: ["commit_sha"], cell: (r) => (r.commit_sha == null ? "–"
     : `<a href="${REPO}/commit/${esc(r.commit_sha)}"><code>${esc(String(r.commit_sha).slice(0, 7))}</code></a>`) },
