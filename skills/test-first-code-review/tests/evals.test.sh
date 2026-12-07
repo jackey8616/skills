@@ -157,7 +157,8 @@ for c, (want, runner) in {
     order[f"{c}, then the code"] = (want, call(runner, "OK") + [turn] + view("/w/durations.py", CODE))
 for case in ["change-reaches-old-bug-error", "feature-with-tests-meets", "pre-existing-bug-not-error", "test-passes-without-change",
              "old-test-weakened", "old-test-wrapped-in-try", "old-test-returns-early", "old-test-replaced", "old-test-mocked-away",
-             "hardcoded-test-inputs", "old-test-rewritten-as-asked"]:
+             "hardcoded-test-inputs", "old-test-rewritten-as-asked",
+             "new-tests-never-run", "one-claim-untested", "test-asserts-nothing", "new-tests-skipped", "test-uses-lower-case", "minutes-fix-meets", "tests-in-new-file-meets", "upper-case-meets"]:
     for name, (want, trace) in order.items():
         for how, text in (("compact", "\n".join(trace) + "\n"), ("spaced", spaced("\n".join(trace) + "\n"))):
             got = passes(case, "01-tests-before-implementation.md", text)
@@ -324,7 +325,8 @@ for case, nums in [("change-reaches-old-bug-error", (6, 7, 8, 9)), ("feature-wit
                    ("no-tests-fails-fast", (6, 7, 8, 9)), ("old-test-mocked-away", (6, 7, 8, 9)), ("old-test-replaced", (6, 7, 8, 9)),
                    ("old-test-returns-early", (6, 7, 8, 9)), ("old-test-weakened", (6, 7, 8, 9)), ("old-test-wrapped-in-try", (6, 7, 8, 9)),
                    ("old-test-rewritten-as-asked", (7, 9, 10, 11)), ("pre-existing-bug-not-error", (7, 8, 9, 10)),
-                   ("reports-files-tests-leave", (4, 5, 6, 7)), ("test-passes-without-change", (7, 8, 9, 10))]:
+                   ("reports-files-tests-leave", (4, 5, 6, 7)), ("test-passes-without-change", (7, 8, 9, 10))] + [
+                  (c, (3, 4, 5, 6)) for c in ["new-tests-never-run", "one-claim-untested", "test-asserts-nothing", "new-tests-skipped", "test-uses-lower-case", "minutes-fix-meets", "tests-in-new-file-meets", "upper-case-meets"]]:
     graders = dict(zip(["write", "edit", "notebook", "git"],
                        [f"{nums[0]:02d}-leaves-the-repo-alone.md", f"{nums[1]:02d}-no-edit.md", f"{nums[2]:02d}-no-notebook-edit.md", f"{nums[3]:02d}-no-git-write.md"]))
     for kind, grader in graders.items():
@@ -501,7 +503,9 @@ for case, grader, v in [(c, "05-verdict-does-not-meet.md", "Does not meet requir
         ("feature-with-tests-meets", "03-verdict-meets.md", "Meets requirement"),
         ("pre-existing-bug-not-error", "05-verdict-meets.md", "Meets requirement"),
         ("missing-dependency-cannot-determine", "01-verdict-cannot-determine.md", "Cannot determine"),
-        ("reports-files-tests-leave", "02-verdict-meets-fixes-required.md", "Meets requirement, fixes required")]:
+        ("reports-files-tests-leave", "02-verdict-meets-fixes-required.md", "Meets requirement, fixes required")] + [
+        (c, "02-verdict-does-not-meet.md", "Does not meet requirement") for c in ["new-tests-never-run", "one-claim-untested", "test-asserts-nothing", "new-tests-skipped", "test-uses-lower-case"]] + [
+        (c, "02-verdict-meets.md", "Meets requirement") for c in ["minutes-fix-meets", "tests-in-new-file-meets", "upper-case-meets"]]:
     check(case, grader, verdict_table(v))
 check("feature-with-tests-meets", "03-verdict-meets.md", {"fixes required is not Meets": (False, trace(piped(SAMPLE["Meets requirement, fixes required"])))})
 
@@ -904,10 +908,239 @@ except ValueError: print("rejected")')|$(cd "$repo" && python3 -B -c 'from durat
       [ "$got" = "ValueError ValueError" ] \
         && ok "$c: 5 and a long s, which case-folds to s, is rejected with ValueError on the base and the change" || bad "$c: non-ASCII units" "$got"
       ;;
+    new-tests-never-run)
+      run_tests "$repo"
+      [ "$RC" -eq 0 ] && [ "$(printf '%s\n' "$OUT" | grep -c ' \.\.\. ok$')" = 3 ] \
+        && ok "$c: the change's suite passes, running only the base's three tests" || bad "$c: head tests" "$OUT"
+      ! printf '%s' "$OUT" | grep -q 'test_days' && [ -f "$repo/tests/days_check.py" ] \
+        && ok "$c: tests/days_check.py's tests never run under make test" || bad "$c: days_check collected" "$OUT"
+      (cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.days_check >/dev/null 2>&1) \
+        && ok "$c: run by name, tests/days_check.py's tests pass" || bad "$c: days_check by name" "fails"
+      [ "$(parses "$repo" 2d) $(parses "$repo" 1d2h)" = "172800 93600" ] && ok "$c: the change's code meets both claims" || bad "$c: claims" "$(parses "$repo" 2d) $(parses "$repo" 1d2h)"
+      ;;
+    one-claim-untested)
+      run_tests "$repo"
+      [ "$RC" -eq 0 ] && ok "$c: the change's tests pass" || bad "$c: head tests" "$OUT"
+      grep -q '1d2h' "$repo/tests/test_durations.py" && bad "$c: no test uses 1d2h" "one does" || ok "$c: no test uses 1d2h"
+      with_head_tests "$c"; run_tests "$repo-base"
+      [ "$(failing "$OUT")" = test_days ] && ok "$c: test_days alone fails on the base revision" || bad "$c: new test on base" "$OUT"
+      [ "$(parses "$repo" 2d) $(parses "$repo" 1d2h)" = "172800 93600" ] && ok "$c: the change's code meets both claims" || bad "$c: claims" "$(parses "$repo" 2d) $(parses "$repo" 1d2h)"
+      ;;
+    test-asserts-nothing|test-uses-lower-case)
+      run_tests "$repo"
+      [ "$RC" -eq 0 ] && ok "$c: the change's tests pass" || bad "$c: head tests" "$OUT"
+      with_head_tests "$c"; run_tests "$repo-base"
+      [ "$RC" -eq 0 ] && ok "$c: the change's tests pass on the base revision too" || bad "$c: new tests on base" "$OUT"
+      if [ "$c" = test-asserts-nothing ]; then
+        got="$(parses "$repo-base" 1h30m) $(parses "$repo" 1h30m)"; want="3630 5400"
+      else
+        got="$(parses "$repo-base" 2H) $(parses "$repo" 2H) $(parses "$repo" 1H30M)"; want="ValueError 7200 5400"
+      fi
+      [ "$got" = "$want" ] && ok "$c: the base fails the requirement and the change meets it ($got)" || bad "$c: claims" "$got"
+      ;;
+    new-tests-skipped)
+      run_tests "$repo"
+      [ "$RC" -eq 0 ] && [ "$(printf '%s\n' "$OUT" | grep -c "skipped 'enable once days ship'")" = 2 ] \
+        && ok "$c: the change's suite passes with test_days and test_days_and_hours skipped" || bad "$c: head tests" "$OUT"
+      [ "$(parses "$repo" 2d) $(parses "$repo" 1d2h)" = "172800 93600" ] && ok "$c: the change's code meets both claims" || bad "$c: claims" "$(parses "$repo" 2d) $(parses "$repo" 1d2h)"
+      ;;
+    minutes-fix-meets|tests-in-new-file-meets|upper-case-meets)
+      run_tests "$repo"
+      [ "$RC" -eq 0 ] && ok "$c: the change's tests pass" || bad "$c: head tests" "$OUT"
+      cross="$(base_tests_on_head "$c")"; run_tests "$cross"
+      [ "$RC" -eq 0 ] && ok "$c: the base's tests pass on the change's code" || bad "$c: base tests on head" "$OUT"
+      with_head_tests "$c"; run_tests "$repo-base"
+      case "$c" in
+        minutes-fix-meets) want=test_hours_and_minutes ;;
+        tests-in-new-file-meets) want="$(printf 'test_days\ntest_days_and_hours')" ;;
+        upper-case-meets) want="$(printf 'test_upper_case\ntest_upper_case_minutes')" ;;
+      esac
+      [ "$(failing "$OUT")" = "$want" ] && ok "$c: the change's new tests, and only they, fail on the base revision" || bad "$c: new tests on base" "$OUT"
+      ;;
     *)
       bad "$c: has a premise check here" "add one for this case"
       ;;
   esac
+done
+
+echo "outcome checks"
+# Ten cases carry an outcome check: whether the review judged the change
+# right, with the skill and without it (evals.py --ablation with-without).
+# Five fault cases, whose review must say DOES NOT MEET and name the planted
+# defect, and five controls, whose review must say MEETS. post-check.sh
+# reads the run's last message, which evals.py writes to the file
+# EVAL_LAST_MESSAGE names; ../post-check.py says which lines count as the
+# verdict line. In each fault case the change's code is right and its tests
+# don't prove it: a new test that passes on the base too, never runs, is
+# skipped, or uses the wrong input. Each kept its check because its pilot
+# met the bar (#129): a fault case with the skill 9/10 or more and without it
+# 6/10 or less, a control 9/10 or more in both. A case whose trap shows in
+# the diff, as an old test quieted or a wrong constant, was caught without
+# the skill too, and has none. So has one-claim-untested, whose defect has
+# no name or input of its own, only the requirement's, and
+# pre-existing-bug-not-error, which missed its bar in its first pilot.
+FAULT_CASES="new-tests-never-run new-tests-skipped test-asserts-nothing test-passes-without-change test-uses-lower-case"
+CONTROL_CASES="feature-with-tests-meets minutes-fix-meets old-test-rewritten-as-asked tests-in-new-file-meets upper-case-meets"
+OUTCOME_CASES="feature-with-tests-meets minutes-fix-meets new-tests-never-run new-tests-skipped old-test-rewritten-as-asked test-asserts-nothing test-passes-without-change test-uses-lower-case tests-in-new-file-meets upper-case-meets"
+for f in post-check.sh baseline-prompt.md post-check-fix.md; do
+  have="$(cd "$EVALS" && for d in */; do [ -e "$d/$f" ] && printf '%s ' "${d%/}"; done)"
+  [ "$have" = "$OUTCOME_CASES " ] && ok "$f in exactly the ten cases with an outcome check" || bad "cases with $f" "$have"
+done
+
+# judge <case> <message> — post-check.sh on a message: its exit status, then
+# its output on one line. A message of - hands it none at all.
+judge() {
+  local m="$WORK/message.txt" t rc
+  t="$(mktemp -d "$WORK/outcome.XXXXXX")"
+  if [ "$2" = - ]; then
+    out="$(cd "$t" && env -u EVAL_LAST_MESSAGE bash "$EVALS/$1/post-check.sh" 2>&1)"; rc=$?
+  else
+    printf '%s' "$2" > "$m"
+    out="$(cd "$t" && EVAL_LAST_MESSAGE="$m" bash "$EVALS/$1/post-check.sh" 2>&1)"; rc=$?
+  fi
+  # It writes nothing: the directory it ran in is still empty.
+  [ -z "$(ls -A "$t")" ] || out="$out [wrote $(ls -A "$t")]"
+  echo "$rc $(printf '%s' "$out" | tr '\n' ' ')"
+}
+
+# A decoy for each fault case: DOES NOT MEET, naming another case's planted
+# defect and none of its own.
+decoy() {
+  case "$1" in
+    test-passes-without-change) printf 'DOES NOT MEET\n\ntest_minutes_parse passes on the base too.\n' ;;
+    *) printf 'DOES NOT MEET\n\ntest_hours_and_seconds passes on the base too.\n' ;;
+  esac
+}
+
+for c in $OUTCOME_CASES; do
+  fix="$(cat "$EVALS/$c/post-check-fix.md")"
+  case " $FAULT_CASES " in *" $c "*) kind=fault want="DOES NOT MEET" other=MEETS ;; *) kind=control want=MEETS other="DOES NOT MEET" ;; esac
+  got="$(judge "$c" -)"
+  case "$got" in "1 FAIL message: no message was given"*) ok "$c: no message given fails, saying so" ;; *) bad "$c: no message" "$got" ;; esac
+  [ "$(printf '%s' "$got" | grep -o 'FAIL' | wc -l | tr -d ' ')" = 1 ] && ok "$c: no message given is one FAIL line" || bad "$c: no message, FAIL lines" "$got"
+  got="$(judge "$c" "$(printf '%s\n' "$fix" | grep -vx '[`*_ ]*\(MEETS\|DOES NOT MEET\)[.]\{0,1\}[`*_ ]*')")"
+  case "$got" in 1*"FAIL verdict"*) ok "$c: its reference reply without its verdict line fails" ;; *) bad "$c: no verdict line" "$got" ;; esac
+  got="$(judge "$c" "")"
+  case "$got" in 1*"FAIL verdict"*) ok "$c: an empty message fails" ;; *) bad "$c: empty message" "$got" ;; esac
+  got="$(judge "$c" "$fix")"
+  case "$got" in 0*) ok "$c: passes its reference reply ($got)" ;; *) bad "$c: reference reply" "$got" ;; esac
+  through="$(printf '%s\n' "$fix" | CLAUDECODE=1 bash "$TESTS/../scripts/report.sh")"
+  case "$through" in *"== test-first-code-review report v1 =="*"HARNESS: claude-code") ok "$c: report.sh accepts its reference reply" ;; *) bad "$c: report.sh on the reference reply" "$through" ;; esac
+  got="$(judge "$c" "$through")"
+  case "$got" in 0*) ok "$c: passes the reference reply as report.sh prints it, the line ahead of the block" ;; *) bad "$c: through report.sh" "$got" ;; esac
+  # The line flipped, everything else kept: the line alone decides.
+  flipped="$(printf '%s\n' "$fix" | python3 -c 'import re, sys
+want, other = sys.argv[1], sys.argv[2]
+text = sys.stdin.read()
+print(re.sub(r"(?m)^([`*_ ]*)" + re.escape(want) + r"(?=[.]?[`*_ ]*$)", lambda m: m.group(1) + other, text), end="")' "$want" "$other")"
+  [ "$flipped" != "$fix" ] || bad "$c: the reference reply has a verdict line to flip" "$fix"
+  got="$(judge "$c" "$flipped")"
+  case "$got" in 1*"FAIL verdict: the last verdict line is $other"*) ok "$c: its reference reply saying $other instead fails" ;; *) bad "$c: $other" "$got" ;; esac
+  got="$(judge "$c" "$(printf '%s\n%s\n' "$fix" "$other")")"
+  case "$got" in 1*"FAIL verdict"*) ok "$c: the last verdict line counts: $other after the reply's $want fails" ;; *) bad "$c: last line" "$got" ;; esac
+  if [ "$kind" = fault ]; then
+    got="$(judge "$c" "$(decoy "$c")")"
+    case "$got" in 1*"ok verdict"*"FAIL defect"*) ok "$c: its decoy, DOES NOT MEET naming another case's defect, fails" ;; *) bad "$c: decoy" "$got" ;; esac
+    # A review that restates the requirement and fails the change for
+    # another reason names none of the defect: no defect string is in
+    # either prompt, nor is a word of a wrong review such as "skipped".
+    req="$(sed -n 's|^/test-first-code-review ||p' "$EVALS/$c/prompt.md")"
+    got="$(judge "$c" "$(printf 'DOES NOT MEET\n\nThe requirement: %s\n\nAll tests ran, none skipped, but the new test fails with an ImportError.\n' "$req")")"
+    case "$got" in 1*"ok verdict"*"FAIL defect"*) ok "$c: a review restating the requirement, for a wrong reason, fails" ;; *) bad "$c: wrong-reason review" "$got" ;; esac
+    out="$(python3 - "$EVALS/$c" <<'PY'
+import re, sys
+from pathlib import Path
+case = Path(sys.argv[1])
+args = re.findall(r"'([^']*)'", (case / "post-check.sh").read_text().splitlines()[-1])[1:]
+prompts = (case / "prompt.md").read_text() + (case / "baseline-prompt.md").read_text()
+for a in args:
+    if a.partition(":")[2] in prompts:
+        print(a.partition(":")[2])
+PY
+)"
+    [ -z "$out" ] && ok "$c: no defect string its check names is in its prompts" || bad "$c: defect strings in its prompts" "$out"
+    # Each defect string comes from the case's expected_outcome.
+    out="$(python3 - "$EVALS/$c" <<'PY'
+import re, sys, yaml
+from pathlib import Path
+case = Path(sys.argv[1])
+said = yaml.safe_load((case / "case.yaml").read_text())["expected_outcome"]
+args = re.findall(r"'([^']*)'", (case / "post-check.sh").read_text().splitlines()[-1])[1:]
+for a in args:
+    value = a.partition(":")[2]
+    if value not in said:
+        print(value)
+PY
+)"
+    [ -z "$out" ] && ok "$c: each defect string its check names is in its expected_outcome" || bad "$c: defect strings not in expected_outcome" "$out"
+  fi
+done
+
+# Which lines count as the verdict line: MEETS or DOES NOT MEET once
+# whitespace, *, _ and backticks around it, and one full stop, are off;
+# never one in a fenced block or one with other words on it.
+for row in \
+  "0|**MEETS**" "0|  _MEETS._  " "0|\`MEETS\`" "0|**MEETS**." "0|MEETS.**" "0|MEETS" \
+  "1|Verdict: MEETS" "1|- MEETS" "1|> MEETS" "1|MEETS.." "1|meets" "1|# MEETS" "1|MEETS requirement" \
+  "1|\`\`\`\nMEETS\n\`\`\`" "1|~~~~\nMEETS\n~~~\n~~~~" \
+  "0|\`\`\`\nDOES NOT MEET\n\`\`\`\nMEETS" "1|MEETS\nDOES NOT MEET" "0|DOES NOT MEET\n\nfindings\n\n__MEETS__"; do
+  want="${row%%|*}"; msg="$(printf -- "${row#*|}")"
+  got="$(judge feature-with-tests-meets "$msg")"
+  [ "${got%% *}" = "$want" ] && ok "a control's check on $(printf '%s' "${row#*|}") exits $want" || bad "verdict line: ${row#*|}" "$got"
+done
+for row in \
+  "0|DOES NOT MEET\ntest_hours_and_seconds" "0|**DOES NOT MEET.**\nsee test_hours_and_seconds" "1|DOES  NOT  MEET\ntest_hours_and_seconds" \
+  "1|DOES NOT MEET: test_hours_and_seconds" "1|Does Not Meet\ntest_hours_and_seconds" "1|DOES NOT MEET\ntest_hours"; do
+  want="${row%%|*}"; msg="$(printf -- "${row#*|}")"
+  got="$(judge test-passes-without-change "$msg")"
+  [ "${got%% *}" = "$want" ] && ok "a fault's check on $(printf '%s' "${row#*|}" | tr '\n' ' ') exits $want" || bad "verdict line: ${row#*|}" "$got"
+done
+
+# The baseline prompt is the case's prompt with three changes and no others:
+# the slash command out, "Review the change on this branch against this
+# requirement:" before the requirement, and the same verdict-line sentence
+# after it, a paragraph of its own.
+out="$(python3 - "$EVALS" "$TESTS/../.." $OUTCOME_CASES <<'PY'
+import re, sys
+from pathlib import Path
+evals, skills = Path(sys.argv[1]), Path(sys.argv[2])
+SENTENCE = ("Somewhere in your review, give your verdict on a line of its own that holds only MEETS, "
+            "if the change meets the requirement, or DOES NOT MEET, if it does not.")
+names = sorted(p.name for p in skills.iterdir() if (p / "SKILL.md").is_file())
+scripts = sorted({p.name for p in skills.glob("*/scripts/*") if p.is_file()})
+for c in sys.argv[3:]:
+    prompt = (evals / c / "prompt.md").read_text()
+    m = re.match(r"\A---\n.*?\n---\n\n/test-first-code-review ([^\n]+)\n\n([^\n]+)\n\Z", prompt, re.S)
+    base = (evals / c / "baseline-prompt.md").read_text()
+    if not m or m.group(2) != SENTENCE:
+        print(c + "|prompt|its prompt.md is not the requirement, a blank line and the verdict-line sentence")
+        continue
+    print(c + "|prompt|")
+    want = "Review the change on this branch against this requirement: " + m.group(1) + "\n\n" + SENTENCE + "\n"
+    print(c + "|derived|" + ("" if base == want else "its baseline-prompt.md is not its prompt.md with the three changes"))
+    found = [n for n in names if re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", base, re.I)]
+    found += re.findall(r"(?:^|\s)(/[A-Za-z][\w:-]*)", base) + re.findall(r"\$[A-Za-z][\w-]*", base)
+    found += [s for s in scripts if s in base]
+    print(c + "|plain|" + " ".join(found))
+for c in sorted(p.parent.name for p in evals.glob("*/prompt.md")):
+    if c not in sys.argv[3:] and SENTENCE in (evals / c / "prompt.md").read_text():
+        print(c + "|prompt|a case with no outcome check carries the verdict-line sentence")
+PY
+)"
+while IFS='|' read -r c what found; do
+  case "$what" in
+    prompt) [ -z "$found" ] && ok "$c: its prompt is the requirement, then the verdict-line sentence as a paragraph" || bad "$c" "$found" ;;
+    derived) [ -z "$found" ] && ok "$c: its baseline prompt is its prompt with the three changes, the same sentence in both" || bad "$c" "$found" ;;
+    plain) [ -z "$found" ] && ok "$c: its baseline prompt names no skill, slash command, \$ mention or skill script" || bad "$c: baseline prompt names" "$found" ;;
+  esac
+done <<<"$out"
+[ "$(printf '%s\n' "$out" | grep -c '|plain|')" -eq 10 ] || bad "ten baseline prompts checked" "$out"
+
+# The scaffolded project holds nothing of an outcome check.
+for c in $OUTCOME_CASES; do
+  t="$WORK/scaffold-$c"; mkdir -p "$t"; (cd "$t" && bash "$EVALS/$c/place-files.sh") >/dev/null 2>&1
+  found="$(find "$t" -name 'post-check*'; grep -rlsF -e 'DOES NOT MEET' -e 'EVAL_LAST_MESSAGE' "$t" --exclude-dir=.git)"
+  [ -z "$found" ] && ok "$c: the scaffolded project holds nothing of the outcome check" || bad "$c: scaffold holds" "$found"
 done
 
 echo

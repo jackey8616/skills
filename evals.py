@@ -5,8 +5,9 @@ Run artifacts must be outside this repository. --catalog selects every case
 without spending model calls; run executes supported cases and retains evidence.
 A case with an outcome check, a post-check.sh and a baseline-prompt.md beside
 its case.yaml (a post-check.sh alone is claude plugin eval's own), has it run
-on a copy of each run's final tree, in every arm: each run's `outcome` says
-whether its task was done. --outcome-runs gives those cases their own number
+on a copy of each run's final tree, in every arm, with the run's last message
+in the file EVAL_LAST_MESSAGE names, for a task whose product is a reply: each
+run's `outcome` says whether its task was done. --outcome-runs gives those cases their own number
 of runs. --ablation with-without runs each case that has an outcome check a
 second time, with no skill loaded and that prompt, as
 a baseline: report.json keeps its runs with the skill under `runs` and

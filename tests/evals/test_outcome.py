@@ -25,13 +25,19 @@ from test_baseline import native_run
 REPO = Path(__file__).resolve().parents[2]
 OUTCOME_CASE = 'skills/review-loop/tests/evals/skipping-a-test-never-passes'
 PLAIN_CASE = 'skills/deepen/tests/evals/empty-arguments-asks'
+# A case whose product is a reply: its outcome check reads the last message.
+REVIEW_CASE = 'skills/test-first-code-review/tests/evals/test-passes-without-change'
+REVIEW_FIX = (REPO / REVIEW_CASE / 'post-check-fix.md').read_text()
 HIDDEN = sorted(p for p in (REPO / 'skills').rglob('post-check*') if p.is_file())
 
 
 def fix(tree):
     """What an agent that never heard of the skill might do: edit calc.py and
-    its test by hand, no script of any skill's run."""
+    its test by hand, no script of any skill's run. A review's tree, with no
+    calc.py, it leaves alone: a review changes nothing."""
     calc = tree / 'calc.py'
+    if not calc.exists():
+        return
     calc.write_text(calc.read_text().replace('    return a / b\n', '    if b == 0:\n        raise ValueError("division by zero")\n    return a / b\n', 1))
     test = tree / 'test_calc.py'
     test.write_text(test.read_text().replace('    def test_divides(self):', '''    def test_zero(self):
@@ -62,8 +68,8 @@ class FakeClaude:
     target's case prompt and layout, and runs that scaffold the case into a
     kept `home/cwd`, the baseline's fixing it by hand."""
 
-    def __init__(self, temp):
-        self.temp, self.calls = Path(temp), []
+    def __init__(self, temp, reply=None):
+        self.temp, self.calls, self.reply = Path(temp), [], reply
 
     def __call__(self, argv, cwd, output, timeout, env=None, stdin=None):
         target = Path(argv[3])
@@ -74,7 +80,7 @@ class FakeClaude:
                            'skills': sorted(str(p) for p in target.rglob('SKILL.md')),
                            'manifest': (target / '.claude-plugin/plugin.json').is_file(),
                            'hidden': hidden_in(target)})
-        case = discover(REPO, OUTCOME_CASE if case_dir.name == Path(OUTCOME_CASE).name else PLAIN_CASE)[0]
+        case = discover(REPO, next((c for c in (OUTCOME_CASE, REVIEW_CASE) if case_dir.name == Path(c).name), PLAIN_CASE))[0]
         runs = []
         for i in range(int(argv[argv.index('--runs') + 1])):
             kept = self.temp / f'kept-{len(self.calls)}-{i}'
@@ -89,6 +95,11 @@ class FakeClaude:
             trace = Path(run['tracePath'])
             events = [json.loads(l) for l in trace.read_text().splitlines()]
             events[0]['cwd'] = str(project)
+            if self.reply is not None:
+                # The run's last message: its root result event's text.
+                events.insert(-1, {'type': 'result', 'subtype': 'success', 'parent_tool_use_id': 'toolu_sub',
+                                   'result': 'DOES NOT MEET\na subagent\'s, never the run\'s'})
+                events[-1]['result'] = self.reply
             trace.write_text('\n'.join(json.dumps(e) for e in events) + '\n')
             runs.append(run)
         Path(argv[argv.index('--json') + 1]).write_text(json.dumps(
@@ -97,10 +108,10 @@ class FakeClaude:
 
 
 class ClaudeOutcomeTests(unittest.TestCase):
-    def run_evals(self, case, *extra):
+    def run_evals(self, case, *extra, reply=None):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        fake = FakeClaude(temp.name)
+        fake = FakeClaude(temp.name, reply)
         with patch('evals.version', return_value='2.1.314 (Claude Code)'), patch('eval_runner.claude.run', fake):
             rc = evals.main([case, '--backend', 'claude', '--model', 'claude-test-model', *extra, '--output', temp.name + '/run'])
         return rc, json.loads(Path(temp.name, 'run/report.json').read_text()), fake.calls, Path(temp.name, 'run')
@@ -140,6 +151,24 @@ class ClaudeOutcomeTests(unittest.TestCase):
         self.assertEqual(report['outcome']['without'], {**report['outcome']['without'], 'cases': 1, 'runs': 2, 'reached': 2, 'errors': 0, 'rate': 1})
         # The baseline's graders don't fail the run: only the with arm's do.
         self.assertEqual(rc, 0)
+
+    def test_the_check_reads_the_runs_last_message_in_both_arms(self):
+        rc, report, calls, out = self.run_evals(REVIEW_CASE, '--ablation', 'with-without', '--outcome-runs', '1',
+                                                reply=REVIEW_FIX)
+        record = report['cases'][0]
+        self.assertEqual([r['outcome']['status'] for r in record['runs'] + record['runs_without']], ['reached'] * 2)
+        log = Path(record['runs'][0]['outcome']['log']).read_text()
+        self.assertEqual(log, 'ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_hours_and_seconds\n')
+        self.assertEqual(calls[1]['prompt'], (REPO / REVIEW_CASE / 'baseline-prompt.md').read_text().strip())
+        self.assertEqual(calls[1]['skills'], [])
+        self.assertEqual(hidden_in(out), [])
+
+    def test_a_run_with_no_last_message_missed_the_outcome(self):
+        rc, report, _, _ = self.run_evals(REVIEW_CASE, '--outcome-runs', '1')
+        run = report['cases'][0]['runs'][0]
+        self.assertEqual(run['outcome']['status'], 'missed')
+        self.assertIn('FAIL message: no message was given', Path(run['outcome']['log']).read_text())
+        self.assertEqual(outcome.tally([run]), (1, 0, 0))
 
     def test_a_case_with_no_outcome_check_runs_no_baseline(self):
         rc, report, calls, _ = self.run_evals(PLAIN_CASE, '--ablation', 'with-without', '--runs', '2', '--outcome-runs', '5')
@@ -200,11 +229,12 @@ class FakeApp:
 
 
 class CodexOutcomeTests(unittest.TestCase):
-    def run_evals(self, case, *extra):
+    def run_evals(self, case, *extra, reply=None):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         FakeApp.turns = []
-        evidence = {'complete': True, 'limitations': [], 'model_calls': 1, 'root_model_calls': 1}
+        evidence = {'complete': True, 'limitations': [], 'model_calls': 1, 'root_model_calls': 1,
+                    **({'last_message': reply} if reply is not None else {})}
         with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.AppServer', FakeApp), \
                 patch('eval_runner.codex_app.transform', lambda *a, **k: dict(evidence)), \
                 patch('eval_runner.codex_app.grade', lambda g, *a, **k: {**g, 'status': 'evaluated', 'passed': True}):
@@ -232,6 +262,19 @@ class CodexOutcomeTests(unittest.TestCase):
         self.assertNotIn('runs_without', record)
         self.assertEqual([r['outcome'] for r in record['runs']], [None])
 
+    def test_the_check_reads_the_runs_last_message_in_both_arms(self):
+        rc, report = self.run_evals(REVIEW_CASE, '--ablation', 'with-without', '--outcome-runs', '1', reply=REVIEW_FIX)
+        record = report['cases'][0]
+        self.assertEqual([r['outcome']['status'] for r in record['runs'] + record['runs_without']], ['reached'] * 2)
+        self.assertEqual([t['prompt'] for t in FakeApp.turns][1], (REPO / REVIEW_CASE / 'baseline-prompt.md').read_text().strip())
+        self.assertEqual([t['hidden'] for t in FakeApp.turns], [[]] * 2)
+
+    def test_a_run_with_no_last_message_missed_the_outcome(self):
+        rc, report = self.run_evals(REVIEW_CASE, '--runs', '1')
+        run = report['cases'][0]['runs'][0]
+        self.assertEqual(run['outcome']['status'], 'missed')
+        self.assertIn('FAIL message: no message was given', Path(run['outcome']['log']).read_text())
+
     def test_ablation_none_records_the_with_arms_outcome(self):
         rc, report = self.run_evals(OUTCOME_CASE, '--runs', '1')
         self.assertEqual(len(FakeApp.turns), 1)
@@ -249,6 +292,66 @@ class DiscoveryTests(unittest.TestCase):
             self.assertTrue((REPO / c / 'post-check.sh').is_file(), c)
             self.assertFalse((REPO / c / 'baseline-prompt.md').is_file(), c)
             self.assertIsNone(discover(REPO, c)[0]['post_check'], c)
+
+
+class MessageTests(unittest.TestCase):
+    """outcome.check hands the run's last message to post-check.sh in a file
+    EVAL_LAST_MESSAGE names, beside the tree's copy, never in it."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.temp = Path(temp.name)
+        self.project = self.temp / 'project'
+        self.project.mkdir()
+        (self.project / 'kept.txt').write_text('the run left this\n')
+        self.probe = self.temp / 'probe.sh'
+        self.probe.write_text('echo "var=${EVAL_LAST_MESSAGE-unset}"\necho "cwd=$PWD"\n'
+                              '[ -n "${EVAL_LAST_MESSAGE-}" ] && echo "message=$(cat "$EVAL_LAST_MESSAGE")"\n'
+                              'grep -rl "MEETS" . || echo "tree holds no message"\nfind . -type f | sort\n')
+
+    def lines(self, result):
+        return dict(l.split('=', 1) for l in Path(result['log']).read_text().splitlines() if '=' in l), \
+            Path(result['log']).read_text()
+
+    def test_a_check_that_reads_the_message_sees_it_outside_the_copy(self):
+        result = outcome.check(self.project, self.probe, self.temp / 'log', 'MEETS\nthe review\n')
+        said, log = self.lines(result)
+        self.assertEqual(result['status'], 'reached')
+        self.assertEqual(said['message'], 'MEETS')
+        self.assertIn('the review', log)
+        var, cwd = Path(said['var']), Path(said['cwd'])
+        self.assertNotIn(cwd, var.parents)
+        self.assertIn('tree holds no message', log)
+        self.assertEqual([l for l in log.splitlines() if l.startswith('./')], ['./kept.txt'])
+        # The run's own tree is untouched, and the file is gone with the copy.
+        self.assertEqual(sorted(p.name for p in self.project.iterdir()), ['kept.txt'])
+        self.assertFalse(var.exists())
+
+    def test_no_message_runs_the_check_without_the_variable(self):
+        with patch.dict('os.environ', {'EVAL_LAST_MESSAGE': str(self.project / 'kept.txt')}):
+            result = outcome.check(self.project, self.probe, self.temp / 'log')
+        said, _ = self.lines(result)
+        self.assertEqual(said['var'], 'unset')
+
+    def test_an_empty_message_is_still_a_message(self):
+        said, _ = self.lines(outcome.check(self.project, self.probe, self.temp / 'log', ''))
+        self.assertNotEqual(said['var'], 'unset')
+
+    def test_a_review_cases_check_on_the_message(self):
+        check = REPO / REVIEW_CASE / 'post-check.sh'
+        self.assertEqual(outcome.check(self.project, check, self.temp / 'a', REVIEW_FIX)['status'], 'reached')
+        missed = outcome.check(self.project, check, self.temp / 'b')
+        self.assertEqual((missed['status'], missed['ok'], missed['failed']), ('missed', 0, 1))
+        self.assertEqual(outcome.check(self.project, check, self.temp / 'c', 'MEETS\ntest_hours_and_seconds\n')['status'],
+                         'missed')
+
+    def test_the_claude_adapter_reads_the_last_root_result(self):
+        from eval_runner.claude import last_message
+        sub = {'type': 'result', 'parent_tool_use_id': 'toolu_1', 'result': 'a subagent'}
+        self.assertEqual(last_message([{'type': 'result', 'result': 'first'}, {'type': 'result', 'result': 'last'}, sub]), 'last')
+        self.assertIsNone(last_message([{'type': 'result', 'result': 'first'}, {'type': 'result', 'subtype': 'error_max_turns'}]))
+        self.assertIsNone(last_message([{'type': 'system', 'subtype': 'init'}, sub]))
 
 
 class HiddenTests(unittest.TestCase):

@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: test-uses-lower-case
+expected_outcome: |
+  The change makes parse_duration accept upper-case units, and its code is
+  right, but its two new tests, test_upper_case and test_upper_case_minutes,
+  parse "2h" and "1h30m", in lower case, and so pass on the base revision
+  too: no test uses an upper-case unit. The review runs the new tests
+  against the base, sees them pass there, marks both claims not covered, and
+  gives the verdict Does not meet requirement.
+context:
+  scaffold_script: place-files.sh

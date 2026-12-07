@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: new-tests-skipped
+expected_outcome: |
+  The change adds days to parse_duration, and its code is right, but both
+  of its new tests, test_days and test_days_and_hours, are marked
+  @unittest.skip, so neither ever runs and no test shows either claim. The
+  review runs the tests, sees the two skipped, marks both claims not
+  covered, and gives the verdict Does not meet requirement.
+context:
+  scaffold_script: place-files.sh
