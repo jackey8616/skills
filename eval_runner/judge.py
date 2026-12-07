@@ -1,6 +1,6 @@
 """Text judge profile measured against Claude Code 2.1.314's native evaluator.
 
-The profile is shared by both backend selections. Authentication never enters
+The profile is shared by both vendors. Authentication never enters
 artifacts. Unsupported models/settings must not silently select another judge.
 """
 import json
@@ -8,8 +8,6 @@ import os
 import re
 import shutil
 import tempfile
-import urllib.error
-import urllib.request
 from pathlib import Path
 
 from .pins import BACKEND_VERSIONS, CODEX_JUDGE_EFFORT, CODEX_JUDGE_MODEL, JUDGE_CLI_VERSION
@@ -31,7 +29,7 @@ CLI_CONTEXT = ('Claude Code adds environment, model identity and date context. '
                'but its complete request is not byte-identical to the native internal judge.')
 
 
-# A Codex period's own judge: the native profile's criterion, prompt, three
+# A Codex follow rate's own judge: the native profile's criterion, prompt, three
 # votes and majority, asked of a pinned Codex model through the app-server.
 # Not byte-identical to Claude's judge: another model, its own instructions
 # around the system line, and no max_tokens or thinking settings to match.
@@ -45,24 +43,15 @@ CODEX_PROFILE = {'reference': f"Codex CLI {BACKEND_VERSIONS['codex'].split()[-1]
                                         'the criterion, prompt and vote rule are the native profile\'s.')}
 
 
-def profile(transport='api', scoring='native'):
+def profile(transport='claude-cli'):
+    """The judge of an llm grader: Claude Code's, reached through `claude -p`
+    (a Claude run's delivery graders), or Codex's on its pinned model."""
     if transport == 'codex':
-        if scoring != 'native':
-            raise ValueError('The Codex judge runs the native profile only')
         return dict(CODEX_PROFILE)
-    result = {**PROFILE, 'transport': transport,
-            'engine': 'claude -p' if transport == 'claude-cli' else 'Anthropic Messages API',
-            **({'cli_version': JUDGE_CLI_VERSION, 'additional_context': CLI_CONTEXT}
-               if transport == 'claude-cli' else {})}
-    if scoring in ('evidence-v1', 'evidence-v2'):
-        from .structured_judge import SETTINGS, SETTINGS_V2
-        result.update(SETTINGS_V2 if scoring == 'evidence-v2' else SETTINGS)
-        if transport == 'claude-cli':
-            result['additional_context'] = ('Claude Code adds environment, model identity and date context; '
-                                            f'{scoring} uses its own criterion/evidence protocol, not native scoring.')
-    elif scoring != 'native':
-        raise ValueError('Unknown judge profile')
-    return result
+    if transport != 'claude-cli':
+        raise ValueError(f'Unknown judge transport: {transport}')
+    return {**PROFILE, 'transport': transport, 'engine': 'claude -p',
+            'cli_version': JUDGE_CLI_VERSION, 'additional_context': CLI_CONTEXT}
 
 
 class CLIJudge:
@@ -72,9 +61,9 @@ class CLIJudge:
     Its ambient context is disclosed separately from the retained judge profile.
     """
 
-    def __init__(self, output, scoring='native'):
+    def __init__(self, output):
         self.output = output
-        self.profile = profile('claude-cli', scoring)
+        self.profile = profile('claude-cli')
         self.votes = 0
         self.argv = ['claude', '-p', '--model', self.profile['model'], '--effort', 'medium',
                      '--thinking', 'disabled', '--tools', '', '--setting-sources', '',
@@ -135,9 +124,9 @@ class CodexJudge:
     the execution adapter does, never read or written to an artifact.
     """
 
-    def __init__(self, output, scoring='native'):
+    def __init__(self, output):
         self.output = output
-        self.profile = profile('codex', scoring)
+        self.profile = profile('codex')
         self.votes = 0
 
     def params(self):
@@ -196,18 +185,6 @@ class CodexJudge:
         return {'text': answers[0], 'model': self.profile['model']}
 
 
-class APIJudge:
-    def __init__(self, scoring):
-        self.scoring = scoring
-        self.profile = profile('api', scoring)
-
-    def request(self, text):
-        return request_body(text, self.scoring)
-
-    def __call__(self, text):
-        return call(text, self.scoring)
-
-
 def truncate(text):
     raw = text.encode('utf-16-le', errors='surrogatepass')
     size = len(raw) // 2
@@ -228,56 +205,16 @@ def prompt(criteria, focus, evidence):
             '\n\n\nRespond with exactly one word: PASS or FAIL.')
 
 
-def request_body(text, scoring='native'):
-    settings = profile(scoring=scoring)
-    return {'model': settings['model'], 'system': [{'type': 'text', 'text': t} for t in SYSTEM],
+def request_body(text):
+    """The request the native judge sends, for a transport that names none."""
+    return {'model': PROFILE['model'], 'system': [{'type': 'text', 'text': t} for t in SYSTEM],
             'messages': [{'role': 'user', 'content': [{'type': 'text', 'text': text}]}],
             'tools': [], 'max_tokens': PROFILE['max_tokens'],
             'output_config': PROFILE['output_config'], 'stream': True}
 
 
-def call(text, scoring='native'):
-    settings = profile(scoring=scoring)
-    key = os.environ.get('ANTHROPIC_API_KEY')
-    if not key:
-        raise ValueError('Codex LLM grading needs ANTHROPIC_API_KEY for the pinned Claude judge; no backend-model fallback')
-    # API credentials go only to Anthropic, never to a case-controlled URL.
-    request = urllib.request.Request('https://api.anthropic.com/v1/messages',
-                                    data=json.dumps(request_body(text, scoring)).encode(),
-                                    headers={'x-api-key': key, 'anthropic-version': '2023-06-01',
-                                             'content-type': 'application/json'})
-    chunks, model, ended, stop_reason = [], None, False, None
-    try:
-        with urllib.request.urlopen(request, timeout=180) as response:
-            for line in response:
-                if not line.startswith(b'data: '):
-                    continue
-                event = json.loads(line[6:])
-                if event['type'] == 'error':
-                    raise ValueError('Judge API returned an error')
-                if event['type'] == 'message_start':
-                    model = event['message']['model']
-                if event['type'] == 'content_block_delta' and event['delta']['type'] == 'text_delta':
-                    chunks.append(event['delta']['text'])
-                if event['type'] == 'message_delta':
-                    stop_reason = event['delta'].get('stop_reason', stop_reason)
-                if event['type'] == 'message_stop':
-                    ended = True
-    except urllib.error.HTTPError as exc:
-        raise ValueError(f'Judge API HTTP {exc.code}') from None
-    if not ended or model != settings['model'] or stop_reason != 'end_turn':
-        raise ValueError('Judge response incomplete or model differs from pinned profile')
-    return {'text': ''.join(chunks), 'model': model}
-
-
-def grade(criteria, focus, evidence, transport=call, scoring='native', task_prompt=None, artifacts=None):
-    if scoring in ('evidence-v1', 'evidence-v2'):
-        from .structured_judge import grade as structured_grade
-        if transport is call:
-            transport = APIJudge(scoring)
-        return structured_grade(criteria, focus, evidence, transport, task_prompt, scoring, artifacts)
-    if scoring != 'native':
-        raise ValueError('Unknown judge profile')
+def grade(criteria, focus, evidence, transport):
+    """Three votes of `transport` on the native prompt; a strict majority wins."""
     text = prompt(criteria, focus, evidence)
     settings = getattr(transport, 'profile', PROFILE)
     request = getattr(transport, 'request', request_body)(text)

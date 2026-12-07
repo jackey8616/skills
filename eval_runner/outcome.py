@@ -1,23 +1,24 @@
 """A case's outcome check: its post-check.sh, run on a copy of a run's final tree.
 
-A case whose task has an outcome without the skill has a post-check.sh beside
-its case.yaml. evals.py runs it in every run of that case, in every arm,
-ablation and profile, on a throwaway copy of the tree the run left: it prints
-one `ok …` or `FAIL …` line per check and exits non-zero when any failed. The
-run reached the outcome when it exits 0. It is not a grader: it may run a
-hidden test, needs no judge, and never shows in a run's score.
+A case whose task has an outcome without the skill has a post-check.sh with a
+baseline-prompt.md beside its case.yaml. complete_rate_evaluator.py runs it
+after every run of that case, on a throwaway copy of the tree the run left:
+it prints one `ok …` or `FAIL …` line per check and exits non-zero when any
+failed. The run reached the outcome when it exits 0. It is not a grader: it
+may run a hidden test, needs no judge, and the follow rate never runs it.
 
 A task whose product is a reply, a review say, isn't in the tree: the check
 is also handed the run's last message, the agent's final reply as each
-backend's evidence carries it. It is written to a file beside the copy, never
+vendor's evidence carries it. It is written to a file beside the copy, never
 in it, and its path is in the check's environment as EVAL_LAST_MESSAGE. A run
 that ended with no last message runs the check with no EVAL_LAST_MESSAGE at
 all: a check that reads the message fails it, and the run missed the outcome.
 
-The agent under test never reads it: the case's scaffold doesn't copy it
-into the project, the Codex adapter installs no skill's tests/, and the copy
-of skills/ the Claude adapter hands `claude plugin eval` leaves out every
-file whose name starts with post-check (`hidden`).
+The agent under test never reads it, in either evaluator: every scaffold
+runs from a copy of its case with every file whose name starts with
+post-check left out (`hidden`), the Codex adapter installs no skill's tests/,
+and the copy of skills/ the follow rate hands `claude plugin eval` leaves
+them out too.
 """
 import os
 import shutil
@@ -39,7 +40,7 @@ def hidden(directory, names):
 
 
 def kept_project(cwd):
-    """The final tree of a `claude plugin eval --keep-temp` run whose project
+    """The final tree of a `claude plugin eval --keep-temp` run (the delivery graders read it) whose project
     was `cwd`, as its trace's init event names it. Claude 2.1.314 moves the
     kept home and tmp into `sealed` (mode 000) when the run completes: it is
     opened for reading here, and nothing runs in it."""
@@ -103,37 +104,34 @@ def check(project, post_check, destination, message=None):
             code = None
     log.write_text(output)
     lines = output.splitlines()
-    return {'status': 'reached' if code == 0 else 'missed', 'returncode': code,
-            'ok': sum(l.startswith('ok ') for l in lines), 'failed': sum(l.startswith('FAIL ') for l in lines),
-            'log': str(log)}
+    counts = {'ok': sum(l.startswith('ok ') for l in lines), 'failed': sum(l.startswith('FAIL ') for l in lines),
+              'log': str(log)}
+    if code is None:
+        # A check that never finished says nothing of the run: an error, left
+        # out of the rate, never a miss. Its log is kept all the same.
+        return {**unable(f'The outcome check timed out after {TIMEOUT} seconds'), 'returncode': None, **counts}
+    return {'status': 'reached' if code == 0 else 'missed', 'returncode': code, **counts}
 
 
 def errored(run):
-    """Whether a run's outcome is an error, left out of the rate: its check
-    couldn't run, or the run never got as far as one judgment, as when the
-    CLI failed. A run `unable` only because a grader couldn't read what the
-    agent left, a test file it deleted say, still has the outcome it reached."""
+    """Whether a run's outcome is an error, left out of the rate: the run
+    left no tree to check, or its check couldn't run."""
     o = run.get('outcome')
-    if not isinstance(o, dict) or o.get('status') not in ('reached', 'missed'):
-        return True
-    return run.get('status') == 'unable' and not any(j.get('status') == 'evaluated' for j in run.get('judgments') or [])
+    return not isinstance(o, dict) or o.get('status') not in ('reached', 'missed')
 
 
 def tally(runs):
-    """One arm's outcome over its runs: (runs, reached, errors), or None when
-    the case has no outcome check. An errored run is left out of the rate."""
-    outcomes = [r.get('outcome') for r in runs]
-    if not runs or all(o is None for o in outcomes):
-        return None
+    """A case's outcome over its runs: (runs, reached, errors). An errored
+    run is left out of the rate."""
     errors = sum(1 for r in runs if errored(r))
     reached = sum(1 for r in runs if not errored(r) and r['outcome']['status'] == 'reached')
     return len(runs), reached, errors
 
 
-def summarize(cases, key):
-    """The outcome over every case that has one, in arm `key` (runs or runs_without)."""
-    counts = [t for t in (tally(c.get(key) or []) for c in cases) if t]
+def summarize(cases):
+    """The complete rate over every case."""
+    counts = [tally(c.get('runs') or []) for c in cases]
     runs, reached, errors = (sum(t[i] for t in counts) for i in range(3))
     return {'cases': len(counts), 'runs': runs, 'reached': reached, 'errors': errors,
             'rate': reached / (runs - errors) if runs > errors else None,
-            'definition': 'Runs whose post-check.sh exited 0 / runs scored; a run whose check could not run, or that reached no judgment, is an error and left out'}
+            'definition': 'Runs whose post-check.sh exited 0 / runs checked; a run whose check could not run is an error and left out'}

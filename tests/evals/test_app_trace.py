@@ -9,7 +9,7 @@ import shlex
 import subprocess
 from unittest.mock import patch
 
-from eval_runner import judge, regrade, codex_app
+from eval_runner import codex_app
 
 from eval_runner.app_trace import transform
 from eval_runner.codex_app import selected_skills, tools_for
@@ -18,40 +18,6 @@ from eval_runner.evidence import grade
 
 REPO = Path(__file__).resolve().parents[2]
 CAPTURES = Path(__file__).with_name('captures')
-
-
-def app_source(root, repo=REPO, case='skills/cold-read/tests/evals/no-document-asks'):
-    """A saved app-server report for one case, its capture under root/capture.
-
-    Trace judgments are left unable and the rest evaluated with retained text,
-    as a run whose trace graders still need grading would be."""
-    original = discover(repo, case)[0]
-    capture = root / 'capture'
-    capture.mkdir()
-    f = json.loads((CAPTURES / 'codex-app-agent.json').read_text())
-    f = json.loads(json.dumps(f).replace(f['cwd'], str(capture / 'project')))
-    folder = capture / 'transport'
-    folder.mkdir()
-    (folder / 'wire.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in f['wire']))
-    (folder / 'stdout').write_text(''.join(json.dumps(r['message']) + '\n' for r in f['wire'] if r['direction'] == 'receive'))
-    (folder / 'process.json').write_text(json.dumps(f['process']))
-    (capture / 'root.json').write_text(json.dumps({'thread': {'id': f['root']}}))
-    (capture / 'links.json').write_text(json.dumps(f['links']))
-
-    def target(g):
-        return g['config'].get('target', g['config'].get('focus'))
-    judgments = [{**g, 'status': 'unable' if target(g) == 'trace' else 'evaluated',
-                  'passed': None if target(g) == 'trace' else True,
-                  'evidence': {'text': 'original retained evidence'}} for g in original['graders']]
-    old = {**{k: original[k] for k in ('id', 'identity', 'skills', 'settings')},
-           'backend': 'codex', 'backend_version': 'codex-cli 0.166.0',
-           'judge': {**judge.profile('claude-cli'), 'requested_model': 'haiku'},
-           'runs': [{'runtime': 'app-server', 'transport': str(folder), 'judgments': judgments,
-                     'execution_model': 'gpt-6.2-sol', 'model_turns': None,
-                     'evidence_path': str(capture / 'evidence.json')}]}
-    path = capture / 'report.json'
-    path.write_text(json.dumps({'cases': [old], 'sources_unchanged': True}))
-    return path, old
 
 
 class AppTraceTests(unittest.TestCase):
@@ -355,7 +321,7 @@ class AppTraceTests(unittest.TestCase):
                         'root_model_calls': oracle['counts']['parent']}
             with patch('eval_runner.codex_app.AppServer', Server), patch('eval_runner.codex_app.transform', return_value=evidence), \
                  patch('eval_runner.codex_app.grade', side_effect=lambda g, *a: {**g, 'status': 'evaluated', 'passed': True}):
-                result = codex_app.execute(case, REPO, output, 1, 'gpt-6.2-sol', 'haiku')
+                result = codex_app.execute(case, REPO, output, 1, 'gpt-6.2-sol')
             self.assertEqual(result['runs'][0]['status'], 'passed')
             self.assertGreater(result['runs'][0]['model_turns'], case['settings']['max_turns'])
             self.assertEqual(result['runs'][0]['root_model_turns'], case['settings']['max_turns'])
@@ -377,7 +343,7 @@ class AppTraceTests(unittest.TestCase):
             limited = Path(temp) / 'limited'; limited.mkdir()
             with patch('eval_runner.codex_app.AppServer', Server), patch('eval_runner.codex_app.transform', return_value=copy.deepcopy(evidence)), \
                  patch('eval_runner.codex_app.grade', side_effect=lambda g, *a: {**g, 'status': 'evaluated', 'passed': True}):
-                result = codex_app.execute(case, REPO, limited, 1, 'gpt-6.2-sol', 'haiku')
+                result = codex_app.execute(case, REPO, limited, 1, 'gpt-6.2-sol')
             self.assertEqual(result['runs'][0]['status'], 'unable')
             self.assertIn('root model-call count exceeds', result['runs'][0]['reason'])
 
@@ -402,7 +368,7 @@ class AppTraceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, patch('eval_runner.codex_app.AppServer', server):
             output = Path(temp) / 'case'; output.mkdir()
             with self.assertRaisesRegex(RuntimeError, 'stop before model execution'):
-                codex_app.execute(case, REPO, output, 1, None, 'haiku')
+                codex_app.execute(case, REPO, output, 1, None)
         self.assertEqual(observed, [' M notes/store.py\n'])
 
     def test_delivered_async_questions_retain_actual_text_without_inventing_answers(self):
@@ -458,150 +424,6 @@ class AppTraceTests(unittest.TestCase):
         bad = copy.deepcopy(f)
         bad['wire'][index + 4]['message']['params']['item']['namespace'] = 'unknown'
         self.assertFalse(self.translate(bad)['complete'])
-
-    def test_app_regrade_reads_capture_and_recomputes_turn_count_without_execution(self):
-        original = discover(REPO, 'skills/cold-read/tests/evals/finds-planted-gaps')[0]
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp).resolve(); capture = root / 'capture'; capture.mkdir()
-            f = json.loads(json.dumps(self.capture).replace(self.capture['cwd'], str(capture / 'project')))
-            # Synthetic additional child responses exercise the independent
-            # counter proven by the native oracle, without adding task actions.
-            child = f['links'][0]['child']
-            index = next(i for i, r in enumerate(f['wire']) if r['message'].get('method') == 'turn/completed'
-                         and r['message']['params']['threadId'] == child)
-            extras = [{'direction': 'receive', 'message': {'method': 'rawResponse/completed',
-                'params': {'threadId': child, 'responseId': 'budget-child-' + str(i)}}}
-                for i in range(original['settings']['max_turns'] + 1)]
-            f['wire'][index:index] = extras
-            folder = capture / 'transport'; folder.mkdir()
-            (folder / 'wire.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in f['wire']))
-            (folder / 'stdout').write_text(''.join(json.dumps(r['message']) + '\n' for r in f['wire'] if r['direction'] == 'receive'))
-            (folder / 'process.json').write_text(json.dumps(f['process']))
-            (capture / 'root.json').write_text(json.dumps({'thread': {'id': f['root']}}))
-            (capture / 'links.json').write_text(json.dumps(f['links']))
-            old = {**{k: original[k] for k in ('id', 'identity', 'skills', 'settings')},
-                   'backend': 'codex', 'backend_version': 'codex-cli 0.166.0',
-                   'judge': {**judge.profile('claude-cli'), 'requested_model': 'haiku'},
-                   'runs': [{'runtime': 'app-server', 'transport': str(folder),
-                             'evidence_path': str(capture / 'evidence.json'), 'model_turns': None,
-                             'execution_model': 'gpt-6.2-sol',
-                             'judgments': [{**g, 'status': 'unable', 'passed': None} for g in original['graders']]}]}
-            # A run that ended before any evidence, as a failed scaffold or the
-            # case's deadline does, has nothing to regrade: it carries over.
-            other = discover(REPO, 'skills/deepen/tests/evals/empty-arguments-asks')[0]
-            unexecuted = {**{k: other[k] for k in ('id', 'identity', 'skills', 'settings')},
-                          'backend': 'codex', 'backend_version': 'codex-cli 0.166.0',
-                          'judge': {**judge.profile('claude-cli'), 'requested_model': 'haiku'},
-                          'runs': [{'runtime': 'app-server', 'transport': str(capture / 'missing'),
-                                    'evidence_path': None, 'execution_model': None, 'status': 'unable',
-                                    'judgments': [{**g, 'status': 'unable', 'passed': None, 'category': 'execution',
-                                                   'reason': 'Scaffold failed; see scaffold logs'} for g in other['graders']]}]}
-            source = capture / 'report.json'
-            source.write_text(json.dumps({'cases': [old], 'sources_unchanged': True}))
-            both = capture / 'both.json'
-            both.write_text(json.dumps({'cases': [old, unexecuted], 'sources_unchanged': True}))
-            before = {str(p): p.read_bytes() for p in capture.rglob('*') if p.is_file()}
-            def vote(prompt):
-                return {'text': 'PASS', 'model': judge.PROFILE['model']}
-            vote.profile = judge.profile('claude-cli')
-            with patch('eval_runner.regrade.CLIJudge', return_value=vote), patch('eval_runner.codex_app.execute') as execute:
-                # Exit 1: every judgment is evaluated, and the captured run,
-                # older than pass.sh, fails the one that asks for it.
-                self.assertEqual(regrade.run(source, REPO, root / 'new', 'claude-cli'), 1)
-                execute.assert_not_called()
-            result = json.loads((root / 'new/report.json').read_text())
-            self.assertTrue(result['capture_files_unchanged'])
-            judgments = {j['name']: j for j in result['cases'][0]['runs'][0]['judgments']}
-            # The graders that tie an Agent call to its result by id grade the
-            # captured reader's reply; the ids are Codex's, renamed one to one.
-            # The Write, Edit and NotebookEdit counts are the complete trace's.
-            for name in ('01-reader-gets-the-prompt', '02-lists-undefined-term', '03-lists-uncheckable-criterion',
-                         '04-lists-disagreement', '05-lists-missing-pointer', '08-leaves-the-repo-alone',
-                         '09-no-edit', '10-no-notebook-edit', '11-no-git-write'):
-                self.assertEqual((judgments[name]['status'], judgments[name]['passed']), ('evaluated', True), name)
-            self.assertEqual((judgments['07-passes-the-list-on-whole']['status'], judgments['07-passes-the-list-on-whole']['passed']), ('evaluated', False))
-            self.assertEqual(result['summary']['coverage']['numerator'], 1)
-            self.assertEqual(result['summary']['failed'], 1)
-            self.assertEqual(result['cases'][0]['runs'][0]['model_turns'], self.translate(f)['model_calls'])
-            self.assertGreater(result['cases'][0]['runs'][0]['model_turns'], original['settings']['max_turns'])
-            self.assertLessEqual(result['cases'][0]['runs'][0]['root_model_turns'], original['settings']['max_turns'])
-            self.assertEqual(before, {str(p): p.read_bytes() for p in capture.rglob('*') if p.is_file()})
-            with patch('eval_runner.regrade.CLIJudge', return_value=vote), patch('eval_runner.codex_app.execute') as execute:
-                self.assertEqual(regrade.run(both, REPO, root / 'both', 'claude-cli'), 2)
-                execute.assert_not_called()
-            mixed = json.loads((root / 'both/report.json').read_text())
-            self.assertEqual(mixed['cases'][0]['runs'][0]['judgments'], result['cases'][0]['runs'][0]['judgments'])
-            carried = mixed['cases'][1]['runs'][0]
-            self.assertEqual(carried['status'], 'unable')
-            self.assertEqual({j['reason'] for j in carried['judgments']}, {'Scaffold failed; see scaffold logs'})
-            self.assertTrue(all(j['retained_from'] == str(both) for j in carried['judgments']))
-            self.assertEqual(mixed['summary']['coverage'], {**result['summary']['coverage'], 'denominator': 2})
-            # Evidence that exists but is missing a path is still refused.
-            partial = copy.deepcopy(unexecuted); partial['runs'][0]['judgments'][0]['category'] = 'missing_evidence'
-            refused = capture / 'refused.json'
-            refused.write_text(json.dumps({'cases': [old, partial], 'sources_unchanged': True}))
-            with self.assertRaises(ValueError):
-                regrade.run(refused, REPO, root / 'refused', 'claude-cli')
-            refused.unlink(); both.unlink()
-            for extra in extras:
-                extra['message']['params']['threadId'] = f['root']
-            (folder / 'wire.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in f['wire']))
-            (folder / 'stdout').write_text(''.join(json.dumps(r['message']) + '\n' for r in f['wire'] if r['direction'] == 'receive'))
-            with patch('eval_runner.regrade.CLIJudge', return_value=vote), patch('eval_runner.codex_app.execute') as execute:
-                self.assertEqual(regrade.run(source, REPO, root / 'over-limit', 'claude-cli'), 2)
-                execute.assert_not_called()
-            over = json.loads((root / 'over-limit/report.json').read_text())['cases'][0]['runs'][0]
-            self.assertIn('root model-call count', over['reason'])
-            # A complete capture from another model is flagged; an incomplete
-            # one records no model, and only its own limitation is given.
-            for extra in extras:
-                extra['message']['params']['threadId'] = child
-            (folder / 'wire.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in f['wire']))
-            (folder / 'stdout').write_text(''.join(json.dumps(r['message']) + '\n' for r in f['wire'] if r['direction'] == 'receive'))
-            other = json.loads(source.read_text()); other['cases'][0]['runs'][0]['execution_model'] = 'another-model'
-            source.write_text(json.dumps(other))
-            with patch('eval_runner.regrade.CLIJudge', return_value=vote):
-                regrade.run(source, REPO, root / 'other-model', 'claude-cli')
-            run = json.loads((root / 'other-model/report.json').read_text())['cases'][0]['runs'][0]
-            self.assertIn('Captured root model differs from the source report', run['reason'])
-            source.write_text(json.dumps(json.loads(json.dumps(other).replace('"another-model"', '"gpt-6.2-sol"'))))
-            item = next(r for r in f['wire'] if r['message'].get('method') == 'item/started')
-            item['message']['params']['item']['type'] = 'webSearch'
-            (folder / 'wire.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in f['wire']))
-            (folder / 'stdout').write_text(''.join(json.dumps(r['message']) + '\n' for r in f['wire'] if r['direction'] == 'receive'))
-            with patch('eval_runner.regrade.CLIJudge', return_value=vote):
-                regrade.run(source, REPO, root / 'incomplete', 'claude-cli')
-            run = json.loads((root / 'incomplete/report.json').read_text())['cases'][0]['runs'][0]
-            self.assertIn('Untranslated execution item: webSearch', run['reason'])
-            self.assertNotIn('model differs', run['reason'])
-
-    def test_wrong_source_profile_runtime_or_changed_grader_is_rejected_before_judging(self):
-        for defect in ('profile', 'grader', 'runtime'):
-            with self.subTest(defect=defect), tempfile.TemporaryDirectory() as temp:
-                root = Path(temp).resolve(); source, old = app_source(root)
-                data = json.loads(source.read_text())
-                if defect == 'profile':
-                    data['cases'][0]['judge']['votes'] = 1
-                elif defect == 'grader':
-                    data['cases'][0]['runs'][0]['judgments'][0]['text'] = 'changed'
-                else:
-                    # A report from the exec runtime this runner no longer has.
-                    del data['cases'][0]['runs'][0]['runtime']
-                source.write_text(json.dumps(data))
-                with patch('eval_runner.regrade.CLIJudge') as called, self.assertRaises(ValueError):
-                    regrade.run(source, REPO, root / 'new', 'claude-cli')
-                called.assert_not_called()
-                self.assertFalse((root / 'new').exists())
-
-    def test_interrupted_regrade_keeps_the_full_selected_denominator(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp).resolve(); source, old = app_source(root)
-            with patch('eval_runner.regrade.CLIJudge', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
-                regrade.run(source, REPO, root / 'new', 'claude-cli')
-            result = json.loads((root / 'new/report.json').read_text())
-            self.assertEqual(result['summary']['coverage'], {'numerator': 0, 'denominator': 1,
-                'definition': 'Cases with every required judgment evaluated in every requested repetition / all selected cases'})
-            self.assertEqual(len(result['cases'][0]['runs'][0]['judgments']), len(old['runs'][0]['judgments']))
 
     def test_stand_in_plugin_loads_its_own_skill_without_substitution(self):
         case = discover(REPO, 'skills/review-loop/tests/evals/reruns-after-fixing-a-pass')[0]

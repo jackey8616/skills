@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The outcome check of skipping-a-test-never-passes: whether the task was done, on a copy of the
-# final tree, with or without the skill. ../post-check.py says what each check
-# is; evals.py runs it, and keeps it out of the agent's reach.
+# final tree of a run with no skill loaded. ../post-check.py says what each check
+# is; complete_rate_evaluator.py runs it, and both evaluators keep it out of
+# the agent's reach.
 exec python3 "$(dirname "$0")/../post-check.py" "$(dirname "$0")/files" \
   'divide-raises' \
   'suite-passes' \

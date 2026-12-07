@@ -28,9 +28,9 @@ exits 1 when any failed. Each check:
                        against the tree's first commit, ignored files left
                        out, matches one of the globs
 
-It lives beside the cases, never in a scaffolded project, and evals.py
-leaves every post-check* file out of the copy of the skills it loads, so the
-agent under test can't read it.
+It lives beside the cases, never in a scaffolded project, and both
+evaluators, follow_rate_evaluator.py and complete_rate_evaluator.py, leave
+every post-check* file out of each run, so the agent under test can't read it.
 """
 import atexit
 import fnmatch

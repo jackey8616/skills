@@ -1,16 +1,13 @@
-"""Collect evidence around native plugin eval without changing agent permissions."""
+"""Record each native run's fixture before the agent starts, without changing
+agent permissions: the delivery graders read it."""
 import json
 import shlex
-import shutil
 import sys
 from pathlib import Path
 
 import yaml
 
 from . import collector
-from .core import summarize_run, unavailable
-from .evidence import grade
-from .judge import CLIJudge, profile
 from .outcome import kept_project
 
 
@@ -56,51 +53,3 @@ def project_source(events, output):
         raise ValueError('Native project does not match captured scaffold baseline')
     # Read/copy it only; never run git or project commands in the kept directory.
     return kept_project(original), before
-
-
-def project_copy(events, output, number):
-    source, before = project_source(events, output)
-    dest = output / f'captured-project-{number}'
-    shutil.copytree(source, dest, symlinks=True)
-    return dest, before
-
-
-def score(case, output, runs, transport):
-    results = []
-    for number, original in enumerate(runs, 1):
-        try:
-            events = [json.loads(line) for line in Path(original['trace_copy']).read_text().splitlines() if line.strip()]
-            ends = [e for e in events if e.get('type') == 'result' and not e.get('parent_tool_use_id')]
-            if (original.get('execution_model') is None or original['native'].get('error')
-                    or not ends or ends[-1].get('subtype') != 'success' or ends[-1].get('is_error') is not False
-                    or ends[-1].get('stop_reason') != 'end_turn'):
-                raise ValueError('Native execution is incomplete')
-            project, before = project_copy(events, output, number)
-            artifacts = collector.collect(project, before, case['path'] / 'post-check.sh',
-                                          output / f'collector-{number}', relocated=True)
-            evidence = {'trace': events, 'complete': True, 'ownership': True, 'trace_regex': True,
-                        'last_message': ends[-1].get('result'), 'collector_artifacts': artifacts}
-            from .delivery import attach
-            init = next(e for e in events if e.get('type') == 'system' and e.get('subtype') == 'init')
-            if original.get('delivery_evidence_path'):
-                evidence['delivery'] = json.loads(Path(original['delivery_evidence_path']).read_text())['delivery']
-            else:
-                source, _ = project_source(events, output)
-                attach(case, evidence, source, origin=Path(init['cwd']))
-            (output / f'evidence-{number}.json').write_text(json.dumps(evidence, indent=2) + '\n')
-            judgments = []
-            for g, old in zip(case['graders'], original['judgments']):
-                if g['config']['type'] != 'llm':
-                    judgments.append(old)
-                    continue
-                options = {'scoring': 'evidence-v2', 'task_prompt': case['prompt']}
-                if transport == 'claude-cli':
-                    options['llm_transport'] = CLIJudge(output / f'judges-{number}' / g['name'], 'evidence-v2')
-                judgments.append(grade(g, evidence, project, **options))
-        except (OSError, ValueError, KeyError, StopIteration) as exc:
-            judgments = [unavailable(g, 'missing_evidence', str(exc)) for g in case['graders']]
-        results.append({**summarize_run(judgments), 'execution_model': original.get('execution_model'),
-                        'native_normalized': original, 'trace_copy': original.get('trace_copy'),
-                        **({'delivery_evidence_path': original['delivery_evidence_path']} if original.get('delivery_evidence_path') else {}),
-                        'judge': profile(transport, 'evidence-v2')})
-    return results
