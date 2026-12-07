@@ -588,7 +588,7 @@ test("the fonts style.css names are in site/fonts, served from there, each famil
     assert.match(css, new RegExp(`font-family: "${family}";`));
     assert.match(fs.readFileSync(path.join(__dirname, "fonts", licence), "utf8"), /SIL Open Font License, Version 1\.1/);
   }
-  assert.match(css, /font: 15px\/1\.5 "Inter", "PingFang TC", "Noto Sans TC"/, "Chinese in a Traditional Chinese face after Inter");
+  assert.match(css, /font: 15px\/1\.5 "Inter", "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC"/, "Chinese in a Traditional Chinese face after Inter, a free one first");
 });
 
 fs.rmSync(TMP, { recursive: true, force: true });

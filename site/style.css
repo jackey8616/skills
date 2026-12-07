@@ -43,8 +43,11 @@
 
 /* Inter for the page and JetBrains Mono for code, both variable and served
    from fonts/ (SIL OFL 1.1, fonts/*-OFL.txt; @fontsource-variable 5.3.1, the
-   latin and latin-ext subsets). Chinese falls through to the system's
-   Traditional Chinese face. */
+   latin and latin-ext subsets): free to use and to ship. Chinese, which
+   neither covers, falls through to a Traditional Chinese face the reader's
+   system already has, none shipped here: Noto Sans TC first, also under the
+   OFL, then the system's own (PingFang TC on Apple, Microsoft JhengHei on
+   Windows). */
 @font-face {
   font-family: "Inter";
   font-style: normal;
@@ -82,7 +85,7 @@ body {
   margin: 0;
   background: var(--surface-0);
   color: var(--text-primary);
-  font: 15px/1.5 "Inter", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", system-ui,
+  font: 15px/1.5 "Inter", "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", system-ui,
     -apple-system, "Segoe UI", sans-serif;
   font-feature-settings: "cv11";
 }
