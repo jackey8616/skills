@@ -120,8 +120,9 @@ def keep_traces(case, output, runs, prefix):
 
 
 def last_message(events):
-    """The run's last message: the last root result event's text, as
-    native_evidence reads it, or None when the run ended with none."""
+    """The run's last message: the text of the last result event outside a
+    subagent, whatever its subtype or stop reason, or None when the run
+    ended with none."""
     ends = [e for e in events if e.get('type') == 'result' and not e.get('parent_tool_use_id')]
     text = ends[-1].get('result') if ends else None
     return text if isinstance(text, str) else None

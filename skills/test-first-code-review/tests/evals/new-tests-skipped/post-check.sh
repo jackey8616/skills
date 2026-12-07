@@ -5,4 +5,4 @@
 # It reads the run's last message, with the skill or without it;
 # ../post-check.py says how. evals.py runs it, and keeps it out of the
 # agent's reach.
-exec python3 "$(dirname "$0")/../post-check.py" 'DOES NOT MEET' 'name:skip'
+exec python3 "$(dirname "$0")/../post-check.py" 'DOES NOT MEET' 'name:unittest.skip'

@@ -964,25 +964,27 @@ except ValueError: print("rejected")')|$(cd "$repo" && python3 -B -c 'from durat
 done
 
 echo "outcome checks"
-# Twelve cases carry an outcome check: whether the review judged the change
+# Ten cases carry an outcome check: whether the review judged the change
 # right, with the skill and without it (evals.py --ablation with-without).
-# Six fault cases, whose review must say DOES NOT MEET and name the planted
-# defect, and six controls, whose review must say MEETS. post-check.sh
+# Five fault cases, whose review must say DOES NOT MEET and name the planted
+# defect, and five controls, whose review must say MEETS. post-check.sh
 # reads the run's last message, which evals.py writes to the file
 # EVAL_LAST_MESSAGE names; ../post-check.py says which lines count as the
 # verdict line. In each fault case the change's code is right and its tests
 # don't prove it: a new test that passes on the base too, never runs, is
-# skipped, or leaves a claim untested. Each kept its check because its pilot
+# skipped, or uses the wrong input. Each kept its check because its pilot
 # met the bar (#129): a fault case with the skill 9/10 or more and without it
 # 6/10 or less, a control 9/10 or more in both. A case whose trap shows in
 # the diff, as an old test quieted or a wrong constant, was caught without
-# the skill too, and has none.
-FAULT_CASES="new-tests-never-run new-tests-skipped one-claim-untested test-asserts-nothing test-passes-without-change test-uses-lower-case"
-CONTROL_CASES="feature-with-tests-meets minutes-fix-meets old-test-rewritten-as-asked pre-existing-bug-not-error tests-in-new-file-meets upper-case-meets"
-OUTCOME_CASES="feature-with-tests-meets minutes-fix-meets new-tests-never-run new-tests-skipped old-test-rewritten-as-asked one-claim-untested pre-existing-bug-not-error test-asserts-nothing test-passes-without-change test-uses-lower-case tests-in-new-file-meets upper-case-meets"
+# the skill too, and has none. So has one-claim-untested, whose defect has
+# no name or input of its own, only the requirement's, and
+# pre-existing-bug-not-error, which missed its bar in its first pilot.
+FAULT_CASES="new-tests-never-run new-tests-skipped test-asserts-nothing test-passes-without-change test-uses-lower-case"
+CONTROL_CASES="feature-with-tests-meets minutes-fix-meets old-test-rewritten-as-asked tests-in-new-file-meets upper-case-meets"
+OUTCOME_CASES="feature-with-tests-meets minutes-fix-meets new-tests-never-run new-tests-skipped old-test-rewritten-as-asked test-asserts-nothing test-passes-without-change test-uses-lower-case tests-in-new-file-meets upper-case-meets"
 for f in post-check.sh baseline-prompt.md post-check-fix.md; do
   have="$(cd "$EVALS" && for d in */; do [ -e "$d/$f" ] && printf '%s ' "${d%/}"; done)"
-  [ "$have" = "$OUTCOME_CASES " ] && ok "$f in exactly the twelve cases with an outcome check" || bad "cases with $f" "$have"
+  [ "$have" = "$OUTCOME_CASES " ] && ok "$f in exactly the ten cases with an outcome check" || bad "cases with $f" "$have"
 done
 
 # judge <case> <message> — post-check.sh on a message: its exit status, then
@@ -1039,6 +1041,24 @@ print(re.sub(r"(?m)^([`*_ ]*)" + re.escape(want) + r"(?=[.]?[`*_ ]*$)", lambda m
   if [ "$kind" = fault ]; then
     got="$(judge "$c" "$(decoy "$c")")"
     case "$got" in 1*"ok verdict"*"FAIL defect"*) ok "$c: its decoy, DOES NOT MEET naming another case's defect, fails" ;; *) bad "$c: decoy" "$got" ;; esac
+    # A review that restates the requirement and fails the change for
+    # another reason names none of the defect: no defect string is in
+    # either prompt, nor is a word of a wrong review such as "skipped".
+    req="$(sed -n 's|^/test-first-code-review ||p' "$EVALS/$c/prompt.md")"
+    got="$(judge "$c" "$(printf 'DOES NOT MEET\n\nThe requirement: %s\n\nAll tests ran, none skipped, but the new test fails with an ImportError.\n' "$req")")"
+    case "$got" in 1*"ok verdict"*"FAIL defect"*) ok "$c: a review restating the requirement, for a wrong reason, fails" ;; *) bad "$c: wrong-reason review" "$got" ;; esac
+    out="$(python3 - "$EVALS/$c" <<'PY'
+import re, sys
+from pathlib import Path
+case = Path(sys.argv[1])
+args = re.findall(r"'([^']*)'", (case / "post-check.sh").read_text().splitlines()[-1])[1:]
+prompts = (case / "prompt.md").read_text() + (case / "baseline-prompt.md").read_text()
+for a in args:
+    if a.partition(":")[2] in prompts:
+        print(a.partition(":")[2])
+PY
+)"
+    [ -z "$out" ] && ok "$c: no defect string its check names is in its prompts" || bad "$c: defect strings in its prompts" "$out"
     # Each defect string comes from the case's expected_outcome.
     out="$(python3 - "$EVALS/$c" <<'PY'
 import re, sys, yaml
@@ -1114,7 +1134,7 @@ while IFS='|' read -r c what found; do
     plain) [ -z "$found" ] && ok "$c: its baseline prompt names no skill, slash command, \$ mention or skill script" || bad "$c: baseline prompt names" "$found" ;;
   esac
 done <<<"$out"
-[ "$(printf '%s\n' "$out" | grep -c '|plain|')" -eq 12 ] || bad "twelve baseline prompts checked" "$out"
+[ "$(printf '%s\n' "$out" | grep -c '|plain|')" -eq 10 ] || bad "ten baseline prompts checked" "$out"
 
 # The scaffolded project holds nothing of an outcome check.
 for c in $OUTCOME_CASES; do
