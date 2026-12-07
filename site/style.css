@@ -72,6 +72,7 @@ h3 { font-size: 1rem; margin: 16px 0 8px; }
   color: var(--text-secondary);
   font-size: 0.75em;
   font-weight: normal;
+  vertical-align: middle;
 }
 .keys { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; }
 .keys + .keys { margin-bottom: 12px; }

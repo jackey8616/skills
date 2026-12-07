@@ -157,7 +157,7 @@ test("on the committed bench.db, every benchmark run is shown, the complete rate
 });
 test("each benchmark run is labelled with its model, vendor, CLI version, commit and date, and every column is in the runs table", () => {
   for (const [id, vendor, model, cli, sha, date] of query(COMMITTED, "SELECT id, vendor, model, cli_version, commit_sha, started_at FROM benchmark_runs")) {
-    assert.match(page, new RegExp(`data-run="${id}"[^>]*><span class="model">${model} \\(${VENDOR[vendor]}\\)</span><span class="sub">#${id}, ${date.slice(0, 10)}, ${cli.replace(/[()]/g, "\\$&")}</span>`));
+    assert.match(page, new RegExp(`data-run="${id}"[^>]*><span class="model">${model} \\(${VENDOR[vendor]}\\)</span>${mark(id) ? '<span class="partial-mark"[^>]*>partial</span>' : ""}<span class="sub">#${id}, ${date.slice(0, 10)}, ${cli.replace(/[()]/g, "\\$&")}</span>`));
     assert.match(page, new RegExp(`<h3>Commit <code>${sha.slice(0, 7)}</code></h3>`));
   }
   const cols = query(COMMITTED, "SELECT name FROM pragma_table_info('benchmark_runs')").map((r) => r[0]);
@@ -169,7 +169,7 @@ test("each case with an outcome check shows reached, runs and errors for each ru
   assert.ok(rs.length);
   for (const [id, skill, c, runs, reached, errors] of rs) {
     const cell = cellOf(cs, { figure: "complete", run: id, skill, case: c });
-    assert.equal(cell.text, `${pct(reached, runs - errors)} ${reached} reached / ${runs} runs · ${errors} errored${mark(id)}`);
+    assert.equal(cell.text, `${pct(reached, runs - errors)}${mark(id)} ${reached} reached / ${runs} runs · ${errors} errored`);
   }
   assert.equal(cellOf(cs, { figure: "complete", run: 2, skill: "review-loop", case: "i18n-check-gets-fixed" }).text,
     "100% 10 reached / 10 runs · 0 errored");
@@ -178,7 +178,7 @@ test("each skill's complete rate pools its cases: sum(reached) / sum(runs - erro
   for (const [id, skill, runs, reached, errors] of query(COMMITTED,
     "SELECT benchmark_run_id, skill, sum(runs), sum(reached), sum(errors) FROM complete_results GROUP BY 1, 2")) {
     assert.equal(cellOf(cs, { figure: "complete", run: id, skill, case: "" }).text,
-      `${pct(reached, runs - errors)} ${reached} reached / ${runs} runs · ${errors} errored${mark(id)}`);
+      `${pct(reached, runs - errors)}${mark(id)} ${reached} reached / ${runs} runs · ${errors} errored`);
   }
 });
 test("each case shows its follow rate score and its runs passing every grader, as follow_results holds them", () => {
@@ -186,22 +186,22 @@ test("each case shows its follow rate score and its runs passing every grader, a
   assert.ok(rs.length);
   for (const [id, skill, c, runs, passes, errors, score] of rs) {
     const cell = cellOf(cs, { figure: "follow", run: id, skill, case: c });
-    assert.equal(cell.text, `${score == null ? "–" : `${Math.round(score * 100)}%`} score ` +
-      `${pct(passes, runs - errors)} passed every grader: ${passes} passed / ${runs} runs · ${errors} errored${mark(id)}`);
+    assert.equal(cell.text, `${score == null ? "–" : `${Math.round(score * 100)}%`} score${mark(id)} ` +
+      `${pct(passes, runs - errors)} passed every grader: ${passes} passed / ${runs} runs · ${errors} errored`);
   }
 });
 test("each skill's follow rate: the mean of its cases' scores, and its passes pooled", () => {
   for (const [id, skill, runs, passes, errors, score] of query(COMMITTED,
     "SELECT benchmark_run_id, skill, sum(runs), sum(passes), sum(errors), avg(score) FROM follow_results GROUP BY 1, 2")) {
-    assert.equal(cellOf(cs, { figure: "follow", run: id, skill, case: "" }).text, `${score == null ? "–" : `${Math.round(score * 100)}%`} score ` +
-      `${pct(passes, runs - errors)} passed every grader: ${passes} passed / ${runs} runs · ${errors} errored${mark(id)}`);
+    assert.equal(cellOf(cs, { figure: "follow", run: id, skill, case: "" }).text, `${score == null ? "–" : `${Math.round(score * 100)}%`} score${mark(id)} ` +
+      `${pct(passes, runs - errors)} passed every grader: ${passes} passed / ${runs} runs · ${errors} errored`);
   }
 });
 test("a case's detail lists each grader's passes of its runs, as graders holds them, in position order", () => {
   const rs = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name, grader, runs, passes FROM graders");
   assert.ok(rs.length);
   for (const [id, skill, c, g, runs, passes] of rs) {
-    assert.equal(cellOf(cs, { figure: "grader", run: id, skill, case: c, grader: g }).text, `${passes}/${runs} passed${mark(id)}`);
+    assert.equal(cellOf(cs, { figure: "grader", run: id, skill, case: c, grader: g }).text, `${passes}/${runs} passed`);
   }
   const [skill, c] = query(COMMITTED, "SELECT skill, case_name FROM graders GROUP BY 1, 2 HAVING count(DISTINCT grader) > 2 LIMIT 1")[0];
   const order = query(COMMITTED, `SELECT grader FROM graders WHERE skill = '${skill}' AND case_name = '${c}' GROUP BY grader ORDER BY min(position)`).map((r) => r[0]);
@@ -366,7 +366,7 @@ test("every skill in follow_results has a card, and each card leads to its skill
 
 // ---- Made-up databases -----------------------------------------------------------
 
-test("a partial run is marked wherever its figures appear, and a rate with errors shows its error count", () => {
+test("a partial run is marked beside its model's name and each rate, never in a case's detail rows, and a rate with errors shows its error count", () => {
   const file = madeDb([
     run(1, "a", { partial: 1 }),
     complete(1, "s", "c1", 10, 6, 2), follow(1, "s", "c1", 3, 1, 1, 0.5), grader(1, "s", "c1", "g1", 0, 2, 1),
@@ -374,11 +374,14 @@ test("a partial run is marked wherever its figures appear, and a rate with error
   const html = pageOf(file);
   const mine = cells(html).filter((c) => c.run === "1");
   assert.ok(mine.length >= 5);
-  for (const c of mine) assert.equal(c.partial, "1", `${c.figure} ${c.case} marked partial`);
-  for (const c of mine) assert.match(c.text, /partial$/);
-  assert.equal(cellOf(cells(html), { figure: "complete", case: "c1" }).text, "75% 6 reached / 10 runs · 2 errored partial");
-  assert.equal(cellOf(cells(html), { figure: "follow", case: "c1" }).text, "50% score 50% passed every grader: 1 passed / 3 runs · 1 errored partial");
-  assert.match(html, /<th scope="col" class="run" data-run="1" data-partial="1">[\s\S]*?partial<\/span><\/th>/);
+  const rates = mine.filter((c) => c.figure !== "grader");
+  for (const c of rates) assert.equal(c.partial, "1", `${c.figure} ${c.case} marked partial`);
+  for (const c of rates) assert.match(c.text, /^\d+% (score )?partial /, `${c.figure} ${c.case}: the mark right after the rate`);
+  assert.equal(cellOf(cells(html), { figure: "complete", case: "c1" }).text, "75% partial 6 reached / 10 runs · 2 errored");
+  assert.equal(cellOf(cells(html), { figure: "follow", case: "c1" }).text, "50% score partial 50% passed every grader: 1 passed / 3 runs · 1 errored");
+  assert.equal(cellOf(cells(html), { figure: "grader", grader: "g1" }).text, "1/2 passed", "no mark in a grader's row");
+  assert.doesNotMatch(html.match(/<tr class="detail stat-row[\s\S]*?<\/tr>/g).join(""), /partial-mark/, "no mark in a case's stat rows");
+  assert.match(html, /<th scope="col" class="run" data-run="1" data-partial="1"><span class="model">a \(Claude Code\)<\/span><span class="partial-mark"[^>]*>partial<\/span><span class="sub">/);
   assert.match(html, /<tr data-run="1" class="partial"><td>1<\/td>/);
   assert.match(html, /<path d="[^"]*" class="pt complete partial" data-run="1"/);
   assert.match(html, /<rect [^>]*class="pt follow partial" data-run="1"/);

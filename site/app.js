@@ -219,8 +219,8 @@ function colorsOf(runs) {
 
 function runHeader(run) {
   return `<th scope="col" class="run" data-run="${run.id}"${run.partial ? ' data-partial="1"' : ""}>` +
-    `<span class="model">${esc(modelLabel(run))}</span><span class="sub">#${run.id}, ${esc(String(run.started_at).slice(0, 10))}, ${esc(run.cli_version)}</span>` +
-    `${run.partial ? PARTIAL : ""}</th>`;
+    `<span class="model">${esc(modelLabel(run))}</span>${run.partial ? PARTIAL : ""}` +
+    `<span class="sub">#${run.id}, ${esc(String(run.started_at).slice(0, 10))}, ${esc(run.cli_version)}</span></th>`;
 }
 
 const attrs = (o) => Object.entries(o).map(([k, v]) => ` data-${k}="${esc(v)}"`).join("");
@@ -229,16 +229,16 @@ function completeCell(run, skill, caseName, rs) {
   const a = attrs({ figure: "complete", run: run.id, skill, case: caseName }) + (run.partial ? ' data-partial="1"' : "");
   if (!rs.length) return `<td class="fig none"${a}>not run</td>`;
   const f = completeFigure(rs);
-  return `<td class="fig"${a}><b>${pct(f.rate)}</b><span class="sub">${f.reached} reached / ${f.runs} runs · ${f.errors} errored</span>` +
-    `${run.partial ? PARTIAL : ""}</td>`;
+  return `<td class="fig"${a}><b>${pct(f.rate)}</b>${run.partial ? PARTIAL : ""}` +
+    `<span class="sub">${f.reached} reached / ${f.runs} runs · ${f.errors} errored</span></td>`;
 }
 
 function followCell(run, skill, caseName, rs) {
   const a = attrs({ figure: "follow", run: run.id, skill, case: caseName }) + (run.partial ? ' data-partial="1"' : "");
   if (!rs.length) return `<td class="fig none"${a}>not run</td>`;
   const f = followFigure(rs);
-  return `<td class="fig"${a}><b>${pct(f.score)}</b> score<span class="sub">${pct(f.rate)} passed every grader: ` +
-    `${f.passes} passed / ${f.runs} runs · ${f.errors} errored</span>${run.partial ? PARTIAL : ""}</td>`;
+  return `<td class="fig"${a}><b>${pct(f.score)}</b> score${run.partial ? PARTIAL : ""}<span class="sub">${pct(f.rate)} passed every grader: ` +
+    `${f.passes} passed / ${f.runs} runs · ${f.errors} errored</span></td>`;
 }
 
 // A case's tokens and duration in each run, from its row of `rs`.
@@ -263,7 +263,7 @@ function statRows(kind, runs, rs, id) {
     const cells = runs.map((run) => {
       const r = rs.find((x) => x.benchmark_run_id === run.id);
       if (!r) return '<td class="stat none">not run</td>';
-      return `<td class="stat" data-run="${run.id}">${cell(r)}${run.partial ? PARTIAL : ""}</td>`;
+      return `<td class="stat" data-run="${run.id}">${cell(r)}</td>`;
     });
     return `<tr class="detail stat-row${cls}" id="${id}-${suffix}" hidden><th scope="row">${label}</th>${cells.join("")}</tr>`;
   };
@@ -304,7 +304,7 @@ function graderRows(runs, graders, skill, caseName, id) {
     const cells = runs.map((run) => {
       const g = mine.find((x) => x.grader === name && x.benchmark_run_id === run.id);
       const a = attrs({ figure: "grader", run: run.id, skill, case: caseName, grader: name }) + (run.partial ? ' data-partial="1"' : "");
-      return g ? `<td class="fig"${a}>${g.passes}/${g.runs} passed${run.partial ? PARTIAL : ""}</td>` : `<td class="fig none"${a}>not run</td>`;
+      return g ? `<td class="fig"${a}>${g.passes}/${g.runs} passed</td>` : `<td class="fig none"${a}>not run</td>`;
     });
     // The description is long prose for whoever maintains the case: it stays
     // out of the row, and its button shows it in a dialog.
