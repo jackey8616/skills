@@ -151,8 +151,8 @@ test("on the committed bench.db, every benchmark run is shown, the complete rate
 });
 test("each benchmark run is labelled with its model, vendor, CLI version, commit and date, and every column is in the runs table", () => {
   for (const [id, model, cli, sha, date] of query(COMMITTED, "SELECT id, model, cli_version, commit_sha, started_at FROM benchmark_runs")) {
-    assert.match(page, new RegExp(`data-run="${id}"><span class="model">${model} \\(Claude Code\\)</span><span class="sub">#${id}, ${date.slice(0, 10)}`));
-    assert.match(page, new RegExp(`Commit <code>${sha.slice(0, 7)}</code>, ${cli.replace(/[()]/g, "\\$&")}`));
+    assert.match(page, new RegExp(`data-run="${id}"><span class="model">${model} \\(Claude Code\\)</span><span class="sub">#${id}, ${date.slice(0, 10)}, ${cli.replace(/[()]/g, "\\$&")}</span>`));
+    assert.match(page, new RegExp(`<h3>Commit <code>${sha.slice(0, 7)}</code></h3>`));
   }
   const cols = query(COMMITTED, "SELECT name FROM pragma_table_info('benchmark_runs')").map((r) => r[0]);
   const head = page.match(/<table class="runs"><thead>([\s\S]*?)<\/thead>/)[1];
@@ -409,22 +409,26 @@ test("the rate sections show each model's latest run: its highest id not partial
   const shown = [...new Set(cells(renderPage(data)).filter((c) => c.figure === "follow").map((c) => c.run))];
   assert.deepEqual(shown, ["2", "5"]);
 });
-test("models are side by side only at the same commit and CLI version, and a vendor only with its own", () => {
+test("models are side by side when they ran at the same commit, whatever their vendor or CLI version", () => {
   const file = madeDb([
-    run(1, "a"), run(2, "b"), run(3, "c", { commit: "d".repeat(40) }),
-    run(4, "gpt", { vendor: "codex", cli: "0.1.0" }),
-    ...[1, 2, 3, 4].map((id) => follow(id, "s", "c1", 3, 3, 0, 1)),
+    run(1, "a"), run(2, "b", { cli: "2.1.400 (Claude Code)" }), run(3, "c", { commit: "d".repeat(40) }),
+    run(4, "gpt", { vendor: "codex", cli: "0.1.0" }), run(5, "gpt2", { vendor: "codex", cli: "0.1.0", commit: "e".repeat(40) }),
+    ...[1, 2, 3, 4, 5].map((id) => follow(id, "s", "c1", 3, 3, 0, 1)),
   ].join("\n"));
   const data = loadData(pyDb(file));
   const blocks = compareBlocks(latestRuns(data.runs));
-  assert.deepEqual(blocks.map((b) => b.runs.map((r) => r.id)), [[4], [3], [1, 2]]);
+  assert.deepEqual(blocks.map((b) => b.runs.map((r) => r.id)), [[5], [1, 2, 4], [3]]);
   const section = renderPage(data).match(/<section id="follow">[\s\S]*?<\/section>/)[0];
   const parts = section.split('<div class="block">').slice(1);
   assert.equal(parts.length, 3);
-  assert.match(parts[0], /gpt \(Codex\) is not set beside the other models/);
-  assert.match(parts[1], /c \(Claude Code\) is not set beside the other models/);
-  assert.doesNotMatch(parts[2], /not set beside/);
-  assert.deepEqual([...parts[2].matchAll(/<th scope="col" class="run" data-run="(\d+)"/g)].map((m) => m[1]).slice(0, 2), ["1", "2"]);
+  assert.match(parts[0], /<h3>Commit <code>eeeeeee<\/code><\/h3>/);
+  assert.match(parts[0], /gpt2 \(Codex\) is not set beside the other models: no other model's latest run shares its commit/);
+  assert.doesNotMatch(parts[1], /not set beside/);
+  assert.deepEqual([...parts[1].matchAll(/<th scope="col" class="run" data-run="(\d+)"/g)].map((m) => m[1]).slice(0, 3), ["1", "2", "4"]);
+  for (const [id, cli] of [["1", "2.1.314 (Claude Code)"], ["2", "2.1.400 (Claude Code)"], ["4", "0.1.0"]]) {
+    assert.match(parts[1], new RegExp(`data-run="${id}"><span class="model">[^<]*</span><span class="sub">#${id}, [0-9-]+, ${cli.replace(/[()]/g, "\\$&")}</span>`));
+  }
+  assert.match(parts[2], /c \(Claude Code\) is not set beside the other models/);
 });
 test("a grader's weight is shown only when not 1, and its type as stored", () => {
   const file = madeDb([run(1, "a"), follow(1, "s", "c1", 3, 3, 0, 1), grader(1, "s", "c1", "g1", 0, 3, 3), grader(1, "s", "c1", "g2", 1, 3, 2, 2)].join("\n"));

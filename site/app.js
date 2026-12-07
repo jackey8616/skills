@@ -10,8 +10,8 @@
 // square for the follow rate; the complete rate section and the follow rate
 // section, which show the skill whose card is chosen, one at a time, since
 // figures of different skills aren't comparable, each model's latest
-// benchmark run side by side when they ran at the same commit on the same CLI
-// version; and every benchmark run. A case opens into rows under it: for the
+// benchmark run side by side, whatever its vendor, when they ran at the same
+// commit; and every benchmark run. A case opens into rows under it: for the
 // follow rate each grader's passes, its description a dialog away; for the
 // complete rate its outcome, reached, missed and errored; and for both its
 // tokens and time per run, cached and in all.
@@ -129,13 +129,13 @@ function latestRuns(runs) {
   return out.sort((a, b) => a.id - b.id);
 }
 
-// The shown runs in blocks of runs set side by side: the same vendor, commit
-// and CLI version. Newest block first, its runs in id order.
+// The shown runs in blocks of runs set side by side: the same commit, whatever
+// the vendor or CLI version. Newest block first, its runs in id order.
 function compareBlocks(shown) {
   const blocks = new Map();
   for (const r of shown) {
-    const k = [r.vendor, r.commit_sha, r.cli_version].join("\u0000");
-    if (!blocks.has(k)) blocks.set(k, { vendor: r.vendor, commit: r.commit_sha, cli: r.cli_version, runs: [] });
+    const k = r.commit_sha;
+    if (!blocks.has(k)) blocks.set(k, { commit: r.commit_sha, runs: [] });
     blocks.get(k).runs.push(r);
   }
   return [...blocks.values()].sort((a, b) => b.runs[b.runs.length - 1].id - a.runs[a.runs.length - 1].id);
@@ -219,7 +219,7 @@ function colorsOf(runs) {
 
 function runHeader(run) {
   return `<th scope="col" class="run" data-run="${run.id}"${run.partial ? ' data-partial="1"' : ""}>` +
-    `<span class="model">${esc(modelLabel(run))}</span><span class="sub">#${run.id}, ${esc(String(run.started_at).slice(0, 10))}</span>` +
+    `<span class="model">${esc(modelLabel(run))}</span><span class="sub">#${run.id}, ${esc(String(run.started_at).slice(0, 10))}, ${esc(run.cli_version)}</span>` +
     `${run.partial ? PARTIAL : ""}</th>`;
 }
 
@@ -353,11 +353,10 @@ function rateTable(kind, block, data, anchors) {
 }
 
 function blockHeading(block, blocks) {
-  let html = `<h3>Commit <code>${esc(String(block.commit).slice(0, 7))}</code>, ${esc(block.cli)}</h3>`;
+  let html = `<h3>Commit <code>${esc(String(block.commit).slice(0, 7))}</code></h3>`;
   if (blocks.length > 1 && block.runs.length === 1) {
     html += `<p class="note alone">${esc(modelLabel(block.runs[0]))} is not set beside the other models: ` +
-      `no other model's latest run shares its commit and ${esc(vendorName(block.vendor))} version, ` +
-      "and a different commit can change the cases, or a different CLI the harness.</p>";
+      "no other model's latest run shares its commit, and a different commit can change the cases.</p>";
   }
   return html;
 }
