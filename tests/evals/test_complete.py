@@ -10,6 +10,8 @@ stand-in Codex app-server record the command line, environment and home they
 were started with, and a made-up run edits the scaffolded tree itself,
 running none of the skill's scripts.
 """
+import contextlib
+import io
 import json
 import os
 import re
@@ -136,14 +138,19 @@ class ClaudeCompleteTests(unittest.TestCase):
 
     def run_complete(self, selection, mode='fix', *extra):
         output = self.temp / f'run-{mode}-{len(list(self.temp.glob("run-*")))}'
-        with patch.dict(os.environ, {**self.env, 'FAKE_CLAUDE': mode}), \
+        printed = io.StringIO()
+        with patch.dict(os.environ, {**self.env, 'FAKE_CLAUDE': mode, 'TMPDIR': str(self.temp)}), \
                 patch('eval_runner.runner.version', return_value='2.1.314 (Claude Code)'), \
                 patch('eval_runner.evidence.grade', side_effect=AssertionError('a grader ran')), \
-                patch('eval_runner.judge.grade', side_effect=AssertionError('a judge ran')):
-            rc = complete([selection, '--model', 'claude-test-model', *extra, '--output', str(output)])
+                patch('eval_runner.judge.grade', side_effect=AssertionError('a judge ran')), \
+                contextlib.redirect_stdout(printed):
+            rc = complete([selection, '--model', 'claude-test-model', *extra, '--output', output.name])
         calls = [json.loads(l) for l in self.log.read_text().splitlines()] if self.log.exists() else []
         self.log.unlink(missing_ok=True)
-        return rc, json.loads((output / 'report.json').read_text()), calls, output
+        # A catalog writes nothing: its report is the last line it prints.
+        report = json.loads(printed.getvalue().splitlines()[-1]) if '--catalog' in extra \
+            else json.loads((output / 'report.json').read_text())
+        return rc, report, calls, output
 
     def test_selects_only_the_cases_with_an_outcome_check(self):
         rc, report, calls, _ = self.run_complete('skills/review-loop', 'leave', '--runs', '1')
@@ -444,8 +451,17 @@ class FakeApp:
         FakeApp.started[-1]['params'] = params
         return {'thread': {'id': 'root'}, 'model': 'gpt-test'}
 
+    # What skills/list answers: Codex's own system skills, as the real
+    # app-server lists them for a private HOME and CODEX_HOME.
+    listed = None
+
     def request(self, method, params):
         FakeApp.started[-1].setdefault('requests', []).append(method)
+        if method == 'skills/list':
+            home = FakeApp.started[-1]['env']['CODEX_HOME']
+            return FakeApp.listed(home) if FakeApp.listed else {'data': [{'cwd': params['cwds'][0], 'errors': [], 'skills': [
+                {'name': name, 'path': f'{home}/skills/.system/{name}/SKILL.md', 'scope': 'system',
+                 'enabled': True, 'description': name} for name in ('imagegen', 'skill-creator')]}]}
         return {}
 
     def turn(self, thread, prompt):
@@ -459,6 +475,7 @@ class CodexCompleteTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         FakeApp.started = []
+        FakeApp.listed = None
         machine = Path(temp.name, 'machine-codex')
         (machine / 'skills/review-loop').mkdir(parents=True)
         (machine / 'skills/review-loop/SKILL.md').write_text('---\nname: review-loop\n---\n')
@@ -468,13 +485,13 @@ class CodexCompleteTests(unittest.TestCase):
                     **({'last_message': reply} if reply is not None else {})}
         real = discover
         listed = lambda *a: [dict(c, plugins=[*c['plugins'], *plugins(temp.name)]) for c in real(*a)] if plugins else real(*a)
-        with patch.dict(os.environ, {'CODEX_HOME': str(machine)}), \
+        with patch.dict(os.environ, {'CODEX_HOME': str(machine), 'TMPDIR': temp.name}), \
                 patch('eval_runner.runner.discover', side_effect=listed), \
                 patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), \
                 patch('eval_runner.codex_app.AppServer', FakeApp), \
                 patch('eval_runner.codex_app.transform', lambda *a, **k: dict(evidence)), \
                 patch('eval_runner.codex_app.grade', side_effect=AssertionError('a grader ran')):
-            rc = complete([case, '--vendor', 'codex', '--model', 'gpt-test', *extra, '--output', temp.name + '/run'])
+            rc = complete([case, '--vendor', 'codex', '--model', 'gpt-test', *extra, '--output', 'run'])
         return rc, json.loads(Path(temp.name, 'run/report.json').read_text()), Path(temp.name, 'run')
 
     def test_sent_its_baseline_prompt_with_no_skill_hook_or_home_within_reach(self):
@@ -496,7 +513,8 @@ class CodexCompleteTests(unittest.TestCase):
             self.assertIn('Agent tool', role)
             self.assertNotIn('skill', role.lower())
             self.assertFalse(params['config']['features.hooks'])
-            self.assertNotIn('requests', started)  # no hooks/list
+            # No hooks/list: only the check that Codex finds none of the case's skills.
+            self.assertEqual(started['requests'], ['skills/list'])
             self.assertEqual(started['hidden'], [])
             # Nothing installed beside the project.
             self.assertEqual(list((Path(started['cwd']).parent / 'skills').iterdir()), [])
@@ -532,7 +550,11 @@ class CodexCompleteTests(unittest.TestCase):
             params = started['params']
             self.assertEqual([t['name'] for t in params['dynamicTools']], ['Skill', 'Agent'])
             self.assertEqual(params['developerInstructions'], codex_app.ROLE)
-            self.assertEqual(params['sandbox'], other['params']['sandbox'])
+            # The sandbox the follow rate runs in, not the profile denying the side without the skill.
+            self.assertEqual(params['sandbox'], 'workspace-write')
+            self.assertNotIn('permissions', params['config'])
+            self.assertNotIn('sandbox', other['params'])
+            self.assertNotIn('skills/list', started.get('requests', []))
             self.assertEqual(params['approvalPolicy'], other['params']['approvalPolicy'])
             self.assertFalse(params['config']['features.hooks'])
             self.assertEqual(started['hidden'], [])
@@ -546,7 +568,7 @@ class CodexCompleteTests(unittest.TestCase):
         rc, report, out = self.run_complete(OUTCOME_CASE, '--runs', '1', plugins=lambda temp: [hook_plugin(temp)])
         without, mine = FakeApp.started
         self.assertFalse(without['params']['config']['features.hooks'])
-        self.assertNotIn('requests', without)
+        self.assertEqual(without['requests'], ['skills/list'])
         self.assertTrue(mine['params']['config']['features.hooks'])
         self.assertEqual(mine['requests'], ['hooks/list'])
         self.assertIn('hooks.json', mine['codex_home'])
@@ -590,10 +612,10 @@ class SidesTests(unittest.TestCase):
     case's without side then its with side."""
 
     def run_sides(self, execute, *extra, selection='skills/review-loop'):
-        with tempfile.TemporaryDirectory() as temp, \
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {'TMPDIR': temp}), \
                 patch('eval_runner.runner.version', return_value='2.1.314 (Claude Code)'), \
                 patch('eval_runner.claude_direct.execute', side_effect=execute):
-            rc = complete([selection, '--output', temp + '/run', *extra])
+            rc = complete([selection, '--output', 'run', *extra])
             report = json.loads(Path(temp, 'run/report.json').read_text())
             dirs = sorted(p.name for p in Path(temp, 'run').glob('case-*'))
         return rc, report, dirs

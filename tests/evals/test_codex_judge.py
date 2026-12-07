@@ -1,6 +1,7 @@
 """A Codex follow rate's own judge: three votes, each a fresh Codex app-server
 thread on the pinned judge model, with no tools. Offline: a stand-in app-server."""
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -175,9 +176,9 @@ class CodexTransportTests(unittest.TestCase):
             self.assertEqual(kwargs, {})
             return {'runs': [{'status': 'unable', 'score': None, 'judgments': []}] * runs, 'execution_model': [None] * runs}
         with tempfile.TemporaryDirectory() as temp:
-            with patch('eval_runner.runner.version', return_value=BACKEND_VERSIONS['codex']), \
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value=BACKEND_VERSIONS['codex']), \
                     patch('eval_runner.codex_app.execute', side_effect=execute):
-                runner.main(FollowRate(), ['skills/deepen', '--vendor', 'codex', '--output', temp + '/run'])
+                runner.main(FollowRate(), ['skills/deepen', '--vendor', 'codex', '--output', 'run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
         self.assertEqual(report['judge'], {'transport': 'codex', 'model': CODEX_JUDGE_MODEL})
 
