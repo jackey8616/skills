@@ -576,6 +576,21 @@ test("in Traditional Chinese the committed bench.db's page has the same figures,
   assert.equal(renderPage(committed), page, "back in English, the page is as it was");
 });
 
+test("the fonts style.css names are in site/fonts, served from there, each family with its licence", () => {
+  const css = fs.readFileSync(path.join(__dirname, "style.css"), "utf8");
+  const urls = [...css.matchAll(/url\("([^"]+)"\)/g)].map((m) => m[1]);
+  assert.ok(urls.length >= 4);
+  for (const u of urls) {
+    assert.match(u, /^fonts\/[a-z-]+\.woff2$/, `${u}: a file of the site's own, fetched from no other host`);
+    assert.ok(fs.existsSync(path.join(__dirname, u)), u);
+  }
+  for (const [family, licence] of [["Inter", "Inter-OFL.txt"], ["JetBrains Mono", "JetBrainsMono-OFL.txt"]]) {
+    assert.match(css, new RegExp(`font-family: "${family}";`));
+    assert.match(fs.readFileSync(path.join(__dirname, "fonts", licence), "utf8"), /SIL Open Font License, Version 1\.1/);
+  }
+  assert.match(css, /font: 15px\/1\.5 "Inter", "PingFang TC", "Noto Sans TC"/, "Chinese in a Traditional Chinese face after Inter");
+});
+
 fs.rmSync(TMP, { recursive: true, force: true });
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
