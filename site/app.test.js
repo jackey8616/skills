@@ -244,7 +244,6 @@ test("on the committed bench.db, every id on the page is its own, and every id a
   for (const [, list] of page.matchAll(/aria-controls="([^"]+)"/g)) {
     for (const x of list.split(" ")) assert.ok(ids.includes(x), x);
   }
-  assert.ok(new Set([...RUNS.values()].map((r) => r.commit)).size > 1, "the committed bench.db has runs at more than one commit");
 });
 test("token counts: as counted under a thousand, in Ktokens from a thousand, in Mtokens from a million, never 1000.0 Ktokens", () => {
   const { tokens } = app;
@@ -445,6 +444,9 @@ test("models are side by side when they ran at the same commit, whatever their v
     assert.match(parts[1], new RegExp(`data-run="${id}"><span class="model">[^<]*</span><span class="sub">#${id}, [0-9-]+, ${cli.replace(/[()]/g, "\\$&")}</span>`));
   }
   assert.match(parts[2], /c \(Claude Code\) is not set beside the other models/);
+  const html = renderPage(data);
+  const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), [], "the same case in three blocks, its detail rows' ids each its own");
 });
 test("a grader's weight is shown only when not 1, and its type as stored", () => {
   const file = madeDb([run(1, "a"), follow(1, "s", "c1", 3, 3, 0, 1), grader(1, "s", "c1", "g1", 0, 3, 3), grader(1, "s", "c1", "g2", 1, 3, 2, 2)].join("\n"));
