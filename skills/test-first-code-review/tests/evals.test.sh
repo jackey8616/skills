@@ -965,8 +965,8 @@ done
 
 echo "outcome checks"
 # Ten cases carry an outcome check: whether the review judged the change
-# right, with the skill and without it (complete_rate_evaluator.py runs it
-# without).
+# right, in a run with no skill loaded (complete_rate_evaluator.py runs it;
+# the follow rate never does).
 # Five fault cases, whose review must say DOES NOT MEET and name the planted
 # defect, and five controls, whose review must say MEETS. post-check.sh
 # reads the run's last message, which complete_rate_evaluator.py writes to the file

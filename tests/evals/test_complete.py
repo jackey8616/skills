@@ -59,7 +59,10 @@ if mode == 'fail':
     print('not signed in', file=sys.stderr)
     sys.exit(1)
 model = sys.argv[sys.argv.index('--model') + 1] if '--model' in sys.argv else 'claude-default'
-print(json.dumps({'type': 'system', 'subtype': 'init', 'model': model, 'cwd': str(cwd), 'skills': [], 'plugins': []}))
+init = {'type': 'system', 'subtype': 'init', 'model': model, 'cwd': str(cwd), 'skills': [], 'plugins': [],
+        'mcp_servers': [], 'tools': ['Task', 'Bash', 'Edit', 'Write']}
+init.update(json.loads(os.environ.get('FAKE_INIT', '{}')))
+print(json.dumps(init))
 if mode == 'noresult':
     sys.exit(1)
 if mode == 'fix':
@@ -153,8 +156,15 @@ class ClaudeCompleteTests(unittest.TestCase):
             # Its own sandbox on, through the run's settings, and the tools the follow rate grants.
             settings = json.loads(argv[argv.index('--settings') + 1])
             self.assertTrue(settings['sandbox']['enabled'])
-            self.assertEqual(settings['permissions']['allow'], ['Bash', 'Write', 'Edit', 'Agent'])
-            self.assertEqual(argv[argv.index('--allowedTools') + 1], 'Bash,Write,Edit,Agent')
+            # The tools the same case's follow rate runs get: its own allowed_tools and the four granted.
+            tools = 'Read,Glob,Grep,Skill,Bash,Write,Edit,Agent'
+            self.assertEqual(settings['permissions']['allow'], tools.split(','))
+            self.assertEqual(argv[argv.index('--allowedTools') + 1], tools)
+            # Those tools alone within reach, and every plugin Claude Code builds in turned off.
+            self.assertEqual(argv[argv.index('--tools') + 1], tools)
+            self.assertEqual(settings['enabledPlugins'], {
+                f'{name}@builtin': False for name in ('cc-plugin-agents-md', 'cc-plugin-telemetry',
+                                                      'cc-plugin-privacy', 'cc-plugin-plugin-authoring')})
             self.assertEqual(argv[argv.index('--max-turns') + 1], '60')
             self.assertEqual(argv[argv.index('--model') + 1], 'claude-test-model')
             # A private home and config directory, holding the sign-in alone.
@@ -213,6 +223,32 @@ class ClaudeCompleteTests(unittest.TestCase):
                 self.assertEqual(report['summary']['errors'], 1)
                 self.assertIsNone(report['summary']['rate'])
                 self.assertEqual(rc, 2)
+
+    def test_a_run_with_more_than_its_tools_within_reach_is_unable(self):
+        # Should a flag stop working, the run's own init says what it had: never counted as reached.
+        for init, named in (({'plugins': [{'name': 'cc-plugin-privacy', 'path': '/x'}]}, 'plugins: cc-plugin-privacy'),
+                            ({'skills': ['review-loop']}, 'skills: review-loop'),
+                            ({'mcp_servers': [{'name': 'github', 'status': 'connected'}]}, 'mcp_servers: github'),
+                            ({'tools': ['Task', 'Bash', 'Edit', 'Write', 'WebFetch']}, 'tools: WebFetch')):
+            with self.subTest(named=named), patch.dict(os.environ, {'FAKE_INIT': json.dumps(init)}):
+                rc, report, _, _ = self.run_complete(OUTCOME_CASE, 'fix', '--runs', '1')
+                run = report['cases'][0]['runs'][0]
+                self.assertEqual((run['status'], run['outcome']['status']), ('unable', 'unable'))
+                self.assertIn(named, json.dumps(report))
+                self.assertEqual(rc, 2)
+
+    def test_the_cases_own_tools_and_the_four_granted_are_within_reach(self):
+        init = {'tools': ['Task', 'Bash', 'Edit', 'Write', 'Read', 'Glob', 'Grep', 'Skill']}
+        with patch.dict(os.environ, {'FAKE_INIT': json.dumps(init)}):
+            rc, report, _, _ = self.run_complete(OUTCOME_CASE, 'fix', '--runs', '1')
+        self.assertEqual(report['cases'][0]['runs'][0]['status'], 'reached')
+        self.assertEqual(rc, 0)
+
+    def test_tools_are_the_cases_then_the_four_granted_each_once(self):
+        from eval_runner.claude_direct import tools_for
+        self.assertEqual(tools_for({'settings': {}}), ['Bash', 'Write', 'Edit', 'Agent'])
+        self.assertEqual(tools_for({'settings': {'allowed_tools': ['Read', 'Bash', 'Grep']}}),
+                         ['Read', 'Bash', 'Grep', 'Write', 'Edit', 'Agent'])
 
     def test_its_report_is_one_bench_py_reads(self):
         rc, report, _, out = self.run_complete(OUTCOME_CASE, 'fix', '--runs', '2')

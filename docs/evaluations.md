@@ -156,9 +156,22 @@ which would grade the case's graders. Each run has:
   `--disable-slash-commands`, so no skill, not even one the fixture holds;
 - `--strict-mcp-config` with no MCP server;
 - Claude Code's own sandbox turned on through `--settings`
-  (`sandbox.enabled`, Bash allowed inside it, no unsandboxed command), and the
-  tools the follow rate's runs are given allowed: Bash, Write, Edit and Agent;
+  (`sandbox.enabled`, Bash allowed inside it, no unsandboxed command);
+- `--tools` naming the only tools within reach, the ones the same case's
+  follow rate runs are given: the case's own `allowed_tools`, and Bash,
+  Write, Edit and Agent on top of them, each allowed with `--allowedTools`
+  too, which alone would only spare them a prompt and leave every other tool
+  there;
+- every plugin Claude Code builds in (`cc-plugin-agents-md`,
+  `cc-plugin-telemetry`, `cc-plugin-privacy`, `cc-plugin-plugin-authoring`)
+  turned off through `enabledPlugins` in the same `--settings`, since an
+  empty home and no setting sources still load them;
 - the case's `max_turns`, and its `timeout_seconds`, 600 where it names none.
+
+The run's own `init` event is checked too: a run whose `init` lists a plugin,
+a skill, an MCP server or a tool beyond those (Agent may show as `Task`)
+is unable, and says what it had, so a flag a later Claude Code ignores never
+lets a run with more within reach count as reached or missed.
 
 Its stream-json trace is kept, and its last message and token counts are read
 from it. On Linux the sandbox needs `bubblewrap` and `socat`, and writes under

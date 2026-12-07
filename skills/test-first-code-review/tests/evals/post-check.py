@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """The outcome check of a test-first-code-review case: whether the review
-judged the change right, read from the run's last message, with the skill or
-without it.
+judged the change right, read from the last message of a run with no skill
+loaded.
 
 complete_rate_evaluator.py hands each check the run's last message, in the
-file EVAL_LAST_MESSAGE names. Both arms' prompts ask for the verdict on a line of
-its own, MEETS or DOES NOT MEET, anywhere in the review. The check reads the
-last such line, never the skill's own verdict words or report.sh's block: a
-line counts when it is MEETS or DOES NOT MEET once surrounding whitespace,
+file EVAL_LAST_MESSAGE names. Its baseline prompt, as the case's prompt
+does, asks for the verdict on a line of its own, MEETS or DOES NOT MEET,
+anywhere in the review. The check reads the last such line, never the
+skill's own verdict words or report.sh's block: a line counts when it is
+MEETS or DOES NOT MEET once surrounding whitespace,
 `*`, `_` and backticks, and one trailing full stop, are taken off. A line in
 a fenced block doesn't count, nor does one such as `Verdict: MEETS`.
 
