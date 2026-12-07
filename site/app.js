@@ -167,21 +167,24 @@ const uniq = (xs) => [...new Set(xs)];
 const skillsOf = (rs) => uniq(rs.map((r) => r.skill)).sort();
 const casesOf = (rs, skill) => uniq(rs.filter((r) => r.skill === skill).map((r) => r.case_name)).sort();
 
-// A skill card's chart: every benchmark run is a slot on the x-axis, in id
-// order, and each model a line through its own runs. A run that didn't measure
-// the skill, or whose rate has nothing to divide by, has no point, and breaks
-// the line there. Returns { slots, series: [{ model, label, points, segments }] },
-// points [{ run, slot, value, partial }], segments arrays of points to join.
+// A skill card's chart: every commit runs were recorded at is a slot on the
+// x-axis, oldest first, and each model a line through its runs: at each
+// commit, its latest run there, as the sections below pick it. A model with no
+// run at a commit skips it; a run that didn't measure the skill, or whose rate
+// has nothing to divide by, has no point and breaks the line there. Returns
+// { slots: [{ commit, runs }], series: [{ model, label, points, segments }] },
+// points [{ run, commit, slot, value, partial }], segments arrays of points to join.
 function cardSeries(runs, resultRows, skill, figure) {
-  const slots = [...runs].sort((a, b) => a.id - b.id);
-  const models = uniq(slots.map(modelKey));
+  const slots = commitsOf(runs).reverse().map((b) => ({ commit: b.commit, runs: latestRuns(b.runs) }));
+  const models = uniq([...runs].sort((a, b) => a.id - b.id).map(modelKey));
   const series = [];
   for (const m of models) {
     const points = [];
     const segments = [];
     let seg = [];
-    slots.forEach((run, slot) => {
-      if (modelKey(run) !== m) return;
+    slots.forEach(({ commit, runs: at }, slot) => {
+      const run = at.find((r) => modelKey(r) === m);
+      if (!run) return;
       const rs = resultRows.filter((r) => r.benchmark_run_id === run.id && r.skill === skill);
       const f = rs.length ? figure(rs) : null;
       const value = f ? f.rate : null;
@@ -190,13 +193,13 @@ function cardSeries(runs, resultRows, skill, figure) {
         seg = [];
         return;
       }
-      const p = { run: run.id, slot, value, partial: !!run.partial,
+      const p = { run: run.id, commit, slot, value, partial: !!run.partial,
         count: f.reached != null ? f.reached : f.passes, of: f.runs - f.errors, errors: f.errors };
       points.push(p);
       seg.push(p);
     });
     if (seg.length) segments.push(seg);
-    const run = slots.find((r) => modelKey(r) === m);
+    const run = runs.find((r) => modelKey(r) === m);
     if (points.length) series.push({ model: m, label: modelLabel(run), points, segments });
   }
   return { slots, series };
@@ -401,15 +404,19 @@ function marker(shape, cx, cy, attrs) {
   return `<rect x="${(cx - 4).toFixed(1)}" y="${(cy - 4).toFixed(1)}" width="8" height="8"${attrs}`;
 }
 
-// A skill card's chart: a slot per benchmark run, and for each rate the card
-// has, a line per model in the model's colour, its points in the rate's shape,
-// hollow for a partial run. layers: [{ rate, name, shape, series }], the
+// A skill card's chart: a slot per commit, and for each rate the card has, a
+// line per model in the model's colour, its points in the rate's shape, hollow
+// for a partial run, the models at one commit set a little apart. layers: [{ rate, name, shape, series }], the
 // complete rate first; each series is cardSeries' result, all on the same slots.
 function chartSvg(layers, colors) {
   const W = 260, H = 120, L = 32, R = 10, T = 10, B = 18;
   const slots = layers[0].series.slots;
   const n = slots.length;
-  const x = (i) => (n <= 1 ? (L + W - R) / 2 : L + (i * (W - L - R)) / (n - 1));
+  const L2 = L + 8, R2 = R + 8;
+  const x = (i) => (n <= 1 ? (L + W - R) / 2 : L2 + (i * (W - L2 - R2)) / (n - 1));
+  const order = [...colors.keys()];
+  const dodge = (m) => (order.indexOf(m) - (order.length - 1) / 2) * 9;
+  const short = (sha) => esc(String(sha).slice(0, 7));
   const y = (v) => T + (1 - v) * (H - T - B);
   let s = "";
   for (const v of [0, 0.5, 1]) {
@@ -417,8 +424,8 @@ function chartSvg(layers, colors) {
     s += `<text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${pct(v)}</text>`;
   }
   if (n) {
-    s += `<text x="${x(0)}" y="${H - 4}" text-anchor="${n === 1 ? "middle" : "start"}">#${slots[0].id}</text>`;
-    if (n > 1) s += `<text x="${x(n - 1)}" y="${H - 4}" text-anchor="end">#${slots[n - 1].id}</text>`;
+    s += `<text x="${n === 1 ? x(0) : L}" y="${H - 4}" text-anchor="${n === 1 ? "middle" : "start"}">${short(slots[0].commit)}</text>`;
+    if (n > 1) s += `<text x="${W - R}" y="${H - 4}" text-anchor="end">${short(slots[n - 1].commit)}</text>`;
   }
   const desc = [];
   // Drawn follow rate first, so the complete rate's triangles sit on top.
@@ -426,11 +433,11 @@ function chartSvg(layers, colors) {
     for (const line of layer.series.series) {
       s += `<g style="--c: ${colors.get(line.model)}" data-model="${esc(line.label)}" data-rate="${layer.rate}">`;
       for (const seg of line.segments) {
-        if (seg.length > 1) s += `<path class="line" d="${seg.map((p, i) => `${i ? "L" : "M"}${x(p.slot).toFixed(1)},${y(p.value).toFixed(1)}`).join("")}"/>`;
+        if (seg.length > 1) s += `<path class="line" d="${seg.map((p, i) => `${i ? "L" : "M"}${(x(p.slot) + dodge(line.model)).toFixed(1)},${y(p.value).toFixed(1)}`).join("")}"/>`;
       }
       for (const p of line.points) {
         const tip = pointTip(layer, line, p);
-        s += marker(layer.shape, x(p.slot), y(p.value),
+        s += marker(layer.shape, x(p.slot) + dodge(line.model), y(p.value),
           ` class="pt ${layer.rate}${p.partial ? " partial" : ""}" data-run="${p.run}" data-tip="${esc(tip)}"><title>${esc(tip)}</title></${layer.shape === "triangle" ? "path" : "rect"}>`);
       }
       s += "</g>";
@@ -438,7 +445,7 @@ function chartSvg(layers, colors) {
   }
   for (const layer of layers) {
     for (const line of layer.series.series) {
-      desc.push(`${rateName(layer)}, ${line.label}: ${line.points.map((p) => `#${p.run} ${pct(p.value)}${p.partial ? ` ${t("chart.partial")}` : ""}`).join(", ")}`);
+      desc.push(`${rateName(layer)}, ${line.label}: ${line.points.map((p) => `${short(p.commit)} #${p.run} ${pct(p.value)}${p.partial ? ` ${t("chart.partial")}` : ""}`).join(", ")}`);
     }
   }
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t("chart.label", desc.join(". ")))}">${s}</svg>`;
@@ -448,7 +455,7 @@ function chartSvg(layers, colors) {
 // counts, as the rate sections write them.
 function pointTip(layer, line, p) {
   const what = t(layer.rate === "complete" ? "tip.reached" : "tip.passed");
-  return `${rateName(layer)} ${pct(p.value)}\n${line.label}, #${p.run}${p.partial ? `, ${t("chart.partial")}` : ""}\n` +
+  return `${rateName(layer)} ${pct(p.value)}\n${line.label}, #${p.run} @ ${String(p.commit).slice(0, 7)}${p.partial ? `, ${t("chart.partial")}` : ""}\n` +
     t("tip.counts", p.count, what, p.of, p.errors);
 }
 

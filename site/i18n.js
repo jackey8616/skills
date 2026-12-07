@@ -68,9 +68,9 @@ const STRINGS = {
     "dialog.close": "Close",
 
     "skills.title": "Skills",
-    "skills.note": "Each skill's rates across benchmark runs, oldest first, a line per model; a hollow point is a " +
-      "partial run. Choose a card to show its cases below.",
-    "chart.label": (desc) => `By benchmark run, a line per model. ${desc}`,
+    "skills.note": "Each skill's rates by commit, oldest first, a line per model through its latest run at each; " +
+      "a hollow point is a partial run. Choose a card to show its cases below.",
+    "chart.label": (desc) => `By commit, a line per model. ${desc}`,
     "chart.partial": "partial",
     "tip.reached": "reached",
     "tip.passed": "passed every grader",
@@ -163,8 +163,8 @@ const STRINGS = {
     "dialog.close": "關閉",
 
     "skills.title": "Skills",
-    "skills.note": "每個 skill 歷次 benchmark run 的比率，由舊到新，每個模型一條線；空心點代表不完整的 run。選一張卡片，下方就會顯示它的 case。",
-    "chart.label": (desc) => `依 benchmark run，每個模型一條線。${desc}`,
+    "skills.note": "每個 skill 在各 commit 的比率，由舊到新，每個模型一條線，取它在每個 commit 最新的 run；空心點代表不完整的 run。選一張卡片，下方就會顯示它的 case。",
+    "chart.label": (desc) => `依 commit，每個模型一條線。${desc}`,
     "chart.partial": "不完整",
     "tip.reached": "達成",
     "tip.passed": "通過所有 grader",

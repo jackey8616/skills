@@ -340,7 +340,7 @@ test("the skill cards: cold-read has the follow rate alone, test-first-code-revi
   assert.doesNotMatch(card, /<rect [^>]*class="pt complete"|<path d="[^"]*" class="pt follow"|<circle/);
   assert.doesNotMatch(card.replace(/<title>[\s\S]*?<\/title>|aria-label="[^"]*"|data-tip="[^"]*"/g, ""), /Complete rate|Follow rate/, "no rate named on the card itself");
   const [r2, s2, e2] = query(COMMITTED, "SELECT sum(reached), sum(runs - errors), sum(errors) FROM complete_results WHERE benchmark_run_id = 2 AND skill = 'test-first-code-review'")[0];
-  assert.ok(card.includes(`class="pt complete" data-run="2" data-tip="Complete rate ${Math.round((r2 / s2) * 100)}%\nclaude-opus-5-5 (Claude Code), #2\n${r2} reached / ${s2} runs scored · ${e2} errored"`),
+  assert.ok(card.includes(`class="pt complete" data-run="2" data-tip="Complete rate ${Math.round((r2 / s2) * 100)}%\nclaude-opus-5-5 (Claude Code), #2 @ 04ac86b\n${r2} reached / ${s2} runs scored · ${e2} errored"`),
     "a point's pop-up gives its rate and counts");
   const coldCard = page.match(/<a class="card" href="#follow-cold-read"[\s\S]*?<\/a>/)[0];
   assert.doesNotMatch(coldCard, /class="pt complete"/);
@@ -415,29 +415,40 @@ test("a rate with nothing to divide by shows – with its error count", () => {
   assert.equal(cellOf(c, { figure: "complete", case: "c1" }).text, "– 0 reached / 3 runs · 3 errored");
   assert.equal(cellOf(c, { figure: "follow", case: "c1" }).text, "– score – passed every grader: 0 passed / 3 runs · 3 errored");
 });
-test("a card's chart: a slot per run in id order, a line per model through its own runs, a partial run hollow, a run without the skill a gap", () => {
+test("a card's chart: a slot per commit, oldest first, a line per model through its latest run at each, a partial run hollow, a run without the skill a gap", () => {
+  const [C, D, E, F] = ["c", "d", "e", "f"].map((x) => x.repeat(40));
   const file = madeDb([
-    run(1, "a"), run(2, "b"), run(3, "a"), run(4, "b", { partial: 1 }), run(5, "a"), run(6, "a"),
-    complete(1, "s", "c1", 10, 5, 0), complete(3, "s", "c1", 10, 8, 2), complete(4, "s", "c1", 10, 2, 0),
-    ...[1, 2, 3, 4, 6].map((id) => follow(id, "s", "c1", 3, id % 3, 0, 0.5)),
-    follow(5, "other", "c1", 3, 3, 0, 1),
+    run(1, "a", { commit: C }), run(2, "b", { commit: C }), run(3, "a", { commit: D }), run(4, "a", { commit: D }),
+    run(5, "b", { partial: 1, commit: D }), run(6, "a", { commit: E }), run(7, "a", { commit: F }), run(8, "b", { commit: F }),
+    complete(1, "s", "c1", 10, 5, 0), complete(4, "s", "c1", 10, 8, 2), complete(5, "s", "c1", 10, 2, 0),
+    ...[1, 2, 3, 4, 5, 7, 8].map((id) => follow(id, "s", "c1", 3, id % 3, 0, 0.5)),
+    follow(6, "other", "c1", 3, 3, 0, 1),
   ].join("\n"));
   const data = loadData(pyDb(file));
   const card = skillCard(data, "s");
-  assert.deepEqual(card.follow.slots.map((r) => r.id), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(card.follow.slots.map((s) => [s.commit[0], s.runs.map((r) => r.id)]), [["c", [1, 2]], ["d", [4, 5]], ["e", [6]], ["f", [7, 8]]],
+    "a slot per commit, oldest first, each model's latest run at it: a's run 4 at d, not 3");
   const [a, b] = card.follow.series;
   assert.equal(a.label, "a (Claude Code)");
-  assert.deepEqual(a.points.map((p) => [p.run, p.slot]), [[1, 0], [3, 2], [6, 5]]);
-  assert.deepEqual(a.segments.map((s) => s.map((p) => p.run)), [[1, 3], [6]], "run 5 lacks the skill: a gap");
-  assert.deepEqual(b.points.map((p) => [p.run, p.slot, p.partial]), [[2, 1, false], [4, 3, true]]);
-  assert.deepEqual(b.segments.map((s) => s.map((p) => p.run)), [[2, 4]]);
-  assert.deepEqual(a.points.map((p) => p.value), [1 / 3, 0, 0]);
-  assert.deepEqual(card.complete.series.map((s) => s.points.map((p) => [p.run, p.value])), [[[1, 0.5], [3, 1]], [[4, 0.2]]]);
+  assert.deepEqual(a.points.map((p) => [p.run, p.commit[0], p.slot]), [[1, "c", 0], [4, "d", 1], [7, "f", 3]]);
+  assert.deepEqual(a.segments.map((s) => s.map((p) => p.run)), [[1, 4], [7]], "run 6 at e lacks the skill: a gap");
+  assert.deepEqual(b.points.map((p) => [p.run, p.slot, p.partial]), [[2, 0, false], [5, 1, true], [8, 3, false]]);
+  assert.deepEqual(b.segments.map((s) => s.map((p) => p.run)), [[2, 5, 8]], "b has no run at e: its line goes on past it");
+  assert.deepEqual(a.points.map((p) => p.value), [1 / 3, 1 / 3, 1 / 3]);
+  assert.deepEqual(card.complete.series.map((s) => s.points.map((p) => [p.run, p.value])), [[[1, 0.5], [4, 1]], [[5, 0.2]]]);
   const svg = pageOf(file).match(/<a class="card" href="#complete-s"[\s\S]*?<\/a>/)[0];
-  assert.match(svg, /<path d="[^"]*" class="pt complete partial" data-run="4"/);
-  assert.match(svg, /<rect [^>]*class="pt follow partial" data-run="4"/);
+  assert.match(svg, /<text [^>]*>ccccccc<\/text>/);
+  assert.match(svg, /<text [^>]*text-anchor="end">fffffff<\/text>/);
+  assert.doesNotMatch(svg, />#\d+<\/text>/, "no run number on the axis");
+  assert.match(svg, /<path d="[^"]*" class="pt complete partial" data-run="5"/);
+  assert.match(svg, /<rect [^>]*class="pt follow partial" data-run="5"/);
   assert.match(svg, /<rect [^>]*class="pt follow" data-run="2"/);
   assert.match(svg, /<path d="[^"]*" class="pt complete" data-run="1"/);
+  assert.doesNotMatch(svg, /data-run="3"/, "a's earlier run at d isn't charted");
+  // Two models at one commit sit a little apart.
+  const xOf = (id) => Number(svg.match(new RegExp(`<rect x="([\\d.]+)"[^>]*class="pt follow[^"]*" data-run="${id}"`))[1]);
+  assert.ok(xOf(2) - xOf(1) > 0 && xOf(2) - xOf(1) < 12, `${xOf(1)} ${xOf(2)}`);
+  assert.match(svg, /data-tip="Follow rate \d+%\nb \(Claude Code\), #5 @ ddddddd, partial\n/);
   assert.equal(skillCard(data, "other").complete, null);
 });
 test("the rate sections show each model's latest run: its highest id not partial, else its newest partial", () => {
