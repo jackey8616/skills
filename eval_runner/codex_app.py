@@ -104,25 +104,36 @@ def tools_for(skills, allow_agent, complete=False):
 
 def unable_run(case, complete, reason, **fields):
     """A run that couldn't be judged: every grader unable, or, in a complete
-    rate run, its outcome."""
+    rate run, either side, its outcome."""
     if complete:
         return {'status': 'unable', 'reason': reason, 'outcome': outcome.unable(reason), **fields}
     return summarize_run([unavailable(g, 'execution', reason) for g in case['graders']]) | fields
 
 
-def execute(case, repo, output, repetitions, model, complete=False):
+def execute(case, repo, output, repetitions, model, complete=False, side=None):
     """Run the case `repetitions` times through the app-server.
 
     The follow rate (complete False): with the case's skills and hooks
     installed, sent its prompt, each run graded by its graders, an llm grader
-    by Codex on its pinned judge model. The complete rate (complete True):
-    no skill, no hook, no Skill tool, and a private home as well as a private
-    CODEX_HOME, so nothing installed on the machine is within reach; sent the
-    case's baseline-prompt.md, no grader run, and its outcome check run on a
-    copy of the run's final tree, with the run's last message."""
+    by Codex on its pinned judge model. The complete rate (complete True), on
+    either of the case's sides, with a private home as well as a private
+    CODEX_HOME, so nothing installed on the machine is within reach, no
+    grader run, and its outcome check run on a copy of the run's final tree,
+    with the run's last message: without the skill (side 'without', the
+    default), no skill, no hook and no Skill tool, sent the case's
+    baseline-prompt.md; with the skill (side 'with'), the case's skills and
+    hooks installed and the Skill tool, sent its prompt as the follow rate
+    sends it."""
+    if complete and side is None:
+        side = 'without'
+    if side is not None and (not complete or side not in ('without', 'with')):
+        raise ValueError(f'No complete rate side {side!r}')
+    # Whether the run has the case's skills and hooks: the follow rate's, and
+    # the complete rate's with the skill.
+    skilled = side != 'without'
     judge_profile = None if complete else profile('codex')
     try:
-        selected = {} if complete else selected_skills(case)
+        selected = selected_skills(case) if skilled else {}
         if complete and not (case.get('post_check') and case.get('baseline_prompt')):
             raise ValueError('The complete rate runs only a case with an outcome check and a baseline prompt')
         if set(case['settings']) - {'tags', 'max_turns', 'timeout_seconds', 'allowed_tools'}:
@@ -160,7 +171,7 @@ def execute(case, repo, output, repetitions, model, complete=False):
                 private_skills = Path(private) / 'skills'; private_skills.mkdir()
                 for name in selected:
                     (private_skills / name).symlink_to((installed / name).resolve(), target_is_directory=True)
-                hook_plan = install_hooks([] if complete else selected_hooks(case), root, Path(private))
+                hook_plan = install_hooks(selected_hooks(case) if skilled else [], root, Path(private))
                 auth_home = Path(os.environ.get('CODEX_HOME', str(Path.home() / '.codex')))
                 if (auth_home / 'auth.json').is_file():
                     shutil.copyfile(auth_home / 'auth.json', Path(private) / 'auth.json')
@@ -177,8 +188,8 @@ def execute(case, repo, output, repetitions, model, complete=False):
                 delivery_token = secrets.token_hex(32)
                 env['DISTILL_LOOP_CAPTURE_TOKEN'] = delivery_token
                 allow_agent = 'Agent' in case['settings'].get('allowed_tools', [])
-                specs = tools_for(selected, allow_agent, complete)
-                root_role, child_role = instructions(complete, allow_agent)
+                specs = tools_for(selected, allow_agent, not skilled)
+                root_role, child_role = instructions(not skilled, allow_agent)
                 params = {'cwd': str(project), 'approvalPolicy': 'never', 'sandbox': 'workspace-write',
                     'dynamicTools': specs, 'config': {'skills.config': disabled, 'features.multi_agent': False,
                         'features.apps': False,
@@ -248,7 +259,7 @@ def execute(case, repo, output, repetitions, model, complete=False):
                             server.request('hooks/list', {'threadId': root_id})
                         prompt = case['prompt']
                         invocation = '/' + case['skill'].name
-                        if complete:
+                        if not skilled:
                             prompt = case['baseline_prompt']
                         elif prompt == invocation or prompt.startswith(invocation + ' '):
                             prompt = '$' + prompt[1:]
@@ -258,7 +269,7 @@ def execute(case, repo, output, repetitions, model, complete=False):
                     for i, path in enumerate(sorted(Path(private).glob('sessions/**/*.jsonl'))):
                         shutil.copyfile(path, root / f'rollout-{i}.jsonl')
             process = json.loads((root / 'transport/process.json').read_text())
-            verify_copies(hook_plan, [] if complete else selected_hooks(case))
+            verify_copies(hook_plan, selected_hooks(case) if skilled else [])
             wire = [json.loads(line) for line in (root / 'transport/wire.jsonl').read_text().splitlines()]
             stdout = [json.loads(line) for line in (root / 'transport/stdout').read_text().splitlines()]
             evidence = transform(wire, root_id, links, process, project, stdout, hook_plan)

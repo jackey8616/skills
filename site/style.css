@@ -140,6 +140,19 @@ h3 { font-size: 1rem; margin: 16px 0 8px; }
   border-radius: 999px;
   vertical-align: middle;
 }
+.fig .side, .fig .gap { display: block; }
+.fig .side + .side, .fig .gap { margin-top: 4px; }
+.fig .side.none b, .fig .gap.none b { font-weight: normal; color: var(--text-secondary); }
+.errors-mark {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 4px;
+  border: 1px solid var(--text-secondary);
+  border-radius: 3px;
+  color: var(--text-secondary);
+  font-size: 0.75em;
+  font-weight: normal;
+}
 .keys { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; }
 .keys + .keys { margin-bottom: 12px; }
 .key .shape { width: 12px; height: 12px; display: inline-block; vertical-align: -1px; --c: var(--text-secondary); }
@@ -162,6 +175,8 @@ svg .gridline { stroke: var(--grid); stroke-width: 1; }
 svg .line { fill: none; stroke: var(--c); stroke-width: 2; }
 svg .pt { fill: var(--c); stroke: var(--c); stroke-width: 2; }
 svg .pt.partial { fill: var(--surface-1); }
+/* The complete rate with the skill: a dashed line, told apart from the one without it. */
+svg g[data-rate="complete-with"] .line { stroke-dasharray: 4 3; }
 .key .shape .pt { stroke-width: 1; }
 table { border-collapse: collapse; background: var(--surface-1); }
 th, td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }

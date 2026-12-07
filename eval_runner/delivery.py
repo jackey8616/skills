@@ -195,7 +195,12 @@ def tool_results(evidence):
     token = evidence.get('delivery_capture_token')
     for event in evidence.get('trace', []):
         owner = event.get('parent_tool_use_id')
-        for block in (event.get('message') or {}).get('content', []):
+        message = event.get('message')
+        # Claude Code's permission_denied system events carry their
+        # message as a string; only a message object holds blocks.
+        if not isinstance(message, dict):
+            continue
+        for block in message.get('content') or []:
             if not isinstance(block, dict):
                 continue
             if block.get('type') == 'tool_use':

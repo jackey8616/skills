@@ -7,10 +7,13 @@ Claude Code or Codex. Neither is a skill or a native Codex eval command:
   skill's instructions. Each case runs with its skill and hooks loaded, is sent
   its `prompt.md`, and is graded by its graders. It runs no outcome check.
 - `complete_rate_evaluator.py`, the complete rate: how often a model reaches a
-  task's outcome with no skill. Each case with an outcome check runs with no
-  skill, hook or plugin loaded and nothing installed on the machine within
-  reach, is sent its `baseline-prompt.md`, and is judged by the outcome check
-  alone. It runs no grader.
+  task's outcome, with the skill and without it. Each case with an outcome
+  check runs on two sides, the same number of runs each: without the skill,
+  with no skill, hook or plugin loaded and nothing installed on the machine
+  within reach, sent its `baseline-prompt.md`; and with the skill, its skill,
+  the skills its `plugins:` list and their hooks loaded and nothing else,
+  sent its `prompt.md`. Both are judged by the same outcome check alone, and
+  the gap between them is what the skill adds. It runs no grader.
 
 Both read the existing `skills/*/tests/evals/*/case.yaml`, prompt, scaffold,
 grader and outcome check files. They maintain no second suite. Execution
@@ -59,12 +62,14 @@ python3 complete_rate_evaluator.py --catalog --output /tmp/skill-eval-complete-c
 ```
 
 The follow rate's catalog lists every case in the checkout, the complete
-rate's only those with an outcome check; each line is a case and its runs. The
+rate's only those with an outcome check, each on both its sides; each line
+is a case, or a case's side, and its runs. The
 offline tests check that every case and grader file in the checkout is listed.
 A catalog runs no model and exits 0. Otherwise the follow rate exits 2 when a
 judgment was unavailable, 1 when a case failed with complete coverage, and 0
-when every case passed; the complete rate exits 2 when a run was unable, 1
-when a run missed the outcome, and 0 when every run reached it. Either exits
+when every case passed; the complete rate exits 2 when a run on either side
+was unable, 1 when a run on either side missed the outcome, and 0 when every
+run on both sides reached it. Either exits
 130 when interrupted, and 2 when the cases changed while it ran.
 
 ## Run on a machine with credentials
@@ -88,7 +93,8 @@ python3 complete_rate_evaluator.py skills/review-loop/tests/evals/red-check-gets
 
 Select an eval directory, an individual case, a skill directory, or all skills.
 `--runs N` (1 to 50) applies the same repetition count to every selected case;
-the follow rate's default is 3 and the complete rate's 10. `--model MODEL`
+the follow rate's default is 3 and the complete rate's 10, on each side of a
+case, so 20 a case. `--model MODEL`
 selects only the execution model. It never changes the judge.
 For example, a complete selection is:
 
@@ -98,7 +104,9 @@ python3 complete_rate_evaluator.py skills --vendor codex --output /tmp/skill-eva
 ```
 
 `--concurrency N` (`-j N`, 1 to 8, default 1) executes up to N cases at once,
-in either evaluator, for either vendor. Each case still has its own
+in either evaluator, for either vendor; in the complete rate, each side of a
+case counts as one, and runs, is interrupted, kept or left pending on its
+own, in its own `case-<n>-without/` or `case-<n>-with/`. Each case still has its own
 `case-<n>/` directory, its own processes and, for Codex, its own private
 `CODEX_HOME` holding a copy of `auth.json`, so cases share no state;
 `report.json` keeps the selection's order and is rewritten as each case
@@ -123,9 +131,23 @@ asked as a user without the skill would ask it, naming no skill, slash
 command, `$` mention or skill script. It takes both: a `post-check.sh` with
 no baseline prompt is `claude plugin eval`'s own check after a run, which
 `collect.py` reads, not an outcome check, and the complete rate leaves such a
-case out. `complete_rate_evaluator.py` runs each case it selects, every run in
-a fresh fixture from the case's scaffold, and runs the outcome check on a
-throwaway copy of the tree the run left. It records the run as `reached` when
+case out. `complete_rate_evaluator.py` runs each case it selects on its two
+sides, as many runs each, `--runs`, 10 by default, each case's side without
+the skill then its side with it, in selection order:
+
+- **Without the skill:** sent `baseline-prompt.md`, with no skill, hook or
+  plugin loaded.
+- **With the skill:** sent `prompt.md`'s body, its frontmatter left out, as a
+  user of the skill types it and as the follow rate sends it: as is on Claude
+  Code, and on Codex with the leading `/` turned into `$` when the prompt is
+  `/<the case's skill>` or starts with `/<the case's skill> `. Loaded: the
+  case's skill, the skills its `plugins:` list, and their hooks, each skill
+  copied as `install.sh` installs it, its own `tests/` left out, so no
+  `post-check*` file, eval or fixture is within reach.
+
+Both sides have every other setting in common and differ only by those. On
+each, every run is in a fresh fixture from the case's scaffold, and the
+outcome check runs on a throwaway copy of the tree the run left. It records the run as `reached` when
 the check exits 0, `missed` when it exits otherwise, with its `ok` and `FAIL`
 counts and a log, `outcome.txt`, in the run's directory, and `unable` when the
 run left no tree to check, never started or never ended, or the check itself
@@ -136,9 +158,22 @@ message, the root agent's final reply as each vendor's evidence carries it
 answer in Codex's), in a file beside the copy, never in it, whose path is in
 `EVAL_LAST_MESSAGE`. A run that ended with no last message runs the check with
 no `EVAL_LAST_MESSAGE`: a check that reads the message fails, and the run
-`missed`. No grader runs. `report.json`'s `summary` holds its cases, runs,
+`missed`. No grader runs, and no judge, on either side. `report.json` holds
+each case's two sides under `without` and `with`, each with its runs, and its
+`summary` is `{"without": {...}, "with": {...}}`, each side's cases, runs,
 runs reached and errors, and the rate over the runs checked; an unable run is
-an error and left out.
+an error and left out. `runs_per_case` is the runs of each side. The gap is
+recorded beside them: each case's `gap`, the rate with the skill minus the
+rate without it, each over its own runs that didn't error, and the report's
+`gap` over every case, the mean of the cases' gaps, each case weighted alike,
+over the shared cases, those with a run that didn't error on both sides. Each
+is `{"value", "cases", "shared", "errors"}`: `value` null when no case is
+shared, `cases` the cases it is over, `shared` the shared ones, and `errors`
+whether any side had a run that errored. It isn't the summary's two pooled
+rates subtracted: they can be over different cases, so that difference can
+turn the gap's sign. Each side's pooled rate and its runs scored stay in the
+summary. The comparison is the report's: the outcome
+check judges one run at a time and isn't told which side it ran on.
 
 Neither the agent nor the scaffold can read the check, in either evaluator:
 each scaffold runs from a copy of the case with every `post-check*` file left
@@ -147,43 +182,69 @@ rate hands `claude plugin eval` leaves out every file under a `tests/` whose
 name starts with `post-check`.
 
 Claude Code runs directly, as `claude -p`, never through `claude plugin eval`,
-which would grade the case's graders. Each run has:
+which would grade the case's graders, on both sides, so they share one runner
+and the same sandbox settings. Each run has:
 
 - a private `HOME` and `CLAUDE_CONFIG_DIR`, empty but for a copy of the
   signed-in credentials, deleted after the run, so nothing installed on the
   machine (`~/.claude/skills`, `~/.claude/plugins`, `~/.claude/settings.json`,
-  `~/.agents/skills` and the like) is within reach;
-- `--setting-sources ""`, so no user, project or local settings, and
-  `--disable-slash-commands`, so no skill, not even one the fixture holds;
+  `~/.agents/skills` and the like) is within reach; with the skill, it also
+  holds the case's skills, each at `~/.claude/skills/<name>`;
+- without the skill, `--setting-sources ""`, so no user, project or local
+  settings, and `--disable-slash-commands`, so no skill, not even one the
+  fixture holds; with the skill, `--setting-sources user`, the private
+  home's alone, since Claude Code loads `~/.claude/skills` only with user
+  settings, and no `--disable-slash-commands`, so `prompt.md`'s slash command
+  reaches the skill, while in the same `--settings` `disableBundledSkills`
+  turns off the skills Claude Code builds in and `skillOverrides` the two it
+  leaves on (`design`, `doctor`);
+- none of the variables through which a hosted Claude Code session syncs its
+  own skills and plugins into a child (`CLAUDE_CODE_SYNC_SKILLS`,
+  `CLAUDE_CODE_SYNC_PLUGINS`, `CLAUDE_CODE_HOST_SKILL_CATALOG`,
+  `CLAUDE_CODE_SYNC_SESSION_REFS`), so a run started from a cloud session has
+  none of that session's skills;
 - `--strict-mcp-config` with no MCP server;
 - Claude Code's own sandbox turned on through `--settings`
   (`sandbox.enabled`, Bash allowed inside it, no unsandboxed command);
 - `--tools` naming the only tools within reach, the ones the same case's
   follow rate runs are given: the case's own `allowed_tools`, and Bash,
-  Write, Edit and Agent on top of them, each allowed with `--allowedTools`
-  too, which alone would only spare them a prompt and leave every other tool
-  there;
+  Write, Edit and Agent on top of them, and with the skill Skill too, so a
+  skill can load the skill its `plugins:` lists by name, as review-loop's
+  cases hand work to test-first-code-review; each allowed with
+  `--allowedTools` too, which alone would only spare them a prompt and leave
+  every other tool there;
 - every plugin Claude Code builds in (`cc-plugin-agents-md`,
   `cc-plugin-telemetry`, `cc-plugin-privacy`, `cc-plugin-plugin-authoring`)
   turned off through `enabledPlugins` in the same `--settings`, since an
   empty home and no setting sources still load them;
+- with the skill, the hooks of the case's plugins, in the same `--settings`,
+  each command run with `CLAUDE_PLUGIN_ROOT` naming a copy of its plugin
+  beside the run, as Claude Code runs a plugin's hook (any `--setting-sources`
+  leaves the settings passed on the command line in force); none of the
+  selected cases lists one today;
 - the case's `max_turns`, and its `timeout_seconds`, 600 where it names none.
 
 The run's own `init` event is checked too: a run whose `init` lists a plugin,
 a skill, an MCP server or a tool beyond those (Agent may show as `Task`)
-is unable, and says what it had, so a flag a later Claude Code ignores never
-lets a run with more within reach count as reached or missed.
+is unable, a skill Claude Code builds in included, and says what it had, so
+a flag a later Claude Code ignores never lets a run with more within reach
+count as reached or missed. With the skill, the case's own skills are the
+only skills it may list.
 
 Its stream-json trace is kept, and its last message and token counts are read
 from it. On Linux the sandbox needs `bubblewrap` and `socat`, and writes under
 `/tmp` and `/var/tmp` are denied, so set `TMPDIR` as CLAUDE.md says.
 
-Codex runs through its app-server, as the follow rate does, with no skill
-installed, no hook, no Skill tool, the Agent tool only where the case allows
-it, developer instructions that describe that Agent tool alone and name no
-skill (none at all for a run with no Agent tool), a private `HOME` beside its
-private `CODEX_HOME`, and connectors off (see "The app-server transport"
-below).
+Codex runs through its app-server, as the follow rate does, on both sides
+with a private `HOME` beside its private `CODEX_HOME`, so no
+`~/.agents/skills` and no user config, and connectors off (see "The
+app-server transport" below). Without the skill, it has no skill installed,
+no hook, no Skill tool, the Agent tool only where the case allows it, and
+developer instructions that describe that Agent tool alone and name no skill
+(none at all for a run with no Agent tool). With the skill, it has what the
+follow rate's runs have, the case's skills, their hooks, the Skill tool and
+the follow rate's developer instructions, and runs no grader or judge but
+the outcome check.
 
 Each run of either evaluator records `duration_seconds` and `usage`, its
 token counts: `input_tokens`, every input token, cache reads and writes
@@ -202,8 +263,17 @@ rate, `judge`: its `transport` (`claude plugin eval` for Claude's own judge,
 `bench/bench.py --model <id>` runs `complete_rate_evaluator.py`, then
 `follow_rate_evaluator.py`, each once over every case, for either vendor,
 `--vendor claude` (the default) or `--vendor codex`, with each evaluator's
-default runs, and records both reports in `site/bench.db` as one benchmark
-run, with its vendor, CLI version, judge, token counts and duration.
+default runs, 20 for a case with an outcome check, 10 each side, and records
+both reports in `site/bench.db` as one benchmark run, with its vendor, CLI
+version, judge, token counts and duration, both sides' runs among them.
+`complete_results` holds a row per side of each case, its `arm` `without` or
+`with`; `benchmark_runs.complete_runs_per_case` is the runs of each side. A
+case's side that ran short, never started or had an error makes the
+benchmark run partial; a complete rate report whose summary lacks a side, or
+whose runs per case differ from what was asked, is refused, nothing
+recorded. The benchmark runs recorded before the sides ran each case without
+the skill alone: their rows are `arm = 'without'`, and the dashboard shows
+their with-skill side and gap as not measured.
 `--only complete-rate` or `--only follow-rate` runs one and records nothing.
 README's "Benchmark" section has the commands and prerequisites.
 
