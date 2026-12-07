@@ -659,15 +659,30 @@ function select(skill) {
 
 // The rate sections show one skill at a time: at first the one the page's
 // address names, so a link to a skill opens on it, else the first card's; then
-// the card chosen, whose link the browser follows to it.
-function cards() {
-  const all = [...document.querySelectorAll(".card")];
-  for (const card of all) card.addEventListener("click", () => select(card.dataset.skill));
-  const named = all.find((c) => location.hash && c.getAttribute("href") === location.hash);
-  if (named) {
-    select(named.dataset.skill);
-    document.getElementById(location.hash.slice(1))?.scrollIntoView();
-  } else if (all.length) select(all[0].dataset.skill);
+// the card chosen. Choosing a card puts its link in the address, for sharing,
+// and leaves the page where it is; a click meant to open the link elsewhere,
+// with a modifier key held, is left to the browser.
+function cards(root) {
+  root.addEventListener("click", (e) => {
+    const card = e.target.closest && e.target.closest(".card");
+    if (!card || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    history.replaceState(null, "", card.getAttribute("href"));
+    select(card.dataset.skill);
+  });
+  // The address naming a skill, on opening the page or edited after: its
+  // card chosen and its section brought into view.
+  const follow = () => {
+    const named = [...document.querySelectorAll(".card")].find((c) => location.hash && c.getAttribute("href") === location.hash);
+    if (named) {
+      select(named.dataset.skill);
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    }
+    return named;
+  };
+  window.addEventListener("hashchange", follow);
+  const first = document.querySelector(".card");
+  if (!follow() && first) select(first.dataset.skill);
 }
 
 // A grader's Details button opens the dialog with its name, its case and type,
@@ -770,14 +785,11 @@ async function main() {
   try {
     const data = loadData(await load());
     render(data);
-    cards();
+    cards(page);
     popups(page);
     graderDialog(page);
     caseToggles(page);
-    const again = () => {
-      render(data);
-      for (const card of document.querySelectorAll(".card")) card.addEventListener("click", () => select(card.dataset.skill));
-    };
+    const again = () => render(data);
     document.getElementById("lang").addEventListener("change", (e) => {
       setLang(e.target.value);
       try { localStorage.setItem("lang", LANG); } catch (err) { /* not kept: chosen again next visit */ }
