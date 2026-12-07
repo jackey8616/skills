@@ -48,8 +48,12 @@ check "its tables: benchmark_runs, complete_results, follow_results and graders"
   '[ "$(q "$ROOT/site/bench.db" "select group_concat(name) from (select name from sqlite_master where type=\"table\" order by name)")" = "benchmark_runs,complete_results,follow_results,graders" ]'
 check "no table or column named for a period" \
   '[ "$(q "$ROOT/site/bench.db" "select count(*) from sqlite_master m join pragma_table_info(m.name) c where m.type=\"table\" and (m.name like \"%period%\" or c.name like \"%period%\")")" = 0 ]'
-check "empty: no row recorded before this schema" \
-  '[ "$(q "$ROOT/site/bench.db" "select (select count(*) from benchmark_runs) + (select count(*) from complete_results) + (select count(*) from follow_results) + (select count(*) from graders)")" = 0 ]'
+# The schema came in at 43f0247, 2026-12-07T05:54:31Z: every row since is a
+# benchmark run recorded in it, and none older survives.
+check "no row recorded before this schema" \
+  '[ "$(q "$ROOT/site/bench.db" "select count(*) from benchmark_runs where started_at < \"2026-12-07T05:54:31\"")" = 0 ]'
+check "every result and grader row belongs to a benchmark run it holds" \
+  '[ "$(q "$ROOT/site/bench.db" "select (select count(*) from complete_results where benchmark_run_id not in (select id from benchmark_runs)) + (select count(*) from follow_results where benchmark_run_id not in (select id from benchmark_runs)) + (select count(*) from graders where benchmark_run_id not in (select id from benchmark_runs))")" = 0 ]'
 check "the schema bench.py writes, column for column" \
   '[ "$(q "$ROOT/site/bench.db" "select group_concat(sql, \";\") from (select sql from sqlite_master where type=\"table\" order by name)")" = "$(cd "$WORK" && python3 -c "import sys; sys.path.insert(0, \"$ROOT/bench\"); import bench; bench.connect(\"fresh.db\").close()" && q "$WORK/fresh.db" "select group_concat(sql, \";\") from (select sql from sqlite_master where type=\"table\" order by name)")" ]'
 

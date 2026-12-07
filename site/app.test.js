@@ -42,11 +42,13 @@ test("benchmark runs recorded: the page counts them and still shows no data", ()
   assert.match(statusText(countRuns(fakeDb(1))), /^No data shown yet: 1 benchmark run is recorded/);
   assert.match(statusText(countRuns(fakeDb(3))), /^No data shown yet: 3 benchmark runs are recorded/);
 });
-test("the committed bench.db holds no benchmark run: the page says no data yet", () => {
-  const out = execFileSync("python3", ["-c",
+test("on the committed bench.db, the page says how many benchmark runs it holds and shows none", () => {
+  const count = Number(execFileSync("python3", ["-c",
     "import sqlite3, sys; print(sqlite3.connect(sys.argv[1]).execute('select count(*) from benchmark_runs').fetchone()[0])",
-    path.join(__dirname, "bench.db")]).toString().trim();
-  assert.equal(statusText(Number(out)), "No data yet: no benchmark run is recorded.");
+    path.join(__dirname, "bench.db")]).toString().trim());
+  const text = statusText(count);
+  assert.match(text, /^No data/);
+  if (count) assert.match(text, new RegExp(`\\b${count} benchmark runs? (is|are) recorded`));
 });
 test("index.html shows only the heading and the status line, which app.js fills in", () => {
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
