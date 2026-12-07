@@ -1,6 +1,6 @@
 # Benchmark glossary
 
-The terms in [benchmark.svg](benchmark.svg), the benchmark's two measures side by side. Some names are ahead of the code: where `main` works differently today, a "Today" note says how.
+The terms in [benchmark.svg](benchmark.svg), the benchmark's two measures side by side.
 
 ![The benchmark: follow rate and complete rate](benchmark.svg)
 
@@ -14,9 +14,7 @@ The terms in [benchmark.svg](benchmark.svg), the benchmark's two measures side b
 - It prints how many billed runs it will make and asks before it starts.
 - Then it runs both evaluators and records their reports in `site/bench.db`.
 
-Today: `bench.py period`, with `--vendor`, `--ablation`, `--concurrency` and `--db`. `bench.py ingest` records reports that already exist.
-
-**Benchmark run**: one run of `bench.py`, recorded as one entry in `site/bench.db`. Today it's called a period.
+**Benchmark run**: one run of `bench.py`, recorded as one entry in `site/bench.db`.
 
 **Vendor**: the CLI that runs the model, Claude Code (`claude`) or Codex (`codex`).
 
@@ -50,11 +48,9 @@ Today: `bench.py period`, with `--vendor`, `--ablation`, `--concurrency` and `--
 - It judges the process: the tools a run calls, what they print, the reply, and the files the run writes. The graders judge all of it.
 - A run's follow rate is the share of its graders it passed, each grader weighted by its `weight`, which is 1 by default.
 - A case's follow rate is the mean of its runs' rates.
-- A run with a grader that couldn't be judged is unable, and isn't scored.
+- A run with a grader that couldn't be judged is unable, and is left out.
 
-Today this is called the score.
-
-**`follow_rate_evaluator.py`**: measures the follow rate. It runs each case three times, with the skill and its hooks loaded, sends it `prompt.md`, and grades each run. Today it's `evals.py`, to be renamed.
+**`follow_rate_evaluator.py`**: measures the follow rate. It runs each case three times, with the skill and its hooks loaded, sends it `prompt.md`, and grades each run.
 
 **`prompt.md`**: what a user of the skill types. For a user-invoked skill, that's `/<name> <arguments>`.
 
@@ -81,14 +77,10 @@ Patterns are JavaScript regular expressions.
 - A case's complete rate is the share of its runs that reached the outcome.
 - A run that couldn't be checked is unable, and is left out.
 
-Today this is the outcome of the baseline arm.
-
 **`complete_rate_evaluator.py`**: measures the complete rate.
 - It runs each case that has an outcome check ten times, with no skill and no hook loaded.
 - It sends each run `baseline-prompt.md`, then runs the outcome check on it.
 - It runs no grader.
-
-Today it doesn't exist. `evals.py --ablation with-without` runs these runs as its baseline arm, beside the graded runs with the skill.
 
 **`baseline-prompt.md`**: the task, asked the way a user who never heard of the skill would ask it.
 - It names no skill, slash command, `$` mention or skill script.
@@ -133,30 +125,16 @@ Today it doesn't exist. `evals.py --ablation with-without` runs these runs as it
 - each grader passes and fails what it should;
 - each outcome check fails where the task isn't done, and passes on its reference fix.
 
-The `evals.test.sh` at the repo root is a different test: it tests `evals.py` and `eval_runner/`.
+The `evals.test.sh` at the repo root is a different test: it tests the evaluators and `eval_runner/`.
 
 **`check-evals.py`**: skills-audit's check of a skill's cases, run by its `evals.test.sh`. It refuses:
 - a grader that can't give the same verdict every time: an `llm` grader not in `llm-graders.txt`, or one focused on the trace;
 - a grader that cites a file only `collect.py` writes;
 - a pattern using syntax JavaScript lacks.
 
-## Terms no longer used
-
-**Period**: today's name for one benchmark run, and `bench.py`'s subcommand for it. Now it's `bench.py`, and a benchmark run.
-
-**Arm, with the skill, without the skill**: today, two sets of runs of one case, compared on their outcome. Now the runs with the skill are the follow rate's, and the runs without it are the complete rate's. The two are no longer compared on one outcome.
-
-**`--ablation with-without`**: today's flag for the arm without the skill. It has no counterpart: `complete_rate_evaluator.py` always runs without the skill.
-
-**`--run-arms`**: proposed in place of `--ablation`, then dropped with arms.
-
-**Score**: today's name for what the graders give a run and a case. Now it's the follow rate.
-
-**Outcome, as a rate**: today's name for the share of an arm's runs that reached the outcome. Now that's the complete rate. "Outcome" stays in "outcome check".
-
 ## Open questions
 
-- **A benchmark run's name:** what to call one benchmark run in `site/bench.db` and on the dashboard, now that "period" is gone. "Run" already means one model session.
+- **A benchmark run's name:** what to call one benchmark run in `site/bench.db` and on the dashboard. "Run" already means one model session.
 - **One evaluator or both:** whether `bench.py` always runs both evaluators, or can run one of them.
-- **Claude Code without graders:** how `complete_rate_evaluator.py` runs Claude Code without grading. Today Claude Code runs through `claude plugin eval`, which grades the case's graders. One way is a case copy with no graders, which is unverified. The other is running Claude Code another way, with its own sandbox.
+- **Claude Code without graders:** how `complete_rate_evaluator.py` runs Claude Code without grading. `claude plugin eval`, which runs Claude Code on a case, grades the case's graders. One way is a case copy with no graders, which is unverified. The other is running Claude Code another way, with its own sandbox.
 - **Run counts:** whether the follow rate keeps three runs a case, and the complete rate ten.
