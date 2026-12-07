@@ -128,6 +128,17 @@ def tally(runs):
     return len(runs), reached, errors
 
 
+def gap(with_skill, without):
+    """The gap between two complete rate summaries: the rate with the skill
+    less the rate without it, each over its own runs that didn't error, None
+    when either has no such run; and whether either side had an error."""
+    rates = with_skill['rate'], without['rate']
+    return {'value': None if None in rates else rates[0] - rates[1],
+            'errors': bool(with_skill['errors'] or without['errors']),
+            'definition': 'The rate with the skill minus the rate without it, each over its own runs that did not '
+                          'error; null when either side has no such run'}
+
+
 def summarize(cases):
     """The complete rate over every case."""
     counts = [tally(c.get('runs') or []) for c in cases]

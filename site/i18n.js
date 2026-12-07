@@ -13,8 +13,8 @@ const STRINGS = {
     "lang.label": "Language",
     "page.title": "Skills eval benchmark",
     "page.lede": "Each benchmark run measures one model on the skills' cases two ways: the complete rate, how often it " +
-      "reaches a task's outcome with no skill loaded, and the follow rate, how well it follows a skill's instructions " +
-      "with the skill loaded.",
+      "reaches a task's outcome with the skill loaded and with no skill loaded, and the gap between the two, and the " +
+      "follow rate, how well it follows a skill's instructions with the skill loaded.",
     "page.readFrom": "Read from {db} in the browser. Source: {repo}.",
     "status.loading": "No data yet.",
     "status.none": "No data yet: no benchmark run is recorded.",
@@ -31,8 +31,23 @@ const STRINGS = {
 
     "rate.complete": "Complete rate",
     "rate.follow": "Follow rate",
-    "lede.complete": "Runs that reached the case's outcome with no skill loaded, of the runs that didn't error. " +
-      "Only cases with an outcome check have one.",
+    "rate.complete-without": "Complete rate without the skill",
+    "rate.complete-with": "Complete rate with the skill",
+    "lede.complete": "Runs that reached the case's outcome, of the runs that didn't error, on each side: with the skill, " +
+      "sent the prompt a user of the skill types, and without it, sent the same request in plain words with no skill " +
+      "loaded; and the gap, with minus without, in percentage points. Only cases with an outcome check have one. A " +
+      "benchmark run recorded before the sides were measured ran without the skill alone: its with-skill side and gap " +
+      "are not measured.",
+    "side.with": "With the skill",
+    "side.without": "Without the skill",
+    "notMeasured": "not measured",
+    "gap.label": "Gap",
+    "gap.pts": (n) => `${n} pts`,
+    "gap.errors": "errors",
+    "gap.errorsTitle": "A side has runs that errored, left out of its rate",
+    "gap.noRate": "A side has no run that didn't error",
+    "stat.sided": (label, side) => `${label}, ${side.toLowerCase()}`,
+    "stat.gap": "Gap, with minus without",
     "lede.follow": "The mean score of the case's graders, and runs that passed every grader, of the runs that " +
       "didn't error. Open a case for its graders.",
     "complete.sub": (reached, runs, errors) => `${reached} reached / ${runs} runs · ${errors} errored`,
@@ -111,8 +126,8 @@ const STRINGS = {
     "lang.name": "繁體中文",
     "lang.label": "語言",
     "page.title": "Skills 評測 benchmark",
-    "page.lede": "每次 benchmark run 用兩種方式測量一個模型在各 skill 的 case 上的表現：完成率，是不載入 skill 時" +
-      "達成任務結果的比例；遵循率，是載入 skill 時遵循其指示的程度。",
+    "page.lede": "每次 benchmark run 用兩種方式測量一個模型在各 skill 的 case 上的表現：完成率，是載入 skill 與不載入 skill 時" +
+      "各自達成任務結果的比例，以及兩者的差距；遵循率，是載入 skill 時遵循其指示的程度。",
     "page.readFrom": "在瀏覽器中讀取 {db}。原始碼：{repo}。",
     "status.loading": "尚無資料。",
     "status.none": "尚無資料：沒有記錄任何 benchmark run。",
@@ -128,7 +143,21 @@ const STRINGS = {
 
     "rate.complete": "完成率",
     "rate.follow": "遵循率",
-    "lede.complete": "不載入 skill 時，達成 case 結果的 run 占未出錯 run 的比例。只有具備 outcome check 的 case 才有完成率。",
+    "rate.complete-without": "完成率（不載入 skill）",
+    "rate.complete-with": "完成率（載入 skill）",
+    "lede.complete": "兩側各自達成 case 結果的 run 占未出錯 run 的比例：載入 skill 時送出 skill 使用者會輸入的提示，" +
+      "不載入 skill 時以白話送出同樣的要求；以及差距，載入減不載入，單位為百分點。只有具備 outcome check 的 case " +
+      "才有完成率。分兩側量測之前記錄的 benchmark run 只跑了不載入 skill 的一側：其載入 skill 的一側與差距顯示為未量測。",
+    "side.with": "載入 skill",
+    "side.without": "不載入 skill",
+    "notMeasured": "未量測",
+    "gap.label": "差距",
+    "gap.pts": (n) => `${n}\u00a0個百分點`,
+    "gap.errors": "有出錯",
+    "gap.errorsTitle": "有一側的 run 出錯，已排除在該側比率之外",
+    "gap.noRate": "有一側沒有未出錯的 run",
+    "stat.sided": (label, side) => `${label}（${side}）`,
+    "stat.gap": "差距（載入減不載入）",
     "lede.follow": "case 各 grader 的平均分數，以及通過所有 grader 的 run 占未出錯 run 的比例。展開 case 可看各 grader。",
     "complete.sub": (reached, runs, errors) => `達成\u00a0${reached} / 共\u00a0${runs}\u00a0次 · 出錯\u00a0${errors}`,
     "follow.score": "分數",

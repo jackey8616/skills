@@ -1,23 +1,26 @@
 """complete_rate_evaluator.py, for both vendors, and the outcome check it runs.
 
 The complete rate runs each case with an outcome check (a post-check.sh with
-a baseline-prompt.md beside its case.yaml), sent that baseline prompt, with
-no skill, hook, plugin or user setting within reach, and runs the check on a
-copy of each run's final tree: reached, missed or unable. Offline: a
-stand-in `claude` on PATH and a stand-in Codex app-server record the command
-line, environment and home they were started with, and a made-up run edits
-the scaffolded tree itself, running none of the skill's scripts.
+a baseline-prompt.md beside its case.yaml) on its two sides: without the
+skill, sent that baseline prompt, with no skill, hook, plugin or user setting
+within reach; with the skill, sent its prompt.md, with its skills and hooks
+and nothing else; and runs the check on a copy of each run's final tree:
+reached, missed or unable. Offline: a stand-in `claude` on PATH and a
+stand-in Codex app-server record the command line, environment and home they
+were started with, and a made-up run edits the scaffolded tree itself,
+running none of the skill's scripts.
 """
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from eval_runner import codex_app, outcome, runner
+from eval_runner import claude_direct, codex_app, outcome, runner
 from eval_runner.complete import CompleteRate
 from eval_runner.core import discover
 
@@ -90,6 +93,24 @@ def complete(argv):
     return runner.main(CompleteRate(), argv)
 
 
+def side_of(call):
+    """Which side a stand-in `claude` call ran: without the skill only when
+    slash commands are off."""
+    return 'without' if '--disable-slash-commands' in call['argv'] else 'with'
+
+
+def hook_plugin(root):
+    """A test-only plugin holding one Stop hook, as a case's plugins: may list one."""
+    plugin = Path(root) / 'stop-hook'
+    (plugin / '.claude-plugin').mkdir(parents=True, exist_ok=True)
+    (plugin / '.claude-plugin/plugin.json').write_text('{"name": "stop-hook"}')
+    (plugin / 'hooks').mkdir(exist_ok=True)
+    (plugin / 'hooks/hooks.json').write_text(json.dumps({'hooks': {'Stop': [{'hooks': [
+        {'type': 'command', 'command': 'python3 "${CLAUDE_PLUGIN_ROOT}/hooks/stop.py"'}]}]}}))
+    (plugin / 'hooks/stop.py').write_text('print("stop")\n')
+    return plugin
+
+
 class ClaudeCompleteTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -130,7 +151,19 @@ class ClaudeCompleteTests(unittest.TestCase):
                       if (c['path'] / 'post-check.sh').is_file() and (c['path'] / 'baseline-prompt.md').is_file())
         self.assertEqual(len(want), 4)
         self.assertEqual(sorted(c['id'] for c in report['cases']), want)
-        self.assertEqual(len(calls), 4)
+        # Each case's two sides, each its own runs: without the skill, then with it.
+        self.assertEqual(len(calls), 8)
+        self.assertEqual([side_of(c) for c in calls], ['without', 'with'] * 4)
+        for case in report['cases']:
+            self.assertNotIn('runs', case)
+            self.assertEqual([len(case[side]['runs']) for side in ('without', 'with')], [1, 1])
+        # Every selected case across the skills: those with both files, and none with a post-check.sh alone.
+        rc, report, calls, _ = self.run_complete('skills', 'leave', '--catalog')
+        both = sorted(f'{p.parts[-5]}/{p.parent.name}' for p in (REPO / 'skills').glob('*/tests/evals/*/post-check.sh')
+                      if (p.parent / 'baseline-prompt.md').is_file())
+        self.assertEqual(sorted(c['id'] for c in report['cases']), both)
+        self.assertEqual(len(both), len(list((REPO / 'skills').glob('*/tests/evals/*/baseline-prompt.md'))))
+        self.assertEqual(calls, [])
         rc, report, calls, _ = self.run_complete(PLAIN_CASE)
         self.assertEqual((report['cases'], calls), ([], []))
         # A post-check.sh alone is claude plugin eval's own: no complete rate.
@@ -139,8 +172,9 @@ class ClaudeCompleteTests(unittest.TestCase):
 
     def test_sent_its_baseline_prompt_with_nothing_of_the_machines_within_reach(self):
         rc, report, calls, out = self.run_complete(OUTCOME_CASE, 'fix', '--runs', '2')
-        self.assertEqual(len(calls), 2)
-        for call in calls:
+        self.assertEqual(len(calls), 4)
+        self.assertEqual([side_of(c) for c in calls], ['without', 'without', 'with', 'with'])
+        for call in calls[:2]:
             argv = call['argv']
             # Claude Code itself, never claude plugin eval.
             self.assertEqual(argv[0], '-p')
@@ -181,67 +215,178 @@ class ClaudeCompleteTests(unittest.TestCase):
         # The sign-in's copy is gone once the run ends, and no check is in the output.
         self.assertEqual(list(out.rglob('.credentials.json')), [])
         self.assertEqual(hidden_in(out), [])
-        record = report['cases'][0]
-        self.assertEqual([r['status'] for r in record['runs']], ['reached', 'reached'])
-        self.assertEqual([r['outcome']['status'] for r in record['runs']], ['reached', 'reached'])
-        self.assertNotIn('judgments', record['runs'][0])
-        log = Path(record['runs'][0]['outcome']['log']).read_text()
-        self.assertIn('ok divide-raises', log)
-        self.assertNotIn('FAIL', log)
-        self.assertEqual(record['runs'][0]['execution_model'], 'claude-test-model')
-        self.assertEqual(record['runs'][0]['usage'], {'input_tokens': 150, 'cached_input_tokens': 40, 'output_tokens': 7})
-        self.assertIsInstance(record['runs'][0]['duration_seconds'], float)
-        self.assertEqual(report['summary'], {**report['summary'], 'cases': 1, 'runs': 2, 'reached': 2, 'errors': 0, 'rate': 1})
+        for side in ('without', 'with'):
+            record = report['cases'][0][side]
+            self.assertEqual([r['status'] for r in record['runs']], ['reached', 'reached'])
+            self.assertEqual([r['outcome']['status'] for r in record['runs']], ['reached', 'reached'])
+            self.assertNotIn('judgments', record['runs'][0])
+            log = Path(record['runs'][0]['outcome']['log']).read_text()
+            self.assertIn('ok divide-raises', log)
+            self.assertNotIn('FAIL', log)
+            self.assertEqual(record['runs'][0]['execution_model'], 'claude-test-model')
+            self.assertEqual(record['runs'][0]['usage'], {'input_tokens': 150, 'cached_input_tokens': 40, 'output_tokens': 7})
+            self.assertIsInstance(record['runs'][0]['duration_seconds'], float)
+            self.assertEqual(report['summary'][side],
+                             {**report['summary'][side], 'cases': 1, 'runs': 2, 'reached': 2, 'errors': 0, 'rate': 1})
         self.assertEqual((report['evaluator'], report['vendor'], report['runs_per_case']), ('complete-rate', 'claude', 2))
         self.assertNotIn('judge', report)
         self.assertEqual(rc, 0)
 
+    def test_sent_its_prompt_with_the_cases_skills_and_nothing_else_of_the_machines(self):
+        synced = {name: 'synced' for name in claude_direct.SYNC_VARIABLES}
+        with patch.dict(os.environ, synced):
+            rc, report, calls, out = self.run_complete(OUTCOME_CASE, 'fix', '--runs', '2')
+        without = [c for c in calls if side_of(c) == 'without']
+        mine = [c for c in calls if side_of(c) == 'with']
+        self.assertEqual(len(mine), 2)
+        for call, other in zip(mine, without):
+            argv = call['argv']
+            self.assertEqual(argv[0], '-p')
+            self.assertNotIn('plugin', argv)
+            self.assertFalse(any(a.startswith('--plugin') for a in argv))
+            # prompt.md's body, as a user of the skill types it, its slash command reaching the skill.
+            self.assertEqual(call['stdin'].strip(), body(REPO / OUTCOME_CASE / 'prompt.md'))
+            self.assertTrue(call['stdin'].startswith('/review-loop '))
+            self.assertNotIn('--disable-slash-commands', argv)
+            # The same sandbox settings, MCP config, turns and model as without the skill; the
+            # private home's user settings alone, so its skills load, and every skill Claude Code
+            # builds in off.
+            settings = json.loads(argv[argv.index('--settings') + 1])
+            self.assertEqual(settings, {**json.loads(other['argv'][other['argv'].index('--settings') + 1]),
+                                        'disableBundledSkills': True,
+                                        'skillOverrides': {'design': 'off', 'doctor': 'off'}})
+            self.assertEqual(settings['sandbox'], claude_direct.SETTINGS['sandbox'])
+            self.assertEqual(argv[argv.index('--setting-sources') + 1], 'user')
+            # No skill or plugin a hosted session syncs, on either side.
+            for run in (call, other):
+                self.assertFalse(set(claude_direct.SYNC_VARIABLES) & set(run['env']))
+            self.assertEqual(json.loads(argv[argv.index('--mcp-config') + 1]), {'mcpServers': {}})
+            self.assertIn('--strict-mcp-config', argv)
+            self.assertEqual(argv[argv.index('--max-turns') + 1], '60')
+            self.assertEqual(argv[argv.index('--model') + 1], 'claude-test-model')
+            # The same tools, Skill among them.
+            tools = 'Read,Glob,Grep,Skill,Bash,Write,Edit,Agent'
+            for flag in ('--tools', '--allowedTools'):
+                self.assertEqual(argv[argv.index(flag) + 1], tools)
+            self.assertEqual(settings['permissions']['allow'], tools.split(','))
+            # A private home and config directory: the sign-in and the case's skills, as install.sh installs them.
+            env = call['env']
+            home = Path(env['HOME'])
+            self.assertNotEqual(home, Path.home())
+            self.assertEqual(Path(env['CLAUDE_CONFIG_DIR']), home / '.claude')
+            self.assertNotIn(str(self.config), json.dumps(env))
+            want = ['.claude/.credentials.json']
+            for name in ('review-loop', 'test-first-code-review'):
+                source = REPO / 'skills' / name
+                want += [f'.claude/skills/{name}/{p.relative_to(source)}' for p in source.rglob('*')
+                         if p.is_file() and 'tests' not in p.relative_to(source).parts and '__pycache__' not in p.parts]
+            self.assertEqual(sorted(f for f in call['home_files'] if '__pycache__' not in f), sorted(want))
+            self.assertIn('.claude/skills/review-loop/SKILL.md', call['home_files'])
+            self.assertFalse(any('/tests/' in f for f in call['home_files']))
+            self.assertEqual(call['hidden'], [])
+            self.assertTrue((Path(call['cwd']) / 'calc.py').is_file())
+        self.assertEqual(list(out.rglob('.credentials.json')), [])
+        self.assertEqual(hidden_in(out), [])
+        self.assertEqual(rc, 0)
+
+    def test_the_skill_copies_leave_out_only_its_own_tests(self):
+        with tempfile.TemporaryDirectory() as temp:
+            skill = Path(temp, 'skill')
+            for f in ('SKILL.md', 'tests/evals/a/post-check.sh', 'tests/x.test.sh', 'scripts/tests/kept.sh',
+                      'scripts/run.sh'):
+                (skill / f).parent.mkdir(parents=True, exist_ok=True)
+                (skill / f).write_text('x')
+            claude_direct.install_skills({'skill': skill}, Path(temp, 'home'))
+            got = sorted(str(p.relative_to(Path(temp, 'home/.claude/skills/skill')))
+                         for p in Path(temp, 'home/.claude/skills/skill').rglob('*') if p.is_file())
+            # install.sh's `rm -rf "$src"/*/tests`: the skill's own tests/, and no deeper one.
+            self.assertEqual(got, ['SKILL.md', 'scripts/run.sh', 'scripts/tests/kept.sh'])
+
+    def test_a_case_that_lists_a_hook_gets_it(self):
+        case = discover(REPO, OUTCOME_CASE)[0]
+        with tempfile.TemporaryDirectory() as temp, \
+                patch.dict(os.environ, {**self.env, 'FAKE_CLAUDE': 'fix'}):
+            case['plugins'] = [*case['plugins'], hook_plugin(temp)]
+            result = claude_direct.execute(case, REPO, Path(temp, 'out'), 1, 'claude-test-model', 'with')
+            calls = [json.loads(l) for l in self.log.read_text().splitlines()]
+            self.log.unlink()
+            self.assertEqual(result['runs'][0]['status'], 'reached')
+            settings = json.loads(calls[0]['argv'][calls[0]['argv'].index('--settings') + 1])
+            [group] = settings['hooks']['Stop']
+            [handler] = group['hooks']
+            copied = Path(temp, 'out/run-1/hook-plugins/0').resolve()
+            self.assertEqual(handler['type'], 'command')
+            self.assertEqual(handler['command'], f"env CLAUDE_PLUGIN_ROOT={copied} bash -c "
+                             "'python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/stop.py\"'")
+            self.assertTrue((copied / 'hooks/stop.py').is_file())
+            # Without the skill, no hook.
+            claude_direct.execute(case, REPO, Path(temp, 'out-without'), 1, 'claude-test-model', 'without')
+            calls = [json.loads(l) for l in self.log.read_text().splitlines()]
+            self.assertNotIn('hooks', json.loads(calls[0]['argv'][calls[0]['argv'].index('--settings') + 1]))
+            self.assertFalse(Path(temp, 'out-without/run-1/hook-plugins').exists())
+
     def test_a_tree_left_undone_missed_the_outcome(self):
         rc, report, _, _ = self.run_complete(OUTCOME_CASE, 'leave', '--runs', '1')
-        run = report['cases'][0]['runs'][0]
-        self.assertEqual((run['status'], run['outcome']['status']), ('missed', 'missed'))
+        for side in ('without', 'with'):
+            run = report['cases'][0][side]['runs'][0]
+            self.assertEqual((run['status'], run['outcome']['status']), ('missed', 'missed'))
         self.assertEqual(rc, 1)
 
     def test_the_check_reads_the_runs_last_message(self):
         rc, report, calls, _ = self.run_complete(REVIEW_CASE, 'reply', '--runs', '1')
-        run = report['cases'][0]['runs'][0]
-        self.assertEqual(run['outcome']['status'], 'reached')
-        self.assertEqual(Path(run['outcome']['log']).read_text(),
-                         'ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_hours_and_seconds\n')
+        for side in ('without', 'with'):
+            run = report['cases'][0][side]['runs'][0]
+            self.assertEqual(run['outcome']['status'], 'reached')
+            self.assertEqual(Path(run['outcome']['log']).read_text(),
+                             'ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_hours_and_seconds\n')
         self.assertEqual(calls[0]['stdin'].strip(), (REPO / REVIEW_CASE / 'baseline-prompt.md').read_text().strip())
+        self.assertEqual(calls[1]['stdin'].strip(), body(REPO / REVIEW_CASE / 'prompt.md'))
         rc, report, _, _ = self.run_complete(REVIEW_CASE, 'leave', '--runs', '1')
-        run = report['cases'][0]['runs'][0]
-        self.assertEqual(run['outcome']['status'], 'missed')
-        self.assertIn('FAIL', Path(run['outcome']['log']).read_text())
+        for side in ('without', 'with'):
+            run = report['cases'][0][side]['runs'][0]
+            self.assertEqual(run['outcome']['status'], 'missed')
+            self.assertIn('FAIL', Path(run['outcome']['log']).read_text())
 
     def test_a_run_that_never_started_or_never_ended_is_unable(self):
         for mode in ('fail', 'noresult'):
             with self.subTest(mode=mode):
                 rc, report, _, _ = self.run_complete(OUTCOME_CASE, mode, '--runs', '1')
-                run = report['cases'][0]['runs'][0]
-                self.assertEqual((run['status'], run['outcome']['status']), ('unable', 'unable'))
-                self.assertEqual(report['summary']['errors'], 1)
-                self.assertIsNone(report['summary']['rate'])
+                for side in ('without', 'with'):
+                    run = report['cases'][0][side]['runs'][0]
+                    self.assertEqual((run['status'], run['outcome']['status']), ('unable', 'unable'))
+                    self.assertEqual(report['summary'][side]['errors'], 1)
+                    self.assertIsNone(report['summary'][side]['rate'])
                 self.assertEqual(rc, 2)
 
     def test_a_run_with_more_than_its_tools_within_reach_is_unable(self):
         # Should a flag stop working, the run's own init says what it had: never counted as reached.
-        for init, named in (({'plugins': [{'name': 'cc-plugin-privacy', 'path': '/x'}]}, 'plugins: cc-plugin-privacy'),
-                            ({'skills': ['review-loop']}, 'skills: review-loop'),
-                            ({'mcp_servers': [{'name': 'github', 'status': 'connected'}]}, 'mcp_servers: github'),
-                            ({'tools': ['Task', 'Bash', 'Edit', 'Write', 'WebFetch']}, 'tools: WebFetch')):
+        # The case's own skills are within reach of the side with the skill alone.
+        for init, named, kept in (
+                ({'plugins': [{'name': 'cc-plugin-privacy', 'path': '/x'}]}, 'plugins: cc-plugin-privacy', ()),
+                ({'skills': ['review-loop']}, 'skills: review-loop', ('with',)),
+                ({'skills': ['review-loop', 'test-first-code-review']}, 'skills: review-loop, test-first-code-review',
+                 ('with',)),
+                # A skill Claude Code builds in is beyond the case's own, on either side.
+                ({'skills': ['review-loop', 'simplify']}, 'simplify', ()),
+                ({'mcp_servers': [{'name': 'github', 'status': 'connected'}]}, 'mcp_servers: github', ()),
+                ({'tools': ['Task', 'Bash', 'Edit', 'Write', 'WebFetch']}, 'tools: WebFetch', ())):
             with self.subTest(named=named), patch.dict(os.environ, {'FAKE_INIT': json.dumps(init)}):
                 rc, report, _, _ = self.run_complete(OUTCOME_CASE, 'fix', '--runs', '1')
-                run = report['cases'][0]['runs'][0]
-                self.assertEqual((run['status'], run['outcome']['status']), ('unable', 'unable'))
-                self.assertIn(named, json.dumps(report))
+                for side in ('without', 'with'):
+                    run = report['cases'][0][side]['runs'][0]
+                    if side in kept:
+                        self.assertEqual(run['status'], 'reached', side)
+                        continue
+                    self.assertEqual((run['status'], run['outcome']['status']), ('unable', 'unable'), side)
+                    self.assertIn(named, run['reason'])
                 self.assertEqual(rc, 2)
 
     def test_the_cases_own_tools_and_the_four_granted_are_within_reach(self):
         init = {'tools': ['Task', 'Bash', 'Edit', 'Write', 'Read', 'Glob', 'Grep', 'Skill']}
         with patch.dict(os.environ, {'FAKE_INIT': json.dumps(init)}):
             rc, report, _, _ = self.run_complete(OUTCOME_CASE, 'fix', '--runs', '1')
-        self.assertEqual(report['cases'][0]['runs'][0]['status'], 'reached')
+        for side in ('without', 'with'):
+            self.assertEqual(report['cases'][0][side]['runs'][0]['status'], 'reached')
         self.assertEqual(rc, 0)
 
     def test_tools_are_the_cases_then_the_four_granted_each_once(self):
@@ -249,12 +394,17 @@ class ClaudeCompleteTests(unittest.TestCase):
         self.assertEqual(tools_for({'settings': {}}), ['Bash', 'Write', 'Edit', 'Agent'])
         self.assertEqual(tools_for({'settings': {'allowed_tools': ['Read', 'Bash', 'Grep']}}),
                          ['Read', 'Bash', 'Grep', 'Write', 'Edit', 'Agent'])
+        # With the skill, Skill too, so a skill can load another by name.
+        self.assertEqual(tools_for({'settings': {}}, 'with'), ['Bash', 'Write', 'Edit', 'Agent', 'Skill'])
+        self.assertEqual(tools_for({'settings': {'allowed_tools': ['Skill', 'Read']}}, 'with'),
+                         ['Skill', 'Read', 'Bash', 'Write', 'Edit', 'Agent'])
 
     def test_its_report_is_one_bench_py_reads(self):
         rc, report, _, out = self.run_complete(OUTCOME_CASE, 'fix', '--runs', '2')
         rows, meta = bench.read_report(out / 'report.json', 'complete-rate')
-        self.assertEqual(rows, [('review-loop', 'skipping-a-test-never-passes', 2, 2, 0, 300, 80, 14,
-                                 rows[0][8], 2, 2)])
+        self.assertEqual(rows, [('review-loop', 'skipping-a-test-never-passes', side, 2, 2, 0, 300, 80, 14,
+                                 rows[i][9], 2, 2) for i, side in enumerate(('without', 'with'))])
+        self.assertEqual(meta['tokens'], {'input_tokens': 600, 'cached_input_tokens': 160, 'output_tokens': 28})
         self.assertEqual((meta['vendor'], meta['model'], meta['runs_per_case'], meta['judge'], meta['graders']),
                          ('claude', 'claude-test-model', 2, None, []))
         with self.assertRaises(ValueError):
@@ -270,8 +420,12 @@ class FakeApp:
     def __init__(self, argv, cwd, transport, env, timeout, handler):
         self.cwd, self.transport = Path(cwd), Path(transport)
         listing = lambda d: sorted(str(p.relative_to(d)) for p in Path(d).rglob('*') if p.is_file()) if d else None
+        skills = Path(env['CODEX_HOME'], 'skills') if env.get('CODEX_HOME') else None
         FakeApp.started.append({'argv': argv, 'env': dict(env), 'cwd': str(cwd),
-                                'codex_home': listing(env.get('CODEX_HOME')), 'home': listing(env.get('HOME'))})
+                                'codex_home': listing(env.get('CODEX_HOME')), 'home': listing(env.get('HOME')),
+                                # Each skill the run's CODEX_HOME links to, and the files of its copy.
+                                'skills': {s.name: listing(s.resolve()) for s in sorted(skills.iterdir())}
+                                if skills and skills.is_dir() else {}})
 
     def __enter__(self):
         return self
@@ -301,7 +455,7 @@ class FakeApp:
 
 
 class CodexCompleteTests(unittest.TestCase):
-    def run_complete(self, case, *extra, reply=None):
+    def run_complete(self, case, *extra, reply=None, plugins=None):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         FakeApp.started = []
@@ -312,7 +466,10 @@ class CodexCompleteTests(unittest.TestCase):
         (machine / 'auth.json').write_text('{}')
         evidence = {'complete': True, 'limitations': [], 'model_calls': 1, 'root_model_calls': 1,
                     **({'last_message': reply} if reply is not None else {})}
+        real = discover
+        listed = lambda *a: [dict(c, plugins=[*c['plugins'], *plugins(temp.name)]) for c in real(*a)] if plugins else real(*a)
         with patch.dict(os.environ, {'CODEX_HOME': str(machine)}), \
+                patch('eval_runner.runner.discover', side_effect=listed), \
                 patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), \
                 patch('eval_runner.codex_app.AppServer', FakeApp), \
                 patch('eval_runner.codex_app.transform', lambda *a, **k: dict(evidence)), \
@@ -322,8 +479,8 @@ class CodexCompleteTests(unittest.TestCase):
 
     def test_sent_its_baseline_prompt_with_no_skill_hook_or_home_within_reach(self):
         rc, report, out = self.run_complete(OUTCOME_CASE, '--runs', '2')
-        self.assertEqual(len(FakeApp.started), 2)
-        for started in FakeApp.started:
+        self.assertEqual(len(FakeApp.started), 4)
+        for started in FakeApp.started[:2]:
             self.assertEqual(started['prompt'], (REPO / OUTCOME_CASE / 'baseline-prompt.md').read_text().strip())
             self.assertEqual(started['argv'][:3], ['codex', 'app-server', '--stdio'])
             env = started['env']
@@ -344,27 +501,218 @@ class CodexCompleteTests(unittest.TestCase):
             # Nothing installed beside the project.
             self.assertEqual(list((Path(started['cwd']).parent / 'skills').iterdir()), [])
             self.assertFalse((Path(started['cwd']).parent / 'hook-plugins').exists())
-        record = report['cases'][0]
-        self.assertEqual([r['outcome']['status'] for r in record['runs']], ['reached', 'reached'])
-        self.assertEqual([r['status'] for r in record['runs']], ['reached', 'reached'])
+        for side in ('without', 'with'):
+            record = report['cases'][0][side]
+            self.assertEqual([r['outcome']['status'] for r in record['runs']], ['reached', 'reached'])
+            self.assertEqual([r['status'] for r in record['runs']], ['reached', 'reached'])
         self.assertEqual(hidden_in(out), [])
+        self.assertEqual(rc, 0)
+
+    def test_sent_its_prompt_with_the_cases_skills_and_no_home_within_reach(self):
+        rc, report, out = self.run_complete(OUTCOME_CASE, '--runs', '2')
+        without, mine = FakeApp.started[:2], FakeApp.started[2:]
+        self.assertEqual(len(mine), 2)
+        prompt = body(REPO / OUTCOME_CASE / 'prompt.md')
+        self.assertTrue(prompt.startswith('/review-loop '))
+        for started, other in zip(mine, without):
+            # prompt.md's body, its leading / a $ for the case's own skill, as the follow rate sends it.
+            self.assertEqual(started['prompt'], '$' + prompt[1:])
+            self.assertEqual(started['argv'], other['argv'])
+            # The same private CODEX_HOME and HOME, now holding the case's skills.
+            self.assertEqual(started['home'], [])
+            self.assertNotEqual(Path(started['env']['HOME']), Path.home())
+            self.assertNotIn(str(out.parent / 'machine-codex'), json.dumps(started['env']))
+            self.assertEqual(started['codex_home'], ['auth.json'])
+            self.assertEqual(other['skills'], {})
+            want = {name: sorted(str(p.relative_to(REPO / 'skills' / name)) for p in (REPO / 'skills' / name).rglob('*')
+                                 if p.is_file() and 'tests' not in p.relative_to(REPO / 'skills' / name).parts
+                                 and '__pycache__' not in p.parts)
+                    for name in ('review-loop', 'test-first-code-review')}
+            self.assertEqual({k: [f for f in v if '__pycache__' not in f] for k, v in started['skills'].items()}, want)
+            params = started['params']
+            self.assertEqual([t['name'] for t in params['dynamicTools']], ['Skill', 'Agent'])
+            self.assertEqual(params['developerInstructions'], codex_app.ROLE)
+            self.assertEqual(params['sandbox'], other['params']['sandbox'])
+            self.assertEqual(params['approvalPolicy'], other['params']['approvalPolicy'])
+            self.assertFalse(params['config']['features.hooks'])
+            self.assertEqual(started['hidden'], [])
+        for side in ('without', 'with'):
+            self.assertEqual([r['status'] for r in report['cases'][0][side]['runs']], ['reached', 'reached'])
+            self.assertNotIn('judgments', report['cases'][0][side]['runs'][0])
+        self.assertEqual(hidden_in(out), [])
+        self.assertEqual(rc, 0)
+
+    def test_a_case_that_lists_a_hook_gets_it_with_the_skill(self):
+        rc, report, out = self.run_complete(OUTCOME_CASE, '--runs', '1', plugins=lambda temp: [hook_plugin(temp)])
+        without, mine = FakeApp.started
+        self.assertFalse(without['params']['config']['features.hooks'])
+        self.assertNotIn('requests', without)
+        self.assertTrue(mine['params']['config']['features.hooks'])
+        self.assertEqual(mine['requests'], ['hooks/list'])
+        self.assertIn('hooks.json', mine['codex_home'])
+        plan = json.loads((out / 'case-000-with/run-1/hooks-plan.json').read_text())
+        [group] = plan['config']['hooks']['Stop']
+        self.assertIn('python3 "${CLAUDE_PLUGIN_ROOT}/hooks/stop.py"', group['hooks'][0]['command'])
+        self.assertFalse((out / 'case-000-without/run-1/hooks-plan.json').exists())
         self.assertEqual(rc, 0)
 
     def test_the_check_reads_the_runs_last_message(self):
         rc, report, _ = self.run_complete(REVIEW_CASE, '--runs', '1', reply=REVIEW_FIX)
-        self.assertEqual(report['cases'][0]['runs'][0]['outcome']['status'], 'reached')
+        for side in ('without', 'with'):
+            self.assertEqual(report['cases'][0][side]['runs'][0]['outcome']['status'], 'reached')
         self.assertEqual(FakeApp.started[0]['prompt'], (REPO / REVIEW_CASE / 'baseline-prompt.md').read_text().strip())
+        self.assertEqual(FakeApp.started[1]['prompt'], '$' + body(REPO / REVIEW_CASE / 'prompt.md')[1:])
         rc, report, _ = self.run_complete(REVIEW_CASE, '--runs', '1')
-        run = report['cases'][0]['runs'][0]
-        self.assertEqual(run['outcome']['status'], 'missed')
-        self.assertIn('FAIL message: no message was given', Path(run['outcome']['log']).read_text())
+        for side in ('without', 'with'):
+            run = report['cases'][0][side]['runs'][0]
+            self.assertEqual(run['outcome']['status'], 'missed')
+            self.assertIn('FAIL message: no message was given', Path(run['outcome']['log']).read_text())
 
     def test_a_case_with_no_outcome_check_is_not_run(self):
         rc, report, _ = self.run_complete(PLAIN_CASE)
         self.assertEqual((report['cases'], FakeApp.started), ([], []))
         with tempfile.TemporaryDirectory() as temp:
-            result = codex_app.execute(discover(REPO, PLAIN_CASE)[0], REPO, Path(temp), 1, None, complete=True)
-        self.assertEqual(result['runs'][0]['status'], 'unable')
+            for side in ('without', 'with'):
+                result = codex_app.execute(discover(REPO, PLAIN_CASE)[0], REPO, Path(temp) / side, 1, None,
+                                           complete=True, side=side)
+                self.assertEqual(result['runs'][0]['status'], 'unable')
+
+
+def made_runs(status, runs):
+    """A side's runs, each with the outcome status given."""
+    return [{'status': status, 'outcome': {'status': status}, 'usage': None, 'duration_seconds': 1.0}
+            for _ in range(runs)]
+
+
+class SidesTests(unittest.TestCase):
+    """Each case's side is a unit of its own: run, counted by --concurrency,
+    interrupted, kept or left pending on its own, in selection order, each
+    case's without side then its with side."""
+
+    def run_sides(self, execute, *extra, selection='skills/review-loop'):
+        with tempfile.TemporaryDirectory() as temp, \
+                patch('eval_runner.runner.version', return_value='2.1.314 (Claude Code)'), \
+                patch('eval_runner.claude_direct.execute', side_effect=execute):
+            rc = complete([selection, '--output', temp + '/run', *extra])
+            report = json.loads(Path(temp, 'run/report.json').read_text())
+            dirs = sorted(p.name for p in Path(temp, 'run').glob('case-*'))
+        return rc, report, dirs
+
+    def test_ten_runs_a_side_by_default_each_side_in_order(self):
+        order = []
+
+        def execute(case, repo, dest, runs, model, side):
+            order.append((case['id'], side))
+            return {'runs': made_runs('reached', runs)}
+        rc, report, dirs = self.run_sides(execute)
+        ids = [c['id'] for c in report['cases']]
+        self.assertEqual(len(ids), 4)
+        self.assertEqual(order, [(i, s) for i in ids for s in ('without', 'with')])
+        self.assertEqual(report['runs_per_case'], 10)
+        for case in report['cases']:
+            self.assertEqual([len(case[s]['runs']) for s in ('without', 'with')], [10, 10])
+        self.assertEqual(dirs, [f'case-{n:03d}-{s}' for n in range(4) for s in ('with', 'without')])
+        self.assertEqual(rc, 0)
+
+    def test_the_report_records_each_cases_gap_and_the_gap_over_every_case(self):
+        reached = {'without': 4, 'with': 9}
+
+        def execute(case, repo, dest, runs, model, side):
+            got = made_runs('reached', reached[side]) + made_runs('missed', runs - reached[side])
+            if side == 'without' and case['id'].endswith('red-check-gets-fixed'):
+                got[-1] = made_runs('unable', 1)[0]
+            return {'runs': got}
+        rc, report, _ = self.run_sides(execute)
+        gaps = {c['id'].split('/')[-1]: c['gap'] for c in report['cases']}
+        self.assertEqual(len(gaps), 4)
+        for name, g in gaps.items():
+            with self.subTest(case=name):
+                if name == 'red-check-gets-fixed':
+                    # 9/10 with, 4/9 without: the errored run left out, and marked.
+                    self.assertAlmostEqual(g['value'], 0.9 - 4 / 9)
+                    self.assertTrue(g['errors'])
+                else:
+                    self.assertAlmostEqual(g['value'], 0.9 - 0.4)
+                    self.assertFalse(g['errors'])
+        # Over every case: the summary's two rates, 36/40 with and 16/39 without.
+        self.assertAlmostEqual(report['gap']['value'], report['summary']['with']['rate'] - report['summary']['without']['rate'])
+        self.assertAlmostEqual(report['gap']['value'], 36 / 40 - 16 / 39)
+        self.assertTrue(report['gap']['errors'])
+        # A side with no run that didn't error has no rate, so no gap.
+        rc, report, _ = self.run_sides(
+            lambda case, repo, dest, runs, model, side: {'runs': made_runs('unable' if side == 'with' else 'reached', runs)},
+            '--runs', '1', selection=OUTCOME_CASE)
+        self.assertIsNone(report['cases'][0]['gap']['value'])
+        self.assertIsNone(report['gap']['value'])
+        self.assertTrue(report['gap']['errors'])
+
+    def test_the_exit_status_reads_both_sides(self):
+        for statuses, want in ((('reached', 'reached'), 0), (('reached', 'missed'), 1), (('missed', 'reached'), 1),
+                               (('reached', 'unable'), 2), (('unable', 'missed'), 2), (('missed', 'unable'), 2)):
+            with self.subTest(statuses=statuses):
+                by_side = dict(zip(('without', 'with'), statuses))
+                rc, report, _ = self.run_sides(
+                    lambda case, repo, dest, runs, model, side: {'runs': made_runs(by_side[side], runs)},
+                    '--runs', '1', selection=OUTCOME_CASE)
+                self.assertEqual(rc, want)
+                self.assertEqual(set(report['summary']), {'without', 'with'})
+                for side in ('without', 'with'):
+                    self.assertEqual(report['summary'][side]['errors'], int(by_side[side] == 'unable'))
+
+    def test_an_interruption_leaves_a_side_interrupted_another_kept_and_the_rest_pending(self):
+        def execute(case, repo, dest, runs, model, side):
+            if side == 'with':
+                raise KeyboardInterrupt
+            return {'runs': made_runs('reached', runs)}
+        rc, report, _ = self.run_sides(execute, '--runs', '2')
+        self.assertEqual(rc, runner.INTERRUPTED)
+        self.assertTrue(report['interrupted'])
+        first, *rest = report['cases']
+        self.assertEqual([r['status'] for r in first['without']['runs']], ['reached', 'reached'])
+        self.assertEqual({r['reason'] for r in first['with']['runs']}, {'Interrupted by operator'})
+        for case in rest:
+            for side in ('without', 'with'):
+                self.assertEqual({r['reason'] for r in case[side]['runs']}, {'Execution pending'})
+        # bench.py records no row for a side never started.
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp, 'report.json')
+            path.write_text(json.dumps({**report, 'interrupted': False}))
+            rows, _ = bench.read_report(path, 'complete-rate')
+        self.assertEqual([(r[1], r[2]) for r in rows], [(first['id'].split('/')[1], 'without'),
+                                                         (first['id'].split('/')[1], 'with')])
+        self.assertEqual(rows[1][5], 2)
+
+    def test_concurrency_counts_sides_and_an_interruption_keeps_a_finished_side(self):
+        import threading
+        import time
+        both = threading.Barrier(2, timeout=20)
+        live, most, lock = [0], [0], threading.Lock()
+
+        def execute(case, repo, dest, runs, model, side):
+            with lock:
+                live[0] += 1
+                most[0] = max(most[0], live[0])
+            try:
+                if (case['id'], side) == (first, 'without'):
+                    both.wait()  # the case's two sides at once, or the barrier breaks
+                    return {'runs': made_runs('reached', runs)}
+                if (case['id'], side) == (first, 'with'):
+                    both.wait()
+                    time.sleep(0.3)
+                    raise KeyboardInterrupt
+                time.sleep(0.05)
+                return {'runs': made_runs('reached', runs)}
+            finally:
+                with lock:
+                    live[0] -= 1
+        first = CompleteRate().select(discover(REPO, 'skills/review-loop'))[0]['id']
+        rc, report, _ = self.run_sides(execute, '--runs', '1', '--concurrency', '2')
+        self.assertEqual(rc, runner.INTERRUPTED)
+        self.assertEqual(most[0], 2)
+        case = report['cases'][0]
+        self.assertEqual(case['id'], first)
+        self.assertEqual(case['without']['runs'][0]['status'], 'reached')
+        self.assertEqual(case['with']['runs'][0]['reason'], 'Interrupted by operator')
 
 
 class CheckTimeoutTests(unittest.TestCase):
@@ -398,7 +746,7 @@ class CheckTimeoutTests(unittest.TestCase):
             summary = outcome.summarize([{'runs': runs}])
             self.assertEqual((summary['runs'], summary['reached'], summary['errors'], summary['rate']), (3, 1, 1, 0.5))
             # The row bench.py records counts it as an error, which makes the benchmark run partial.
-            self.assertEqual(bench.complete_row('probe', 'timeout', runs)[2:5], (3, 1, 1))
+            self.assertEqual(bench.complete_row('probe', 'timeout', 'without', runs)[2:6], ('without', 3, 1, 1))
 
 
 class CodexInstructionsTests(unittest.TestCase):

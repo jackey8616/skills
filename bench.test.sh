@@ -54,6 +54,8 @@ check "no row recorded before this schema" \
   '[ "$(q "$ROOT/site/bench.db" "select count(*) from benchmark_runs where started_at < \"2026-12-07T05:54:31\"")" = 0 ]'
 check "every result and grader row belongs to a benchmark run it holds" \
   '[ "$(q "$ROOT/site/bench.db" "select (select count(*) from complete_results where benchmark_run_id not in (select id from benchmark_runs)) + (select count(*) from follow_results where benchmark_run_id not in (select id from benchmark_runs)) + (select count(*) from graders where benchmark_run_id not in (select id from benchmark_runs))")" = 0 ]'
+check "its three benchmark runs intact, each with the complete rate rows recorded before the sides, all without the skill" \
+  '[ "$(q "$ROOT/site/bench.db" "select group_concat(id || \":\" || n, \" \") from (select b.id, count(c.case_name) n from benchmark_runs b left join complete_results c on c.benchmark_run_id = b.id group by b.id order by b.id)")" = "1:14 2:14 3:14" ] && [ "$(q "$ROOT/site/bench.db" "select group_concat(distinct arm) from complete_results")" = "without" ]'
 check "the schema bench.py writes, column for column" \
   '[ "$(q "$ROOT/site/bench.db" "select group_concat(sql, \";\") from (select sql from sqlite_master where type=\"table\" order by name)")" = "$(cd "$WORK" && python3 -c "import sys; sys.path.insert(0, \"$ROOT/bench\"); import bench; bench.connect(\"fresh.db\").close()" && q "$WORK/fresh.db" "select group_concat(sql, \";\") from (select sql from sqlite_master where type=\"table\" order by name)")" ]'
 
@@ -80,13 +82,17 @@ CALLS="$WORK/calls.log"
 # A fake evaluator, the same file under both names, as its name says which:
 # its argv logged, and a report.json in its evaluator's shape. The complete
 # rate selects the cases with a post-check.sh and a baseline-prompt.md, each
-# run reached or missed; the follow rate every case, each run graded.
+# run on both sides, without the skill and with it, reached or missed, and a
+# summary of each side; the follow rate every case, each run graded.
 # FAKE_<WHAT>=<rate>[:<name>] makes the named evaluator: FAIL exit 3 with no
 # report; NOREPORT exit 0 with none; INTERRUPT write its report marked
 # interrupted and exit 130; UNABLE make that case's last run unable and exit
-# 2; SHORT give that case one run fewer; PENDING leave that skill's cases
-# never started; JUDGE name another judge transport; MODEL report another
-# model; RUNS report another runs per case.
+# 2; SHORT give that case one run fewer; for the complete rate, UNABLE and
+# SHORT take <case>@<side>, the side without the skill when none is named;
+# PENDING leave that skill's cases never started; SIDEGONE leave that side
+# out of every case; NOSIDE leave that side out of the summary too; JUDGE
+# name another judge transport; MODEL report another model; RUNS report
+# another runs per case.
 cat > "$REPO/fake_evaluator.py" <<'EOF'
 import argparse, json, os, subprocess, sys
 from pathlib import Path
@@ -124,9 +130,17 @@ def follow(i, k):
     good = (i + k) % 2 == 0
     return {"status": "passed" if good else "failed", "score": (1 + (2 if good else 0)) / 3,
             "judgments": [g("01-says-x", "regex", True), g("02-judged", "llm", good, [True, good, False])], **cost}
-def complete(k):
-    status = "reached" if k % 3 != 2 else "missed"
+def complete(k, side="without"):
+    # 7 of 10 reached without the skill, 8 of 10 with it.
+    status = "reached" if (k % 3 != 2 if side == "without" else k % 5 != 4) else "missed"
     return {"status": status, "outcome": {"status": status, "log": "SECRET-OUTCOME-LOG"}, **cost}
+def target(what, side):
+    """Whether FAKE_<what> names a case, and on the complete rate this side: <case>[@<side>]."""
+    v = fake(what)
+    if not isinstance(v, str):
+        return None
+    name, _, named = v.partition("@")
+    return name if rate == "follow-rate" or (named or "without") == side else None
 def unable(category):
     if rate == "complete-rate":
         return {"status": "unable", "category": category, "reason": "SECRET-UNABLE-REASON",
@@ -140,19 +154,29 @@ for i, path in enumerate(sorted(root.glob("skills/*/tests/evals/*/case.yaml"))):
     checked = (path.parent / "post-check.sh").is_file() and (path.parent / "baseline-prompt.md").is_file()
     if rate == "complete-rate" and not checked:
         continue
-    n = a.runs - 1 if name == fake("SHORT") else a.runs
-    if skill == fake("PENDING"):
-        runs = [unable("not_run") for _ in range(a.runs)]
-    else:
-        runs = [complete(k) if rate == "complete-rate" else follow(i, k) for k in range(n)]
-        if name == fake("UNABLE"):
+    def side_runs(side):
+        n = a.runs - 1 if name == target("SHORT", side) else a.runs
+        if skill == fake("PENDING"):
+            return [unable("not_run") for _ in range(a.runs)]
+        runs = [complete(k, side) if rate == "complete-rate" else follow(i, k) for k in range(n)]
+        if name == target("UNABLE", side):
             runs[-1] = unable("execution")
-    cases.append({"id": f"{skill}/{name}", "vendor": a.vendor, "runs": runs, "runs_per_case": a.runs})
+        return runs
+    case = {"id": f"{skill}/{name}", "vendor": a.vendor, "runs_per_case": a.runs}
+    if rate == "complete-rate":
+        for side in ("without", "with"):
+            if side not in (fake("SIDEGONE"), fake("NOSIDE")):
+                case[side] = {"runs": side_runs(side)}
+    else:
+        case["runs"] = side_runs(None)
+    cases.append(case)
 report = {"schema_version": 2, "evaluator": rate, "vendor": a.vendor, "vendor_version": version, "revision": revision,
           "runs_per_case": int(fake("RUNS")) if fake("RUNS") else a.runs, "mode": "run",
           "model": fake("MODEL") if fake("MODEL") else a.model,
           "started_at": "2026-12-05T10:00:00.000000Z" if rate == "complete-rate" else "2026-12-05T11:00:00.000000Z",
           "interrupted": bool(fake("INTERRUPT")), "cases": cases, "duration_seconds": 42.5, "sources_unchanged": True}
+if rate == "complete-rate":
+    report["summary"] = {side: {"cases": len(cases)} for side in ("without", "with") if side != fake("NOSIDE")}
 if rate == "follow-rate":
     report["judge"] = {"transport": fake("JUDGE") if fake("JUDGE") else ("claude plugin eval" if a.vendor == "claude" else "codex"),
                        "model": "gpt-6.2-sol" if a.vendor == "codex" else "claude-haiku-5-5"}
@@ -278,8 +302,8 @@ check "none of those ran an evaluator" '[ ! -s "$CALLS" ]'
 
 echo "the yes-or-no question"
 out="$(bench n --model claude-test-9)"; rc=$?
-check "one question, with the billed runs of both: the complete rate's 1 x 10, the follow rate's 3 x 3, 19" \
-  '[[ "$out" == *"complete rate 1 cases with an outcome check x 10 runs + follow rate 3 cases x 3 runs = 19 billed runs on Claude Code claude-test-9"* ]] && [ "$(grep -c "Run them?" <<<"$out")" = 1 ]'
+check "one question, with the billed runs of both: the complete rate's 1 x 2 sides x 10, 20, the follow rate's 3 x 3, 29" \
+  '[[ "$out" == *"complete rate 1 cases with an outcome check x 2 sides x 10 runs + follow rate 3 cases x 3 runs = 29 billed runs on Claude Code claude-test-9"* ]] && [ "$(grep -c "Run them?" <<<"$out")" = 1 ]'
 check "a no runs nothing" '[ $rc -ne 0 ] && [ ! -s "$CALLS" ] && [ "$(runs)" = 0 ]'
 
 echo "a full Claude Code benchmark run"
@@ -293,10 +317,10 @@ check "each with --model and --concurrency, its --output under TMPDIR, and no --
 check "neither with a removed flag" '! grep -q -e --ablation -e --judge -e --outcome-runs -e --backend -e --regrade "$CALLS"'
 check "the benchmark run's fields" \
   '[ "$(q "$PDB" "select vendor, model, cli_version, commit_sha, partial, follow_runs_per_case, complete_runs_per_case, started_at from benchmark_runs")" = "claude|claude-test-9|2.1.314 (Claude Code)|$HEAD_SHA|0|3|10|2026-12-05T10:00:00.000000Z" ]'
-check "its judge, the follow rate's, and the tokens and duration of both" \
-  '[ "$(q "$PDB" "select judge_transport, judge_model, input_tokens, cached_input_tokens, output_tokens, duration_seconds from benchmark_runs")" = "claude plugin eval|claude-haiku-5-5|1900|1140|95|85.0" ]'
-check "a complete rate row for the case with an outcome check only" \
-  '[ "$(q "$PDB" "select skill, case_name, runs, reached, errors, input_tokens, duration_seconds, usage_runs, timed_runs from complete_results")" = "alpha|one|10|7|0|1000|100.0|10|10" ]'
+check "its judge, the follow rate's, and the tokens and duration of both, both complete rate sides' runs among them" \
+  '[ "$(q "$PDB" "select judge_transport, judge_model, input_tokens, cached_input_tokens, output_tokens, duration_seconds from benchmark_runs")" = "claude plugin eval|claude-haiku-5-5|2900|1740|145|85.0" ]'
+check "a complete rate row per side, for the case with an outcome check only, its runs per side 10" \
+  '[ "$(q "$PDB" "select group_concat(skill || \"|\" || case_name || \"|\" || arm || \"|\" || runs || \"|\" || reached || \"|\" || errors || \"|\" || input_tokens || \"|\" || duration_seconds || \"|\" || usage_runs || \"|\" || timed_runs, \" \") from (select * from complete_results order by arm desc)")" = "alpha|one|without|10|7|0|1000|100.0|10|10 alpha|one|with|10|8|0|1000|100.0|10|10" ]'
 check "a follow rate row per case directory on disk" '[ "$(q "$PDB" "select count(*) from follow_results")" = "$(find "$REPO"/skills/*/tests/evals -mindepth 1 -maxdepth 1 -type d ! -name results ! -name mocks ! -name benchmarks | wc -l | tr -d " ")" ]'
 check "each case's runs, passes, errors and score" \
   '[ "$(q "$PDB" "select group_concat(case_name || \":\" || runs || \":\" || passes || \":\" || errors || \":\" || round(score, 4), \" \") from (select * from follow_results order by case_name)")" = "one:3:2:0:0.7778 three:3:2:0:0.7778 two:3:1:0:0.5556" ]'
@@ -314,7 +338,7 @@ before="$(q "$PDB" "select * from benchmark_runs where id=1"; q "$PDB" "select *
 : > "$CALLS"
 out="$(bench y --vendor codex --model gpt-test-1)"; rc=$?
 id="$(last)"
-check "exits 0, asking about Codex" '[ $rc -eq 0 ] && [ "$id" = 2 ] && [[ "$out" == *"19 billed runs on Codex gpt-test-1"* ]]'
+check "exits 0, asking about Codex" '[ $rc -eq 0 ] && [ "$id" = 2 ] && [[ "$out" == *"29 billed runs on Codex gpt-test-1"* ]]'
 check "both evaluators run for Codex" '[ "$(grep -c "args=skills --vendor codex " "$CALLS")" = 2 ]'
 check "its vendor, model, codex --version and judge" '[ "$(q "$PDB" "select vendor, model, cli_version, judge_transport, judge_model, partial from benchmark_runs where id=$id")" = "codex|gpt-test-1|codex-cli 0.166.0|codex|gpt-6.2-sol|0" ]'
 after="$(q "$PDB" "select * from benchmark_runs where id=1"; q "$PDB" "select * from follow_results where benchmark_run_id=1 order by skill, case_name")"
@@ -367,7 +391,8 @@ check "and the follow rate never started" '[ "$(cut -d" " -f1 "$CALLS" | tr "\n"
 HEAD_SHA="$(git -C "$REPO" rev-parse HEAD)"
 
 echo "a report that doesn't match what was asked: nothing recorded"
-for what in "MODEL=follow-rate:other-model|model" "RUNS=complete-rate:4|runs_per_case" "JUDGE=follow-rate:claude-cli|each vendor judges itself"; do
+# RUNS=complete-rate: the runs per case each side declares, other than the 10 a side asked for.
+for what in "MODEL=follow-rate:other-model|model" "RUNS=complete-rate:4|runs_per_case" "RUNS=complete-rate:20|runs_per_case" "JUDGE=follow-rate:claude-cli|each vendor judges itself"; do
   setting="${what%%|*}"; says="${what##*|}"
   before="$(runs)"
   out="$(env FAKE_$setting bash -c 'cd "$0" && printf "y\n" | PATH="$1" TMPDIR="$2" python3 bench/bench.py --model m 2>&1' "$REPO" "$FAKE:$PATH" "$TMPD")"; rc=$?
@@ -386,9 +411,25 @@ check "the follow rate's unable run an error, the case scored over its scored ru
   '[ "$(q "$PDB" "select runs, passes, errors, round(score, 4) from follow_results where benchmark_run_id=$id and case_name=\"one\"")" = "3|1|1|0.6667" ]'
 check "the unable run's grader judgments count in no run" '[ "$(q "$PDB" "select passes || \"/\" || runs || \" \" || votes from graders where benchmark_run_id=$id and case_name=\"one\" and grader=\"02-judged\"")" = "1/2 PPF PFF -" ]'
 out="$(env FAKE_UNABLE=complete-rate:one bash -c 'cd "$0" && printf "y\n" | PATH="$1" TMPDIR="$2" python3 bench/bench.py --model m 2>&1' "$REPO" "$FAKE:$PATH" "$TMPD")"
-check "the complete rate's unable run an outcome error, left out of reached" '[ "$(q "$PDB" "select runs, reached, errors from complete_results where benchmark_run_id=$(last)")" = "10|6|1" ]'
+check "the complete rate's unable run an outcome error, left out of reached, on its side alone" \
+  '[ "$(q "$PDB" "select group_concat(arm || \":\" || runs || \"|\" || reached || \"|\" || errors, \" \") from (select * from complete_results where benchmark_run_id=$(last) order by arm desc)")" = "without:10|6|1 with:10|8|0" ]'
+out="$(env FAKE_UNABLE=complete-rate:one@with bash -c 'cd "$0" && printf "y\n" | PATH="$1" TMPDIR="$2" python3 bench/bench.py --model m 2>&1' "$REPO" "$FAKE:$PATH" "$TMPD")"; rc=$?
+check "an error with the skill alone: recorded, partial, naming the side" \
+  '[ $rc -eq 0 ] && [ "$(q "$PDB" "select partial from benchmark_runs where id=$(last)")" = 1 ] && [[ "$out" == *"complete-rate: alpha/one with the skill: 10 of 10 runs, 1 with an error"* ]] && [ "$(q "$PDB" "select runs, reached, errors from complete_results where benchmark_run_id=$(last) and arm=\"with\"")" = "10|8|1" ]'
 out="$(env FAKE_SHORT=complete-rate:one bash -c 'cd "$0" && printf "y\n" | PATH="$1" TMPDIR="$2" python3 bench/bench.py --model m 2>&1' "$REPO" "$FAKE:$PATH" "$TMPD")"
-check "a complete rate case short of its runs: partial" '[ "$(q "$PDB" "select partial from benchmark_runs where id=$(last)")" = 1 ] && [[ "$out" == *"alpha/one: 9 of 10 runs"* ]]'
+check "a complete rate case short of its runs without the skill: partial" '[ "$(q "$PDB" "select partial from benchmark_runs where id=$(last)")" = 1 ] && [[ "$out" == *"alpha/one without the skill: 9 of 10 runs"* ]]'
+out="$(env FAKE_SHORT=complete-rate:one@with bash -c 'cd "$0" && printf "y\n" | PATH="$1" TMPDIR="$2" python3 bench/bench.py --model m 2>&1' "$REPO" "$FAKE:$PATH" "$TMPD")"
+check "a complete rate case short of its runs with the skill: partial, its row 9 runs" \
+  '[ "$(q "$PDB" "select partial from benchmark_runs where id=$(last)")" = 1 ] && [[ "$out" == *"alpha/one with the skill: 9 of 10 runs"* ]] && [ "$(q "$PDB" "select runs from complete_results where benchmark_run_id=$(last) and arm=\"with\"")" = 9 ]'
+out="$(env FAKE_SIDEGONE=complete-rate:with bash -c 'cd "$0" && printf "y\n" | PATH="$1" TMPDIR="$2" python3 bench/bench.py --model m 2>&1' "$REPO" "$FAKE:$PATH" "$TMPD")"; rc=$?
+check "a whole side lost, the summary still holding both: recorded, partial, with no row for it" \
+  '[ $rc -eq 0 ] && [ "$(q "$PDB" "select partial from benchmark_runs where id=$(last)")" = 1 ] && [[ "$out" == *"no result for alpha/one with the skill"* ]] && [ "$(q "$PDB" "select group_concat(arm) from complete_results where benchmark_run_id=$(last)")" = "without" ]'
+for side in with without; do
+  before="$(runs)"
+  out="$(env FAKE_NOSIDE=complete-rate:$side bash -c 'cd "$0" && printf "y\n" | PATH="$1" TMPDIR="$2" python3 bench/bench.py --model m 2>&1' "$REPO" "$FAKE:$PATH" "$TMPD")"; rc=$?
+  check "a complete rate report whose summary lacks the side $side the skill: refused, naming it, nothing recorded" \
+    '[ $rc -ne 0 ] && [[ "$out" == *"has no side '"'"'$side'"'"'"* ]] && [[ "$out" == *"nothing recorded"* ]] && [ "$(runs)" = "$before" ]'
+done
 out="$(env FAKE_PENDING=follow-rate:beta bash -c 'cd "$0" && printf "y\n" | PATH="$1" TMPDIR="$2" python3 bench/bench.py --model m 2>&1' "$REPO" "$FAKE:$PATH" "$TMPD")"
 check "follow rate cases never started: partial, with the cases that ran" \
   '[ "$(q "$PDB" "select partial from benchmark_runs where id=$(last)")" = 1 ] && [ "$(q "$PDB" "select count(*) from follow_results where benchmark_run_id=$(last)")" = 2 ] && [[ "$out" == *"no result for beta/three"* ]]'

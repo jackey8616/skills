@@ -6,8 +6,8 @@
 
 A benchmark run measures one model two ways, each with an evaluator of its
 own at the repo root: the complete rate (complete_rate_evaluator.py), how
-often the model reaches a task's outcome with no skill loaded, and the follow
-rate (follow_rate_evaluator.py), how well it follows a skill's instructions
+often the model reaches a task's outcome, on each of a case's two sides,
+without the skill and with it, and the follow rate (follow_rate_evaluator.py), how well it follows a skill's instructions
 with the skill loaded. On Claude Code (`--vendor claude`, the default) or
 Codex (`--vendor codex`), bench.py:
 
@@ -26,8 +26,8 @@ Codex (`--vendor codex`), bench.py:
      complete rate's are those with an outcome check (a post-check.sh and a
      baseline-prompt.md beside its case.yaml);
   4. prints the number of billed runs of both evaluators, COMPLETE_RUNS for
-     each case with an outcome check and FOLLOW_RUNS for every case, and asks
-     once, yes or no;
+     each side of each case with an outcome check, twice COMPLETE_RUNS a
+     case, and FOLLOW_RUNS for every case, and asks once, yes or no;
   5. runs complete_rate_evaluator.py, then follow_rate_evaluator.py, each
      once, from the repo root, with `skills --vendor <vendor> --model <id>
      --concurrency <n>` (default CONCURRENCY, 1 to 8) and its --output a
@@ -36,11 +36,13 @@ Codex (`--vendor codex`), bench.py:
      0, 1 or 2) or is interrupted, the second never starts and nothing is
      recorded; likewise when the second does;
   6. checks each report against what it asked for (vendor, model, commit,
-     runs per case) and the follow rate's judge (each vendor judges itself),
-     and writes one benchmark run: its vendor, model, CLI version, commit,
-     judge, tokens and duration; a `complete_results` row per case with an
-     outcome check, its runs, how many reached the outcome and how many
-     errored; a `follow_results` row per case, its runs, passes, errors and
+     runs per case, for the complete rate on each side, and a summary of
+     each side) and the follow rate's judge (each vendor judges itself), and
+     writes one benchmark run: its vendor, model, CLI version, commit, judge,
+     and the tokens and duration of every run, both sides' included; a
+     `complete_results` row per side of each case with an outcome check, its
+     `arm` `without` or `with`, its runs, how many reached the outcome and
+     how many errored; a `follow_results` row per case, its runs, passes, errors and
      score; and a `graders` row per grader of each case, how many runs it
      passed in.
 
@@ -50,8 +52,9 @@ writes nothing to the database: a benchmark run holds both rates.
 An evaluator exiting 1 (a run failed or missed) or 2 (a run it couldn't judge)
 has finished: what its report.json holds is recorded. A case missing from
 it, one with fewer runs than asked for, or a run it couldn't judge, counted
-as an error, makes the benchmark run partial: it is recorded all the same,
-marked so. A case's score is the mean of its runs that were scored, none when
+as an error, makes the benchmark run partial, and so does a complete rate
+case's side that never started, ran short or had an error: it is recorded
+all the same, marked so. A case's score is the mean of its runs that were scored, none when
 none was; its complete rate the share of its checked runs that reached the
 outcome.
 
@@ -78,14 +81,19 @@ from eval_runner.pins import BACKEND_VERSIONS, CODEX_JUDGE_EFFORT, CODEX_JUDGE_M
 
 DEFAULT_DB = ROOT / "site" / "bench.db"
 FOLLOW_RUNS = 3
-# The complete rate runs more: three runs can't tell 2/3 from 3/3.
+# The complete rate runs more: three runs can't tell 2/3 from 3/3. As many
+# on each side of a case, so the gap between them is measured on equal footing.
 COMPLETE_RUNS = 10
+# A complete rate case's two sides, the `arm` of its rows: without the skill,
+# sent its baseline prompt, and with it, sent its prompt.md.
+SIDES = ("without", "with")
 CONCURRENCY = 4
 NOT_CASES = {"results", "mocks", "benchmarks"}
 VENDORS = ("claude", "codex")
 RATES = ("complete-rate", "follow-rate")
 EVALUATORS = {"complete-rate": "complete_rate_evaluator.py", "follow-rate": "follow_rate_evaluator.py"}
 RUNS = {"complete-rate": COMPLETE_RUNS, "follow-rate": FOLLOW_RUNS}
+SIDE_NAMES = {"without": "without the skill", "with": "with the skill"}
 # The ast-grep setup-annotation-guard's evals need on PATH: the version its
 # tests/requirements.txt pins by hash. Without it the skill stops at its
 # install step, and the benchmark would score the environment, not the skill.
@@ -114,6 +122,7 @@ CREATE TABLE IF NOT EXISTS complete_results (
   benchmark_run_id INTEGER NOT NULL REFERENCES benchmark_runs(id),
   skill TEXT NOT NULL,
   case_name TEXT NOT NULL,
+  arm TEXT NOT NULL,
   runs INTEGER NOT NULL,
   reached INTEGER NOT NULL,
   errors INTEGER NOT NULL,
@@ -123,7 +132,7 @@ CREATE TABLE IF NOT EXISTS complete_results (
   duration_seconds REAL,
   usage_runs INTEGER NOT NULL,
   timed_runs INTEGER NOT NULL,
-  PRIMARY KEY (benchmark_run_id, skill, case_name)
+  PRIMARY KEY (benchmark_run_id, skill, case_name, arm)
 );
 CREATE TABLE IF NOT EXISTS follow_results (
   benchmark_run_id INTEGER NOT NULL REFERENCES benchmark_runs(id),
@@ -291,11 +300,11 @@ def errored(run):
     return not isinstance(o, dict) or o.get("status") not in ("reached", "missed")
 
 
-def complete_row(skill, name, runs):
-    """(skill, case, runs, reached, errors, costs...)."""
+def complete_row(skill, name, arm, runs):
+    """(skill, case, arm, runs, reached, errors, costs...): one side's row."""
     errors = sum(1 for r in runs if errored(r))
     reached = sum(1 for r in runs if not errored(r) and r["outcome"]["status"] == "reached")
-    return (skill, name, len(runs), reached, errors, *costs(runs))
+    return (skill, name, arm, len(runs), reached, errors, *costs(runs))
 
 
 def load(path, rate):
@@ -316,6 +325,12 @@ def load(path, rate):
         raise ValueError(f"{path}: vendor is {data.get('vendor')!r}, not one of {', '.join(VENDORS)}")
     if data.get("interrupted"):
         raise ValueError(f"{path}: the {rate} was interrupted")
+    if rate == "complete-rate":
+        summary = data.get("summary")
+        lacking = [s for s in SIDES if not isinstance(summary, dict) or not isinstance(summary.get(s), dict)]
+        if lacking:
+            raise ValueError(f"{path}: its summary has no side {' and no side '.join(map(repr, lacking))}; "
+                             f"a complete rate report holds both, {' and '.join(SIDE_NAMES[s] for s in SIDES)}")
     return data
 
 
@@ -323,10 +338,13 @@ def read_report(path, rate, commit=None):
     """Read one evaluator's report.json: (rows, meta).
 
     rows: a row per case it started (a case whose every run is still pending
-    has none), follow_row's for the follow rate, complete_row's for the
-    complete rate. meta: the report's vendor, CLI version, model, commit
-    (`revision`), runs per case, start, duration, the token counts of all its
-    runs, whether its sources stayed unchanged, each case's runs asked for,
+    has none), follow_row's for the follow rate; for the complete rate a row
+    per side of a case it started, complete_row's (a side missing from the
+    case, or whose every run is still pending, has none). meta: the report's
+    vendor, CLI version, model, commit (`revision`), runs per case (per side
+    for the complete rate), start, duration, the token counts of all its
+    runs, both sides' for the complete rate, whether its sources stayed
+    unchanged, each case's (or side's) runs asked for,
     and, for the follow rate, its judge (transport, model) and graders: a row
     per grader of each case, (skill, case, grader, position, weight, runs,
     passes, type, config, description, votes), counting the runs that scored
@@ -352,14 +370,21 @@ def read_report(path, rate, commit=None):
         skill, _, name = cid.partition("/")
         if not skill or not name:
             raise ValueError(f"{path}: a case's id {cid!r} is not <skill>/<case>")
+        if rate == "complete-rate":
+            for arm in SIDES:
+                expected[(skill, name, arm)] = case.get("runs_per_case") or data.get("runs_per_case")
+                side = case.get(arm)
+                runs = (side.get("runs") if isinstance(side, dict) else None) or []
+                if not runs or all(pending(r) for r in runs):
+                    continue
+                usage += [r.get("usage") for r in runs]
+                rows.append(complete_row(skill, name, arm, runs))
+            continue
         runs = case.get("runs") or []
         expected[(skill, name)] = case.get("runs_per_case") or data.get("runs_per_case")
         if runs and all(pending(r) for r in runs):
             continue
         usage += [r.get("usage") for r in runs]
-        if rate == "complete-rate":
-            rows.append(complete_row(skill, name, runs))
-            continue
         rows.append(follow_row(skill, name, runs))
         seen, votes = tally_graders(runs)
         case_dir = f"{skill}/tests/evals/{name}"
@@ -409,9 +434,9 @@ def write_benchmark_run(db, *, started_at, vendor, model, cli_version, commit, p
             )
             bid = cur.lastrowid
             con.executemany(
-                "INSERT INTO complete_results (benchmark_run_id, skill, case_name, runs, reached, errors, input_tokens,"
-                " cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [(bid, *r) for r in complete])
+                "INSERT INTO complete_results (benchmark_run_id, skill, case_name, arm, runs, reached, errors,"
+                " input_tokens, cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [(bid, *r) for r in complete])
             con.executemany(
                 "INSERT INTO follow_results (benchmark_run_id, skill, case_name, runs, passes, errors, score, input_tokens,"
                 " cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs)"
@@ -573,8 +598,10 @@ def main(argv=None):
     for name, c in skills.items():
         print(f"bench: {name}: {len(c)} cases")
     outcome = [(s, c) for s, c in cases if has_outcome(s, c)]
-    selected = {"complete-rate": outcome, "follow-rate": cases}
-    parts = {"complete-rate": f"complete rate {len(outcome)} cases with an outcome check x {COMPLETE_RUNS} runs",
+    # The complete rate's units are each side of each case with an outcome check.
+    selected = {"complete-rate": [(s, c, arm) for s, c in outcome for arm in SIDES], "follow-rate": cases}
+    parts = {"complete-rate": f"complete rate {len(outcome)} cases with an outcome check x {len(SIDES)} sides "
+                              f"x {COMPLETE_RUNS} runs",
              "follow-rate": f"follow rate {len(cases)} cases x {FOLLOW_RUNS} runs"}
     billed = sum(len(selected[r]) * RUNS[r] for r in rates)
     label = {"claude": "Claude Code", "codex": "Codex"}[args.vendor]
@@ -606,13 +633,20 @@ def main(argv=None):
         die(f"the two reports ran on {cmeta['cli_version']!r} and {fmeta['cli_version']!r}; nothing recorded")
     partial = False
     for rate, rows, meta in (("complete-rate", complete, cmeta), ("follow-rate", follow, fmeta)):
-        got = {(r[0], r[1]): r for r in rows}
-        for s, c in sorted(set(selected[rate]) - set(got)):
-            print(f"bench: {rate}: no result for {s}/{c}", file=sys.stderr)
+        # A complete rate row is a side's: its key holds the arm, and its
+        # runs and errors come one column later.
+        width = 3 if rate == "complete-rate" else 2
+        got = {r[:width]: r for r in rows}
+
+        def name(key):
+            return f"{key[0]}/{key[1]}" + (f" {SIDE_NAMES[key[2]]}" if len(key) > 2 else "")
+        for key in sorted(set(selected[rate]) - set(got)):
+            print(f"bench: {rate}: no result for {name(key)}", file=sys.stderr)
             partial = True
-        for (s, c), r in sorted(got.items()):
-            if r[2] < RUNS[rate] or r[4]:
-                print(f"bench: {rate}: {s}/{c}: {r[2]} of {RUNS[rate]} runs, {r[4]} with an error", file=sys.stderr)
+        for key, r in sorted(got.items()):
+            runs, errors = r[width], r[width + 2]
+            if runs < RUNS[rate] or errors:
+                print(f"bench: {rate}: {name(key)}: {runs} of {RUNS[rate]} runs, {errors} with an error", file=sys.stderr)
                 partial = True
         if not meta["sources_unchanged"]:
             print(f"bench: {rate}: the cases changed while they ran", file=sys.stderr)
@@ -628,7 +662,8 @@ def main(argv=None):
             duration=sum(durations) if None not in durations else None)
     except (ValueError, sqlite3.Error) as e:
         die(f"{e}; nothing recorded")
-    print(f"bench: benchmark run {bid}: {len(complete)} of {len(outcome)} complete rate cases, {len(follow)} of "
+    print(f"bench: benchmark run {bid}: {len(complete)} of {len(selected['complete-rate'])} complete rate case sides, "
+          f"{len(follow)} of "
           f"{len(cases)} follow rate cases{' (partial)' if partial else ''} -> {args.db}")
     print(f"bench: commit {Path(args.db).name} and push to publish it")
     return 0

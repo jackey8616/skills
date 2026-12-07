@@ -322,9 +322,7 @@ class SelectionTests(unittest.TestCase):
                             if (p.parent / 'baseline-prompt.md').is_file()])
         self.assertGreater(every, with_outcome)
         for script, vendor, count, runs in (('follow_rate_evaluator.py', 'codex', every, 3),
-                                             ('follow_rate_evaluator.py', 'claude', every, 3),
-                                             ('complete_rate_evaluator.py', 'codex', with_outcome, 10),
-                                             ('complete_rate_evaluator.py', 'claude', with_outcome, 10)):
+                                             ('follow_rate_evaluator.py', 'claude', every, 3)):
             with tempfile.TemporaryDirectory() as temp:
                 result = subprocess.run(['python3', str(REPO / script), '--vendor', vendor, '--catalog',
                                          '--output', temp + '/run'], capture_output=True, text=True)
@@ -335,6 +333,21 @@ class SelectionTests(unittest.TestCase):
                 self.assertEqual({len(c['runs']) for c in report['cases']}, {runs})
                 # Each case named with its runs, and no model called.
                 self.assertEqual(len([l for l in result.stdout.splitlines() if l.endswith(f': {runs} runs')]), count)
+                self.assertTrue(report['sources_unchanged'])
+        # The complete rate: each case with an outcome check on both its sides, 10 runs a side.
+        for vendor in ('codex', 'claude'):
+            with tempfile.TemporaryDirectory() as temp:
+                result = subprocess.run(['python3', str(REPO / 'complete_rate_evaluator.py'), '--vendor', vendor,
+                                         '--catalog', '--output', temp + '/run'], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                report = json.loads(Path(temp, 'run/report.json').read_text())
+                self.assertEqual((report['mode'], report['vendor'], report['runs_per_case']), ('catalog', vendor, 10))
+                self.assertEqual(len(report['cases']), with_outcome)
+                self.assertEqual({len(c[side]['runs']) for c in report['cases'] for side in ('without', 'with')}, {10})
+                self.assertEqual(set(report['summary']), {'without', 'with'})
+                lines = result.stdout.splitlines()
+                for side in ('without', 'with'):
+                    self.assertEqual(len([l for l in lines if l.endswith(f' ({side} the skill): 10 runs')]), with_outcome)
                 self.assertTrue(report['sources_unchanged'])
         self.assertEqual(before, {str(p): manifest(p) for p in REPO.glob('skills/*/tests/evals')})
 
