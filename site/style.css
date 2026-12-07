@@ -256,8 +256,13 @@ thead th { font-weight: 600; }
 .partial-runs .case-toggle { display: inline-flex; align-items: center; }
 .partial-runs .case-toggle::before { flex: none; }
 .partial-runs tr.detail[hidden] { display: none; }
-.partial-runs tr.detail > td { padding: 4px 12px 12px 44px; background: var(--surface-0); }
-.partial-cases { width: 100%; font-size: 1em; }
+/* A partial run's cases fill its row as a case's detail rows fill the rate
+   tables: edge to edge, on the same ground, the first column indented. */
+.partial-runs tr.detail > td { padding: 0; }
+.partial-cases { width: 100%; font-size: 1em; background: none; }
+.partial-cases td, .partial-cases th { padding-top: 5px; padding-bottom: 5px; background: var(--surface-0); }
+.partial-cases :is(td, th):first-child { padding-left: 44px; }
+.partial-cases tbody tr:last-child > td { border-bottom: 0; }
 .partial-cases td, .partial-cases th { white-space: nowrap; }
 .tip {
   position: fixed;
