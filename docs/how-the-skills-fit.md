@@ -1,6 +1,6 @@
 # How the skills fit together
 
-Four diagrams: what each skill is for and where it hands off to the next, a whole `review-loop` run from start to end, round by round, with what's still an open issue, a `distill-loop` run, from loose input to a document, and how the skills' evals are run and recorded.
+Four diagrams: what each skill is for and where it hands off to the next, a whole `review-loop` run from start to end, round by round, with what's still an open issue, a `distill-loop` run, from loose input to a document, and how the benchmark runs the evals and the arms.
 
 ## The skills
 
@@ -45,13 +45,13 @@ The diagram shows who decides, not who enforces. The implementer runs the script
 
 ![Running the evals](evals-run.svg)
 
-- You start a period with `bench.py period`, on Claude Code or Codex. Before any billed run it checks the CLI is at the version `eval_runner/pins.py` pins, and the other prerequisites. Then it prints how many runs it will bill and asks. README's "Benchmark" section has the commands.
-- `evals.py` runs every case: three runs, or ten for a case with an outcome check. Each run gets a fresh fixture from the case's scaffold. You can also run `evals.py` yourself on one case or one skill. Its `report.json` then stays in the `--output` directory, and reaches the database only if you record it with `bench.py ingest`.
-- Every case runs with its skill, sent `prompt.md`. With `--ablation with-without`, a case with an outcome check also runs without the skill and its hooks, sent `baseline-prompt.md`: the same task, asked the way a user who never heard of the skill would ask it.
-- The graders score the runs with the skill, and answer one question: does the agent follow the skill? Most are deterministic: `regex`, `tool_used`, `tool_order` and `file_exists`. An `llm` grader stays only where its skill's `llm-graders.txt` says why no pattern can do the job. A judge model votes on it three times, and each vendor judges its own runs. The baseline's graders are neither stored nor counted.
-- The outcome check is the case's `post-check.sh`, run on a copy of each run's final tree, in both arms. It answers the other question: is the result better with the skill? It's never part of a score.
-- `bench.py` records the period in `site/bench.db`: a row per case, arm and grader, and none of the runs' transcripts, replies or prompts. The dashboard reads that database. A run that couldn't be scored counts as an error and marks the period partial.
-- `evals.test.sh` runs no model, so CI runs it. It checks that every case loads and its fixture holds what the case says, and `check-evals.py` refuses a grader that wouldn't give the same verdict every time.
+- **`bench.py`** runs the benchmark: `bench.py --model <id>`, with `--vendor codex` for a Codex model, and `--run-arms` to run the arms too. Before any billed run, it checks the CLI is at the version `eval_runner/pins.py` pins, and the other prerequisites. Then it prints how many runs it will bill and asks.
+- **Evals** check whether a model, with a skill, follows the skill's instructions. `evals.py` runs each case three times with the skill, sent `prompt.md`, each run in a fresh fixture from the case's scaffold. You can also run `evals.py` yourself on one case or one skill.
+- **Graders** judge each eval run, and their verdicts make its score. Most are deterministic: `regex`, `tool_used`, `tool_order` and `file_exists`. An `llm` grader stays only where its skill's `llm-graders.txt` says why no pattern can do the job, and a judge model votes on it three times.
+- **Arms** check the outcome: whether a model gets the task done with the skill, and without it. They measure the outcome only, not how the model got there. With `--run-arms`, each case with an outcome check runs ten times in each arm. The arm with the skill is sent `prompt.md`. The arm without it loads no skill and no hook, and is sent `baseline-prompt.md`: the same task, asked the way a user who never heard of the skill would ask it.
+- **The outcome check** is the case's `post-check.sh`, run on a copy of the final tree of each arm's run. It reports reached or missed, or unable when the run left no tree to check. It's never part of a score.
+- **`report.json`** holds the score and each arm's outcome, in a directory under `TMPDIR`. `bench.py` records it in `site/bench.db`: a row per case, arm and grader, and none of the runs' transcripts, replies or prompts. The dashboard reads that database.
+- `evals.test.sh` runs no model, so CI runs it. It checks that every case loads and that its fixture holds what the case says. `check-evals.py` refuses a grader that wouldn't give the same verdict every time.
 
 ## Editing the diagrams
 
