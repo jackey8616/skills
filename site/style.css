@@ -41,12 +41,61 @@
   }
 }
 
+/* Inter for the page and JetBrains Mono for code, both variable and served
+   from fonts/ (SIL OFL 1.1, fonts/*-OFL.txt; @fontsource-variable 5.3.1, the
+   latin and latin-ext subsets): free to use and to ship. Chinese, which
+   neither covers, falls through to a Traditional Chinese face the reader's
+   system already has, none shipped here: Noto Sans TC first, also under the
+   OFL, then the system's own (PingFang TC on Apple, Microsoft JhengHei on
+   Windows). */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/inter-latin-ext-wght-normal.woff2") format("woff2-variations"), url("fonts/inter-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/inter-latin-wght-normal.woff2") format("woff2-variations"), url("fonts/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/jetbrains-mono-latin-ext-wght-normal.woff2") format("woff2-variations"), url("fonts/jetbrains-mono-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations"), url("fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
 body {
   margin: 0;
   background: var(--surface-0);
   color: var(--text-primary);
-  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 15px/1.5 "Inter", "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", system-ui,
+    -apple-system, "Segoe UI", sans-serif;
+  font-feature-settings: "cv11";
 }
+code, .grader-head code, #grader-dialog h3 {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+/* Figures in a column line up: tabular digits in the cells that hold only
+   figures. Inter's tabular forms widen a hyphen too, so never on names. */
+.rates td.fig, .rates td.stat, .runs td:is(:nth-child(1), :nth-child(7), :nth-child(8), :nth-child(9)),
+.partial-row td, .partial-cases td:nth-child(n+4) { font-variant-numeric: tabular-nums; }
 main {
   max-width: 1200px;
   margin: 0 auto;
@@ -54,6 +103,21 @@ main {
   color: var(--text-primary);
 }
 h1 { font-size: 1.6rem; margin: 0 0 8px; }
+header .top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.lang { color: var(--text-secondary); font-size: 0.9em; white-space: nowrap; }
+.commit-pick { margin: 28px 0 0; padding: 10px 14px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; }
+.commit-pick label { font-weight: 600; }
+.commit-pick select { font-weight: normal; }
+.commit-pick a { margin-left: 8px; font-size: 0.9em; }
+.lang select, .commit-pick select {
+  margin-left: 4px;
+  padding: 2px 6px;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
 a { color: var(--series-1); }
 .lede { margin: 0; max-width: 70ch; }
 .note { color: var(--text-secondary); margin: 4px 0 12px; max-width: 75ch; }
@@ -165,7 +229,7 @@ thead th { font-weight: 600; }
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
 }
 #grader-dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
-#grader-dialog h3 { margin: 0 0 2px; font-family: ui-monospace, monospace; font-size: 0.95rem; }
+#grader-dialog h3 { margin: 0 0 2px; font-size: 0.95rem; }
 #grader-dialog .dialog-meta { margin: 0 0 12px; color: var(--text-secondary); font-size: 0.85em; }
 #grader-dialog .dialog-desc { white-space: pre-wrap; line-height: 1.55; }
 #grader-dialog form { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
@@ -185,6 +249,15 @@ thead th { font-weight: 600; }
 .runs { font-size: 0.85em; }
 .runs td, .runs th { vertical-align: middle; white-space: nowrap; }
 .run-model { display: flex; align-items: center; }
+.partial-runs { font-size: 0.85em; }
+.partial-runs td, .partial-runs th { vertical-align: middle; white-space: nowrap; }
+.partial-runs th[scope="row"] { font-weight: normal; }
+.partial-runs .case-toggle { display: inline-flex; align-items: center; }
+.partial-runs .case-toggle::before { flex: none; }
+.partial-runs tr.detail[hidden] { display: none; }
+.partial-runs tr.detail > td { padding: 4px 12px 12px 44px; background: var(--surface-0); }
+.partial-cases { font-size: 1em; }
+.partial-cases td, .partial-cases th { white-space: nowrap; }
 .tip {
   position: fixed;
   z-index: 10;
