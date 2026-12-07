@@ -1,6 +1,6 @@
 # How the skills fit together
 
-Three diagrams: what each skill is for and where it hands off to the next, a whole `review-loop` run from start to end, round by round, with what's still an open issue, and a `distill-loop` run, from loose input to a document.
+Four diagrams: what each skill is for and where it hands off to the next, a whole `review-loop` run from start to end, round by round, with what's still an open issue, a `distill-loop` run, from loose input to a document, and how the skills' evals are run and recorded.
 
 ## The skills
 
@@ -41,8 +41,20 @@ The diagram shows who decides, not who enforces. The implementer runs the script
 - You choose where it goes, a file or an issue on the repo's `origin`, and no issue is opened before you say yes. An answer to an open point is settled in the draft, and you're asked again. New input starts the rounds again.
 - `deliver.sh` prints the end of the reply: the status line, the cold read whole, the points under "To decide", and where the document is. It refuses a document `check.sh` doesn't pass, a read that isn't `cold-read`'s or was changed since, and a document never read cold marked Ready to hand over.
 
+## Running the evals
+
+![Running the evals](evals-run.svg)
+
+- You start a period with `bench.py period`, on Claude Code or Codex. Before any billed run it checks the CLI is at the version `eval_runner/pins.py` pins, and the other prerequisites. Then it prints how many runs it will bill and asks. README's "Benchmark" section has the commands.
+- `evals.py` runs every case: three runs, or ten for a case with an outcome check. Each run gets a fresh fixture from the case's scaffold. You can also run `evals.py` yourself on one case or one skill. Its `report.json` then stays in the `--output` directory, and reaches the database only if you record it with `bench.py ingest`.
+- Every case runs with its skill, sent `prompt.md`. With `--ablation with-without`, a case with an outcome check also runs without the skill and its hooks, sent `baseline-prompt.md`: the same task, asked the way a user who never heard of the skill would ask it.
+- The graders score the runs with the skill, and answer one question: does the agent follow the skill? Most are deterministic: `regex`, `tool_used`, `tool_order` and `file_exists`. An `llm` grader stays only where its skill's `llm-graders.txt` says why no pattern can do the job. A judge model votes on it three times, and each vendor judges its own runs. The baseline's graders are neither stored nor counted.
+- The outcome check is the case's `post-check.sh`, run on a copy of each run's final tree, in both arms. It answers the other question: is the result better with the skill? It's never part of a score.
+- `bench.py` records the period in `site/bench.db`: a row per case, arm and grader, and none of the runs' transcripts, replies or prompts. The dashboard reads that database. A run that couldn't be scored counts as an error and marks the period partial.
+- `evals.test.sh` runs no model, so CI runs it. It checks that every case loads and its fixture holds what the case says, and `check-evals.py` refuses a grader that wouldn't give the same verdict every time.
+
 ## Editing the diagrams
 
-`skills-flow.excalidraw` holds the three diagrams as one scene. Open it at [excalidraw.com](https://excalidraw.com), edit, and export each diagram as an SVG over the file it replaces.
+`skills-flow.excalidraw` holds the four diagrams as one scene. Open it at [excalidraw.com](https://excalidraw.com), edit, and export each diagram as an SVG over the file it replaces.
 
 The SVGs here were drawn by a script from the same layout as that scene, not exported from Excalidraw. Their text is drawn as outlines, so they look the same wherever they're shown.
