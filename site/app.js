@@ -10,8 +10,8 @@
 // square for the follow rate; the complete rate section and the follow rate
 // section, which show the skill whose card is chosen, one at a time, since
 // figures of different skills aren't comparable, each model's latest
-// benchmark run side by side when they ran at the same commit on the same CLI
-// version; and every benchmark run. A case opens into rows under it: for the
+// benchmark run side by side, whatever its vendor, when they ran at the same
+// commit; and every benchmark run. A case opens into rows under it: for the
 // follow rate each grader's passes, its description a dialog away; for the
 // complete rate its outcome, reached, missed and errored; and for both its
 // tokens and time per run, cached and in all.
@@ -129,13 +129,13 @@ function latestRuns(runs) {
   return out.sort((a, b) => a.id - b.id);
 }
 
-// The shown runs in blocks of runs set side by side: the same vendor, commit
-// and CLI version. Newest block first, its runs in id order.
+// The shown runs in blocks of runs set side by side: the same commit, whatever
+// the vendor or CLI version. Newest block first, its runs in id order.
 function compareBlocks(shown) {
   const blocks = new Map();
   for (const r of shown) {
-    const k = [r.vendor, r.commit_sha, r.cli_version].join("\u0000");
-    if (!blocks.has(k)) blocks.set(k, { vendor: r.vendor, commit: r.commit_sha, cli: r.cli_version, runs: [] });
+    const k = r.commit_sha;
+    if (!blocks.has(k)) blocks.set(k, { commit: r.commit_sha, runs: [] });
     blocks.get(k).runs.push(r);
   }
   return [...blocks.values()].sort((a, b) => b.runs[b.runs.length - 1].id - a.runs[a.runs.length - 1].id);
@@ -219,8 +219,8 @@ function colorsOf(runs) {
 
 function runHeader(run) {
   return `<th scope="col" class="run" data-run="${run.id}"${run.partial ? ' data-partial="1"' : ""}>` +
-    `<span class="model">${esc(modelLabel(run))}</span><span class="sub">#${run.id}, ${esc(String(run.started_at).slice(0, 10))}</span>` +
-    `${run.partial ? PARTIAL : ""}</th>`;
+    `<span class="model">${esc(modelLabel(run))}</span>${run.partial ? PARTIAL : ""}` +
+    `<span class="sub">#${run.id}, ${esc(String(run.started_at).slice(0, 10))}, ${esc(run.cli_version)}</span></th>`;
 }
 
 const attrs = (o) => Object.entries(o).map(([k, v]) => ` data-${k}="${esc(v)}"`).join("");
@@ -229,16 +229,16 @@ function completeCell(run, skill, caseName, rs) {
   const a = attrs({ figure: "complete", run: run.id, skill, case: caseName }) + (run.partial ? ' data-partial="1"' : "");
   if (!rs.length) return `<td class="fig none"${a}>not run</td>`;
   const f = completeFigure(rs);
-  return `<td class="fig"${a}><b>${pct(f.rate)}</b><span class="sub">${f.reached} reached / ${f.runs} runs · ${f.errors} errored</span>` +
-    `${run.partial ? PARTIAL : ""}</td>`;
+  return `<td class="fig"${a}><b>${pct(f.rate)}</b>${run.partial ? PARTIAL : ""}` +
+    `<span class="sub">${f.reached} reached / ${f.runs} runs · ${f.errors} errored</span></td>`;
 }
 
 function followCell(run, skill, caseName, rs) {
   const a = attrs({ figure: "follow", run: run.id, skill, case: caseName }) + (run.partial ? ' data-partial="1"' : "");
   if (!rs.length) return `<td class="fig none"${a}>not run</td>`;
   const f = followFigure(rs);
-  return `<td class="fig"${a}><b>${pct(f.score)}</b> score<span class="sub">${pct(f.rate)} passed every grader: ` +
-    `${f.passes} passed / ${f.runs} runs · ${f.errors} errored</span>${run.partial ? PARTIAL : ""}</td>`;
+  return `<td class="fig"${a}><b>${pct(f.score)}</b> score${run.partial ? PARTIAL : ""}<span class="sub">${pct(f.rate)} passed every grader: ` +
+    `${f.passes} passed / ${f.runs} runs · ${f.errors} errored</span></td>`;
 }
 
 // A case's tokens and duration in each run, from its row of `rs`.
@@ -263,7 +263,7 @@ function statRows(kind, runs, rs, id) {
     const cells = runs.map((run) => {
       const r = rs.find((x) => x.benchmark_run_id === run.id);
       if (!r) return '<td class="stat none">not run</td>';
-      return `<td class="stat" data-run="${run.id}">${cell(r)}${run.partial ? PARTIAL : ""}</td>`;
+      return `<td class="stat" data-run="${run.id}">${cell(r)}</td>`;
     });
     return `<tr class="detail stat-row${cls}" id="${id}-${suffix}" hidden><th scope="row">${label}</th>${cells.join("")}</tr>`;
   };
@@ -304,7 +304,7 @@ function graderRows(runs, graders, skill, caseName, id) {
     const cells = runs.map((run) => {
       const g = mine.find((x) => x.grader === name && x.benchmark_run_id === run.id);
       const a = attrs({ figure: "grader", run: run.id, skill, case: caseName, grader: name }) + (run.partial ? ' data-partial="1"' : "");
-      return g ? `<td class="fig"${a}>${g.passes}/${g.runs} passed${run.partial ? PARTIAL : ""}</td>` : `<td class="fig none"${a}>not run</td>`;
+      return g ? `<td class="fig"${a}>${g.passes}/${g.runs} passed</td>` : `<td class="fig none"${a}>not run</td>`;
     });
     // The description is long prose for whoever maintains the case: it stays
     // out of the row, and its button shows it in a dialog.
@@ -338,8 +338,9 @@ function rateTable(kind, block, data, anchors) {
       const caseRs = shownRs.filter((r) => r.skill === skill && r.case_name === c);
       // The case's detail is rows of the same table under it, shown by the
       // case's button: each grader's, under the run columns above, then its
-      // outcome for the complete rate, and last its tokens and time.
-      const id = `detail-${kind}-${slug(skill)}-${slug(c)}`;
+      // outcome for the complete rate, and last its tokens and time. Its ids
+      // name the block's commit: the same case is in every block.
+      const id = `detail-${kind}-${String(block.commit).slice(0, 7)}-${slug(skill)}-${slug(c)}`;
       const rows = [...(kind === "follow" ? graderRows(runs, data.graders, skill, c, id) : []), ...statRows(kind, runs, caseRs, id)];
       const ids = rows.map((r) => r.match(/ id="([^"]+)"/)[1]).join(" ");
       return `<tr class="case"><th scope="row"><button type="button" class="case-toggle" aria-expanded="false" aria-controls="${ids}">` +
@@ -353,11 +354,10 @@ function rateTable(kind, block, data, anchors) {
 }
 
 function blockHeading(block, blocks) {
-  let html = `<h3>Commit <code>${esc(String(block.commit).slice(0, 7))}</code>, ${esc(block.cli)}</h3>`;
+  let html = `<h3>Commit <code>${esc(String(block.commit).slice(0, 7))}</code></h3>`;
   if (blocks.length > 1 && block.runs.length === 1) {
     html += `<p class="note alone">${esc(modelLabel(block.runs[0]))} is not set beside the other models: ` +
-      `no other model's latest run shares its commit and ${esc(vendorName(block.vendor))} version, ` +
-      "and a different commit can change the cases, or a different CLI the harness.</p>";
+      "no other model's latest run shares its commit, and a different commit can change the cases.</p>";
   }
   return html;
 }
@@ -468,11 +468,40 @@ function cardsSection(data) {
     `a hollow point is a partial run. Choose a card to show its cases below.</p>${cardKey(data, colors)}<div class="cards">${cards}</div></section>`;
 }
 
+// The runs table's columns: each its heading, the benchmark_runs columns it
+// shows, and how it writes them. A column shows when the database has any of
+// its fields; a field none of them names is shown as stored, after them.
+const when = (v) => (v == null ? "–" : String(v).replace(/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d).*$/, "$1 $2 UTC"));
+const RUN_COLUMNS = [
+  { head: "#", fields: ["id"], cell: (r) => esc(r.id) },
+  { head: "Started", fields: ["started_at"], cell: (r) => esc(when(r.started_at)) },
+  { head: "Model", fields: ["model", "vendor", "partial"],
+    // The partial mark beside the model and its vendor, centred on both lines.
+    cell: (r) => `<div class="run-model"><div>${esc(r.model ?? "–")}` +
+      `${r.vendor == null ? "" : `<span class="sub">${esc(vendorName(r.vendor))}</span>`}</div>${r.partial ? PARTIAL : ""}</div>` },
+  { head: "CLI", fields: ["cli_version"], cell: (r) => esc(r.cli_version == null ? "–" : r.cli_version) },
+  { head: "Commit", fields: ["commit_sha"], cell: (r) => (r.commit_sha == null ? "–"
+    : `<a href="${REPO}/commit/${esc(r.commit_sha)}"><code>${esc(String(r.commit_sha).slice(0, 7))}</code></a>`) },
+  { head: "Judge", fields: ["judge_model", "judge_transport"],
+    cell: (r) => (r.judge_model == null ? "–" : `${esc(r.judge_model)}${r.judge_transport ? `<span class="sub">through ${esc(r.judge_transport)}</span>` : ""}`) },
+  { head: "Runs per case", fields: ["complete_runs_per_case", "follow_runs_per_case"],
+    cell: (r) => `${esc(r.complete_runs_per_case ?? "–")} complete<span class="sub">${esc(r.follow_runs_per_case ?? "–")} follow</span>` },
+  { head: "Input", fields: ["input_tokens", "cached_input_tokens"],
+    cell: (r) => `${tokens(r.input_tokens)}${r.cached_input_tokens == null ? "" : `<span class="sub">${tokens(r.cached_input_tokens)} cached</span>`}` },
+  { head: "Output", fields: ["output_tokens"], cell: (r) => tokens(r.output_tokens) },
+  { head: "Time", fields: ["duration_seconds"], cell: (r) => duration(r.duration_seconds) },
+];
+
 function runsSection(data) {
-  const cols = data.runs.length ? Object.keys(data.runs[0]) : [];
-  const head = `<tr>${cols.map((c) => `<th scope="col">${esc(c)}</th>`).join("")}</tr>`;
+  const have = data.runs.length ? Object.keys(data.runs[0]) : [];
+  const named = new Set(RUN_COLUMNS.flatMap((c) => c.fields));
+  const columns = [
+    ...RUN_COLUMNS.filter((c) => c.fields.some((f) => have.includes(f))),
+    ...have.filter((f) => !named.has(f)).map((f) => ({ head: f, fields: [f], cell: (r) => esc(r[f] == null ? "–" : r[f]) })),
+  ];
+  const head = `<tr>${columns.map((c) => `<th scope="col" data-fields="${c.fields.join(" ")}">${esc(c.head)}</th>`).join("")}</tr>`;
   const body = [...data.runs].reverse().map((r) => `<tr data-run="${r.id}"${r.partial ? ' class="partial"' : ""}>` +
-    cols.map((c) => `<td>${c === "partial" ? (r.partial ? `yes ${PARTIAL}` : "no") : esc(r[c] == null ? "–" : r[c])}</td>`).join("") + "</tr>").join("");
+    columns.map((c) => `<td>${c.cell(r)}</td>`).join("") + "</tr>").join("");
   return `<section id="runs"><h2>Benchmark runs</h2><div class="scroll"><table class="runs"><thead>${head}</thead><tbody>${body}</tbody></table></div></section>`;
 }
 
