@@ -508,21 +508,29 @@ function partialReport(data, blocks) {
 function partialSection(data, blocks) {
   const report = partialReport(data, blocks);
   if (!report.length) return "";
-  const parts = report.map(({ run, items }) => {
-    const head = `<h3>${esc(modelLabel(run))}${partialMark()}<span class="sub">#${run.id}, ` +
-      `${t("block.commit")} ${esc(String(run.commit_sha).slice(0, 7))}</span></h3>`;
-    if (!items.length) return `<div class="partial-run">${head}<p class="note">${t("partialReport.unexplained")}</p></div>`;
-    const rows = items.map((i) => `<tr data-rate="${i.kind}" data-skill="${esc(i.skill)}" data-case="${esc(i.case)}">` +
-      `<td>${t(`rate.${i.kind}`)}</td><td>${esc(i.skill)}</td><td>${esc(i.case)}</td>` +
-      (i.missing
-        ? `<td colspan="3">${t("partialReport.missing")}</td>`
-        : `<td>${t("partialReport.runs", i.runs, i.of ?? "–")}</td><td>${i.errors}</td><td>${t("partialReport.runs", i.usage ?? "–", i.runs)}</td>`) +
-      "</tr>").join("");
-    return `<div class="partial-run">${head}<div class="scroll"><table class="partial-cases"><thead><tr>` +
-      ["rate", "skill", "case", "runs", "errored", "tokens"].map((k) => `<th scope="col">${t(`partialReport.col.${k}`)}</th>`).join("") +
-      `</tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  // A row per partial run, its button showing the cases it fell short on in a
+  // table of their own under it, as a case's button shows its detail rows.
+  const cols = ["rate", "skill", "case", "runs", "errored", "tokens"];
+  const rows = report.map(({ run, items }) => {
+    const id = `partial-run-${run.id}`;
+    const inner = items.length
+      ? `<table class="partial-cases"><thead><tr>${cols.map((k) => `<th scope="col">${t(`partialReport.col.${k}`)}</th>`).join("")}</tr></thead><tbody>` +
+        items.map((i) => `<tr data-rate="${i.kind}" data-skill="${esc(i.skill)}" data-case="${esc(i.case)}">` +
+          `<td>${t(`rate.${i.kind}`)}</td><td>${esc(i.skill)}</td><td>${esc(i.case)}</td>` +
+          (i.missing
+            ? `<td colspan="3">${t("partialReport.missing")}</td>`
+            : `<td>${t("partialReport.runs", i.runs, i.of ?? "–")}</td><td>${i.errors}</td><td>${t("partialReport.runs", i.usage ?? "–", i.runs)}</td>`) +
+          "</tr>").join("") + "</tbody></table>"
+      : `<p class="note">${t("partialReport.unexplained")}</p>`;
+    return `<tr class="partial-row" data-run="${run.id}"><td>${run.id}</td>` +
+      `<th scope="row"><button type="button" class="case-toggle" aria-expanded="false" aria-controls="${id}">` +
+      `<span class="run-model"><span>${esc(run.model ?? "–")}<span class="sub">${esc(vendorName(run.vendor))}</span></span>${partialMark()}</span></button></th>` +
+      `<td><code>${esc(String(run.commit_sha).slice(0, 7))}</code></td><td>${items.length}</td></tr>` +
+      `<tr class="detail" id="${id}" hidden><td colspan="4">${inner}</td></tr>`;
   });
-  return `<section id="partial"><h2>${t("partialReport.title")}</h2><p class="note">${t("partialReport.note")}</p>${parts.join("")}</section>`;
+  const head = ["#", t("runs.model"), t("runs.commit"), t("partialReport.col.short")].map((h) => `<th scope="col">${h}</th>`).join("");
+  return `<section id="partial"><h2>${t("partialReport.title")}</h2><p class="note">${t("partialReport.note")}</p>` +
+    `<div class="scroll"><table class="partial-runs"><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div></section>`;
 }
 
 // The runs table's columns: each its heading, the benchmark_runs columns it

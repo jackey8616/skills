@@ -521,21 +521,29 @@ test("on the committed bench.db, the Partial report lists each partial shown run
 });
 test("the Partial report: a case another run at the commit has and it lacks, a partial run no case explains, and none with no partial run shown", () => {
   const file = madeDb([
-    run(1, "a"), run(2, "b", { partial: 1 }), run(3, "c", { partial: 1, commit: "d".repeat(40) }),
-    complete(1, "s", "c1", 10, 5, 0), complete(2, "s", "c1", 10, 5, 0),
+    run(1, "a"), run(2, "b", { partial: 1 }), run(3, "c", { partial: 1, commit: "d".repeat(40) }), run(4, "e", { partial: 1 }),
+    complete(1, "s", "c1", 10, 5, 0), complete(2, "s", "c1", 10, 5, 0), complete(4, "s", "c1", 10, 4, 1),
     follow(1, "s", "c1", 3, 3, 0, 1), follow(1, "s", "c2", 3, 3, 0, 1), follow(2, "s", "c1", 2, 2, 0, 1),
-    follow(3, "s", "c1", 3, 3, 0, 1),
+    follow(3, "s", "c1", 3, 3, 0, 1), follow(4, "s", "c1", 3, 3, 0, 1), follow(4, "s", "c2", 3, 3, 0, 1),
   ].join("\n"));
   const data = loadData(pyDb(file));
   const report = app.partialReport(data, compareBlocks(latestRuns(data.runs)));
   assert.deepEqual(report.map((p) => [p.run.id, p.items.map((i) => [i.kind, i.case, i.runs, i.missing])]), [
-    [3, []],
     [2, [["follow", "c1", 2, false], ["follow", "c2", 0, true]]],
+    [4, [["complete", "c1", 10, false]]],
+    [3, []],
   ]);
   const html = renderPage(data);
   assert.match(html, /<td>Follow rate<\/td><td>s<\/td><td>c2<\/td><td colspan="3">not in this run<\/td>/);
   assert.match(html, /<td>Follow rate<\/td><td>s<\/td><td>c1<\/td><td>2 of 3<\/td><td>0<\/td><td>2 of 2<\/td>/);
-  assert.match(html, /c \(Claude Code\)<span class="partial-mark"[^>]*>partial<\/span><span class="sub">#3, Commit ddddddd<\/span><\/h3><p class="note">None of its cases explains it/);
+  // Two partial runs at one commit, a row each in the outer table, their cases
+  // in a table of their own under it, hidden until its button opens it.
+  const outer = html.match(/<table class="partial-runs">[\s\S]*?<\/table><\/div><\/section>/)[0];
+  assert.deepEqual([...outer.matchAll(/<tr class="partial-row" data-run="(\d+)"><td>\d+<\/td><th scope="row"><button type="button" class="case-toggle" aria-expanded="false" aria-controls="partial-run-(\d+)">[\s\S]*?<td><code>(\w+)<\/code><\/td><td>(\d+)<\/td><\/tr><tr class="detail" id="partial-run-(\d+)" hidden><td colspan="4">/g)]
+    .map((m) => [m[1], m[2], m[3], m[4], m[5]]), [["2", "2", "ccccccc", "2", "2"], ["4", "4", "ccccccc", "1", "4"], ["3", "3", "ddddddd", "0", "3"]]);
+  assert.match(outer, /<span class="run-model"><span>e<span class="sub">Claude Code<\/span><\/span><span class="partial-mark"[^>]*>partial<\/span><\/span>/);
+  assert.match(outer, /id="partial-run-4" hidden><td colspan="4"><table class="partial-cases">[\s\S]*?<td>Complete rate<\/td><td>s<\/td><td>c1<\/td><td>10 of 10<\/td><td>1<\/td>/);
+  assert.match(outer, /id="partial-run-3" hidden><td colspan="4"><p class="note">None of its cases explains it/);
   const whole = madeDb([run(1, "a"), follow(1, "s", "c1", 3, 3, 0, 1)].join("\n"));
   assert.doesNotMatch(pageOf(whole), /id="partial"/, "no section when no shown run is partial");
   const later = madeDb([run(1, "a", { partial: 1 }), run(2, "a"), follow(1, "s", "c1", 3, 1, 2, 1), follow(2, "s", "c1", 3, 3, 0, 1)].join("\n"));
