@@ -338,8 +338,9 @@ function rateTable(kind, block, data, anchors) {
       const caseRs = shownRs.filter((r) => r.skill === skill && r.case_name === c);
       // The case's detail is rows of the same table under it, shown by the
       // case's button: each grader's, under the run columns above, then its
-      // outcome for the complete rate, and last its tokens and time.
-      const id = `detail-${kind}-${slug(skill)}-${slug(c)}`;
+      // outcome for the complete rate, and last its tokens and time. Its ids
+      // name the block's commit: the same case is in every block.
+      const id = `detail-${kind}-${String(block.commit).slice(0, 7)}-${slug(skill)}-${slug(c)}`;
       const rows = [...(kind === "follow" ? graderRows(runs, data.graders, skill, c, id) : []), ...statRows(kind, runs, caseRs, id)];
       const ids = rows.map((r) => r.match(/ id="([^"]+)"/)[1]).join(" ");
       return `<tr class="case"><th scope="row"><button type="button" class="case-toggle" aria-expanded="false" aria-controls="${ids}">` +
