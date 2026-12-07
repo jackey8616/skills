@@ -45,7 +45,7 @@ The diagram shows who decides, not who enforces. The implementer runs the script
 
 ![The benchmark: follow rate and complete rate](benchmark.svg)
 
-The benchmark measures a model two ways, each with an evaluator of its own. The follow rate is whether a model, with a skill, follows the skill's instructions, judged by the tools a run calls. The complete rate is how good a model is at the task itself, given no skill's instructions, judged by the outcome only. The dashboard is about the complete rate first.
+The benchmark measures a model two ways, each with an evaluator of its own. The follow rate is whether a model, with a skill, follows the skill's instructions, judged by the tools a run calls. The complete rate is how good a model is at the task itself, given no skill's instructions, judged by the outcome only. The dashboard is about the complete rate first. [glossary.md](glossary.md) defines each term.
 
 - `bench.py --model <id>` runs both, with `--vendor codex` for a Codex model. Before any billed run, it checks the CLI is at the version `eval_runner/pins.py` pins, and the other prerequisites. Then it prints how many runs it will bill and asks.
 - **Follow rate.** `follow_rate_evaluator.py`, today's `evals.py`, runs each case three times, each run in a fresh fixture from the case's scaffold. The model loads the skill and its hooks, and is sent `prompt.md`, what a user of the skill types. Graders judge each run. Most are deterministic: `regex`, `tool_used`, `tool_order` and `file_exists`. An `llm` grader stays only where its skill's `llm-graders.txt` says why no pattern can do the job, and a judge model votes on it three times.
