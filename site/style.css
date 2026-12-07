@@ -180,7 +180,8 @@ thead th { font-weight: 600; }
 }
 #grader-dialog form button:hover, #grader-dialog form button:focus-visible { border-color: var(--series-1); }
 .scroll { overflow-x: auto; }
-.runs { font-size: 0.85em; white-space: nowrap; }
+.runs { font-size: 0.85em; }
+.runs td, .runs th { vertical-align: top; white-space: nowrap; }
 .tip {
   position: fixed;
   z-index: 10;

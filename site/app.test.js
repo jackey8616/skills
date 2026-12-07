@@ -162,7 +162,29 @@ test("each benchmark run is labelled with its model, vendor, CLI version, commit
   }
   const cols = query(COMMITTED, "SELECT name FROM pragma_table_info('benchmark_runs')").map((r) => r[0]);
   const head = page.match(/<table class="runs"><thead>([\s\S]*?)<\/thead>/)[1];
-  assert.deepEqual([...head.matchAll(/<th scope="col">([^<]*)<\/th>/g)].map((m) => m[1]), cols);
+  const shown = [...head.matchAll(/<th scope="col" data-fields="([^"]*)">([^<]*)<\/th>/g)];
+  assert.deepEqual(shown.map((m) => m[2]), ["#", "Started", "Model", "CLI", "Commit", "Judge", "Runs per case", "Input", "Output", "Time"]);
+  assert.deepEqual(shown.flatMap((m) => m[1].split(" ")).sort(), [...cols].sort(), "every column of benchmark_runs, each once");
+});
+test("the runs table writes each run as the rest of the page does: its time to the minute, the commit short and linked, tokens and time read", () => {
+  const file = madeDb([run(1, "a", { partial: 1, commit: "f".repeat(40) })].join("\n"));
+  const row = pageOf(file).match(/<tr data-run="1" class="partial">([\s\S]*?)<\/tr>/)[1];
+  const tds = [...row.matchAll(/<td>([\s\S]*?)<\/td>/g)].map((m) => m[1]);
+  assert.deepEqual(tds, [
+    "1",
+    "2026-12-01 00:00 UTC",
+    'a<span class="partial-mark" title="A partial benchmark run: a run errored, or a case is short of its runs">partial</span><span class="sub">Claude Code</span>',
+    "2.1.314 (Claude Code)",
+    `<a href="https://github.com/jackey8616/skills/commit/${"f".repeat(40)}"><code>fffffff</code></a>`,
+    'judge<span class="sub">through claude plugin eval</span>',
+    '10 complete<span class="sub">3 follow</span>',
+    '100 tokens<span class="sub">50 tokens cached</span>',
+    "10 tokens",
+    "60 s",
+  ]);
+  const extra = pageOf(madeDb(`${run(2, "b")} ALTER TABLE benchmark_runs ADD COLUMN note TEXT; UPDATE benchmark_runs SET note = 'x<y';`));
+  assert.match(extra, /<th scope="col" data-fields="note">note<\/th><\/tr>/, "a column the table doesn't name, shown as stored, last");
+  assert.match(extra, /<td>x&lt;y<\/td><\/tr>/);
 });
 test("each case with an outcome check shows reached, runs and errors for each run, as complete_results holds them", () => {
   const rs = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name, runs, reached, errors FROM complete_results");

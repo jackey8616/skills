@@ -468,11 +468,38 @@ function cardsSection(data) {
     `a hollow point is a partial run. Choose a card to show its cases below.</p>${cardKey(data, colors)}<div class="cards">${cards}</div></section>`;
 }
 
+// The runs table's columns: each its heading, the benchmark_runs columns it
+// shows, and how it writes them. A column shows when the database has any of
+// its fields; a field none of them names is shown as stored, after them.
+const when = (v) => (v == null ? "–" : String(v).replace(/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d).*$/, "$1 $2 UTC"));
+const RUN_COLUMNS = [
+  { head: "#", fields: ["id"], cell: (r) => esc(r.id) },
+  { head: "Started", fields: ["started_at"], cell: (r) => esc(when(r.started_at)) },
+  { head: "Model", fields: ["model", "vendor", "partial"],
+    cell: (r) => `${esc(r.model ?? "–")}${r.partial ? PARTIAL : ""}${r.vendor == null ? "" : `<span class="sub">${esc(vendorName(r.vendor))}</span>`}` },
+  { head: "CLI", fields: ["cli_version"], cell: (r) => esc(r.cli_version == null ? "–" : r.cli_version) },
+  { head: "Commit", fields: ["commit_sha"], cell: (r) => (r.commit_sha == null ? "–"
+    : `<a href="${REPO}/commit/${esc(r.commit_sha)}"><code>${esc(String(r.commit_sha).slice(0, 7))}</code></a>`) },
+  { head: "Judge", fields: ["judge_model", "judge_transport"],
+    cell: (r) => (r.judge_model == null ? "–" : `${esc(r.judge_model)}${r.judge_transport ? `<span class="sub">through ${esc(r.judge_transport)}</span>` : ""}`) },
+  { head: "Runs per case", fields: ["complete_runs_per_case", "follow_runs_per_case"],
+    cell: (r) => `${esc(r.complete_runs_per_case ?? "–")} complete<span class="sub">${esc(r.follow_runs_per_case ?? "–")} follow</span>` },
+  { head: "Input", fields: ["input_tokens", "cached_input_tokens"],
+    cell: (r) => `${tokens(r.input_tokens)}${r.cached_input_tokens == null ? "" : `<span class="sub">${tokens(r.cached_input_tokens)} cached</span>`}` },
+  { head: "Output", fields: ["output_tokens"], cell: (r) => tokens(r.output_tokens) },
+  { head: "Time", fields: ["duration_seconds"], cell: (r) => duration(r.duration_seconds) },
+];
+
 function runsSection(data) {
-  const cols = data.runs.length ? Object.keys(data.runs[0]) : [];
-  const head = `<tr>${cols.map((c) => `<th scope="col">${esc(c)}</th>`).join("")}</tr>`;
+  const have = data.runs.length ? Object.keys(data.runs[0]) : [];
+  const named = new Set(RUN_COLUMNS.flatMap((c) => c.fields));
+  const columns = [
+    ...RUN_COLUMNS.filter((c) => c.fields.some((f) => have.includes(f))),
+    ...have.filter((f) => !named.has(f)).map((f) => ({ head: f, fields: [f], cell: (r) => esc(r[f] == null ? "–" : r[f]) })),
+  ];
+  const head = `<tr>${columns.map((c) => `<th scope="col" data-fields="${c.fields.join(" ")}">${esc(c.head)}</th>`).join("")}</tr>`;
   const body = [...data.runs].reverse().map((r) => `<tr data-run="${r.id}"${r.partial ? ' class="partial"' : ""}>` +
-    cols.map((c) => `<td>${c === "partial" ? (r.partial ? `yes ${PARTIAL}` : "no") : esc(r[c] == null ? "–" : r[c])}</td>`).join("") + "</tr>").join("");
+    columns.map((c) => `<td>${c.cell(r)}</td>`).join("") + "</tr>").join("");
   return `<section id="runs"><h2>Benchmark runs</h2><div class="scroll"><table class="runs"><thead>${head}</thead><tbody>${body}</tbody></table></div></section>`;
 }
 
