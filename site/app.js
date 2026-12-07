@@ -551,8 +551,6 @@ const RUN_COLUMNS = [
     cell: (r) => `<div class="run-model"><div>${esc(r.model ?? "–")}` +
       `${r.vendor == null ? "" : `<span class="sub">${esc(vendorName(r.vendor))}</span>`}</div>${r.partial ? partialMark() : ""}</div>` },
   { head: () => t("runs.cli"), fields: ["cli_version"], cell: (r) => esc(r.cli_version == null ? "–" : r.cli_version) },
-  { head: () => t("runs.commit"), fields: ["commit_sha"], cell: (r) => (r.commit_sha == null ? "–"
-    : `<a href="${REPO}/commit/${esc(r.commit_sha)}"><code>${esc(String(r.commit_sha).slice(0, 7))}</code></a>`) },
   { head: () => t("runs.judge"), fields: ["judge_model", "judge_transport"],
     cell: (r) => (r.judge_model == null ? "–" : `${esc(r.judge_model)}${r.judge_transport ? `<span class="sub">${t("runs.through", esc(r.judge_transport))}</span>` : ""}`) },
   { head: () => t("runs.perCase"), fields: ["complete_runs_per_case", "follow_runs_per_case"],
@@ -565,7 +563,8 @@ const RUN_COLUMNS = [
 
 function runsSection(data, commit) {
   const have = data.runs.length ? Object.keys(data.runs[0]) : [];
-  const named = new Set(RUN_COLUMNS.flatMap((c) => c.fields));
+  // The commit is the section's title: every run in it is at that one.
+  const named = new Set([...RUN_COLUMNS.flatMap((c) => c.fields), "commit_sha"]);
   const columns = [
     ...RUN_COLUMNS.filter((c) => c.fields.some((f) => have.includes(f))),
     ...have.filter((f) => !named.has(f)).map((f) => ({ head: () => f, fields: [f], cell: (r) => esc(r[f] == null ? "–" : r[f]) })),

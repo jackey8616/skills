@@ -94,7 +94,7 @@ code, .grader-head code, #grader-dialog h3 {
 }
 /* Figures in a column line up: tabular digits in the cells that hold only
    figures. Inter's tabular forms widen a hyphen too, so never on names. */
-.rates td.fig, .rates td.stat, .runs td:is(:nth-child(1), :nth-child(8), :nth-child(9), :nth-child(10)),
+.rates td.fig, .rates td.stat, .runs td:is(:nth-child(1), :nth-child(7), :nth-child(8), :nth-child(9)),
 .partial-row td, .partial-cases td:nth-child(n+4) { font-variant-numeric: tabular-nums; }
 main {
   max-width: 1200px;
