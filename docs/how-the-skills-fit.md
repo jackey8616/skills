@@ -1,6 +1,6 @@
 # How the skills fit together
 
-Four diagrams: what each skill is for and where it hands off to the next, a whole `review-loop` run from start to end, round by round, with what's still an open issue, a `distill-loop` run, from loose input to a document, and how the benchmark runs the evals and the arms.
+Four diagrams: what each skill is for and where it hands off to the next, a whole `review-loop` run from start to end, round by round, with what's still an open issue, a `distill-loop` run, from loose input to a document, and how the benchmark measures a model's complete rate.
 
 ## The skills
 
@@ -41,17 +41,18 @@ The diagram shows who decides, not who enforces. The implementer runs the script
 - You choose where it goes, a file or an issue on the repo's `origin`, and no issue is opened before you say yes. An answer to an open point is settled in the draft, and you're asked again. New input starts the rounds again.
 - `deliver.sh` prints the end of the reply: the status line, the cold read whole, the points under "To decide", and where the document is. It refuses a document `check.sh` doesn't pass, a read that isn't `cold-read`'s or was changed since, and a document never read cold marked Ready to hand over.
 
-## Running the evals
+## The complete rate benchmark
 
-![Running the evals](evals-run.svg)
+![The complete rate benchmark](complete-rate.svg)
 
-- **`bench.py`** runs the benchmark: `bench.py --model <id>`, with `--vendor codex` for a Codex model, and `--run-arms` to run the arms too. Before any billed run, it checks the CLI is at the version `eval_runner/pins.py` pins, and the other prerequisites. Then it prints how many runs it will bill and asks.
-- **Evals** check whether a model, with a skill, follows the skill's instructions. `evals.py` runs each case three times with the skill, sent `prompt.md`, each run in a fresh fixture from the case's scaffold. You can also run `evals.py` yourself on one case or one skill.
-- **Graders** judge each eval run, and their verdicts make its score. Most are deterministic: `regex`, `tool_used`, `tool_order` and `file_exists`. An `llm` grader stays only where its skill's `llm-graders.txt` says why no pattern can do the job, and a judge model votes on it three times.
-- **Arms** check the outcome: whether a model gets the task done with the skill, and without it. They measure the outcome only, not how the model got there. With `--run-arms`, each case with an outcome check runs ten times in each arm. The arm with the skill is sent `prompt.md`. The arm without it loads no skill and no hook, and is sent `baseline-prompt.md`: the same task, asked the way a user who never heard of the skill would ask it.
-- **The outcome check** is the case's `post-check.sh`, run on a copy of the final tree of each arm's run. It reports reached or missed, or unable when the run left no tree to check. It's never part of a score.
-- **`report.json`** holds the score and each arm's outcome, in a directory under `TMPDIR`. `bench.py` records it in `site/bench.db`: a row per case, arm and grader, and none of the runs' transcripts, replies or prompts. The dashboard reads that database.
-- `evals.test.sh` runs no model, so CI runs it. It checks that every case loads and that its fixture holds what the case says. `check-evals.py` refuses a grader that wouldn't give the same verdict every time.
+The benchmark measures a model two ways. The follow rate is how well a model follows a skill, checked by the tools a run calls. The complete rate is how good a model is at the task itself, given no skill's instructions. The dashboard is about the complete rate, and so is this diagram.
+
+- `bench.py --model <id>` runs the benchmark, with `--vendor codex` for a Codex model. Before any billed run, it checks the CLI is at the version `eval_runner/pins.py` pins, and the other prerequisites. Then it prints how many runs it will bill and asks.
+- `evals.py` runs each case that has an outcome check ten times, each run in a fresh fixture from the case's scaffold.
+- The model loads no skill and no hook. It's sent the case's `baseline-prompt.md`: the task, asked the way a user who never heard of the skill would ask it.
+- The outcome check is the case's `post-check.sh`, run on a copy of the run's final tree. It checks what the task asked for, never how the run got there. It reports reached or missed, or unable when the run left no tree to check.
+- A case's complete rate is the share of its runs that reached the outcome, a run that couldn't be checked left out. `report.json` holds it, in a directory under `TMPDIR`. `bench.py` records it in `site/bench.db`, with none of the runs' transcripts, replies or prompts, and the dashboard reads that database.
+- Each skill's `tests/evals.test.sh` runs no model, so CI runs it. It checks that each outcome check fails where the task isn't done, and passes on its reference fix.
 
 ## Editing the diagrams
 
