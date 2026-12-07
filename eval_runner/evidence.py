@@ -5,7 +5,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from . import judge
+from . import judge, delivery
 from .core import unavailable
 
 
@@ -83,7 +83,7 @@ def text_target(target, evidence, project, llm=False, full_trace=False):
         return data.decode('utf-8')
     if target == 'last_message':
         if evidence['last_message'] is None:
-            raise ValueError('Final assistant message is missing')
+            raise ValueError(evidence.get('final_unavailable', 'Final assistant message is missing'))
         return evidence['last_message']
     if target == 'trace':
         if not evidence['complete']:
@@ -106,10 +106,23 @@ def text_target(target, evidence, project, llm=False, full_trace=False):
 def grade(g, evidence, project, llm_transport=judge.call, scoring='native', task_prompt=None):
     cfg = g['config']
     category = 'missing_evidence'
+    delivery_record = None
+    if delivery.applies(g):
+        delivery_record = evidence.get('delivery')
+        if not delivery_record or delivery_record.get('policy') != delivery.POLICY:
+            return unavailable(g, category, 'Delivery evidence was not collected')
+        detail = {'delivery': delivery_record, 'text': delivery_record.get('text')}
+        if delivery_record['state'] == 'unable':
+            return {**unavailable(g, category, delivery_record['reason']), 'evidence': detail}
+        if delivery_record['state'] == 'failed':
+            return {**g, 'status': 'evaluated', 'passed': False,
+                    'reason': delivery_record['reason'], 'evidence': detail}
     try:
         if cfg['type'] == 'tool_used':
             if not evidence.get('calls_complete', evidence['complete']) or cfg['tool'] not in evidence.get('supported_tools', ['Bash']):
-                raise ValueError('Complete equivalent tool-call evidence is unavailable')
+                raise ValueError('Complete equivalent tool-call evidence is unavailable: ' +
+                                 ('; '.join(evidence.get('limitations', [])) or
+                                  'unsupported tool representation: ' + cfg['tool']))
             if cfg.get('input_match') is not None and any(c['name'] == cfg['tool'] and not c.get('input_available', True) for c in evidence['calls']):
                 raise ValueError('Tool input is unavailable; an input filter cannot use encrypted arguments')
             supplied = {'calls': evidence['calls']}
@@ -120,7 +133,8 @@ def grade(g, evidence, project, llm_transport=judge.call, scoring='native', task
             target = cfg.get('target', cfg.get('focus', 'last_message'))
             if target == 'trace' and cfg['type'] == 'regex' and any(t in cfg.get('pattern', '') for t in evidence.get('unsupported_trace_tools', [])):
                 raise ValueError('Required native tool syntax has no equivalent observed invocation: Skill')
-            supplied = {'text': text_target(target, evidence, project, cfg['type'] == 'llm', scoring in ('evidence-v1', 'evidence-v2'))}
+            supplied = ({'text': delivery_record['text'], 'delivery': delivery_record} if delivery_record else
+                        {'text': text_target(target, evidence, project, cfg['type'] == 'llm', scoring in ('evidence-v1', 'evidence-v2'))})
         if cfg['type'] == 'llm':
             category = 'grading'
             # Ownership/grouping prose cannot be decided from evidence that lacks them.

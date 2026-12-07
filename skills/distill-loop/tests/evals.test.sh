@@ -627,7 +627,7 @@ out="$(bash "$SKILL/scripts/check.sh" "$TESTS/fixture/filled.md")"
 [ "$out" = "HANDOVER ok" ] && ok "tests/fixture/filled.md passes check.sh" || bad "filled.md" "$out"
 # The headings grader spells out the template's headings, so it must follow
 # the template.
-want="$(grep '^## ' "$SKILL/references/goal-template.md" | sed 's/^## //' | paste -sd'|')"
+want="$(grep '^## ' "$SKILL/references/goal-template.md" | sed 's/^## //' | paste -sd'|' -)"
 for g in "$EVALS"/*/graders/*-headings-in-order.md; do
   got="$(python3 -c 'import re,sys,yaml; h=yaml.safe_load(re.match(r"---\n(.*?)\n---\n", open(sys.argv[1]).read(), re.S).group(1)); print("|".join(re.findall(r"\\n## ([^\\]+)\\n", h["pattern"])))' "$g")"
   [ "$got" = "$want" ] && ok "$(basename "$(dirname "$(dirname "$g")")"): the headings grader names the template's headings, in order" \

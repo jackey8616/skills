@@ -135,7 +135,7 @@ class CodexTransportTests(unittest.TestCase):
 
     def test_refused_but_for_a_native_codex_run(self):
         for extra in (['--backend', 'claude'], ['--backend', 'codex', '--judge-profile', 'evidence-v2'],
-                      ['--backend', 'codex', '--regrade-agent-trace', 'report.json']):
+                      ['--backend', 'codex', '--regrade-agent-trace', 'report.json', '--model', 'override']):
             with self.assertRaises(SystemExit):
                 self.main('--judge-transport', 'codex', *extra)
 

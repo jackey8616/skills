@@ -32,11 +32,16 @@
 # Inside a git repo, it also writes what it printed, byte for byte, to
 # `.git/distill-loop/delivered.txt` in the repo the working directory is in
 # (under its git directory, `git rev-parse --absolute-git-dir`), never in the
-# working tree: the record of the last delivery, which an eval grader reads.
+# working tree: an optional record of the last delivery. Evaluation collectors
+# can also retain the unchanged stdout block and document bytes, validating
+# both with these same checks before grading. Missing record != missing block.
 # A second call replaces it; a refusal removes it, so it is there only when
 # the last call printed a block. Outside a repo it writes nothing. A write
 # that fails is said on stderr and changes neither the block nor the exit
-# status. Exit status 2 for wrong usage, which leaves that file alone and
+# status. When DISTILL_LOOP_CAPTURE_TOKEN is supplied by an evaluator, it also
+# emits an authenticated lifecycle receipt on stderr, bound to this invocation
+# and working directory. This writes no file and never changes stdout.
+# Exit status 2 for wrong usage, which leaves that file alone and
 # writes nothing.
 set -u
 

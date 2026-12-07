@@ -1,6 +1,7 @@
 """Codex app-server execution with actual Skill and fresh-thread Agent tools."""
 import json
 import os
+import secrets
 from pathlib import Path
 import shutil
 import tempfile
@@ -147,9 +148,12 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                     for path in parent.glob('*/SKILL.md')]
                 env = {k: v for k, v in os.environ.items() if not k.startswith('CODEX_')}
                 env['CODEX_HOME'] = private
+                delivery_token = secrets.token_hex(32)
+                env['DISTILL_LOOP_CAPTURE_TOKEN'] = delivery_token
                 specs = tools_for(selected, 'Agent' in case['settings'].get('allowed_tools', []))
                 params = {'cwd': str(project), 'approvalPolicy': 'never', 'sandbox': 'workspace-write',
                     'dynamicTools': specs, 'config': {'skills.config': disabled, 'features.multi_agent': False,
+                        'features.apps': False,
                         'features.hooks': bool(hook_plan), 'bypass_hook_trust': bool(hook_plan),
                         'web_search': 'disabled'}, 'developerInstructions': ROLE}
                 if model:
@@ -200,7 +204,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                     return {'success': True, 'contentItems': [{'type': 'inputText', 'text': text}]}
 
                 argv = ['codex', 'app-server', '--stdio', '-c', 'features.executed_tool_call_metadata=true',
-                        '-c', 'features.multi_agent=false']
+                        '-c', 'features.multi_agent=false', '-c', 'features.apps=false']
                 try:
                     with AppServer(argv, project, root / 'transport', env,
                                    case['settings'].get('timeout_seconds', 600), handler) as server:
@@ -239,6 +243,10 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
             if scoring == 'evidence-v2':
                 from .collector import collect
                 evidence['collector_artifacts'] = collect(project, baseline, case['path'] / 'post-check.sh', root / 'collector')
+            evidence['delivery_capture_token'] = delivery_token
+            evidence['delivery_capture_root'] = str(project)
+            from .delivery import attach
+            attach(case, evidence, project)
             (root / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
             options = {'scoring': scoring, 'task_prompt': case['prompt']} if scoring != 'native' else {}
             judges = {'claude-cli': CLIJudge, 'codex': CodexJudge}

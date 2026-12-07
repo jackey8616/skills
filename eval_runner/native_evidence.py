@@ -1,6 +1,5 @@
 """Collect evidence around native plugin eval without changing agent permissions."""
 import json
-import os
 import shlex
 import shutil
 import sys
@@ -15,9 +14,9 @@ from .judge import CLIJudge, profile
 from .outcome import kept_project
 
 
-def instrument(case, repo, snapshot, output):
+def instrument(case, repo, snapshot, output, *, directory=None, name='instrumentation.json'):
     """Wrap only the disposable scaffold, recording its exact original bytes."""
-    directory = snapshot / case['path'].relative_to(repo)
+    directory = directory or snapshot / case['path'].relative_to(repo)
     metadata = directory / 'case.yaml'
     original_metadata = metadata.read_bytes()
     meta = yaml.safe_load(original_metadata)
@@ -45,10 +44,10 @@ def instrument(case, repo, snapshot, output):
         + ' "$PWD" ' + shlex.quote(str(output / 'baselines')) + '\n')
     record['wrapper'] = source.read_text()
     record['instrumented_case_sha256'] = collector.digest(metadata.read_bytes())
-    (output / 'instrumentation.json').write_text(json.dumps(record, indent=2) + '\n')
+    (output / name).write_text(json.dumps(record, indent=2) + '\n')
 
 
-def project_copy(events, output, number):
+def project_source(events, output):
     init = next(e for e in events if e.get('type') == 'system' and e.get('subtype') == 'init')
     original = Path(init['cwd']).resolve()
     baseline = output / 'baselines' / (collector.digest(str(original).encode()) + '.json')
@@ -56,7 +55,11 @@ def project_copy(events, output, number):
     if before['project'] != str(original):
         raise ValueError('Native project does not match captured scaffold baseline')
     # Read/copy it only; never run git or project commands in the kept directory.
-    source = kept_project(original)
+    return kept_project(original), before
+
+
+def project_copy(events, output, number):
+    source, before = project_source(events, output)
     dest = output / f'captured-project-{number}'
     shutil.copytree(source, dest, symlinks=True)
     return dest, before
@@ -77,6 +80,13 @@ def score(case, output, runs, transport):
                                           output / f'collector-{number}', relocated=True)
             evidence = {'trace': events, 'complete': True, 'ownership': True, 'trace_regex': True,
                         'last_message': ends[-1].get('result'), 'collector_artifacts': artifacts}
+            from .delivery import attach
+            init = next(e for e in events if e.get('type') == 'system' and e.get('subtype') == 'init')
+            if original.get('delivery_evidence_path'):
+                evidence['delivery'] = json.loads(Path(original['delivery_evidence_path']).read_text())['delivery']
+            else:
+                source, _ = project_source(events, output)
+                attach(case, evidence, source, origin=Path(init['cwd']))
             (output / f'evidence-{number}.json').write_text(json.dumps(evidence, indent=2) + '\n')
             judgments = []
             for g, old in zip(case['graders'], original['judgments']):
@@ -91,5 +101,6 @@ def score(case, output, runs, transport):
             judgments = [unavailable(g, 'missing_evidence', str(exc)) for g in case['graders']]
         results.append({**summarize_run(judgments), 'execution_model': original.get('execution_model'),
                         'native_normalized': original, 'trace_copy': original.get('trace_copy'),
+                        **({'delivery_evidence_path': original['delivery_evidence_path']} if original.get('delivery_evidence_path') else {}),
                         'judge': profile(transport, 'evidence-v2')})
     return results

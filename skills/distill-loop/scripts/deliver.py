@@ -6,6 +6,9 @@
 See deliver.sh for what it checks and prints. Standard library only.
 """
 import hashlib
+import hmac
+import json
+import secrets
 import os
 import re
 import subprocess
@@ -56,8 +59,26 @@ def record(block):
         print(f"deliver.sh: {path} not written: {e}", file=sys.stderr)
 
 
+def receipt(block):
+    """An evaluator-owned token binds lifecycle events to this execution.
+
+    Optional, stderr only: standalone stdout and the legacy record are unchanged.
+    A unique event ID prevents replaying a captured event as a later delivery.
+    """
+    token = os.environ.get('DISTILL_LOOP_CAPTURE_TOKEN')
+    if not token:
+        return
+    event = {'version': 1, 'id': secrets.token_hex(16), 'cwd': os.getcwd(),
+             'outcome': 'refused' if block is None else 'delivered',
+             'sha256': None if block is None else hashlib.sha256(block.encode('utf-8')).hexdigest()}
+    data = json.dumps(event, sort_keys=True, separators=(',', ':'))
+    event['mac'] = hmac.new(token.encode(), data.encode(), hashlib.sha256).hexdigest()
+    print('DISTILL-DELIVERY-EVIDENCE ' + json.dumps(event, separators=(',', ':')), file=sys.stderr)
+
+
 def refuse(problems):
     record(None)
+    receipt(None)
     for p in problems:
         print(p)
     print("DELIVER refused")
@@ -162,6 +183,7 @@ def main(argv):
     out += ["", "To decide:"] + trim(secs.get("To decide", [])) + ["", where]
     block = "\n".join(out) + "\n"
     record(block)
+    receipt(block)
     sys.stdout.write(block)
     return 0
 
