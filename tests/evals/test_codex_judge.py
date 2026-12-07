@@ -1,4 +1,4 @@
-"""A Codex period's own judge: three votes, each a fresh Codex app-server
+"""A Codex follow rate's own judge: three votes, each a fresh Codex app-server
 thread on the pinned judge model, with no tools. Offline: a stand-in app-server."""
 import json
 import tempfile
@@ -6,8 +6,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import evals
-from eval_runner import codex_app
+from eval_runner import codex_app, runner
+from eval_runner.follow import FollowRate
 from eval_runner.app_server import ProtocolError
 from eval_runner.core import discover
 from eval_runner.judge import CodexJudge, grade, profile
@@ -125,42 +125,61 @@ class CodexJudgeTests(unittest.TestCase):
     def test_native_only(self):
         self.assertEqual(profile('codex')['votes'], 3)
         with self.assertRaises(ValueError):
-            profile('codex', 'evidence-v2')
+            profile('api')
 
 
 class CodexTransportTests(unittest.TestCase):
-    def main(self, *extra):
-        with tempfile.TemporaryDirectory() as temp, patch('sys.stderr'):
-            return evals.main(['skills/deepen', '--output', temp + '/run', *extra])
-
-    def test_refused_but_for_a_native_codex_run(self):
-        for extra in (['--backend', 'claude'], ['--backend', 'codex', '--judge-profile', 'evidence-v2'],
-                      ['--backend', 'codex', '--regrade-agent-trace', 'report.json', '--model', 'override']):
-            with self.assertRaises(SystemExit):
-                self.main('--judge-transport', 'codex', *extra)
-
     def test_the_codex_adapter_takes_only_the_codex_judge(self):
         case = discover(REPO, CASE)[0]
-        with tempfile.TemporaryDirectory() as temp, patch('eval_runner.codex_app.AppServer') as server:
-            server.side_effect = ProtocolError('no model here')
-            result = codex_app.execute(case, REPO, Path(temp), 1, None, 'codex', judge_transport='codex')
-            other = codex_app.execute(case, REPO, Path(temp, 'b'), 1, None, 'haiku', judge_transport='codex')
-        self.assertEqual(result['judge']['transport'], 'codex')
-        self.assertEqual(result['judge']['model'], CODEX_JUDGE_MODEL)
-        self.assertEqual(server.call_count, 1)
-        self.assertEqual(other['runs'][0]['status'], 'unable')
-        self.assertIn('Judge model override', json.dumps(other))
+        judges = []
+
+        def grade_with(g, evidence, project, transport=None):
+            judges.append(transport)
+            return {**g, 'status': 'evaluated', 'passed': True}
+
+        class Server:
+            def __init__(self, argv, cwd, transport, env, timeout, handler):
+                self.transport = Path(transport)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                self.transport.mkdir(parents=True, exist_ok=True)
+                for name, text in (('process.json', '{}'), ('wire.jsonl', ''), ('stdout', '')):
+                    (self.transport / name).write_text(text)
+                return False
+
+            def initialize(self):
+                pass
+
+            def start_thread(self, params):
+                return {'thread': {'id': 'root'}, 'model': 'gpt-test'}
+
+            def turn(self, thread, prompt):
+                return {'id': 'turn'}
+
+        evidence = {'complete': True, 'limitations': [], 'model_calls': 1, 'root_model_calls': 1, 'last_message': 'x'}
+        with tempfile.TemporaryDirectory() as temp, patch('eval_runner.codex_app.AppServer', Server), \
+                patch('eval_runner.codex_app.transform', lambda *a, **k: dict(evidence)), \
+                patch('eval_runner.codex_app.grade', side_effect=grade_with):
+            result = codex_app.execute(case, REPO, Path(temp), 1, None)
+        self.assertEqual(result['runs'][0]['status'], 'passed')
+        self.assertEqual(len(judges), len(case['graders']))
+        self.assertTrue(all(isinstance(j, CodexJudge) for j in judges))
+        self.assertEqual({j.profile['model'] for j in judges}, {CODEX_JUDGE_MODEL})
+        self.assertEqual((result['judge']['transport'], result['judge']['model']), ('codex', CODEX_JUDGE_MODEL))
 
     def test_report_names_the_codex_judge(self):
-        def execute(case, repo, dest, runs, model, judge, **kwargs):
-            self.assertEqual((judge, kwargs['judge_transport']), ('codex', 'codex'))
+        def execute(case, repo, dest, runs, model, **kwargs):
+            self.assertEqual(kwargs, {})
             return {'runs': [{'status': 'unable', 'score': None, 'judgments': []}] * runs, 'execution_model': [None] * runs}
         with tempfile.TemporaryDirectory() as temp:
-            with patch('evals.version', return_value=BACKEND_VERSIONS['codex']), \
+            with patch('eval_runner.runner.version', return_value=BACKEND_VERSIONS['codex']), \
                     patch('eval_runner.codex_app.execute', side_effect=execute):
-                evals.main(['skills/deepen', '--backend', 'codex', '--judge-transport', 'codex', '--output', temp + '/run'])
+                runner.main(FollowRate(), ['skills/deepen', '--vendor', 'codex', '--output', temp + '/run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
-        self.assertEqual(report['judge'], {'profile': 'native', 'transport': 'codex', 'model': CODEX_JUDGE_MODEL})
+        self.assertEqual(report['judge'], {'transport': 'codex', 'model': CODEX_JUDGE_MODEL})
 
 
 if __name__ == '__main__':

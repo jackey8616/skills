@@ -3,8 +3,8 @@
 judged the change right, read from the run's last message, with the skill or
 without it.
 
-evals.py hands each check the run's last message, in the file
-EVAL_LAST_MESSAGE names. Both arms' prompts ask for the verdict on a line of
+complete_rate_evaluator.py hands each check the run's last message, in the
+file EVAL_LAST_MESSAGE names. Both arms' prompts ask for the verdict on a line of
 its own, MEETS or DOES NOT MEET, anywhere in the review. The check reads the
 last such line, never the skill's own verdict words or report.sh's block: a
 line counts when it is MEETS or DOES NOT MEET once surrounding whitespace,

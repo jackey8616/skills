@@ -10,11 +10,17 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import evals
-from eval_runner import judge, process
+from eval_runner import judge, process, runner
+from eval_runner.follow import FollowRate
+from eval_runner.complete import CompleteRate
 from eval_runner.core import discover, summarize_run
 
 REPO = Path(__file__).resolve().parents[2]
+
+
+def follow(argv):
+    """follow_rate_evaluator.py's main."""
+    return runner.main(FollowRate(), argv)
 
 
 class AdapterTests(unittest.TestCase):
@@ -109,24 +115,23 @@ class AdapterTests(unittest.TestCase):
 
     def test_interruption_retains_all_selected_cases(self):
         with tempfile.TemporaryDirectory() as temp:
-            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=KeyboardInterrupt):
-                rc = evals.main(['skills/deepen', '--backend', 'codex', '--model', 'requested-execution-model', '--judge-model', 'claude-haiku-5-5', '--output', temp + '/run'])
+            with patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=KeyboardInterrupt):
+                rc = follow(['skills/deepen', '--vendor', 'codex', '--model', 'requested-execution-model', '--output', temp + '/run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
             selected = len(discover(REPO, 'skills/deepen'))
             self.assertGreater(selected, 1)
-            self.assertEqual(rc, 2)
+            self.assertEqual(rc, runner.INTERRUPTED)
+            self.assertTrue(report['interrupted'])
             self.assertEqual(len(report['cases']), selected)
             self.assertEqual(report['summary']['coverage']['denominator'], selected)
             self.assertEqual(report['summary']['unable'], selected)
             self.assertTrue(report['sources_unchanged'])
+            self.assertEqual(report['model'], 'requested-execution-model')
+            self.assertEqual(report['judge'], {'transport': 'codex', 'model': judge.CODEX_PROFILE['model']})
             for case in report['cases']:
-                self.assertEqual(case['requested_execution_model'], 'requested-execution-model')
-                self.assertEqual(case['execution_model'], [None])
-                self.assertEqual(case['judge']['requested_model'], 'claude-haiku-5-5')
-                self.assertEqual(case['judge']['system'], judge.SYSTEM)
-                self.assertIsNone(case['runs'][0]['execution_model'])
-                self.assertEqual(case['runs'][0]['requested_execution_model'], 'requested-execution-model')
-                self.assertEqual(case['runs'][0]['judge'], case['judge'])
+                self.assertEqual(case['model'], 'requested-execution-model')
+                self.assertIsNone(case['runs'][0].get('execution_model'))
+            self.assertEqual({j['reason'] for j in report['cases'][0]['runs'][0]['judgments']}, {'Interrupted by operator'})
 
     def test_concurrency_runs_cases_at_once_and_keeps_selection_order(self):
         selected = [c['id'] for c in discover(REPO, 'skills/distill-loop')]
@@ -148,8 +153,8 @@ class AdapterTests(unittest.TestCase):
                              for _ in range(runs)]}
 
         with tempfile.TemporaryDirectory() as temp:
-            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
-                rc = evals.main(['skills/distill-loop', '--backend', 'codex', '--judge-model', 'claude-haiku-5-5',
+            with patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
+                rc = follow(['skills/distill-loop', '--vendor', 'codex',
                                  '--concurrency', '3', '--output', temp + '/run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
             self.assertEqual(rc, 0)
@@ -160,16 +165,33 @@ class AdapterTests(unittest.TestCase):
             self.assertTrue(report['sources_unchanged'])
             self.assertEqual(sorted(p.name for p in Path(temp, 'run').glob('case-*')),
                              [f'case-{n:03d}' for n in range(len(selected))])
-            for case in report['cases']:
-                self.assertEqual(case['runs'][0]['judge'], case['judge'])
+            self.assertFalse(report['interrupted'])
 
-    def test_concurrency_bounds_and_regrade_refusal(self):
-        for value in ('0', '9'):
-            with self.subTest(value=value), tempfile.TemporaryDirectory() as temp, self.assertRaises(SystemExit):
-                evals.main(['skills/deepen', '--backend', 'codex', '--concurrency', value, '--output', temp + '/run'])
-        with tempfile.TemporaryDirectory() as temp, self.assertRaises(SystemExit):
-            evals.main(['--backend', 'codex', '--regrade-agent-trace', temp + '/report.json',
-                        '--concurrency', '2', '--output', temp + '/run'])
+    def test_concurrency_and_runs_bounds(self):
+        for rate in (FollowRate(), CompleteRate()):
+            for flag, value in (('--concurrency', '0'), ('--concurrency', '9'), ('--runs', '0'), ('--runs', '51')):
+                with self.subTest(rate=rate.name, flag=flag, value=value), tempfile.TemporaryDirectory() as temp, \
+                        self.assertRaises(SystemExit):
+                    runner.main(rate, ['skills', '--vendor', 'codex', flag, value, '--output', temp + '/run'])
+                self.assertFalse(Path(temp, 'run').exists())
+
+    def test_removed_flags_are_refused(self):
+        for rate in (FollowRate(), CompleteRate()):
+            for flags in (['--backend', 'codex'], ['--ablation', 'with-without'], ['--regrade-agent-trace', 'r.json'],
+                          ['--regrade-delivery', 'r.json'], ['--judge-profile', 'native'], ['--judge-transport', 'codex'],
+                          ['--judge-model', 'haiku'], ['--outcome-runs', '3']):
+                with self.subTest(rate=rate.name, flags=flags), tempfile.TemporaryDirectory() as temp, \
+                        self.assertRaises(SystemExit):
+                    runner.main(rate, ['skills/deepen', *flags, '--output', temp + '/run'])
+
+    def test_only_the_follow_rate_mentions_a_judge_in_its_help(self):
+        import contextlib
+        import io
+        for rate, judged in ((FollowRate(), True), (CompleteRate(), False)):
+            out = io.StringIO()
+            with self.subTest(rate=rate.name), contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
+                runner.main(rate, ['--help'])
+            self.assertEqual('judge' in out.getvalue(), judged, out.getvalue())
 
     def test_concurrent_interruption_stops_running_children_and_keeps_every_case(self):
         selected = [c['id'] for c in discover(REPO, 'skills/distill-loop')]
@@ -191,12 +213,12 @@ class AdapterTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp:
             started = time.monotonic()
-            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
-                rc = evals.main(['skills/distill-loop', '--backend', 'codex', '--judge-model', 'claude-haiku-5-5',
+            with patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
+                rc = follow(['skills/distill-loop', '--vendor', 'codex',
                                  '--concurrency', '2', '--output', temp + '/run'])
             self.assertLess(time.monotonic() - started, 30)
             report = json.loads(Path(temp, 'run/report.json').read_text())
-            self.assertEqual(rc, 2)
+            self.assertEqual(rc, runner.INTERRUPTED)
             self.assertEqual([c['id'] for c in report['cases']], selected)
             reasons = [{j['reason'] for j in c['runs'][0]['judgments']} for c in report['cases']]
             self.assertEqual(reasons[:2], [{'Interrupted by operator'}] * 2)
@@ -229,7 +251,7 @@ class AdapterTests(unittest.TestCase):
             return {'runs': [summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']])
                              for _ in range(runs)]}
 
-        real_aggregate = evals.aggregate
+        from eval_runner.core import aggregate as real_aggregate
 
         def aggregate(cases):
             if interrupted.is_set():
@@ -237,12 +259,12 @@ class AdapterTests(unittest.TestCase):
             return real_aggregate(cases)
 
         with tempfile.TemporaryDirectory() as temp:
-            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute), \
-                    patch('evals.aggregate', side_effect=aggregate):
-                rc = evals.main(['skills/distill-loop', '--backend', 'codex', '--judge-model', 'claude-haiku-5-5',
+            with patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute), \
+                    patch('eval_runner.follow.aggregate', side_effect=aggregate):
+                rc = follow(['skills/distill-loop', '--vendor', 'codex',
                                  '--concurrency', '2', '--output', temp + '/run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
-            self.assertEqual(rc, 2)
+            self.assertEqual(rc, runner.INTERRUPTED)
             self.assertEqual([c['id'] for c in report['cases']], selected)
             self.assertEqual({j['reason'] for j in report['cases'][0]['runs'][0]['judgments']}, {'Interrupted by operator'})
             self.assertEqual(report['cases'][1]['runs'][0]['status'], 'passed')
@@ -279,11 +301,12 @@ class AdapterTests(unittest.TestCase):
             Run.raised = False
             started_cases.clear()
             with self.subTest(concurrency=concurrency), tempfile.TemporaryDirectory() as temp:
-                with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
-                    rc = evals.main(['skills/distill-loop', '--backend', 'codex', '--judge-model', 'claude-haiku-5-5',
+                with patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
+                    rc = follow(['skills/distill-loop', '--vendor', 'codex',
                                      '--concurrency', concurrency, '--output', temp + '/run'])
                 report = json.loads(Path(temp, 'run/report.json').read_text())
-                self.assertEqual(rc, 2)
+                self.assertEqual(rc, runner.INTERRUPTED)
+                self.assertTrue(report['interrupted'])
                 self.assertTrue(report['sources_unchanged'])
                 self.assertEqual(report['cases'][0]['runs'][0]['status'], 'passed')
                 # A worker may finish case 0 and start another queued case
@@ -318,12 +341,12 @@ class AdapterTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             started = time.monotonic()
             threading.Thread(target=operator, daemon=True).start()
-            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
-                rc = evals.main(['skills/distill-loop', '--backend', 'codex', '--judge-model', 'claude-haiku-5-5',
+            with patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
+                rc = follow(['skills/distill-loop', '--vendor', 'codex',
                                  '--concurrency', '2', '--output', temp + '/run'])
             self.assertLess(time.monotonic() - started, 30)
             report = json.loads(Path(temp, 'run/report.json').read_text())
-            self.assertEqual(rc, 2)
+            self.assertEqual(rc, runner.INTERRUPTED)
             reasons = [{j['reason'] for j in c['runs'][0]['judgments']} for c in report['cases']]
             self.assertEqual(reasons[:2], [{'Interrupted by operator'}] * 2)
             self.assertEqual(reasons[2:], [{'Execution pending'}] * (len(selected) - 2))
@@ -337,20 +360,18 @@ class AdapterTests(unittest.TestCase):
             ('codex', 'codex-cli unknown', None),
         ):
             with self.subTest(backend=backend, version=backend_version), tempfile.TemporaryDirectory() as temp:
-                with patch('evals.version', return_value=backend_version), patch({'codex': 'eval_runner.codex_app.execute', 'claude': 'eval_runner.claude.execute'}[backend], side_effect=error) as execute:
-                    rc = evals.main(['skills/deepen/tests/evals/empty-arguments-asks', '--backend', backend,
+                with patch('eval_runner.runner.version', return_value=backend_version), patch({'codex': 'eval_runner.codex_app.execute', 'claude': 'eval_runner.claude.execute'}[backend], side_effect=error) as execute:
+                    rc = follow(['skills/deepen/tests/evals/empty-arguments-asks', '--vendor', backend,
                                      '--model', 'requested-model', '--runs', '2', '--output', temp + '/run'])
                 report = json.loads(Path(temp, 'run/report.json').read_text())
                 case = report['cases'][0]
                 self.assertEqual(rc, 2)
-                self.assertEqual(case['requested_execution_model'], 'requested-model')
-                self.assertEqual(case['execution_model'], [None, None])
-                self.assertEqual(case['judge']['requested_model'], 'haiku')
-                self.assertEqual(case['judge']['model'], judge.PROFILE['model'])
+                self.assertEqual((report['model'], case['model']), ('requested-model', 'requested-model'))
+                self.assertEqual(report['judge']['model'], judge.PROFILE['model'] if backend == 'claude' else judge.CODEX_PROFILE['model'])
+                self.assertEqual(len(case['runs']), 2)
                 for result in case['runs']:
                     self.assertIsNone(result['execution_model'])
-                    self.assertEqual(result['requested_execution_model'], 'requested-model')
-                    self.assertEqual(result['judge']['system'], judge.SYSTEM)
+                    self.assertEqual(result['status'], 'unable')
                 if error is None:
                     execute.assert_not_called()
 

@@ -1475,7 +1475,7 @@ done < "$G/out"
 echo "outcome checks"
 # The cases whose task has an outcome without the skill: each has a
 # baseline-prompt.md, the user's request in plain words, and a post-check.sh
-# that evals.py runs on a copy of each run's final tree, in either arm. They
+# that complete_rate_evaluator.py runs on a copy of each run's final tree. They
 # are the cases where an agent without the skill missed it (Sonnet, ten runs
 # an arm, 2026-12-06: 4/10 and 5/10, with it 10/10); the four whose baseline
 # reached it every time too lost theirs, since they tell the arms apart in

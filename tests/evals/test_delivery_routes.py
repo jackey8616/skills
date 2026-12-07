@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from eval_runner import claude, codex_app, delivery, judge
+from eval_runner import claude, codex_app, delivery
 from test_delivery import ROOT, CASE, GRADER, SKILL, observed
 
 STATES = {
@@ -61,63 +61,48 @@ class RouteTests(unittest.TestCase):
         self.assertNotIn('PRIVATE OUTSIDE CONTENT', str(g))
         return g
 
-    def test_codex_execution_all_supported_profiles_transports_and_arms(self):
+    def test_codex_execution_all_states(self):
         case = {**CASE, 'graders': [GRADER], 'meta': {}, 'settings': {}}
-        for scoring, transport in [('native', t) for t in ('api', 'claude-cli', 'codex')] + [
-                (s, t) for s in ('evidence-v1', 'evidence-v2') for t in ('api', 'claude-cli')]:
-            for arm in (('with', 'without') if scoring == 'native' else ('with',)):
-                for state in STATES:
-                    with self.subTest(scoring=scoring, transport=transport, arm=arm, state=state), tempfile.TemporaryDirectory() as tmp:
-                        output = Path(tmp).resolve() / 'run'
-                        owner = self
-                        captured = {}
-                        class Server:
-                            def __init__(self, argv, cwd, transport, env, timeout, handler):
-                                self.cwd, self.dest = cwd, transport
-                                owner.assertTrue(env.get('DISTILL_LOOP_CAPTURE_TOKEN'))
-                            def __enter__(self):
-                                self.dest.mkdir(parents=True)
-                                return self
-                            def __exit__(self, *args):
-                                for name, value in [('process.json', '{}'), ('wire.jsonl', ''), ('stdout', '')]:
-                                    (self.dest / name).write_text(value)
-                            def initialize(self):
-                                pass
-                            def start_thread(self, params):
-                                owner.assertEqual(params['sandbox'], 'workspace-write')
-                                owner.assertEqual(params['approvalPolicy'], 'never')
-                                return {'thread': {'id': 'root'}, 'model': 'fixture'}
-                            def turn(self, *args):
-                                captured['evidence'], captured['block'] = populate(self.cwd, state)
-                                return {'id': 'turn'}
-                        def transform(*args):
-                            return {**captured['evidence'], 'root_model_calls': 1, 'limitations': ['incomplete'] if state == 'incomplete' else []}
-                        # The generic v2 collector is separately tested; the actual
-                        # delivery collector is never mocked here.
-                        with patch('eval_runner.codex_app.AppServer', Server), patch('eval_runner.codex_app.transform', transform), \
-                                patch('eval_runner.collector.collect', return_value=[]), \
-                                patch('eval_runner.evidence.judge.grade', return_value={'passed': True}) as judged:
-                            result = codex_app.execute(case, ROOT, output, 1, 'fixture',
-                                'codex' if transport == 'codex' else 'haiku' if scoring == 'native' else 'opus',
-                                judge_transport=transport, scoring=scoring,
-                                ablation='with-without' if scoring == 'native' else 'none', arm=arm)
-                        self.assert_state(result['runs'][0], state, captured['block'])
-                        self.assertEqual(judged.call_count, int(STATES[state][1] is True))
-                        if judged.called:
-                            self.assertEqual(judged.call_args.args[4], scoring)
-                        if arm == 'without':
-                            self.assertEqual(list((output / 'run-1/skills').iterdir()), [])
-                        saved = json.loads((output / 'run-1/evidence.json').read_text())
-                        self.assertEqual(saved['delivery']['reason'], STATES[state][2])
+        for state in STATES:
+            with self.subTest(state=state), tempfile.TemporaryDirectory() as tmp:
+                output = Path(tmp).resolve() / 'run'
+                owner = self
+                captured = {}
+                class Server:
+                    def __init__(self, argv, cwd, transport, env, timeout, handler):
+                        self.cwd, self.dest = cwd, transport
+                        owner.assertTrue(env.get('DISTILL_LOOP_CAPTURE_TOKEN'))
+                    def __enter__(self):
+                        self.dest.mkdir(parents=True)
+                        return self
+                    def __exit__(self, *args):
+                        for name, value in [('process.json', '{}'), ('wire.jsonl', ''), ('stdout', '')]:
+                            (self.dest / name).write_text(value)
+                    def initialize(self):
+                        pass
+                    def start_thread(self, params):
+                        owner.assertEqual(params['sandbox'], 'workspace-write')
+                        owner.assertEqual(params['approvalPolicy'], 'never')
+                        return {'thread': {'id': 'root'}, 'model': 'fixture'}
+                    def turn(self, *args):
+                        captured['evidence'], captured['block'] = populate(self.cwd, state)
+                        return {'id': 'turn'}
+                def transform(*args):
+                    return {**captured['evidence'], 'root_model_calls': 1, 'limitations': ['incomplete'] if state == 'incomplete' else []}
+                # The actual delivery collector is never mocked here.
+                with patch('eval_runner.codex_app.AppServer', Server), patch('eval_runner.codex_app.transform', transform), \
+                        patch('eval_runner.evidence.judge.grade', return_value={'passed': True}) as judged:
+                    result = codex_app.execute(case, ROOT, output, 1, 'fixture')
+                self.assert_state(result['runs'][0], state, captured['block'])
+                self.assertEqual(judged.call_count, int(STATES[state][1] is True))
+                saved = json.loads((output / 'run-1/evidence.json').read_text())
+                self.assertEqual(saved['delivery']['reason'], STATES[state][2])
 
-    def test_native_claude_execution_with_and_without_all_states(self):
+    def test_native_claude_execution_all_states(self):
         for state in STATES:
             with self.subTest(state=state), tempfile.TemporaryDirectory() as tmp:
                 output = Path(tmp).resolve() / 'run'; output.mkdir()
-                post_check = Path(tmp) / 'post-check.sh'
-                post_check.write_text('exit 0\n')
-                case = {**CASE, 'graders': [GRADER], 'post_check': post_check,
-                        'baseline_prompt': 'Prepare the handover document and deliver it.'}
+                case = {**CASE, 'graders': [GRADER]}
                 blocks = {}
                 def native(argv, cwd, process_output, timeout, **kwargs):
                     # The real adapter's disposable scaffold wrapper locates
@@ -125,8 +110,7 @@ class RouteTests(unittest.TestCase):
                     self.assertTrue(kwargs.get('env', {}).get('DISTILL_LOOP_CAPTURE_TOKEN'))
                     baselines = output / 'baselines'; baselines.mkdir(exist_ok=True)
                     arms = {}
-                    selected_arm = 'without' if 'native-without.json' in argv[argv.index('--json') + 1] else 'with'
-                    for arm in (selected_arm,):
+                    for arm in ('with',):
                         project = output / arm / 'home/cwd'
                         evidence, block = populate(project, state)
                         blocks[arm] = block
@@ -140,12 +124,11 @@ class RouteTests(unittest.TestCase):
                     Path(argv[argv.index('--json') + 1]).write_text(json.dumps({'cases': [{'name': case['path'].name, 'arms': arms}]}))
                     return {'returncode': 0}
                 with patch('eval_runner.claude.run', native), patch('eval_runner.evidence.judge.grade', return_value={'passed': True}):
-                    result = claude.execute(case, ROOT, output, 1, 'fixture', 'haiku', ablation='with-without')
-                self.assertTrue((output / 'instrumentation-without.json').is_file())
-                self.assertFalse(list((output / 'source-without').rglob('SKILL.md')))
-                for arm, key in [('with', 'runs'), ('without', 'runs_without')]:
-                    self.assert_state(result[key][0], state, blocks[arm])
-                    self.assertEqual(result[key][0]['native_normalized']['judgments'][0]['status'], 'unable')
+                    result = claude.execute(case, ROOT, output, 1, 'fixture')
+                self.assertTrue((output / 'instrumentation.json').is_file())
+                self.assertNotIn('runs_without', result)
+                self.assert_state(result['runs'][0], state, blocks['with'])
+                self.assertEqual(result['runs'][0]['native_normalized']['judgments'][0]['status'], 'unable')
 
 
 if __name__ == '__main__':

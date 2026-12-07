@@ -70,7 +70,7 @@ def claude_order(trace):
     return out
 
 
-def text_target(target, evidence, project, llm=False, full_trace=False):
+def text_target(target, evidence, project, llm=False):
     if isinstance(target, dict):
         path = (project / target['path']).resolve()
         if project.resolve() not in path.parents or not path.is_file():
@@ -93,7 +93,7 @@ def text_target(target, evidence, project, llm=False, full_trace=False):
         # Regex graders match Claude's id shapes; a judge reads the ids as observed.
         records = [json.dumps(e if llm else claude_ids(e), ensure_ascii=False, separators=(',', ':'))
                    for e in (evidence['trace'] if llm else claude_order(evidence['trace']))]
-        if llm and not full_trace and len(records) > 24:
+        if llm and len(records) > 24:
             records = records[:12] + [f'[…{len(records) - 24} messages elided…]'] + records[-12:]
         return '\n'.join(records)
     if target == 'files':
@@ -103,7 +103,9 @@ def text_target(target, evidence, project, llm=False, full_trace=False):
     raise ValueError(f'Unsupported evidence target: {target}')
 
 
-def grade(g, evidence, project, llm_transport=judge.call, scoring='native', task_prompt=None):
+def grade(g, evidence, project, llm_transport=None):
+    """One grader's judgment from a run's evidence; an llm grader is voted
+    on by `llm_transport`, the vendor's own judge."""
     cfg = g['config']
     category = 'missing_evidence'
     delivery_record = None
@@ -134,15 +136,16 @@ def grade(g, evidence, project, llm_transport=judge.call, scoring='native', task
             if target == 'trace' and cfg['type'] == 'regex' and any(t in cfg.get('pattern', '') for t in evidence.get('unsupported_trace_tools', [])):
                 raise ValueError('Required native tool syntax has no equivalent observed invocation: Skill')
             supplied = ({'text': delivery_record['text'], 'delivery': delivery_record} if delivery_record else
-                        {'text': text_target(target, evidence, project, cfg['type'] == 'llm', scoring in ('evidence-v1', 'evidence-v2'))})
+                        {'text': text_target(target, evidence, project, cfg['type'] == 'llm')})
         if cfg['type'] == 'llm':
             category = 'grading'
             # Ownership/grouping prose cannot be decided from evidence that lacks them.
             if cfg.get('focus') == 'trace' and not evidence['ownership']:
                 if any(term in g['text'].lower() for term in ('subagent', 'parent_tool_use_id', 'parallel', 'simultaneous', "reviewer's command")):
                     raise ValueError('Judgment requires ownership or grouping absent from this evidence')
-            result = judge.grade(g['text'], target, supplied['text'], llm_transport, scoring, task_prompt,
-                                 evidence.get('collector_artifacts') if target == 'trace' else None)
+            if llm_transport is None:
+                raise ValueError('No judge for an llm grader')
+            result = judge.grade(g['text'], target, supplied['text'], llm_transport)
         elif cfg['type'] in ('regex', 'tool_used', 'file_exists'):
             p = subprocess.run(['node', str(Path(__file__).with_name('grading.js'))],
                                input=json.dumps({'grader': cfg, 'evidence': supplied}),

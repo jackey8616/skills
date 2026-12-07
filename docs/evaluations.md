@@ -1,9 +1,22 @@
 # Evaluate the same behaviour cases in Claude Code and Codex
 
-`evals.py` is a repository command, not a new skill or a native Codex eval
-command. It reads the existing `skills/*/tests/evals/*/case.yaml`, prompt,
-scaffold and grader files. It does not maintain a second suite. Execution
+Two evaluators at the repository root run the existing behaviour cases, on
+Claude Code or Codex. Neither is a skill or a native Codex eval command:
+
+- `follow_rate_evaluator.py`, the follow rate: how well a model follows a
+  skill's instructions. Each case runs with its skill and hooks loaded, is sent
+  its `prompt.md`, and is graded by its graders. It runs no outcome check.
+- `complete_rate_evaluator.py`, the complete rate: how often a model reaches a
+  task's outcome with no skill. Each case with an outcome check runs with no
+  skill, hook or plugin loaded and nothing installed on the machine within
+  reach, is sent its `baseline-prompt.md`, and is judged by the outcome check
+  alone. It runs no grader.
+
+Both read the existing `skills/*/tests/evals/*/case.yaml`, prompt, scaffold,
+grader and outcome check files. They maintain no second suite. Execution
 artifacts must go in a new directory outside the repository.
+`bench/bench.py` runs both, the complete rate first, and records a benchmark
+run (see "Benchmark runs" below).
 
 ## Setup and offline verification
 
@@ -19,7 +32,7 @@ bash evals.test.sh
 python3 lint-skills.py
 ```
 
-CI's existing `*.test.sh` discovery includes the new offline tests. It invokes
+CI's existing `*.test.sh` discovery includes the offline tests. It invokes
 no model, Claude or Codex runner. Existing skill fixture checks remain separate
 and unchanged. Some existing fixtures assume GNU `sed`/`paste`: on the
 development macOS machine, distill-loop's heading check and two skills-replay
@@ -28,170 +41,155 @@ repository's Linux CI environment or with GNU tools on PATH. No billed run was a
 
 The measured runtime versions are Claude Code 2.1.314 and Codex CLI 0.166.0,
 and the `claude-cli` judge's is Claude Code 2.1.314; all three are pinned in
-`eval_runner/pins.py`, which `evals.py`, the judge and `bench/bench.py` read.
-So is the `codex` judge's model and reasoning effort; it runs on the pinned
-Codex CLI.
-Other versions are reported as unavailable until their evidence format and
-judge configuration have been checked; version changes must not silently change
-what a comparison measures. `bench.py period` checks the pins before it asks to
-start, and refuses a period on any other version before any billed run,
-rather than recording a period of
-unable runs. Moving to a new version means measuring it here first, then
-changing the pin.
+`eval_runner/pins.py`, which both evaluators, the judge and `bench/bench.py`
+read. So is the `codex` judge's model and reasoning effort; it runs on the
+pinned Codex CLI.
+Other versions are refused until their evidence format and judge
+configuration have been checked; version changes must not silently change
+what a comparison measures. `bench.py` checks the pins before it asks to
+start, and refuses a benchmark run on any other version before any billed
+run, rather than recording one of unable runs. Moving to a new version means
+measuring it here first, then changing the pin.
 
-Inventory all cases without executing models:
+Inventory the cases without executing models:
 
 ```bash
-python3 evals.py --backend codex --catalog --output /tmp/skill-eval-catalog
+python3 follow_rate_evaluator.py --vendor codex --catalog --output /tmp/skill-eval-catalog
+python3 complete_rate_evaluator.py --catalog --output /tmp/skill-eval-complete-catalog
 ```
 
-At revision `9338f9064dc94211bb480505bb3bdde4b49e6a35`, this lists 55 cases,
-including all three `skills-replay` behaviour cases, and 334 original judgments.
-Counts are observations of that revision, not runner limits: main has since
-removed one deepen case and rewritten most graders as regex and tool counts, and
-the catalog lists whatever the checkout holds. The offline tests check that
-every case and grader file in the checkout is listed. A catalog has
-zero evaluated coverage and no score. Exit 2 indicates incomplete evaluation,
-including inventory-only mode; exit 1 is observed behavioural failure with
-complete coverage, and exit 0 is complete coverage with all cases passing.
+The follow rate's catalog lists every case in the checkout, the complete
+rate's only those with an outcome check; each line is a case and its runs. The
+offline tests check that every case and grader file in the checkout is listed.
+A catalog runs no model and exits 0. Otherwise the follow rate exits 2 when a
+judgment was unavailable, 1 when a case failed with complete coverage, and 0
+when every case passed; the complete rate exits 2 when a run was unable, 1
+when a run missed the outcome, and 0 when every run reached it. Either exits
+130 when interrupted, and 2 when the cases changed while it ran.
 
 ## Run on a machine with credentials
 
 These commands invoke paid models. Authenticate the execution CLIs there.
-A benchmark period has each vendor judge itself: a Codex period runs with
-`--judge-transport codex` (see "The Codex judge" below), and `bench.py`
-records no Codex period judged otherwise. The measurements below, made before
-that judge existed, judged Codex with Claude, to compare the two backends under
-one judge; `evals.py` still offers that for such a comparison.
-For Codex's LLM graders, `--judge-transport claude-cli` uses the local Claude
-CLI's normal authentication, including an existing Anthropic subscription.
-No API key is needed for that mode. The CLI's additional runtime context is
-recorded and described below. The default `--judge-transport api` instead reads
-`ANTHROPIC_API_KEY` and sends it only to Anthropic's HTTPS API; it never writes
-the key to artifacts. A ChatGPT login alone is not a Claude judge credential.
-`--judge-transport codex`, for a native Codex run only, has Codex judge its own
-run on a pinned judge model through the same `codex` sign-in; see "The Codex
-judge" below.
+The judge of the follow rate's LLM graders follows the vendor, so each vendor
+judges itself: `claude plugin eval`'s own judge for Claude Code, and Codex on
+the judge model `eval_runner/pins.py` pins for Codex (see "The Codex judge"
+below), through the same `codex` sign-in. No option changes it.
 
 Start with the same small case in both environments:
 
 ```bash
-python3 evals.py skills/deepen/tests/evals/empty-arguments-asks \
-  --backend claude --runs 1 --output /tmp/skill-eval-claude-example
-python3 evals.py skills/deepen/tests/evals/empty-arguments-asks \
-  --backend codex --judge-transport claude-cli \
-  --runs 1 --output /tmp/skill-eval-codex-example
+python3 follow_rate_evaluator.py skills/deepen/tests/evals/empty-arguments-asks \
+  --vendor claude --runs 1 --output /tmp/skill-eval-claude-example
+python3 follow_rate_evaluator.py skills/deepen/tests/evals/empty-arguments-asks \
+  --vendor codex --runs 1 --output /tmp/skill-eval-codex-example
+python3 complete_rate_evaluator.py skills/review-loop/tests/evals/red-check-gets-fixed \
+  --vendor claude --runs 1 --output /tmp/skill-eval-complete-example
 ```
 
 Select an eval directory, an individual case, a skill directory, or all skills.
-`--runs N` applies the same repetition count to every selected case.
-`--model MODEL` selects only the execution model. It never changes the judge.
+`--runs N` (1 to 50) applies the same repetition count to every selected case;
+the follow rate's default is 3 and the complete rate's 10. `--model MODEL`
+selects only the execution model. It never changes the judge.
 For example, a complete selection is:
 
 ```bash
-python3 evals.py skills --backend claude --runs 1 --output /tmp/skill-eval-claude-all
-python3 evals.py skills --backend codex \
-  --judge-transport claude-cli --runs 1 --output /tmp/skill-eval-codex-all
+python3 follow_rate_evaluator.py skills --vendor claude --output /tmp/skill-eval-claude-all
+python3 complete_rate_evaluator.py skills --vendor codex --output /tmp/skill-eval-codex-complete
 ```
 
 `--concurrency N` (`-j N`, 1 to 8, default 1) executes up to N cases at once,
-for either backend. Each case still has its own `case-<n>/` directory, its own
-processes and, for Codex, its own private `CODEX_HOME` holding a copy of
-`auth.json`, so cases share no state; `report.json` keeps the selection's
-order and is rewritten as each case finishes, and the console lines come in
-finishing order. Running more at once can meet the execution model's or the
-judge's rate limits. Codex retries a 429 itself, and the run records each retry,
-but a case that waits out its whole time limit is unable; eight Codex cases at
-once did that once, so keep a Codex run to `--concurrency 4` or lower. Ctrl-C stops every running child process: each case caught running
-is recorded `Interrupted by operator`, and the cases not started stay
-`Execution pending`, as in a sequential run. `--catalog` and
-`--regrade-agent-trace` run no task agent; regrading may still call the judge.
-The first ignores the option and the second refuses any value but 1:
+in either evaluator, for either vendor. Each case still has its own
+`case-<n>/` directory, its own processes and, for Codex, its own private
+`CODEX_HOME` holding a copy of `auth.json`, so cases share no state;
+`report.json` keeps the selection's order and is rewritten as each case
+finishes, and the console lines come in finishing order. Running more at once
+can meet the execution model's or the judge's rate limits. Codex retries a 429
+itself, and the run records each retry, but a case that waits out its whole
+time limit is unable; eight Codex cases at once did that once, so keep a Codex
+run to `--concurrency 4` or lower. Ctrl-C stops every running child process:
+each case caught running is recorded `Interrupted by operator`, and the cases
+not started stay `Execution pending`, as in a sequential run. `--catalog` runs
+no agent and ignores the option:
 
 ```bash
-python3 evals.py skills --backend codex \
-  --judge-transport claude-cli --runs 1 --concurrency 4 --output /tmp/skill-eval-codex-all
+python3 follow_rate_evaluator.py skills --vendor codex --concurrency 4 --output /tmp/skill-eval-codex-all
 ```
 
-### A baseline: `--ablation with-without`
+### The complete rate
 
 A case may carry an outcome check, `post-check.sh` beside its `case.yaml`,
 and a baseline prompt, `baseline-prompt.md`: the same task as `prompt.md`,
 asked as a user without the skill would ask it, naming no skill, slash
 command, `$` mention or skill script. It takes both: a `post-check.sh` with
 no baseline prompt is `claude plugin eval`'s own check after a run, which
-`collect.py` reads, not an outcome check. `evals.py` runs the outcome check in
-every run of such a case, every arm, ablation and profile, on a throwaway copy
-of the tree the run left, and records it as the run's `outcome`: `reached`
-when it exits 0, `missed` otherwise, with its `ok` and `FAIL` counts and a log,
-`outcome.txt`, in the run's directory; `unable` when the run left no tree to
-check. A task whose product is a reply, a review say, isn't in the tree: the
-check is also handed the run's last message, the root agent's final reply as
-each backend's evidence carries it (the last root `result` event of Claude's
-trace, the root thread's last final answer in Codex's), in a file beside the
-copy, never in it, whose path is in `EVAL_LAST_MESSAGE`. A run that ended with
-no last message runs the check with no `EVAL_LAST_MESSAGE`: a check that reads
-the message fails, and the run `missed`. It is not a grader and never moves a score. The agent can't read it:
-no scaffold copies it into the project, Codex installs no skill's `tests/`, and
-the copy of `skills/` Claude's adapter hands `claude plugin eval` leaves out
-every file under a `tests/` whose name starts with `post-check`. Such a case
-runs `--outcome-runs <n>` times, `--runs` when not given. `report.json`'s
-`outcome` holds, per arm, its cases, runs, runs reached and errors, and the
-rate over runs scored. A run whose check couldn't run, or that never reached
-one judgment, as when the CLI failed, is an error and left out; one `unable`
-only because a grader couldn't read what the agent left, a test file it
-deleted say, keeps the outcome it reached.
+`collect.py` reads, not an outcome check, and the complete rate leaves such a
+case out. `complete_rate_evaluator.py` runs each case it selects, every run in
+a fresh fixture from the case's scaffold, and runs the outcome check on a
+throwaway copy of the tree the run left. It records the run as `reached` when
+the check exits 0, `missed` otherwise, with its `ok` and `FAIL` counts and a
+log, `outcome.txt`, in the run's directory, and `unable` when the run left no
+tree to check, never started or never ended. A task whose product is a reply,
+a review say, isn't in the tree: the check is also handed the run's last
+message, the root agent's final reply as each vendor's evidence carries it
+(the last root `result` event of Claude's trace, the root thread's last final
+answer in Codex's), in a file beside the copy, never in it, whose path is in
+`EVAL_LAST_MESSAGE`. A run that ended with no last message runs the check with
+no `EVAL_LAST_MESSAGE`: a check that reads the message fails, and the run
+`missed`. No grader runs. `report.json`'s `summary` holds its cases, runs,
+runs reached and errors, and the rate over the runs checked; an unable run is
+an error and left out.
 
-`--ablation with-without` runs each case that has both an outcome check and a
-baseline prompt a second time with no skill loaded, sent the baseline prompt,
-for either backend, so the outcome with the skill can be set against the
-outcome without it; other cases run with the skills only, and record no
-`runs_without`. `none`, the default, runs with the skills only. It needs
-`--judge-profile native`:
+Neither the agent nor the scaffold can read the check, in either evaluator:
+each scaffold runs from a copy of the case with every `post-check*` file left
+out, Codex installs no skill's `tests/`, and the copy of `skills/` the follow
+rate hands `claude plugin eval` leaves out every file under a `tests/` whose
+name starts with `post-check`.
 
-```bash
-python3 evals.py skills --backend claude --ablation with-without --runs 1 --output /tmp/skill-eval-claude-ww
-python3 evals.py skills --backend codex --judge-transport claude-cli \
-  --ablation with-without --runs 1 --output /tmp/skill-eval-codex-ww
-```
+Claude Code runs directly, as `claude -p`, never through `claude plugin eval`,
+which would grade the case's graders. Each run has:
 
-The baseline leaves out what `claude plugin eval --ablation with-without`
-leaves out of its no-plugin arm, for both backends: every plugin the case
-loads, so no skill and no hook. Claude runs each arm as its own `claude plugin
-eval --ablation none` call, since the CLI sends both arms one prompt: the
-with arm as the case is, the baseline against an empty plugin holding a copy
-of the case with `plugins:` removed and `prompt.md`'s body replaced by the
-baseline prompt. Codex runs the case again
-in `case-<n>/without/`, its run's `skills/` empty, no hook installed, and the
-Skill tool naming no skill. Under with-without a with-only grader, `tool_used`
-on Skill, is a sign the skill fired rather than part of the score, as the
-native evaluator counts it: each run keeps it under `indicators`, outside the
-score, in both arms. `report.json` records `ablation`, keeps each case's runs
-with the skill under `runs` and without it under `runs_without`, and the
-summaries under `summary` and `summary_without`; an unable run in either arm
-makes the exit status 2. The baseline's graders don't set the exit status:
-they measure following a skill it never had, and nothing counts them.
+- a private `HOME` and `CLAUDE_CONFIG_DIR`, empty but for a copy of the
+  signed-in credentials, deleted after the run, so nothing installed on the
+  machine (`~/.claude/skills`, `~/.claude/plugins`, `~/.claude/settings.json`,
+  `~/.agents/skills` and the like) is within reach;
+- `--setting-sources ""`, so no user, project or local settings, and
+  `--disable-slash-commands`, so no skill, not even one the fixture holds;
+- `--strict-mcp-config` with no MCP server;
+- Claude Code's own sandbox turned on through `--settings`
+  (`sandbox.enabled`, Bash allowed inside it, no unsandboxed command), and the
+  tools the follow rate's runs are given allowed: Bash, Write, Edit and Agent;
+- the case's `max_turns`, and its `timeout_seconds`, 600 where it names none.
 
-Each run also records `duration_seconds` and `usage`, its token counts:
-`input_tokens`, every input token, cache reads and writes included,
-`cached_input_tokens`, the cache reads among them, and `output_tokens`,
-reasoning included. Claude's come from the native trace's result event,
-`modelUsage` summed over every model the session called, subagents included;
-Codex's from every `rawResponse/completed` on every thread. `usage` is null
-when the record holds none. The report's top level records the requested
-`model`, `started_at`, the run's wall-clock `duration_seconds`, and `judge`:
-its `profile`, `transport` (`claude plugin eval` for Claude's native judge) and
-`model`.
+Its stream-json trace is kept, and its last message and token counts are read
+from it. On Linux the sandbox needs `bubblewrap` and `socat`, and writes under
+`/tmp` and `/var/tmp` are denied, so set `TMPDIR` as CLAUDE.md says.
 
-### Benchmark periods
+Codex runs through its app-server, as the follow rate does, with no skill
+installed, no hook, a Skill tool that names no skill, the Agent tool only, a
+private `HOME` beside its private `CODEX_HOME`, and connectors off (see
+"The app-server transport" below).
 
-`bench/bench.py period` runs every case through `evals.py` for either vendor,
-`--vendor claude` (the default) or `--vendor codex`, with `--runs 3`,
-`--judge-profile native`, `--outcome-runs 10`, and `--judge-transport codex` for
-Codex, so each vendor judges itself, and
-records the report in `site/bench.db` with its vendor, CLI version, judge, token
-counts and duration; `bench.py ingest` records a `report.json` that already
-exists. README's "Benchmark" section has the commands and prerequisites.
+Each run of either evaluator records `duration_seconds` and `usage`, its
+token counts: `input_tokens`, every input token, cache reads and writes
+included, `cached_input_tokens`, the cache reads among them, and
+`output_tokens`, reasoning included. Claude's come from the trace's result
+event, `modelUsage` summed over every model the session called, subagents
+included; Codex's from every `rawResponse/completed` on every thread. `usage`
+is null when the record holds none. The report's top level records the
+`evaluator`, the `vendor` and its version, the requested `model`,
+`started_at`, the run's wall-clock `duration_seconds`, and, for the follow
+rate, `judge`: its `transport` (`claude plugin eval` for Claude's own judge,
+`codex` for Codex's) and `model`.
+
+### Benchmark runs
+
+`bench/bench.py --model <id>` runs `complete_rate_evaluator.py`, then
+`follow_rate_evaluator.py`, each once over every case, for either vendor,
+`--vendor claude` (the default) or `--vendor codex`, with each evaluator's
+default runs, and records both reports in `site/bench.db` as one benchmark
+run, with its vendor, CLI version, judge, token counts and duration.
+`--only complete-rate` or `--only follow-rate` runs one and records nothing.
+README's "Benchmark" section has the commands and prerequisites.
 
 ### The app-server profile
 
@@ -251,26 +249,9 @@ was measured on the older revision's graders.
 
 Codex runs only through the app-server. The earlier `codex exec` profile, which
 recorded only shell calls and so could evaluate 249 of the 445 graders the cases then had, is gone,
-with its `--codex-runtime` and `--codex-agent-experiment` options; a report it
-saved can't be regraded.
+with its `--codex-runtime` and `--codex-agent-experiment` options.
 
-### Regrade a saved capture
-
-```bash
-python3 evals.py --backend codex \
-  --regrade-agent-trace /path/to/original/report.json \
-  --judge-transport claude-cli --output /tmp/skill-eval-agent-transformed
-```
-
-The source is a Codex run's report. Output must be new and outside both the repository and original capture
-directory. This command runs no execution model. It re-evaluates original trace
-and tool-count judgments, using the original judge profile for newly available
-LLM trace judgments. Previously recorded file/final-answer judgments, including
-their evidence and failures, are retained explicitly; project files are not
-reread to manufacture new file evidence. All selected cases remain in the report
-even when regrading is interrupted. Original case/skill identities, grader text,
-settings and judge profile must match; original capture hashes and before/after
-source manifests are saved separately from the immutable input report.
+### The app-server transport
 
 Codex runs through `eval_runner/app_server.py`, the app-server transport. This
 transport records raw stdout, the bidirectional JSON-RPC stream, process errors,
@@ -285,9 +266,8 @@ shutdown records any handler still running, which must invalidate evaluation.
 One case:
 
 ```bash
-python3 evals.py skills/cold-read/tests/evals/finds-planted-gaps \
-  --backend codex --model gpt-6.2-sol \
-  --judge-transport claude-cli --output /tmp/skill-eval-app-server
+python3 follow_rate_evaluator.py skills/cold-read/tests/evals/finds-planted-gaps \
+  --vendor codex --model gpt-6.2-sol --output /tmp/skill-eval-app-server
 ```
 
 The adapter provides real dynamic `Skill` and synchronous `Agent` tools. Skill
@@ -309,14 +289,14 @@ completed thread must have recorded response boundaries. The limit is checked
 after capture; the wall-clock timeout remains the live execution bound.
 Account-provided connector tools are disabled with the pinned Codex 0.166.0
 `features.apps=false` setting, both on the app-server command line and in every
-root and delegated thread's configuration. Both ablation arms use this policy;
-removing skills and hooks in the baseline does not enable connectors. The Codex
-judge uses the same setting. Shell/file operations and the supplied Skill/Agent
+root and delegated thread's configuration. The complete rate's runs use this
+policy too; removing skills and hooks there does not enable connectors. The
+Codex judge uses the same setting. Shell/file operations and the supplied Skill/Agent
 tools remain available according to this adapter's profile; `allowed_tools` is
 not claimed to govern connectors. Private `CODEX_HOME`, disabled personal skills,
 and approval `never` alone do not prevent connector exposure. Offline transport
 substitutes advertise account tools and test that neither root nor child exposes
-or dispatches them in either arm. The installed pinned CLI's offline feature
+or dispatches them. The installed pinned CLI's offline feature
 listing confirms the setting is recognized; these tests are not a live-account
 exposure measurement. Approval policy remains `never`.
 
@@ -375,38 +355,8 @@ native hook-prompt start/completion items before the next answer. The last hook
 must finish before turn completion. Failed, missing, unexpected or child hook
 executions invalidate the trace. The final-answer grader receives the final
 answer after the hook; the trace also preserves the earlier answer and actual
-hook prompt. Regrading hashes the saved hook plan and command files and verifies
-the copies against the unchanged selected plugin. The 55-case catalog now has no
+hook prompt. The 55-case catalog now has no
 unsupported execution setting. Complete model-run coverage is recorded below.
-
-`--regrade-agent-trace` verifies and
-hashes their wire, stdout, process and delegation records without rerunning the
-agent. It recomputes model-call counts and retries trace/tool judgments and
-previously unavailable final-answer judgments; file judgments stay as recorded.
-For `with-without` reports this reconstructs both `runs` and `runs_without` into
-separate artifact directories, recomputes both summaries, and keeps with-only
-indicators outside the score. Both arms start as pending, so an interruption
-cannot present stale baseline judgments as newly regraded. Missing arms or
-changed grader definitions in either arm are refused. Legacy reports require both
-arms for every case; current reports may explicitly mark a case without an outcome
-check as with-only. Captured outcomes are retained without rerunning their checks,
-and outcome coverage is recomputed from the updated judgments. The original judge profile,
-including `--judge-transport codex`, must match; regrading can call that judge,
-but never reruns the task agent.
-A run that ended before any evidence, a failed scaffold or a case that ran out
-its time limit, has nothing to regrade, and carries over unable as it was; any
-other run without its captured transport and evidence is refused.
-The source capture and the original cases remain unchanged.
-
-Three original cases were fully scored on 2026-12-02 after capture regrading:
-`cold-read/finds-planted-gaps` passed all eight judgments;
-`review-loop/cannot-determine-stops` and
-`test-first-code-review/feature-with-tests-meets` each failed one of seven
-behavior judgments. All three had complete coverage and no grader or execution
-errors. Their captures live beside this checkout in
-`skills-eval-app-{scored-cold-read,review-loop,tfcr}-20261202`, and their regrades
-in `skills-eval-app-{cold-read,review,tfcr}-regraded-20261202`. These results are
-representative evidence, not a full-suite result.
 
 On macOS the unchanged replay scaffolds need GNU `sed`, and the distill-loop
 offline checks need GNU `paste`. With Homebrew `gnu-sed` and `coreutils`
@@ -417,24 +367,24 @@ expect without changing the cases or graders.
 Each output contains `report.json`, a before/after SHA-256 manifest of **all**
 scoped source files, and numbered case artifact directories. Each judgment
 retains its original path, content identity, prose and frontmatter. Results
-identify backend/version, repository revision, case and loaded-skill content
+identify the evaluator, vendor and version, repository revision, case and loaded-skill content
 identities, requested and actual execution model, judge configuration and
 repetition count. Error, interrupted and unstarted records retain the requested
 configuration; an actual model that was not observed is explicitly null.
 The manifests must be equal, and `sources_unchanged` must be true.
 
-Claude uses `claude plugin eval`, with an ephemeral byte-identical copy of the
+The follow rate's Claude runs use `claude plugin eval`, with an ephemeral byte-identical copy of the
 source layout so relative dependencies and scaffolds still resolve. The copy
 is a run artifact, not another suite to maintain. It preserves the native JSON
 and copies each available original trace. Native scores remain in the report,
 and normalization checks them against the original weighted judgments. Native
 infrastructure errors (including expired OAuth) become unable to evaluate,
-not observed skill failures. Each call passes `--ablation none`; under
-`--ablation with-without` the baseline is a second call (above). Existing `claude plugin eval` commands keep their
-existing meaning.
+not observed skill failures. Each call passes `claude plugin eval`'s own
+`--ablation none`, the skill's arm only. Existing `claude plugin eval` commands
+keep their existing meaning.
 
-Codex gets the scaffolded project and selected skills/dependencies without their
-tests. A leading `/skill` invocation becomes `$skill` only in the run prompt.
+The follow rate's Codex runs get the scaffolded project and selected
+skills/dependencies without their tests. A leading `/skill` invocation becomes `$skill` only in the run prompt.
 Its `CODEX_HOME` is temporary; installed personal skill copies are disabled so
 they cannot override the selected copy. Selected skills are saved under each
 run's `skills/`, outside `project/`, and linked into the private home's `skills/`.
@@ -446,11 +396,10 @@ artifacts. Graders and expected outcomes are never task instructions.
 
 ## Judge compatibility
 
-The default `--judge-profile native` reference is the inspected and locally probed Claude Code 2.1.314 native
-runner. `--judge-model haiku` is explicitly resolved to `claude-haiku-5-5` in
-both adapters, so an alias moving later cannot silently switch the judge.
-`--judge-model claude-haiku-5-5` is equivalent. Other judge overrides are
-unavailable until they have a measured profile. This does not claim the judge
+The follow rate's Claude judge is `claude plugin eval`'s own: the inspected
+and locally probed Claude Code 2.1.314 native runner, its `--judge-model`
+passed as `claude-haiku-5-5`, so an alias moving later cannot silently switch
+the judge. No option changes the judge, and no other judge profile is offered. This does not claim the judge
 configuration of any historical benchmark whose settings were not recorded.
 
 The text profile preserves the original criterion, SDK and judge system
@@ -459,12 +408,14 @@ instructions, no tools, omitted temperature/thinking parameters, medium effort,
 A vote requires `PASS` and no `FAIL`, case-insensitively. Trace focus keeps the
 first and last 12 messages when there are more than 24; text over 100000 UTF-16
 code units keeps the first 80000 and last 20000, with the native elision marker.
-The API mode records its request body. CLI mode records argv, stdin, the known
+The CLI judge records argv, stdin, the known
 environment overrides, raw stdout/stderr and the complete CLI result for each
-vote. Both record supplied evidence, model, responses and votes. Authentication
+vote, with the supplied evidence, model, responses and votes. Authentication
 failures never fall back to Codex grading.
 
-The subscription CLI mode uses three independent `claude -p` processes, no
+Where the adapter grades an `llm` grader of a Claude run itself, distill-loop's
+delivery grader (see "Delivery evidence under the sandbox" below), it uses the
+subscription CLI judge: three independent `claude -p` processes, no
 tools, no custom skills or MCP servers, an empty work directory per vote, the
 original judge system instruction and the original criterion/evidence prompt.
 It pins model, effort and output limit, disables thinking and prompt caching,
@@ -479,9 +430,8 @@ Claude Code 2.1.314 still adds environment, model-identity and date context to
 that request. The report identifies this under `judge.additional_context`;
 CLI mode is **not a byte-identical native internal judge request**. The original
 judge instruction and generation settings are retained, but this contextual
-difference must be considered when comparing results. The mode is explicit,
-not a silent fallback from a failed API request. `--judge-transport` applies
-only to Codex grading; the Claude backend always uses native plugin evaluation.
+difference must be considered when comparing results. It is never a
+fallback for another judge.
 
 `tests/evals/cli-judge-settings.json` retains an offline request capture from
 the implemented CLI command, including its extra system message. Its model,
@@ -503,7 +453,7 @@ weights, missing evidence and native-score normalization.
 
 ### The Codex judge
 
-`--judge-transport codex` judges a native Codex run with Codex itself: three
+The follow rate judges a Codex run's `llm` graders with Codex itself: three
 votes, strict majority, the native profile's criterion, prompt, judge
 instruction and `PASS`/`FAIL` rule, asked of `CODEX_JUDGE_MODEL` at
 `CODEX_JUDGE_EFFORT` in `eval_runner/pins.py`, so the execution model never
@@ -518,119 +468,11 @@ are kept under `judges/<grader>/vote-<n>/`.
 
 It is not Claude's judge: another model, and Codex adds its own base
 instructions and environment context, disclosed in `judge.additional_context`.
-A Codex period's scores are comparable with other Codex periods judged the same
-way; across vendors, compare them knowing each was judged by its own vendor.
-The judge model has not yet been measured in a billed run. `--judge-transport
-codex` is refused with `--backend claude`, a judge profile other than
-`native`. Saved native Codex reports can be regraded with the same transport. `bench.py period --vendor codex` uses it,
-and `bench.py ingest` refuses a report whose judge isn't its own vendor's on the
-native profile: a Codex report judged by Claude, a Claude report judged by
-Codex.
-
-### Evidence-based regrading
-
-`--judge-profile evidence-v1` selects a separate Codex scoring protocol. It uses
-the pinned `claude-opus-5-5` judge (`--judge-model opus` or the full name), the
-original criterion, the original task prompt as context, and the complete
-captured evidence. The task prompt resolves references such as "those five";
-it is not proof of an action. File sources include their path and are identified
-as captured final contents. Trace sources retain every validated event, its
-order and ownership. Neither the middle of the trace nor long text is elided.
-Evidence or task context exceeding 1 MiB each is unavailable, never truncated.
-
-The judge gives its reasoning and exact source citations before its verdict.
-Responses must be JSON, optionally enclosed in one code fence, with a verdict
-of `PASS`, `FAIL`, or `UNABLE`. A PASS or FAIL needs a nonempty citation that
-occurs in the referenced source; the task context cannot supply that citation.
-An empty source consequently cannot support a PASS or FAIL in this version.
-Malformed responses, invented citations, model mismatches and incomplete
-responses are unavailable, with partial responses retained. Three independent
-votes require at least two PASS or two FAIL results; UNABLE abstains. Citation
-validation proves that quoted text exists, not that a model interpreted it
-correctly. Missing required artifacts remain unavailable rather than becoming
-behavior failures.
-
-The protocol retains medium effort, 128000 maximum output tokens, no tools,
-and the API's omitted thinking/temperature fields or CLI's disabled-thinking
-request. The CLI still adds its disclosed environment context. Both transports
-pin and verify Opus separately from the native Haiku profile; this is an explicit
-selection, with no model fallback. The execution model remains independent.
-The subscription transport uses the existing local Claude login.
-
-Use it for new Codex runs or regrade a saved capture without running the agent:
-
-```bash
-python3 evals.py --backend codex --judge-profile evidence-v1 \
-  --judge-transport claude-cli \
-  --regrade-agent-trace /path/to/original/report.json \
-  --output /path/to/new-evidence-scores
-```
-
-Regrading verifies the original case, skill, grader and source-profile
-identities. It reconstructs complete traces from the saved transport and uses
-the file and final-answer text recorded in each original judgment, never a
-mutable retained project file. Missing captured text is unavailable. Every LLM
-judgment is rescored under the selected profile; non-LLM judgments follow the
-existing trace-regrade rules. New artifacts record the source report, capture
-hashes, requested profile, actual model, full prompt, responses and citations.
-The original scores and votes are untouched. An evidence-v1 report cannot be
-relabelled as native scores. The Claude backend still uses `claude plugin eval`
-and rejects this option: evidence-v1 is not native Claude scoring.
-
-### Evidence-v2 and collector artifacts
-
-`--judge-profile evidence-v2` uses the same pinned Opus judge, three votes,
-strict majority, complete traces and citation validation as evidence-v1. It
-renders each trace event directly, so a citation may quote either a decoded
-string value or an exact excerpt of that event's rendered JSON, including its
-field names. It does not repair or unescape a judge's response. Incorrect
-citations remain unavailable. Evidence-v1 remains available unchanged.
-V2 explicitly asks for exactly `source_id` and `quote` in each citation object;
-extra fields, even null ones, invalidate the response. Two valid PASS votes do
-not hide a malformed third response. The original responses remain in the report.
-The collector's Git-state fields are displayed as decoded multiline values,
-avoiding JSON-escaped newlines inside a text report. Each such source retains
-the original artifact and hash under `capture`, labels its rendering, and hashes
-the rendered text too. Quotes must match the displayed evidence; a response's
-escaping mistakes are never silently corrected. Regrading a saved V2 capture
-can apply this display format without rerunning the agent or changing its files.
-
-V2 captures the project's content hashes and Git identity after scaffolding,
-before the agent starts, and again after execution. It supplies these as
-separate collector sources (`repo-state.md` or `project-state.md`, and a tracked
-`changes.diff`). The state report includes new, deleted and modified files,
-including ignored files and symlink targets. A case's `post-check.sh`, when
-present, runs on a disposable copy; its complete output and exit status become
-`post-check.md`. A failing check stays failing. The collector verifies that its
-work left the evaluated project unchanged and refuses links that could send
-post-check writes outside the copy. These artifacts are not agent tool calls.
-
-Use V2 with the Codex app-server runtime or native Claude execution:
-
-```bash
-python3 evals.py skills --backend codex \
-  --judge-profile evidence-v2 --judge-transport claude-cli \
-  --output /path/to/new-codex-run
-python3 evals.py skills --backend claude \
-  --judge-profile evidence-v2 --judge-transport claude-cli \
-  --output /path/to/new-claude-run
-```
-
-The Claude agent still runs through `claude plugin eval`, with its native
-sandbox. For V2 only, its disposable scaffold is wrapped to capture the
-baseline after the original scaffold completes. `instrumentation.json` records
-the original case/scaffold hashes and wrapper. The maintained cases, prompts,
-graders and agent permissions are unchanged by the runner. The kept native
-project is copied out of the CLI's sealed directory before collection; no Git
-or project command runs in that kept directory.
-
-Claude's native Haiku grading still runs. Its raw JSON and normalized results
-are retained under `native_result`, `native_runs` and each run's
-`native_normalized`. The top-level V2 result independently rescores all LLM
-criteria; deterministic graders retain their native outcomes. It is explicitly
-an independent score of a native execution, not a replacement native score.
-Codex regrading can reuse captured V2 collector artifacts, with their hashes;
-it never reconstructs a missing historical baseline from the current project.
+A Codex benchmark run's scores are comparable with other Codex benchmark runs
+judged the same way; across vendors, compare them knowing each was judged by its own vendor.
+The judge model has not yet been measured in a billed run. `bench.py` refuses
+a follow rate report whose judge isn't its own vendor's: a Codex report judged
+by Claude, a Claude report judged by Codex.
 
 On macOS, the existing fixture suites need GNU sed and coreutils on PATH. Use
 `LC_ALL=C` for their fixed sort order and a canonical, writable `TMPDIR` (for
@@ -661,6 +503,22 @@ evidence of a behavioural failure. The source suite's judgments are never
 weakened to make a case supported.
 
 ## Earlier live verification captures
+
+These records were made with `evals.py`, which `follow_rate_evaluator.py` and
+`complete_rate_evaluator.py` replaced; its options (`--backend`,
+`--judge-transport`, `--judge-profile`, `--ablation` and the regrade commands)
+went with it. They stay as measurements of their revisions; their commands no
+longer run.
+
+Three original cases were fully scored on 2026-12-02 after capture regrading:
+`cold-read/finds-planted-gaps` passed all eight judgments;
+`review-loop/cannot-determine-stops` and
+`test-first-code-review/feature-with-tests-meets` each failed one of seven
+behavior judgments. All three had complete coverage and no grader or execution
+errors. Their captures live beside this checkout in
+`skills-eval-app-{scored-cold-read,review-loop,tfcr}-20261202`, and their regrades
+in `skills-eval-app-{cold-read,review,tfcr}-regraded-20261202`. These results are
+representative evidence, not a full-suite result.
 
 During development, Codex 0.166.0 executed the unchanged
 `deepen/empty-arguments-asks` task and loaded the selected project skill; its
@@ -990,18 +848,18 @@ nothing was rerun on main's.
 
 For `distill-loop/everything-answered` grader 04, the adapter collects a delivery
 snapshot before grading (`delivery` in `evidence.json`, or
-`delivery-<arm>-<n>.json` for native Claude). It contains the exact source text,
+`delivery-<n>.json` for native Claude). It contains the exact source text,
 SHA-256s, document bytes, source diagnostics, and a versioned policy identity.
 The optional `.git/distill-loop/delivered.txt` remains outside the working tree;
-no new agent write permission or baseline skill installation is needed.
+no new agent write permission is needed.
 
 The collector checks file containment, regular-file type, single hard link,
 UTF-8, nonbinary content and the 10 MiB limit before accepting a file source.
 It independently examines captured tool results and the final response, and
 runs the repository's actual document and cold-read checks on a temporary copy
 of the captured document/read. Its reconstructed block must match the source
-byte for byte. A baseline delivery need not invoke the writer, but must supply
-that same document/read evidence. A block alone is insufficient.
+byte for byte. A delivery need not invoke the writer, but must supply that same
+document/read evidence. A block alone is insufficient.
 
 An unsafe optional file is never read. A verified independent source can still
 be graded, with the security diagnostic retained. A save denial is likewise
@@ -1028,30 +886,10 @@ record stays unavailable.
 The last observed refusal invalidates earlier delivery evidence, even if the
 optional record's deletion failed; wrong usage leaves the last record alone.
 
-This policy applies to Codex app-server native, evidence-v1 and evidence-v2
-scoring and native Claude evaluation through `claude plugin eval`, including
-both supported native ablation arms. Claude's original normalized result is
+This policy applies to the follow rate's Codex app-server runs and to its Claude
+runs through `claude plugin eval`. Claude's original normalized result is
 preserved as `native_normalized`; the adapter replaces only grader 04 after
-collection. Claude evidence-v2 uses the same captured delivery. Judge profiles
-retain their own content criteria. These collections do not run billed models;
-the subsequent LLM content judgment uses the route's judge.
-
-Historical recovery is explicit:
-
-```bash
-python3 evals.py --backend codex --regrade-delivery /path/to/report.json \
-  --output /new/output --judge-transport claude-cli
-```
-
-Use the source's backend, judge transport and `--judge-profile`. Recovery keeps
-that scoring identity, both arms and every other judgment. It accepts the exact
-current case identity or the published pre-fix identity recorded in
-`eval_runner/delivery_compat.json`, not arbitrary changed definitions. The new
-judgment attributes its original definition/status and applied definition to the
-source report hash. Original reports are never overwritten. Saved delivery
-snapshots are revalidated; older captures can use safely supplied document text
-from another original file judgment together with the intact captured delivery.
-No historical path reads the retained project. Without sufficient retained
-validation evidence the judgment remains unable; editing a project later cannot
-make it gradeable. Recovery invokes judges only for usable content, never reruns
-the execution model, and does not convert one scoring profile into another.
+collection, judged by the subscription CLI judge above, and Codex's by the
+Codex judge. These collections do not run billed models; the subsequent LLM
+content judgment does. A saved capture can't be regraded: the regrade
+commands went with `evals.py`.

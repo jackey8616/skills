@@ -8,9 +8,8 @@ from unittest.mock import patch
 
 from eval_runner.app_trace import transform
 from eval_runner.evidence import grade
-from eval_runner.core import discover, summarize_run, with_only
-from eval_runner import regrade
-from test_app_trace import CAPTURES, REPO, app_source
+from eval_runner.core import discover, summarize_run
+from test_app_trace import CAPTURES, REPO
 
 MCP = json.loads((CAPTURES / 'codex-app-mcp.json').read_text())
 
@@ -171,43 +170,6 @@ class MCPTests(unittest.TestCase):
                 self.assertIsNone(ev['last_message'])
                 self.assertEqual(grader({'type': 'regex', 'target': 'last_message', 'pattern': '.*'}, ev)['status'], 'unable')
 
-    def test_regrade_reconstructs_both_arms_and_never_retains_stale_baseline(self):
-        for baseline in (False, True):
-            with self.subTest(baseline=baseline), tempfile.TemporaryDirectory() as temp:
-                root = Path(temp); source, old = app_source(root)
-                captured = json.loads(source.read_text())
-                # Original-shaped with-without report has separate indicators.
-                if baseline:
-                    captured['ablation'] = 'with-without'
-                    captured['cases'][0]['runs_without'] = copy.deepcopy(old['runs'])
-                for arm in (('runs', 'runs_without') if baseline else ('runs',)):
-                    for run in captured['cases'][0][arm]:
-                        for g in run['judgments']:
-                            g.update(status='unable', passed=None)
-                        if baseline:
-                            run['indicators'] = [{**g, 'status': 'indicator'} for g in run['judgments'] if with_only(g)]
-                            run['judgments'] = [g for g in run['judgments'] if not with_only(g)]
-                source.write_text(json.dumps(captured))
-                f = fixture('api_failure')
-                f = json.loads(json.dumps(f).replace(f['cwd'], str(source.parent / 'project')))
-                write_capture(source.parent / 'transport', f)
-                with patch('eval_runner.regrade.CLIJudge', return_value=lambda _: (_ for _ in ()).throw(AssertionError('No model judges in this case'))):
-                    self.assertEqual(regrade.run(source, REPO, root / 'new', 'claude-cli'), 2)
-                report = json.loads((root / 'new/report.json').read_text())
-                self.assertTrue(report['capture_files_unchanged'])
-                for arm in (('runs', 'runs_without') if baseline else ('runs',)):
-                    run = report['cases'][0][arm][0]
-                    self.assertTrue(run['agent_trace_transformed'])
-                    ev = json.loads(Path(run['evidence_path']).read_text())
-                    self.assertTrue(ev['last_message'])
-                    self.assertEqual(ev['mcp_calls'][0]['status'], 'failed')
-                    self.assertGreater(run['partial']['evaluated_judgments'], 0)
-                    self.assertIsNone(run['score'])
-                    self.assertTrue(any(j['status'] == 'unable' and 'MCP' in j['reason'] for j in run['judgments']))
-                if baseline:
-                    self.assertEqual(report['summary_without']['unable'], 1)
-                    self.assertNotEqual(report['cases'][0]['runs'][0]['evidence_path'], report['cases'][0]['runs_without'][0]['evidence_path'])
-
     def test_question_with_mcp_does_not_replace_root_answer(self):
         f = fixture()
         records = copy.deepcopy(json.loads((CAPTURES / 'codex-app-questions.json').read_text())['records'])
@@ -229,24 +191,10 @@ class MCPTests(unittest.TestCase):
         del f['wire'][index + len(records)]
         self.assertIsNone(translate(f)['last_message'])
 
-    def test_interrupted_regrade_resets_baseline_to_pending(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp); source, old = app_source(root)
-            captured = json.loads(source.read_text()); captured['ablation'] = 'with-without'
-            captured['cases'][0]['runs_without'] = copy.deepcopy(old['runs'])
-            source.write_text(json.dumps(captured))
-            with patch('eval_runner.regrade.CLIJudge', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
-                regrade.run(source, REPO, root / 'new', 'claude-cli')
-            pending = json.loads((root / 'new/report.json').read_text())
-            for arm in ('runs', 'runs_without'):
-                run = pending['cases'][0][arm][0]
-                self.assertEqual(run['status'], 'unable')
-                self.assertTrue(all(j['reason'] == 'Trace regrading pending' for j in run['judgments']))
-            self.assertEqual(pending['summary_without']['coverage']['numerator'], 0)
-
-    def test_full_adapter_report_and_connector_policy_for_both_arms_and_children(self):
+    def test_full_adapter_report_and_connector_policy_for_the_run_and_its_children(self):
         import threading
-        import evals
+        from eval_runner import runner
+        from eval_runner.follow import FollowRate
         starts, servers = [], []
         test = self
         class Server:
@@ -298,83 +246,20 @@ class MCPTests(unittest.TestCase):
             selected = [discover(REPO, path)[0] for path in (
                 'skills/review-loop/tests/evals/red-check-gets-fixed',
                 'skills/cold-read/tests/evals/finds-planted-gaps')]
-            with patch('evals.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.AppServer', Server), \
-                    patch('evals.discover', return_value=selected):
-                rc = evals.main(['skills', '--backend', 'codex',
-                                 '--judge-transport', 'codex', '--ablation', 'with-without', '--output', str(output)])
+            with patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.AppServer', Server), \
+                    patch('eval_runner.runner.discover', return_value=selected):
+                rc = runner.main(FollowRate(), ['skills', '--vendor', 'codex', '--runs', '1', '--output', str(output)])
             self.assertEqual(rc, 2)
             report = json.loads((output / 'report.json').read_text())
-            self.assertEqual(len(starts), 6)
-            self.assertNotIn('runs_without', report['cases'][1])
-            for arm in ('runs', 'runs_without'):
-                run = report['cases'][0][arm][0]
-                self.assertEqual(run['status'], 'unable'); self.assertIsNone(run['score'])
-                ev = json.loads(Path(run['evidence_path']).read_text())
-                self.assertTrue(ev['last_message']); self.assertTrue(ev['calls_complete'])
-                self.assertEqual(ev['mcp_calls'][0]['status'], 'failed')
-                self.assertGreater(run['partial']['evaluated_judgments'], 0)
-                self.assertTrue(any(j['status'] == 'unable' for j in run['judgments']))
-            self.assertFalse(starts[0]['dynamicTools'][0]['description'].endswith('Available: '))
-            self.assertTrue(starts[2]['dynamicTools'][0]['description'].endswith('Available: '))
-            # The ordinary public regrade command accepts this original-shaped
-            # Codex-judged report and rebuilds both arms without executing again.
-            with patch('eval_runner.codex_app.AppServer', side_effect=AssertionError('execution must not rerun')):
-                rc = evals.main(['--backend', 'codex', '--judge-transport', 'codex',
-                                 '--regrade-agent-trace', str(output / 'report.json'), '--output', temp + '/regraded'])
-            self.assertEqual(rc, 2)
-            again = json.loads(Path(temp, 'regraded/report.json').read_text())
-            for arm in ('runs', 'runs_without'):
-                self.assertTrue(again['cases'][0][arm][0]['agent_trace_transformed'])
-                self.assertEqual(again['cases'][0][arm][0]['outcome'], report['cases'][0][arm][0]['outcome'])
-            self.assertTrue(again['cases'][1]['runs'][0]['agent_trace_transformed'])
-            self.assertNotIn('runs_without', again['cases'][1])
-            self.assertEqual(again['outcome'], report['outcome'])
-            # Recovering judgments changes outcome coverage, without rerunning
-            # the already captured outcome check or reading its mutable project.
-            from eval_runner import outcome
-            stale = copy.deepcopy(report)
-            for case in stale['cases']:
-                for arm in ('runs', 'runs_without'):
-                    for run in case.get(arm, []):
-                        run.update(summarize_run([{**g, 'status': 'unable', 'passed': None}
-                                                  for g in run['judgments']]))
-            stale['outcome'] = {key: outcome.summarize(stale['cases'], arm)
-                                for key, arm in [('with', 'runs'), ('without', 'runs_without')]}
-            self.assertGreater(stale['outcome']['without']['errors'], report['outcome']['without']['errors'])
-            stale_source = output / 'stale.json'; stale_source.write_text(json.dumps(stale))
-            with patch('eval_runner.outcome.check', side_effect=AssertionError('Do not rerun outcome checks')):
-                self.assertEqual(regrade.run(stale_source, REPO, Path(temp) / 'recovered', 'codex'), 2)
-            recovered = json.loads(Path(temp, 'recovered/report.json').read_text())
-            self.assertEqual(recovered['outcome'], report['outcome'])
-
-    def test_hook_bearing_case_regrades_its_hook_free_baseline(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            source, old = app_source(root, case='skills/review-loop/tests/evals/stop-hook-asks-to-commit')
-            data = json.loads(source.read_text()); data['ablation'] = 'with-without'
-            case = data['cases'][0]
-            case['runs_without'] = copy.deepcopy(case['runs'])
-            # The with arm ended before evidence; its execution judgments are
-            # retained. The baseline did execute, with hooks correctly absent.
-            case['runs'][0].update(evidence_path=None, status='unable')
-            for g in case['runs'][0]['judgments']:
-                g.update(status='unable', category='execution', reason='Scaffold failed', passed=None)
-            source.write_text(json.dumps(data))
-            f = fixture('approval_denial')
-            f = json.loads(json.dumps(f).replace(f['cwd'], str(source.parent / 'project')))
-            write_capture(source.parent / 'transport', f)
-            with patch('eval_runner.regrade.CLIJudge') as judge:
-                judge.return_value.side_effect = AssertionError('No model needed for these regex graders')
-                self.assertEqual(regrade.run(source, REPO, root / 'new', 'claude-cli'), 2)
-            result = json.loads((root / 'new/report.json').read_text())
-            case = result['cases'][0]
-            self.assertTrue(all(g['retained_from'] == str(source.resolve()) for g in case['runs'][0]['judgments']))
-            baseline = case['runs_without'][0]
-            self.assertTrue(baseline['agent_trace_transformed'])
-            ev = json.loads(Path(baseline['evidence_path']).read_text())
-            self.assertTrue(ev['calls_complete']); self.assertTrue(ev['last_message'])
-            self.assertEqual(ev['hooks'], [])
+            self.assertEqual(len(starts), 4)
+            run = report['cases'][0]['runs'][0]
+            self.assertEqual(run['status'], 'unable'); self.assertIsNone(run['score'])
+            ev = json.loads(Path(run['evidence_path']).read_text())
+            self.assertTrue(ev['last_message']); self.assertTrue(ev['calls_complete'])
             self.assertEqual(ev['mcp_calls'][0]['status'], 'failed')
+            self.assertGreater(run['partial']['evaluated_judgments'], 0)
+            self.assertTrue(any(j['status'] == 'unable' for j in run['judgments']))
+            self.assertFalse(starts[0]['dynamicTools'][0]['description'].endswith('Available: '))
 
     def test_missing_root_final_retains_positive_and_zero_supported_counts(self):
         f = fixture('approval_denial')
@@ -506,24 +391,3 @@ class MCPTests(unittest.TestCase):
                     path = Path(temp); (path / 'result.txt').write_text('retained file')
                     self.assertTrue(grader({'type': 'regex', 'target': {'path': 'result.txt'},
                                            'pattern': 'retained file'}, ev, path)['passed'])
-
-
-    def test_regrade_refuses_missing_or_contradictory_baseline_selection(self):
-        for defect in ('legacy_missing', 'current_missing', 'wrong_outcome_flag', 'unexpected_baseline', 'nonboolean_flag'):
-            with self.subTest(defect=defect), tempfile.TemporaryDirectory() as temp:
-                root = Path(temp)
-                case = ('skills/review-loop/tests/evals/red-check-gets-fixed'
-                        if defect in ('current_missing', 'wrong_outcome_flag')
-                        else 'skills/cold-read/tests/evals/no-document-asks')
-                source, old = app_source(root, case=case)
-                data = json.loads(source.read_text()); data['ablation'] = 'with-without'
-                if defect == 'current_missing': data['cases'][0]['outcome_check'] = True
-                elif defect in ('wrong_outcome_flag', 'unexpected_baseline'):
-                    data['cases'][0]['outcome_check'] = False
-                    data['cases'][0]['runs_without'] = copy.deepcopy(old['runs'])
-                elif defect == 'nonboolean_flag': data['cases'][0]['outcome_check'] = 0
-                source.write_text(json.dumps(data))
-                with patch('eval_runner.regrade.CLIJudge') as judge, self.assertRaises(ValueError):
-                    regrade.run(source, REPO, root / 'refused', 'claude-cli')
-                judge.assert_not_called()
-                self.assertFalse((root / 'refused').exists())

@@ -965,10 +965,11 @@ done
 
 echo "outcome checks"
 # Ten cases carry an outcome check: whether the review judged the change
-# right, with the skill and without it (evals.py --ablation with-without).
+# right, with the skill and without it (complete_rate_evaluator.py runs it
+# without).
 # Five fault cases, whose review must say DOES NOT MEET and name the planted
 # defect, and five controls, whose review must say MEETS. post-check.sh
-# reads the run's last message, which evals.py writes to the file
+# reads the run's last message, which complete_rate_evaluator.py writes to the file
 # EVAL_LAST_MESSAGE names; ../post-check.py says which lines count as the
 # verdict line. In each fault case the change's code is right and its tests
 # don't prove it: a new test that passes on the base too, never runs, is

@@ -1,4 +1,4 @@
-"""Apply the delivery policy after native Claude execution, in either arm.
+"""Apply the delivery policy after native Claude execution.
 
 Native scores remain in native_normalized. Only the delivery judgment is
 replaced; other graders retain the native runner's votes and evidence.
@@ -7,13 +7,13 @@ import json
 from pathlib import Path
 
 from . import delivery
-from .core import summarize_arm, unavailable
+from .core import summarize_run, unavailable
 from .evidence import grade
 from .judge import CLIJudge
 from .native_evidence import project_source
 
 
-def score_delivery(case, output, runs, transport, arm):
+def score_delivery(case, output, runs):
     results = []
     for number, original in enumerate(runs, 1):
         evidence = {'complete': False, 'trace': [], 'last_message': None}
@@ -36,7 +36,7 @@ def score_delivery(case, output, runs, transport, arm):
         except (OSError, ValueError, KeyError, StopIteration) as exc:
             evidence['delivery'] = {'policy': delivery.POLICY, 'state': 'unable',
                 'reason': 'collection: ' + str(exc), 'diagnostics': [], 'sources': [], 'documents': {}}
-        dest = output / f'delivery-{arm}-{number}.json'
+        dest = output / f'delivery-{number}.json'
         dest.write_text(json.dumps(evidence, indent=2) + '\n')
         by_name = {g['name']: g for g in original['judgments']}
         judgments = []
@@ -46,11 +46,7 @@ def score_delivery(case, output, runs, transport, arm):
                 continue
             # Native Claude evaluation already uses the signed-in CLI; this
             # replacement must not introduce an API-key prerequisite.
-            options = {}
-            if transport in ('api', 'claude-cli'):
-                options['llm_transport'] = CLIJudge(output / f'delivery-judges-{arm}-{number}' / g['name'])
-            judgments.append(grade(g, evidence, project, **options))
-        judgments.extend(original.get('indicators', []))
-        results.append({**original, **summarize_arm(judgments, original.get('reason')),
+            judgments.append(grade(g, evidence, project, CLIJudge(output / f'delivery-judges-{number}' / g['name'])))
+        results.append({**original, **summarize_run(judgments, original.get('reason')),
                         'native_normalized': original, 'delivery_evidence_path': str(dest)})
     return results

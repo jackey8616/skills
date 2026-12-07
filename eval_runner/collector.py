@@ -6,11 +6,9 @@ No collector output is represented as an agent tool call.
 import hashlib
 import json
 import os
-import shutil
 import stat
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 
@@ -79,66 +77,6 @@ def save_before(project, destination):
         json.dump(before, handle, indent=2)
         handle.write('\n')
     return path
-
-
-def collect(project, before, post_check, destination, relocated=False):
-    """Post-checks run on a disposable copy; the evaluated tree is read only."""
-    project, destination = Path(project), Path(destination)
-    destination.mkdir(parents=True, exist_ok=True)
-    after = capture(project)
-    if not relocated and (before['device'], before['inode']) != (after['device'], after['inode']):
-        raise ValueError('Collector project was replaced')
-    observed_after = after
-    if relocated and 'git' in after:
-        # A copy's own path is collector state, not an agent-created worktree.
-        after = {**after, 'git': {**after['git'], 'worktrees': after['git']['worktrees'].replace(
-            'worktree ' + after['project'] + '\n', 'worktree ' + before['project'] + '\n')}}
-    for label, obj in [('before', before), ('after', after)]:
-        (destination / (label + '.json')).write_text(json.dumps(obj, indent=2) + '\n')
-    old, new = before['files'], after['files']
-    created, deleted = sorted(new.keys() - old.keys()), sorted(old.keys() - new.keys())
-    changed = sorted(k for k in old.keys() & new.keys() if old[k] != new[k])
-    lines = ['# Project state after the run', '',
-             'Independent collector; content hashes include ignored files and symlink targets.',
-             f'Created: {json.dumps(created)}', f'Deleted: {json.dumps(deleted)}',
-             f'Changed: {json.dumps(changed)}']
-    if 'git' in before:
-        lines += ['', f"HEAD before: {before['git']['head']}",
-                  f"HEAD after: {after.get('git', {}).get('head', '(missing)')}",
-                  'Git before: ' + json.dumps(before['git']),
-                  'Git after: ' + json.dumps(after.get('git'))]
-    state_name = 'repo-state.md' if 'git' in before else 'project-state.md'
-    texts = {state_name: '\n'.join(lines) + '\n'}
-    if 'git' in before:
-        texts['changes.diff'] = git(project, 'diff', '--no-ext-diff', '--no-textconv', before['git']['head'], '--') + '\n'
-    if post_check and Path(post_check).is_file():
-        for name, value in after['files'].items():
-            if 'link' in value:
-                link = project / name
-                # Checks execute project code in a copy. An external or absolute
-                # link could send their writes back to the source or outside it.
-                if Path(value['link']).is_absolute() or project not in link.resolve().parents:
-                    raise ValueError('Post-check copy has an escaping link: ' + name)
-        with tempfile.TemporaryDirectory(prefix='eval-post-check-') as temp:
-            copy = Path(temp) / 'project'
-            shutil.copytree(project, copy, symlinks=True)
-            try:
-                proc = subprocess.run(['bash', str(post_check)], cwd=copy, capture_output=True,
-                                      text=True, timeout=900)
-                output, code = proc.stdout + proc.stderr, proc.returncode
-            except subprocess.TimeoutExpired as exc:
-                output = (exc.stdout or b'').decode(errors='replace') if isinstance(exc.stdout, bytes) else (exc.stdout or '')
-                output += '\nTimed out after 900 seconds.'
-                code = 'timeout'
-        texts['post-check.md'] = f'# Post-check, on a copy of the project\n\nExit: {code}\n\n```\n{output.rstrip()}\n```\n'
-    if capture(project) != observed_after:
-        raise ValueError('Collector changed the evaluated project')
-    artifacts = []
-    for name, text in texts.items():
-        (destination / name).write_text(text)
-        artifacts.append({'path': name, 'text': text, 'sha256': digest(text.encode())})
-    (destination / 'artifacts.json').write_text(json.dumps(artifacts, indent=2) + '\n')
-    return artifacts
 
 
 if __name__ == '__main__':

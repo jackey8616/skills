@@ -11,11 +11,10 @@ import time
 from . import outcome
 from .app_server import AppServer, ProtocolError
 from .app_trace import CLAUDE_TOOLS, transform
-from .core import front, indicator, summarize_arm, summarize_run, unavailable, with_only
+from .core import front, summarize_run, unavailable
 from .evidence import grade
 from .files import snapshot, created
-from .judge import CLIJudge, CodexJudge, PROFILE, profile
-from .pins import CODEX_JUDGE_MODEL
+from .judge import CodexJudge, profile
 from .process import run
 from .plugin_hooks import selected_hooks, install as install_hooks, verify_copies
 from .usage import codex_usage
@@ -68,8 +67,10 @@ def unsupported_graders(case):
     return reasons
 
 
-def tools_for(skills, allow_agent):
-    specs = [{'type': 'function', 'name': 'Skill',
+def tools_for(skills, allow_agent, complete=False):
+    """The dynamic tools a run is given: Skill, but in a complete rate run,
+    which has no skill, and Agent where the case allows it."""
+    specs = [] if complete else [{'type': 'function', 'name': 'Skill',
               'description': 'Invoke a selected skill by loading its instructions. Available: ' + ', '.join(skills),
               'inputSchema': {'type': 'object', 'properties': {'skill': {'type': 'string'}, 'args': {'type': 'string'}},
                               'required': ['skill'], 'additionalProperties': False}}]
@@ -82,34 +83,36 @@ def tools_for(skills, allow_agent):
     return specs
 
 
-def execute(case, repo, output, repetitions, model, judge, judge_transport='api', scoring='native',
-            ablation='none', arm='with'):
-    """Run the case `repetitions` times. arm `without` is the baseline of
-    --ablation with-without: what `claude plugin eval` leaves out of its
-    no-plugin arm, it leaves out too, every skill and hook of the case's
-    plugins, and sends the case's baseline prompt, the user's request in plain
-    words, in place of its prompt; a with-only grader is kept as an indicator,
-    outside the score. A case with an outcome check has it run on a copy of
-    each run's final tree, with the run's last message, in either arm."""
-    judge_profile = {**profile(judge_transport, scoring), 'requested_model': judge}
-    no_skill = arm == 'without'
-    if arm not in ('with', 'without') or (no_skill and ablation != 'with-without'):
-        raise ValueError('The without arm runs only under --ablation with-without')
+def unable_run(case, complete, reason, **fields):
+    """A run that couldn't be judged: every grader unable, or, in a complete
+    rate run, its outcome."""
+    if complete:
+        return {'status': 'unable', 'reason': reason, 'outcome': outcome.unable(reason), **fields}
+    return summarize_run([unavailable(g, 'execution', reason) for g in case['graders']]) | fields
+
+
+def execute(case, repo, output, repetitions, model, complete=False):
+    """Run the case `repetitions` times through the app-server.
+
+    The follow rate (complete False): with the case's skills and hooks
+    installed, sent its prompt, each run graded by its graders, an llm grader
+    by Codex on its pinned judge model. The complete rate (complete True):
+    no skill, no hook, no Skill tool, and a private home as well as a private
+    CODEX_HOME, so nothing installed on the machine is within reach; sent the
+    case's baseline-prompt.md, no grader run, and its outcome check run on a
+    copy of the run's final tree, with the run's last message."""
+    judge_profile = None if complete else profile('codex')
     try:
-        selected = selected_skills(case)
-        if no_skill:
-            selected = {}
-        if judge not in (('codex', CODEX_JUDGE_MODEL) if judge_transport == 'codex'
-                         else ('haiku', PROFILE['model']) if scoring == 'native' else ('opus', judge_profile['model'])):
-            raise ValueError('Judge model override does not match the selected scoring profile')
+        selected = {} if complete else selected_skills(case)
+        if complete and not (case.get('post_check') and case.get('baseline_prompt')):
+            raise ValueError('The complete rate runs only a case with an outcome check and a baseline prompt')
         if set(case['settings']) - {'tags', 'max_turns', 'timeout_seconds', 'allowed_tools'}:
             raise ValueError('Unsupported execution settings')
         if set(case['meta'].get('context', {})) - {'scaffold_script'}:
             raise ValueError('Unsupported context settings')
     except (ValueError, OSError) as exc:
-        return {'runs': [summarize_run([unavailable(g, 'execution', str(exc)) for g in case['graders']])
-                         | {'outcome': outcome.unable(str(exc)) if case.get('post_check') else None}
-                         for _ in range(repetitions)], 'execution_model': [None] * repetitions, 'judge': judge_profile}
+        return {'runs': [unable_run(case, complete, str(exc)) for _ in range(repetitions)],
+                'execution_model': [None] * repetitions, 'judge': judge_profile}
     results, models = [], []
     for repetition in range(1, repetitions + 1):
         root = output / f'run-{repetition}'
@@ -119,7 +122,11 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
         try:
             script = case['meta'].get('context', {}).get('scaffold_script')
             if script:
-                scaffold = run(['bash', str(case['path'] / script)], project, root / 'scaffold', 120)
+                # From a copy of the case with no outcome check in it: the
+                # scaffold never sees a post-check* file.
+                source = root / 'case'
+                shutil.copytree(case['path'], source, ignore=outcome.hidden)
+                scaffold = run(['bash', str(source / script)], project, root / 'scaffold', 120)
                 if scaffold['returncode'] or scaffold['timeout']:
                     raise ValueError('Scaffold failed; see scaffold logs')
             # Skill installation is harness state, not a task working-tree edit.
@@ -127,10 +134,6 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
             for name, path in selected.items():
                 shutil.copytree(path, installed / name, ignore=shutil.ignore_patterns('tests'))
             before = snapshot(project)
-            if scoring == 'evidence-v2':
-                from .collector import capture
-                baseline = capture(project)
-                (root / 'collector-before.json').write_text(json.dumps(baseline, indent=2) + '\n')
             (root / 'files-before.json').write_text(json.dumps(before, indent=2) + '\n')
             links, depths, state_lock = [], {}, threading.Lock()
             allocated_threads = 1
@@ -138,7 +141,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                 private_skills = Path(private) / 'skills'; private_skills.mkdir()
                 for name in selected:
                     (private_skills / name).symlink_to((installed / name).resolve(), target_is_directory=True)
-                hook_plan = install_hooks([] if no_skill else selected_hooks(case), root, Path(private))
+                hook_plan = install_hooks([] if complete else selected_hooks(case), root, Path(private))
                 auth_home = Path(os.environ.get('CODEX_HOME', str(Path.home() / '.codex')))
                 if (auth_home / 'auth.json').is_file():
                     shutil.copyfile(auth_home / 'auth.json', Path(private) / 'auth.json')
@@ -148,9 +151,13 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                     for path in parent.glob('*/SKILL.md')]
                 env = {k: v for k, v in os.environ.items() if not k.startswith('CODEX_')}
                 env['CODEX_HOME'] = private
+                if complete:
+                    # Nothing of the machine's: no ~/.agents/skills, no user config.
+                    home = Path(private) / 'home'; home.mkdir()
+                    env['HOME'] = str(home)
                 delivery_token = secrets.token_hex(32)
                 env['DISTILL_LOOP_CAPTURE_TOKEN'] = delivery_token
-                specs = tools_for(selected, 'Agent' in case['settings'].get('allowed_tools', []))
+                specs = tools_for(selected, 'Agent' in case['settings'].get('allowed_tools', []), complete)
                 params = {'cwd': str(project), 'approvalPolicy': 'never', 'sandbox': 'workspace-write',
                     'dynamicTools': specs, 'config': {'skills.config': disabled, 'features.multi_agent': False,
                         'features.apps': False,
@@ -218,7 +225,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                             server.request('hooks/list', {'threadId': root_id})
                         prompt = case['prompt']
                         invocation = '/' + case['skill'].name
-                        if no_skill and case.get('baseline_prompt'):
+                        if complete:
                             prompt = case['baseline_prompt']
                         elif prompt == invocation or prompt.startswith(invocation + ' '):
                             prompt = '$' + prompt[1:]
@@ -228,7 +235,7 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
                     for i, path in enumerate(sorted(Path(private).glob('sessions/**/*.jsonl'))):
                         shutil.copyfile(path, root / f'rollout-{i}.jsonl')
             process = json.loads((root / 'transport/process.json').read_text())
-            verify_copies(hook_plan, [] if no_skill else selected_hooks(case))
+            verify_copies(hook_plan, [] if complete else selected_hooks(case))
             wire = [json.loads(line) for line in (root / 'transport/wire.jsonl').read_text().splitlines()]
             stdout = [json.loads(line) for line in (root / 'transport/stdout').read_text().splitlines()]
             evidence = transform(wire, root_id, links, process, project, stdout, hook_plan)
@@ -238,32 +245,29 @@ def execute(case, repo, output, repetitions, model, judge, judge_transport='api'
             after = snapshot(project)
             (root / 'files-after.json').write_text(json.dumps(after, indent=2) + '\n')
             evidence['created_files'] = created(before, after)
-            checked = (outcome.check(project, case['post_check'], root / 'outcome', evidence.get('last_message'))
-                       if case.get('post_check') else None)
-            if scoring == 'evidence-v2':
-                from .collector import collect
-                evidence['collector_artifacts'] = collect(project, baseline, case['path'] / 'post-check.sh', root / 'collector')
+            if complete:
+                (root / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
+                checked = outcome.check(project, case['post_check'], root / 'outcome', evidence.get('last_message'))
+                results.append({'status': checked['status'], 'outcome': checked, 'execution_model': actual_model,
+                                'evidence_path': str(root / 'evidence.json'),
+                                'duration_seconds': round(time.monotonic() - started_at, 3), 'usage': codex_usage(wire),
+                                'transport': str(root / 'transport'), 'runtime': 'app-server'})
+                models.append(actual_model)
+                continue
             evidence['delivery_capture_token'] = delivery_token
             evidence['delivery_capture_root'] = str(project)
             from .delivery import attach
             attach(case, evidence, project)
             (root / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
-            options = {'scoring': scoring, 'task_prompt': case['prompt']} if scoring != 'native' else {}
-            judges = {'claude-cli': CLIJudge, 'codex': CodexJudge}
-            judgments = [grade(g, evidence, project, judges[judge_transport](root / 'judges' / g['name'], scoring), **options)
-                         if judge_transport in judges else grade(g, evidence, project, **options) for g in case['graders']]
-            if ablation == 'with-without':
-                judgments = [indicator(g, j.get('passed'), j.get('evidence')) if with_only(g) else j
-                             for g, j in zip(case['graders'], judgments)]
-            results.append(summarize_arm(judgments, None if evidence['complete'] else '; '.join(evidence['limitations'])) |
+            judgments = [grade(g, evidence, project, CodexJudge(root / 'judges' / g['name'])) for g in case['graders']]
+            results.append(summarize_run(judgments, None if evidence['complete'] else '; '.join(evidence['limitations'])) |
                 {'execution_model': actual_model, 'evidence_path': str(root / 'evidence.json'),
                  'duration_seconds': round(time.monotonic() - started_at, 3), 'usage': codex_usage(wire),
                  'transport': str(root / 'transport'), 'runtime': 'app-server', 'model_turns': evidence.get('model_calls'),
-                 'root_model_turns': evidence.get('root_model_calls'), 'outcome': checked})
+                 'root_model_turns': evidence.get('root_model_calls')})
         except (ValueError, OSError, ProtocolError) as exc:
-            results.append(summarize_run([unavailable(g, 'execution', str(exc)) for g in case['graders']]) |
-                           {'execution_model': actual_model, 'runtime': 'app-server', 'transport': str(root / 'transport'),
-                            'duration_seconds': round(time.monotonic() - started_at, 3), 'usage': None,
-                            'outcome': outcome.unable(str(exc)) if case.get('post_check') else None})
+            results.append(unable_run(case, complete, str(exc), execution_model=actual_model, runtime='app-server',
+                                      transport=str(root / 'transport'),
+                                      duration_seconds=round(time.monotonic() - started_at, 3), usage=None))
         models.append(actual_model)
     return {'runs': results, 'execution_model': models, 'judge': judge_profile, 'runtime': 'app-server'}

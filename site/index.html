@@ -13,72 +13,12 @@
   <main class="viz-root">
     <header>
       <h1>Skills eval benchmark</h1>
-      <p class="lede">Each period runs every skill's behaviour evals once, by hand, on one model, through Claude Code or
-        Codex, three runs a case. A model's label names its vendor.
-        A skill's mean score is the mean of its cases' scores, a case's score the mean of its scored runs' weighted
-        grader scores. Read from <a href="bench.db">bench.db</a> in the browser.
+      <p class="lede">Each benchmark run measures one model on the skills' cases two ways: the complete rate, how often it
+        reaches a task's outcome with no skill loaded, and the follow rate, how well it follows a skill's instructions
+        with the skill loaded. Read from <a href="bench.db">bench.db</a> in the browser.
         Source: <a href="https://github.com/jackey8616/skills">jackey8616/skills</a>.</p>
-      <p id="status" class="note" role="status">Loading…</p>
+      <p id="status" class="note" role="status">No data yet.</p>
     </header>
-
-    <section id="skills-section" hidden>
-      <h2>Mean score by skill</h2>
-      <p class="note">One chart a skill, every period left to right, numbered as in the table of periods, and a line per model
-        through its own periods, so one model's score is never joined to another's. A point is the mean score with the
-        skill: whether the skill was followed, by its cases' graders. A hollow point is a partial period: some runs didn't finish.
-        Hover a point for its score and period. Choose a skill to see its cases.</p>
-      <p id="skills-key" class="note keys"></p>
-      <div id="skills" class="grid"></div>
-    </section>
-
-    <section id="models-section" hidden>
-      <h2>Models</h2>
-      <p class="note">Each skill's mean score on each model at one commit, each vendor on one version of its own CLI
-        (<code>claude --version</code>, <code>codex --version</code>), so the skills, the cases and each CLI are the same and
-        only the model differs. Pick any commit and any version of each CLI; by default, the newest combination two or more
-        models ran. A model's figure is its mean score with the skill on only the cases every compared model scored, with
-        their count of the row's cases, unavailable when there are none, so a partial period can't reverse a ranking.
-        Under it is how many cases the model scored, and, for a skill whose cases have an outcome check, how often a run
-        reached the task's outcome with the skill and without it, on the cases that ran in both. Each model's latest complete period there,
-        else its newest partial one, marked partial; a model with no period there shows –. Choose a skill to see its cases.</p>
-      <div id="models"></div>
-    </section>
-
-    <section id="cases-section" hidden>
-      <h2>Cases: <select id="skill-pick" aria-label="Skill"></select> in <select id="period-pick" aria-label="Period"></select></h2>
-      <p class="note">A case has several graders, each a check on one run. Its <strong>score</strong> is the share of its graders
-        a run passed, weighted, averaged over the period's runs that were scored, as <code>evals.py</code>'s report gives each
-        run's (a period recorded earlier: as <code>claude plugin eval --json</code> gave it). A run that couldn't be scored
-        counts as errored, and its period is partial.
-        <strong>Runs all passed</strong> counts the runs that passed every grader. So a case can score 75% with no run
-        passing: each run missed one grader of four. The tables show one period, the latest unless you pick another;
-        the picker groups the periods by model. <strong>Change</strong> is the case's score against the previous period of
-        the same model, none when the model has no earlier one, so a change of model never reads as a change in the skill.
-        Choose a case to see how many runs passed each grader.</p>
-      <h3 class="sub">Is the result better with the skill?</h3>
-      <p class="note">A case whose task has an outcome without the skill has an <strong>outcome check</strong>: a script run on
-        a copy of each run's final tree, a hidden test among its checks, that holds for an agent that never heard of the
-        skill. A period run with <code>--ablation with-without</code> runs those cases again with no skill loaded, sent the
-        user's request in plain words, and each case runs ten times in each arm. The table counts the runs that reached
-        the outcome, of the runs scored, in each arm, and puts each arm's tokens and time a run beside it, since a skill
-        can raise the outcome and cost more. The score above asks something else, whether the skill was followed, and is
-        shown with the skill only: a run without it can't follow it.</p>
-      <div id="effect"></div>
-      <h3 class="sub">Cases</h3>
-      <div class="cases-layout">
-        <div class="scroll"><table id="cases"></table></div>
-        <aside id="case-detail" class="detail" aria-live="polite"></aside>
-      </div>
-    </section>
-
-    <section id="periods-section" hidden>
-      <h2>Periods</h2>
-      <p class="note">What each period ran on: the vendor, the model, its CLI's version, and the judge of its LLM graders.
-        A score can move because any of these, a skill or a case changed: compare them between two periods. A period
-        records its token counts; one recorded before them has a cost in USD instead.</p>
-      <div class="scroll"><table id="periods"></table></div>
-    </section>
   </main>
-  <div id="tip" class="tip" hidden></div>
 </body>
 </html>

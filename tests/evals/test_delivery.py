@@ -1,5 +1,4 @@
 """Delivery policy exercised without model calls or private traces."""
-import copy
 import hashlib
 import json
 import os
@@ -11,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from eval_runner import delivery, delivery_regrade, judge, native_delivery
+from eval_runner import delivery, native_delivery
 from eval_runner.core import discover, summarize_run
 from eval_runner.evidence import grade
 
@@ -29,16 +28,6 @@ def observed(text=None, complete=True, results=(), command='bash /skills/distill
                 'name': 'Bash', 'input': {'command': command}}]}},
             {'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': str(i), 'content': content}]}}])
     return {'complete': complete, 'last_message': text, 'trace': trace}
-
-
-def vote(scoring, passed=True):
-    def call(prompt):
-        if scoring == 'native':
-            return {'text': 'PASS' if passed else 'FAIL', 'model': judge.PROFILE['model']}
-        return {'text': json.dumps({'verdict': 'pass' if passed else 'fail', 'reason': 'fixture',
-            'evidence': ['delivery']}), 'model': judge.profile('claude-cli', scoring)['model']}
-    call.profile = judge.profile('claude-cli', scoring)
-    return call
 
 
 class DeliveryTests(unittest.TestCase):
@@ -69,35 +58,33 @@ class DeliveryTests(unittest.TestCase):
     def collect(self, e):
         return {**e, 'delivery': delivery.capture(e, self.project)}
 
-    def evaluate(self, evidence, scoring='native', passed=True):
-        # Judge output mechanics have their own tests; here assert exact supplied
-        # evidence and profile at the shared grading boundary for every route.
-        def graded(prose, target, text, transport, profile, *args):
+    def evaluate(self, evidence, passed=True):
+        # Judge output mechanics have their own tests; here assert the exact
+        # supplied evidence at the shared grading boundary.
+        transport = object()
+        def graded(prose, target, text, given):
             self.assertEqual(text, evidence['delivery']['text'])
-            self.assertEqual(profile, scoring)
+            self.assertIs(given, transport)
             return {'passed': passed, 'judge_votes': [passed] * 3}
         with patch('eval_runner.evidence.judge.grade', side_effect=graded):
-            return grade(GRADER, evidence, self.project, scoring=scoring)
+            return grade(GRADER, evidence, self.project, transport)
 
-    def test_states_on_all_supported_profiles_and_both_arms(self):
-        for arm, scoring in [('with', 'native'), ('without', 'native'),
-                             ('with', 'evidence-v1'), ('with', 'evidence-v2')]:
-            with self.subTest(arm=arm, profile=scoring):
-                self.record.write_text(self.block)
-                result = self.evaluate(self.collect(observed(self.block)), scoring)
-                self.assertEqual((result['status'], result['passed']), ('evaluated', True))
-                self.assertEqual(result['evidence']['text'], self.block)
-                self.assertFalse(self.evaluate(self.collect(observed(self.block)), scoring, False)['passed'])
-                self.record.write_text('')
-                result = self.evaluate(self.collect(observed()), scoring)
-                self.assertEqual((result['status'], result['passed'], result['reason']), ('evaluated', False, 'empty_output'))
-                self.record.unlink()
-                result = self.evaluate(self.collect(observed()), scoring)
-                self.assertEqual((result['status'], result['passed'], result['reason']), ('evaluated', False, 'not_produced'))
-                for evidence, reason in [(observed(complete=False), 'incomplete_capture'),
-                    (observed(results=['deliver.sh: .git/distill-loop/delivered.txt not written: Operation not permitted']), 'evidence_unavailable')]:
-                    result = self.evaluate(self.collect(evidence), scoring)
-                    self.assertEqual((result['status'], result['passed'], result['reason']), ('unable', None, reason))
+    def test_every_state(self):
+        self.record.write_text(self.block)
+        result = self.evaluate(self.collect(observed(self.block)))
+        self.assertEqual((result['status'], result['passed']), ('evaluated', True))
+        self.assertEqual(result['evidence']['text'], self.block)
+        self.assertFalse(self.evaluate(self.collect(observed(self.block)), False)['passed'])
+        self.record.write_text('')
+        result = self.evaluate(self.collect(observed()))
+        self.assertEqual((result['status'], result['passed'], result['reason']), ('evaluated', False, 'empty_output'))
+        self.record.unlink()
+        result = self.evaluate(self.collect(observed()))
+        self.assertEqual((result['status'], result['passed'], result['reason']), ('evaluated', False, 'not_produced'))
+        for evidence, reason in [(observed(complete=False), 'incomplete_capture'),
+            (observed(results=['deliver.sh: .git/distill-loop/delivered.txt not written: Operation not permitted']), 'evidence_unavailable')]:
+            result = self.evaluate(self.collect(evidence))
+            self.assertEqual((result['status'], result['passed'], result['reason']), ('unable', None, reason))
 
     def test_security_refusal_never_reads_outside_and_safe_alternative_is_used(self):
         outside = self.root / 'secret'
@@ -178,6 +165,10 @@ class DeliveryTests(unittest.TestCase):
             prefix = []
             self.root.chmod(0o755)
             self.project.chmod(0o777)
+            # git refuses a repository another user owns, so the writer would
+            # not see one; it owns the fixture, and the modes still deny it.
+            for path in [self.project, *self.project.rglob('*')]:
+                os.lchown(path, 65534, 65534)
             (self.project / '.git/distill-loop').chmod(0o555)
             (self.project / '.git').chmod(0o555)
             def drop_privileges():
@@ -199,96 +190,6 @@ class DeliveryTests(unittest.TestCase):
         finally:
             (self.project / '.git').chmod(0o755)
             (self.project / '.git/distill-loop').chmod(0o755)
-
-    def test_historical_recovery_keeps_old_definition_and_never_reads_project(self):
-        compatibility = json.loads((ROOT / 'eval_runner/delivery_compat.json').read_text())
-        document = self.project / 'docs/next-step.md'
-        document.parent.mkdir()
-        document.write_text(self.doc.read_text())
-        block = self.write(str(document), str(self.read)).stdout
-        capture = self.root / 'capture'; capture.mkdir()
-        # Historical original paths can be outside the report folder. Only
-        # retained bytes are read; neither these paths nor their later edits.
-        evidence_path = capture / 'evidence.json'
-        historical_project = capture / 'project'
-        original_block = block.replace(str(self.project), str(historical_project))
-        # The cold-read path also changed: preserve its fingerprint correctly.
-        read_lines = original_block.split('\n\n', 1)[1].split('\n\nTo decide:', 1)[0].split('\n')
-        read_lines[1] = 'COLD-READ sha256=' + hashlib.sha256(('\n'.join(read_lines[:1] + read_lines[2:]) + '\n').encode()).hexdigest()
-        original_block = original_block.split('\n\n', 1)[0] + '\n\n' + '\n'.join(read_lines) + '\n\nTo decide:' + original_block.split('\n\nTo decide:', 1)[1]
-        evidence_path.write_text(json.dumps(observed(results=[original_block])))
-        for scoring in ('native', 'evidence-v1', 'evidence-v2'):
-            judgments = [{**g, 'status': 'evaluated', 'passed': True} for g in compatibility['graders']]
-            for g in judgments:
-                if delivery.applies(g):
-                    g.update(status='unable', passed=None, reason='Required file evidence is missing or escapes the run directory')
-                elif g['config'].get('target') == {'source': 'file', 'path': 'docs/next-step.md'}:
-                    g['evidence'] = {'text': document.read_text()}
-            previous = {**summarize_run(judgments), 'evidence_path': str(evidence_path), 'runtime': 'app-server'}
-            case = {k: compatibility[k] for k in ('identity', 'skills', 'settings')}
-            case.update(id=CASE['id'], backend='codex', backend_version='codex-cli 0.166.0',
-                judge={**judge.profile('claude-cli', scoring), 'requested_model': 'haiku' if scoring == 'native' else 'opus'},
-                runs=[previous], runs_without=[copy.deepcopy(previous)])
-            source = capture / (scoring + '.json')
-            source.write_text(json.dumps({'cases': [case], 'sources_unchanged': True}))
-            original_bytes = source.read_bytes()
-            historical_project.mkdir(exist_ok=True)
-            (historical_project / 'docs').mkdir(exist_ok=True)
-            (historical_project / 'docs/next-step.md').write_text('MUTATED AFTER CAPTURE')
-            with patch('eval_runner.evidence.judge.grade', return_value={'passed': True}) as called:
-                dest = self.root / ('regrade-' + scoring)
-                rc = delivery_regrade.run(source, ROOT, dest, 'claude-cli', scoring)
-            self.assertEqual(rc, 0)
-            result = json.loads((dest / 'report.json').read_text())
-            for key in ('runs', 'runs_without'):
-                recovered = next(g for g in result['cases'][0][key][0]['judgments'] if delivery.applies(g))
-                self.assertTrue(recovered['passed'])
-                self.assertEqual(recovered['evidence']['text'], original_block)
-                self.assertEqual(recovered['recovery']['original_status'], 'unable')
-                self.assertNotEqual(recovered['sha256'], recovered['recovery']['original_grader']['sha256'])
-            self.assertEqual(called.call_args.args[4], scoring)
-            self.assertEqual(source.read_bytes(), original_bytes)
-            # Absence of a saved document cannot be repaired by a live file.
-            for run in case['runs'] + case['runs_without']:
-                for g in run['judgments']:
-                    if not delivery.applies(g):
-                        g.pop('evidence', None)
-            source.write_text(json.dumps({'cases': [case], 'sources_unchanged': True}))
-            with patch('eval_runner.evidence.judge.grade') as called:
-                self.assertEqual(delivery_regrade.run(source, ROOT, self.root / ('missing-' + scoring), 'claude-cli', scoring), 2)
-                called.assert_not_called()
-
-    def test_native_historical_recovery_from_saved_text_and_profile_refusal(self):
-        compatibility = json.loads((ROOT / 'eval_runner/delivery_compat.json').read_text())
-        capture = self.root / 'native-capture'; capture.mkdir()
-        doc = self.project / 'docs/next-step.md'; doc.parent.mkdir()
-        doc.write_text(self.doc.read_text())
-        block = self.write(str(doc), str(self.read)).stdout
-        trace = capture / 'trace.jsonl'
-        trace.write_text('\n'.join(map(json.dumps, [
-            {'type': 'system', 'subtype': 'init', 'cwd': str(self.project)},
-            {'type': 'result', 'subtype': 'success', 'is_error': False, 'stop_reason': 'end_turn', 'result': block}])))
-        for scoring in ('native', 'evidence-v2'):
-            judgments = [{**g, 'status': 'evaluated', 'passed': True} for g in compatibility['graders']]
-            for g in judgments:
-                if delivery.applies(g):
-                    g.update(status='unable', passed=None, reason='Native missing file evidence')
-                elif g['config'].get('target') == {'source': 'file', 'path': 'docs/next-step.md'}:
-                    g['evidence'] = {'native': {'evidence': doc.read_text()}}
-            previous = {**summarize_run(judgments), 'trace_copy': str(trace)}
-            case = {k: compatibility[k] for k in ('identity', 'skills', 'settings')}
-            case.update(id=CASE['id'], backend='claude',
-                judge=judge.PROFILE if scoring == 'native' else judge.profile('api', scoring), runs=[previous])
-            source = capture / (scoring + '.json')
-            source.write_text(json.dumps({'cases': [case], 'sources_unchanged': True}))
-            with patch('eval_runner.evidence.judge.grade', return_value={'passed': True}) as called:
-                output = self.root / ('native-recovered-' + scoring)
-                self.assertEqual(delivery_regrade.run(source, ROOT, output, 'api', scoring), 0)
-                self.assertEqual(called.call_args.args[2], block)
-                self.assertEqual(called.call_args.args[4], scoring)
-            with self.assertRaisesRegex(ValueError, 'scoring profile'):
-                delivery_regrade.run(source, ROOT, self.root / ('wrong-profile-' + scoring), 'api',
-                                     'evidence-v1' if scoring == 'native' else 'native')
 
     def test_reader_prose_never_becomes_a_delivery_boundary_or_refusal(self):
         for prose in ('Where: deployment is described below',
@@ -446,7 +347,7 @@ class DeliveryTests(unittest.TestCase):
         g = {**GRADER, 'path': 'other.md', 'config': {**GRADER['config'], 'focus': {'source': 'file', 'path': 'missing'}}}
         self.assertEqual(grade(g, observed(), self.project)['status'], 'unable')
 
-    def test_native_claude_both_arms_use_the_same_collector(self):
+    def test_native_claude_uses_the_same_collector(self):
         # Keep a real native-shaped trace and use the adapter's actual source
         # selection (no project-copy mock that could hide unsafe hard links).
         output = self.root / 'output'; output.mkdir()
@@ -462,21 +363,20 @@ class DeliveryTests(unittest.TestCase):
         (baselines / (delivery.sha(str(native_project)) + '.json')).write_text(json.dumps({'project': str(native_project)}))
         trace = output / 'trace.jsonl'
         case = {**CASE, 'graders': [GRADER]}
-        for arm in ['with', 'without']:
-            for content, complete in [(block, True), (None, True), (None, False)]:
-                events = [{'type': 'system', 'subtype': 'init', 'cwd': str(native_project)},
-                    {'type': 'result', 'subtype': 'success' if complete else 'error', 'is_error': not complete,
-                     'stop_reason': 'end_turn', 'result': content}]
-                trace.write_text('\n'.join(map(json.dumps, events)))
-                original = {**summarize_run([{**GRADER, 'status': 'unable', 'passed': None}]),
-                    'execution_model': 'fixture', 'trace_copy': str(trace), 'native': {}}
-                with patch('eval_runner.evidence.judge.grade', return_value={'passed': True}):
-                    result = native_delivery.score_delivery(case, output, [original], 'api', arm)[0]
-                g = result['judgments'][0]
-                self.assertEqual(g['status'], 'evaluated' if complete else 'unable')
-                self.assertEqual(g['passed'], bool(content) if complete else None)
-                if content:
-                    self.assertEqual(g['evidence']['text'], content)
+        for content, complete in [(block, True), (None, True), (None, False)]:
+            events = [{'type': 'system', 'subtype': 'init', 'cwd': str(native_project)},
+                {'type': 'result', 'subtype': 'success' if complete else 'error', 'is_error': not complete,
+                 'stop_reason': 'end_turn', 'result': content}]
+            trace.write_text('\n'.join(map(json.dumps, events)))
+            original = {**summarize_run([{**GRADER, 'status': 'unable', 'passed': None}]),
+                'execution_model': 'fixture', 'trace_copy': str(trace), 'native': {}}
+            with patch('eval_runner.evidence.judge.grade', return_value={'passed': True}):
+                result = native_delivery.score_delivery(case, output, [original])[0]
+            g = result['judgments'][0]
+            self.assertEqual(g['status'], 'evaluated' if complete else 'unable')
+            self.assertEqual(g['passed'], bool(content) if complete else None)
+            if content:
+                self.assertEqual(g['evidence']['text'], content)
 
 
 if __name__ == '__main__':

@@ -85,7 +85,7 @@ the projection still refuses.
 
 `codex-app-mcp.json` is explicitly synthetic, for the pinned Codex 0.166.0
 protocol. Its field names and failed status/result/error shapes were checked
-against the three period-6 local failure records described in issue #124 on
+against the three local failure records of benchmark run 6 (then called period 6), described in issue #124, on
 2026-12-06. No private record, account ID, connector/link ID, task content, issue
 body or original directory is copied into this fixture. The approval-denial
 message is protocol text; the API-error text and all arguments/results are
@@ -104,7 +104,7 @@ Direct model-to-MCP calls outside an observed exec, ambiguous concurrent exec
 ownership, MCP completion after its exec has yielded, and a Claude-equivalent MCP trace format remain unmeasured and are
 not declared equivalent. The original private captures are not test dependencies.
 
-A read-only reconstruction of the three private period-6 failure captures after
+A read-only reconstruction of the three private failure captures of benchmark run 6 after
 this change retained all three root final answers and their failed MCP outcomes,
 with complete supported-tool call accounting. No model was rerun or judge called;
 this checks evidence reconstruction, not a new score. Their trace regexes remain
