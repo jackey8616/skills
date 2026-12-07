@@ -737,24 +737,34 @@ test("index.html holds the status line and the container app.js fills in, and lo
 // ---- The Partial report ----------------------------------------------------------
 
 test("on the committed bench.db, the Partial report lists each partial shown run's cases that errored or fell short, as the result tables hold them", () => {
-  // Each partial run is shown at its own commit.
-  const partial = query(COMMITTED, "SELECT id FROM benchmark_runs WHERE partial = 1").map((r) => r[0]);
-  assert.deepEqual(partial, [3]);
-  const sha3 = query(COMMITTED, "SELECT commit_sha FROM benchmark_runs WHERE id = 3")[0][0];
-  const report = app.partialReport(committed, app.blockAt(committed, sha3));
-  assert.deepEqual(report.map((p) => p.run.id), partial);
-  for (const { run, items } of report) {
+  // Each partial run is shown at its own commit, beside the other runs there.
+  const partial = query(COMMITTED, "SELECT id FROM benchmark_runs WHERE partial = 1 ORDER BY id").map((r) => r[0]);
+  assert.ok(partial.includes(3));
+  const commitOf = (id) => query(COMMITTED, `SELECT commit_sha FROM benchmark_runs WHERE id = ${id}`)[0][0];
+  for (const id of partial) {
+    const report = app.partialReport(committed, app.blockAt(committed, commitOf(id)));
+    const { run, items } = report.find((p) => p.run.id === id);
+    const others = query(COMMITTED, `SELECT id FROM benchmark_runs WHERE commit_sha = '${commitOf(id)}' AND id != ${id}`).map((r) => r[0]);
     const want = [];
     for (const kind of ["complete", "follow"]) {
-      for (const [skill, c, runs, errors, usage] of query(COMMITTED, `SELECT skill, case_name, runs, errors, usage_runs FROM ${kind}_results
-        WHERE benchmark_run_id = ${run.id} AND (errors > 0 OR runs < ${run[`${kind}_runs_per_case`]}) ORDER BY skill, case_name`)) {
-        // A complete rate item is a case's side: every committed row's is without the skill.
-        want.push({ kind, skill, case: c, arm: kind === "complete" ? "without" : null, runs, of: run[`${kind}_runs_per_case`], errors, usage, missing: false });
+      const arm = kind === "complete" ? "arm" : "NULL";
+      const of = run[`${kind}_runs_per_case`];
+      for (const [skill, c, side, runs, errors, usage] of query(COMMITTED, `SELECT skill, case_name, ${arm}, runs, errors, usage_runs FROM ${kind}_results
+        WHERE benchmark_run_id = ${id} AND (errors > 0 OR runs < ${of})`)) {
+        want.push({ kind, skill, case: c, arm: side, runs, of, errors, usage, missing: false });
+      }
+      // A case's side another run at the commit has and this one lacks.
+      for (const [skill, c, side] of others.length ? query(COMMITTED, `SELECT DISTINCT skill, case_name, ${arm} FROM ${kind}_results o
+        WHERE benchmark_run_id IN (${others.join(", ")}) AND NOT EXISTS (SELECT 1 FROM ${kind}_results m WHERE m.benchmark_run_id = ${id}
+        AND m.skill = o.skill AND m.case_name = o.case_name AND ${kind === "complete" ? "m.arm = o.arm" : "1"})`) : []) {
+        want.push({ kind, skill, case: c, arm: side, runs: 0, of, errors: 0, usage: null, missing: true });
       }
     }
-    assert.deepEqual(items, want);
+    const order = (i) => `${i.kind === "complete" ? 0 : 1}\u0000${i.skill}\u0000${i.case}\u0000${["with", "without"].indexOf(i.arm)}`;
+    want.sort((x, y) => (order(x) < order(y) ? -1 : order(x) > order(y) ? 1 : 0));
+    assert.deepEqual(items, want, `run ${id}`);
+    assert.ok(items.length > 0, `partial run ${id} has cases that explain it`);
   }
-  assert.ok(report[0].items.length > 0, "the committed partial run has cases that explain it");
   const three = pageAt(3);
   const section = three.match(/<section id="partial">[\s\S]*?<\/section>/)[0];
   const at = (id) => three.indexOf(`<section id="${id}">`);
