@@ -37,6 +37,20 @@ It fetches the same `install.sh` through the GitHub API rather than `raw.githubu
 
 Each new container installs `main` as it is then. To upgrade a session that's already running, run the command in it and start a new session. See [cloud environments](https://code.claude.com/docs/en/cloud-environments) for the setup script and network access.
 
+### Codex Cloud
+
+Codex Cloud doesn't load skills from `~/.agents/skills`: per its [cloud environments](https://developers.openai.com/codex/environments/cloud-environments) docs, only skills stored in the repository are available in cloud tasks. So install into the repository's `.agents/skills/`, which Codex scans from the working directory up to the repository root. Put this in the environment's setup script, which runs from the repository checkout:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jackey8616/skills/main/install.sh -o /tmp/install.sh && bash /tmp/install.sh --repo .
+```
+
+The task's agent phase has no network, so the skills have to be in place when setup ends. The line downloads to a file before running it: with `curl … | bash`, a failed download hands bash nothing, and setup reports success with nothing installed.
+
+`--repo <dir>` installs into the root of the repository `<dir>` is in, and nowhere in `$HOME`. It lists each skill it installs, and its manifest, in the repository's `.git/info/exclude`, so they can't be committed by accident and stay out of `git status` and of the diff `review-loop` reviews. Your own skills in `.agents/skills/` stay visible to git. Upgrades work as above; `bash install.sh --repo . --uninstall` removes the skills and their exclude lines. Pin a version with `SKILLS_REF=<tag-or-commit>` before `bash`.
+
+Not yet confirmed: that Codex Cloud loads skills from an untracked, git-excluded `.agents/skills/`, and that a cached environment reruns its setup script after you change it. If your tasks don't list the skills, commit them instead: `git add -f .agents/skills`.
+
 Test the installer (offline, throwaway `$HOME`):
 
 ```bash

@@ -3,6 +3,7 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/jackey8616/skills/main/install.sh | bash
 #   curl -fsSL https://raw.githubusercontent.com/jackey8616/skills/main/install.sh | bash -s -- --uninstall
+#   bash install.sh --repo <dir> [--uninstall]
 #
 # Re-run to upgrade. Nothing updates on its own.
 #
@@ -10,6 +11,12 @@
 # in each directory records which skills this script owns, so a skill removed
 # or renamed upstream is removed here too, and directories it doesn't own are
 # never touched.
+#
+# --repo <dir> installs into <repository root>/.agents/skills instead, for
+# Codex Cloud, which loads skills from the repository but not from $HOME. The
+# skills it owns and its manifest are listed in the repository's
+# .git/info/exclude, so they can't be committed by accident and stay out of
+# git status and diffs; --uninstall takes that list out again.
 #
 # Env:
 #   SKILLS_REF       branch, tag, or commit to install (default: main)
@@ -25,12 +32,53 @@ DESTS=("$HOME/.claude/skills" "$HOME/.agents/skills")
 MANIFEST=".jackey8616-skills"
 
 mode=install
-case "${1:-}" in
-  "") ;;
-  --uninstall) mode=uninstall ;;
-  -h|--help) echo "usage: install.sh [--uninstall]   (SKILLS_REF=<ref> to pin)"; exit 0 ;;
-  *) echo "unknown option: $1" >&2; exit 2 ;;
-esac
+repo=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --uninstall) mode=uninstall ;;
+    --repo)
+      [ -n "${2:-}" ] || { echo "error: --repo needs a directory" >&2; exit 2; }
+      repo="$2"; shift ;;
+    -h|--help) echo "usage: install.sh [--repo <dir>] [--uninstall]   (SKILLS_REF=<ref> to pin)"; exit 0 ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+# --repo: install into the repository's .agents/skills, and keep what this
+# script owns there out of git through .git/info/exclude. Linked worktrees
+# share that file, so each worktree gets its own block, keyed by its root, and
+# installing or uninstalling in one leaves the others' blocks alone.
+exclude=""
+if [ -n "$repo" ]; then
+  root="$(git -C "$repo" rev-parse --show-toplevel 2>/dev/null)" \
+    || { echo "error: $repo is not inside a git work tree" >&2; exit 2; }
+  exclude="$(cd "$root" && git rev-parse --git-path info/exclude)"
+  case "$exclude" in /*) ;; *) exclude="$root/$exclude" ;; esac
+  DESTS=("$root/.agents/skills")
+fi
+EXCLUDE_BEGIN="# >>> $REPO: install.sh --repo ${root:-}"
+EXCLUDE_END="# <<< $REPO: install.sh --repo ${root:-}"
+
+# set_excludes [name...] — replace this worktree's block in $exclude with the
+# manifest and the given skills; with no names and no manifest, drop it. The
+# rest of the file, other worktrees' blocks included, is kept as it was.
+set_excludes() {
+  local rest=""
+  # Through the environment: awk -v would read backslashes in a path as escapes.
+  [ -f "$exclude" ] && rest="$(B="$EXCLUDE_BEGIN" E="$EXCLUDE_END" awk \
+    '$0 == ENVIRON["B"] { s = 1; next } $0 == ENVIRON["E"] { s = 0; next } !s' "$exclude")"
+  mkdir -p "$(dirname "$exclude")"
+  {
+    if [ -n "$rest" ]; then printf '%s\n' "$rest"; fi
+    if [ "$#" -gt 0 ] || [ -f "${DESTS[0]}/$MANIFEST" ]; then
+      echo "$EXCLUDE_BEGIN"
+      echo "/.agents/skills/$MANIFEST"
+      for name in "$@"; do echo "/.agents/skills/$name/"; done
+      echo "$EXCLUDE_END"
+    fi
+  } > "$exclude"
+}
 
 # Skill names listed in a manifest, one per line.
 owned() { [ -f "$1/$MANIFEST" ] && grep -v '^#' "$1/$MANIFEST" || true; }
@@ -53,7 +101,11 @@ if [ "$mode" = uninstall ]; then
       echo "  removed   $name"
     done
     rm -f "$dest/$MANIFEST"
+    if [ -n "$exclude" ]; then
+      rmdir "$dest" "$(dirname "$dest")" 2>/dev/null || true
+    fi
   done
+  if [ -n "$exclude" ]; then set_excludes; fi
   warn_stale_hooks
   echo "Uninstalled $REPO."
   exit 0
@@ -129,6 +181,7 @@ for dest in "${DESTS[@]}"; do
     echo "# $REPO @ $sha"
     for name in ${kept[@]+"${kept[@]}"}; do echo "$name"; done
   } > "$dest/$MANIFEST"
+  if [ -n "$exclude" ]; then set_excludes ${kept[@]+"${kept[@]}"}; fi
 done
 
 warn_stale_hooks
