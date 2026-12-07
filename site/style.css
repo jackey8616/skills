@@ -65,13 +65,15 @@ h3 { font-size: 1rem; margin: 16px 0 8px; }
 .sub { display: block; color: var(--text-secondary); font-size: 0.85em; font-weight: normal; }
 .partial-mark {
   display: inline-block;
-  margin-left: 4px;
-  padding: 0 4px;
-  border: 1px dashed var(--text-secondary);
-  border-radius: 3px;
-  color: var(--text-secondary);
+  margin-left: 6px;
+  padding: 0 7px;
   font-size: 0.75em;
   font-weight: normal;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  background: var(--surface-1);
+  border: 1px dashed var(--text-secondary);
+  border-radius: 999px;
   vertical-align: middle;
 }
 .keys { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; }
