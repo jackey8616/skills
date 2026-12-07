@@ -41,9 +41,10 @@ const STRINGS = {
     "table.skillAndCase": "Skill and case",
     "table.allCases": "all cases",
     "table.none": "None recorded.",
-    "block.commit": "Commit",
-    "block.alone": (model) => `${model} is not set beside the other models: no other model's latest run shares its ` +
-      "commit, and a different commit can change the cases.",
+    "section.at": (title, commit) => `${title} @ ${commit}`,
+    "commit.label": "Commit",
+    "commit.option": (sha, day, n) => `${sha} · ${day} · ${n} benchmark run${n === 1 ? "" : "s"}`,
+    "commit.link": "View on GitHub",
     "notShown.complete": "Not applicable: none of this skill's cases has an outcome check.",
     "notShown.follow": "No follow rate is recorded for this skill.",
 
@@ -91,7 +92,6 @@ const STRINGS = {
     "runs.time": "Time",
 
     "partialReport.title": "Partial report",
-    "partialReport.titleAt": (commit) => `Partial report @ ${commit}`,
     "partialReport.note": "What went short in each partial run shown above: the cases whose runs errored or fell short " +
       "of its runs per case, and those another run at the same commit has and it lacks. Why a run errored isn't " +
       "recorded: the database keeps no run's output.",
@@ -137,8 +137,10 @@ const STRINGS = {
     "table.skillAndCase": "Skill 與 case",
     "table.allCases": "所有 case",
     "table.none": "沒有紀錄。",
-    "block.commit": "Commit",
-    "block.alone": (model) => `${model} 沒有和其他模型並排：沒有其他模型的最新 run 在同一個 commit，而不同的 commit 可能代表 case 也不同。`,
+    "section.at": (title, commit) => `${title} @ ${commit}`,
+    "commit.label": "Commit",
+    "commit.option": (sha, day, n) => `${sha} · ${day} · ${n}\u00a0筆 benchmark run`,
+    "commit.link": "在 GitHub 上查看",
     "notShown.complete": "不適用：這個 skill 沒有任何 case 具備 outcome check。",
     "notShown.follow": "這個 skill 沒有記錄遵循率。",
 
@@ -185,7 +187,6 @@ const STRINGS = {
     "runs.time": "時間",
 
     "partialReport.title": "不完整報告",
-    "partialReport.titleAt": (commit) => `不完整報告 @ ${commit}`,
     "partialReport.note": "上方顯示的每筆不完整 run 缺了什麼：run 出錯或少於每個 case 應跑次數的 case，以及同一個 commit " +
       "的其他 run 有、這筆卻沒有的 case。run 出錯的原因沒有記錄：資料庫不保存任何 run 的輸出。",
     "partialReport.unexplained": "沒有任何 case 能說明原因：原因沒有記錄，可能是執行期間 case 被改了。",

@@ -151,6 +151,18 @@ function compareBlocks(shown) {
   return [...blocks.values()].sort((a, b) => b.runs[b.runs.length - 1].id - a.runs[a.runs.length - 1].id);
 }
 
+// The commits benchmark runs were recorded at, newest first: each with every
+// run at it, in id order.
+const commitsOf = (runs) => compareBlocks(runs);
+
+// The runs the rate sections show at `commit`: each model's latest run at it.
+// With no commit given, or one no run is at, the newest commit's.
+function blockAt(data, commit) {
+  const all = commitsOf(data.runs);
+  const at = all.find((b) => b.commit === commit) || all[0];
+  return { commit: at.commit, runs: latestRuns(at.runs) };
+}
+
 const uniq = (xs) => [...new Set(xs)];
 const skillsOf = (rs) => uniq(rs.map((r) => r.skill)).sort();
 const casesOf = (rs, skill) => uniq(rs.filter((r) => r.skill === skill).map((r) => r.case_name)).sort();
@@ -356,19 +368,14 @@ function rateTable(kind, block, data, anchors) {
   return `<table class="rates ${kind}"><thead>${head}</thead>${body.join("")}</table>`;
 }
 
-function blockHeading(block, blocks) {
-  let html = `<h3>${t("block.commit")} <code>${esc(String(block.commit).slice(0, 7))}</code></h3>`;
-  if (blocks.length > 1 && block.runs.length === 1) {
-    html += `<p class="note alone">${t("block.alone", esc(modelLabel(block.runs[0])))}</p>`;
-  }
-  return html;
-}
+// A section's title, with the commit its figures are at.
+const titleAt = (title, commit) => t("section.at", title, `<code>${esc(String(commit).slice(0, 7))}</code>`);
 
-function rateSection(kind, data, blocks) {
-  const title = t(`rate.${kind}`);
+function rateSection(kind, data, block) {
+  const title = titleAt(t(`rate.${kind}`), block.commit);
   const lede = t(`lede.${kind}`);
   const anchors = new Set();
-  const inner = blocks.map((b) => `<div class="block">${blockHeading(b, blocks)}${rateTable(kind, b, data, anchors)}</div>`).join("");
+  const inner = rateTable(kind, block, data, anchors);
   // Filled in when a skill card is chosen: which skill the section shows, or
   // that it has none of that skill's figures. The section shows one skill at a
   // time: figures of different skills aren't comparable.
@@ -475,38 +482,36 @@ function cardsSection(data) {
 // (bench.py keeps no run's output), nor that the cases changed while it ran:
 // a partial run none of its cases explains says so. Returns
 // [{ run, items: [{ kind, skill, case, runs, of, errors, usage, missing }] }].
-function partialReport(data, blocks) {
+function partialReport(data, block) {
   const out = [];
-  for (const block of blocks) {
-    for (const run of block.runs.filter((r) => r.partial)) {
-      const items = [];
-      for (const kind of ["complete", "follow"]) {
-        const rs = kind === "complete" ? data.complete : data.follow;
-        const of = run[`${kind}_runs_per_case`] ?? null;
-        const mine = rs.filter((r) => r.benchmark_run_id === run.id);
-        for (const r of mine) {
-          if (r.errors > 0 || (of != null && r.runs < of)) {
-            items.push({ kind, skill: r.skill, case: r.case_name, runs: r.runs, of, errors: r.errors, usage: r.usage_runs ?? null, missing: false });
-          }
-        }
-        const have = new Set(mine.map((r) => `${r.skill}\u0000${r.case_name}`));
-        const others = rs.filter((r) => r.benchmark_run_id !== run.id && block.runs.some((b) => b.id === r.benchmark_run_id));
-        for (const k of uniq(others.map((r) => `${r.skill}\u0000${r.case_name}`))) {
-          if (have.has(k)) continue;
-          const [skill, c] = k.split("\u0000");
-          items.push({ kind, skill, case: c, runs: 0, of, errors: 0, usage: null, missing: true });
+  for (const run of block.runs.filter((r) => r.partial)) {
+    const items = [];
+    for (const kind of ["complete", "follow"]) {
+      const rs = kind === "complete" ? data.complete : data.follow;
+      const of = run[`${kind}_runs_per_case`] ?? null;
+      const mine = rs.filter((r) => r.benchmark_run_id === run.id);
+      for (const r of mine) {
+        if (r.errors > 0 || (of != null && r.runs < of)) {
+          items.push({ kind, skill: r.skill, case: r.case_name, runs: r.runs, of, errors: r.errors, usage: r.usage_runs ?? null, missing: false });
         }
       }
-      const order = (i) => `${i.kind === "complete" ? 0 : 1}\u0000${i.skill}\u0000${i.case}`;
-      items.sort((x, y) => (order(x) < order(y) ? -1 : order(x) > order(y) ? 1 : 0));
-      out.push({ run, items });
+      const have = new Set(mine.map((r) => `${r.skill}\u0000${r.case_name}`));
+      const others = rs.filter((r) => r.benchmark_run_id !== run.id && block.runs.some((b) => b.id === r.benchmark_run_id));
+      for (const k of uniq(others.map((r) => `${r.skill}\u0000${r.case_name}`))) {
+        if (have.has(k)) continue;
+        const [skill, c] = k.split("\u0000");
+        items.push({ kind, skill, case: c, runs: 0, of, errors: 0, usage: null, missing: true });
+      }
     }
+    const order = (i) => `${i.kind === "complete" ? 0 : 1}\u0000${i.skill}\u0000${i.case}`;
+    items.sort((x, y) => (order(x) < order(y) ? -1 : order(x) > order(y) ? 1 : 0));
+    out.push({ run, items });
   }
   return out;
 }
 
-function partialSection(data, blocks) {
-  const report = partialReport(data, blocks);
+function partialSection(data, block) {
+  const report = partialReport(data, block);
   if (!report.length) return "";
   // A row per partial run, its button showing the cases it fell short on in a
   // table of their own under it, as a case's button shows its detail rows.
@@ -528,14 +533,9 @@ function partialSection(data, blocks) {
       `<td>${items.length}</td></tr>` +
       `<tr class="detail" id="${id}" hidden><td colspan="3">${inner}</td></tr>`;
   });
-  // A table per commit, named in the title when every partial run is at one.
   const head = ["#", t("runs.model"), t("partialReport.col.short")].map((h) => `<th scope="col">${h}</th>`).join("");
-  const commits = [...new Set(report.map(({ run }) => run.commit_sha))];
-  const short = (sha) => `<code>${esc(String(sha).slice(0, 7))}</code>`;
-  const tables = commits.map((sha) => (commits.length > 1 ? `<h3>${t("block.commit")} ${short(sha)}</h3>` : "") +
-    `<div class="scroll"><table class="partial-runs"><thead><tr>${head}</tr></thead><tbody>` +
-    report.map(({ run }, i) => (run.commit_sha === sha ? rows[i] : "")).join("") + "</tbody></table></div>");
-  const title = commits.length === 1 ? t("partialReport.titleAt", short(commits[0])) : t("partialReport.title");
+  const title = titleAt(t("partialReport.title"), block.commit);
+  const tables = [`<div class="scroll"><table class="partial-runs"><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`];
   return `<section id="partial"><h2>${title}</h2><p class="note">${t("partialReport.note")}</p>${tables.join("")}</section>`;
 }
 
@@ -563,7 +563,7 @@ const RUN_COLUMNS = [
   { head: () => t("runs.time"), fields: ["duration_seconds"], cell: (r) => duration(r.duration_seconds) },
 ];
 
-function runsSection(data) {
+function runsSection(data, commit) {
   const have = data.runs.length ? Object.keys(data.runs[0]) : [];
   const named = new Set(RUN_COLUMNS.flatMap((c) => c.fields));
   const columns = [
@@ -571,21 +571,36 @@ function runsSection(data) {
     ...have.filter((f) => !named.has(f)).map((f) => ({ head: () => f, fields: [f], cell: (r) => esc(r[f] == null ? "–" : r[f]) })),
   ];
   const head = `<tr>${columns.map((c) => `<th scope="col" data-fields="${c.fields.join(" ")}">${esc(c.head())}</th>`).join("")}</tr>`;
-  const body = [...data.runs].reverse().map((r) => `<tr data-run="${r.id}"${r.partial ? ' class="partial"' : ""}>` +
+  const body = data.runs.filter((r) => r.commit_sha === commit).reverse().map((r) => `<tr data-run="${r.id}"${r.partial ? ' class="partial"' : ""}>` +
     columns.map((c) => `<td>${c.cell(r)}</td>`).join("") + "</tr>").join("");
-  return `<section id="runs"><h2>${t("runs.title")}</h2><div class="scroll"><table class="runs"><thead>${head}</thead><tbody>${body}</tbody></table></div></section>`;
+  return `<section id="runs"><h2>${titleAt(t("runs.title"), commit)}</h2><div class="scroll"><table class="runs"><thead>${head}</thead><tbody>${body}</tbody></table></div></section>`;
 }
 
-// The whole page below the header, or "" with no benchmark run.
-function renderPage(data) {
+// The menu of commits the sections below it show, newest first: each with the
+// day of its latest run and how many runs are at it, and a link to it.
+function commitPicker(data, commit) {
+  const options = commitsOf(data.runs).map((b) => {
+    const last = b.runs[b.runs.length - 1];
+    return `<option value="${esc(b.commit)}"${b.commit === commit ? " selected" : ""}>` +
+      `${esc(t("commit.option", String(b.commit).slice(0, 7), String(last.started_at ?? "").slice(0, 10), b.runs.length))}</option>`;
+  }).join("");
+  return `<div class="commit-pick"><label>${t("commit.label")} <select id="commit">${options}</select></label>` +
+    ` <a href="${REPO}/commit/${esc(commit)}">${t("commit.link")}</a></div>`;
+}
+
+// The whole page below the header, or "" with no benchmark run: the skill
+// cards across every run, then the sections at one commit, the newest unless
+// `commit` names another.
+function renderPage(data, commit) {
   if (!data || !data.runs || !data.runs.length) return "";
-  const blocks = compareBlocks(latestRuns(data.runs));
+  const block = blockAt(data, commit);
   return [
     cardsSection(data),
-    rateSection("complete", data, blocks),
-    rateSection("follow", data, blocks),
-    partialSection(data, blocks),
-    runsSection(data),
+    commitPicker(data, block.commit),
+    rateSection("complete", data, block),
+    rateSection("follow", data, block),
+    partialSection(data, block),
+    runsSection(data, block.commit),
     graderDialogHtml(),
   ].join("");
 }
@@ -721,14 +736,17 @@ function header() {
     { value: l, textContent: I18N.STRINGS[l]["lang.name"], selected: l === LANG })));
 }
 
-// Fills the page in for `data` in the page's language. When the language
-// changes, the skill shown and the cases open stay as they were.
+// The commit the sections show; the newest until one is chosen.
+let COMMIT;
+
+// Fills the page in for `data` in the page's language at COMMIT. When the
+// language or the commit changes, the skill shown and the cases open stay.
 function render(data) {
   const shown = document.querySelector(".card.selected");
   const open = [...document.querySelectorAll('.case-toggle[aria-expanded="true"]')].map((b) => b.getAttribute("aria-controls"));
   header();
   document.getElementById("status").textContent = statusText(data);
-  document.getElementById("page").innerHTML = renderPage(data);
+  document.getElementById("page").innerHTML = renderPage(data, COMMIT);
   if (shown) select(shown.dataset.skill);
   for (const b of document.querySelectorAll(".case-toggle")) {
     if (!open.includes(b.getAttribute("aria-controls"))) continue;
@@ -750,11 +768,20 @@ async function main() {
     popups(page);
     graderDialog(page);
     caseToggles(page);
+    const again = () => {
+      render(data);
+      for (const card of document.querySelectorAll(".card")) card.addEventListener("click", () => select(card.dataset.skill));
+    };
     document.getElementById("lang").addEventListener("change", (e) => {
       setLang(e.target.value);
       try { localStorage.setItem("lang", LANG); } catch (err) { /* not kept: chosen again next visit */ }
-      render(data);
-      for (const card of document.querySelectorAll(".card")) card.addEventListener("click", () => select(card.dataset.skill));
+      again();
+    });
+    // The commit menu is part of the page, made again on each render.
+    page.addEventListener("change", (e) => {
+      if (e.target.id !== "commit") return;
+      COMMIT = e.target.value;
+      again();
     });
   } catch (e) {
     document.getElementById("status").textContent = t("status.error", e.message);
@@ -765,7 +792,7 @@ async function main() {
 if (typeof document !== "undefined") main();
 else if (typeof module !== "undefined") {
   module.exports = {
-    setLang, t, notShownText, tokens, statusText, countRuns, loadData, rows, completeFigure, followFigure, latestRuns, compareBlocks,
+    setLang, t, notShownText, tokens, statusText, countRuns, loadData, rows, completeFigure, followFigure, latestRuns, compareBlocks, commitsOf, blockAt,
     cardSeries, skillCard, partialReport, renderPage, esc,
   };
 }

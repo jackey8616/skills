@@ -94,7 +94,7 @@ code, .grader-head code, #grader-dialog h3 {
 }
 /* Figures in a column line up: tabular digits in the cells that hold only
    figures. Inter's tabular forms widen a hyphen too, so never on names. */
-.rates td.fig, .rates td.stat, .runs td:is(:nth-child(1), :nth-child(2), :nth-child(8), :nth-child(9), :nth-child(10)),
+.rates td.fig, .rates td.stat, .runs td:is(:nth-child(1), :nth-child(8), :nth-child(9), :nth-child(10)),
 .partial-row td, .partial-cases td:nth-child(n+4) { font-variant-numeric: tabular-nums; }
 main {
   max-width: 1200px;
@@ -105,7 +105,11 @@ main {
 h1 { font-size: 1.6rem; margin: 0 0 8px; }
 header .top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .lang { color: var(--text-secondary); font-size: 0.9em; white-space: nowrap; }
-.lang select {
+.commit-pick { margin: 28px 0 0; padding: 10px 14px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; }
+.commit-pick label { font-weight: 600; }
+.commit-pick select { font-weight: normal; }
+.commit-pick a { margin-left: 8px; font-size: 0.9em; }
+.lang select, .commit-pick select {
   margin-left: 4px;
   padding: 2px 6px;
   font: inherit;
