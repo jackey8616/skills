@@ -494,6 +494,88 @@ test("index.html holds the status line and the container app.js fills in, and lo
   assert.match(html, /<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/sql\.js@[0-9.]+\/dist\/sql-wasm\.js" integrity="sha384-[A-Za-z0-9+/=]+" crossorigin="anonymous"><\/script>/);
 });
 
+// ---- Languages -----------------------------------------------------------------
+
+const I18N = require("./i18n.js");
+// In a language, the page's visible words: its text, and the pop-ups, titles
+// and labels it gives the browser, with what the database holds left out:
+// every grader's description, and the skill, case, grader and model names.
+function wordsOf(html, data) {
+  const names = new Set([
+    ...data.complete.flatMap((r) => [r.skill, r.case_name]), ...data.follow.flatMap((r) => [r.skill, r.case_name]),
+    ...data.graders.map((g) => g.grader), ...data.runs.flatMap((r) => [r.model, r.judge_model, r.judge_transport, r.cli_version]),
+  ].filter(Boolean).map((x) => esc(x)));
+  let text = html.replace(/<div class="desc" hidden>[\s\S]*?<\/div>/g, "");
+  const attrs = [...text.matchAll(/ (?:title|aria-label|data-tip)="([^"]*)"/g)].map((m) => m[1]);
+  text = `${text.replace(/<[^>]*>/g, " ")} ${attrs.join(" ")}`;
+  for (const n of [...names].sort((x, y) => y.length - x.length)) text = text.split(n).join(" ");
+  return text;
+}
+
+test("every language has every string the page uses, a function of the same figures where English has one", () => {
+  const en = I18N.STRINGS.en;
+  assert.deepEqual(I18N.LANGS, ["en", "zh-TW"]);
+  for (const lang of I18N.LANGS) {
+    const mine = I18N.STRINGS[lang];
+    assert.deepEqual(Object.keys(mine).sort(), Object.keys(en).sort(), `${lang}: the same keys as English`);
+    for (const k of Object.keys(en)) {
+      assert.equal(typeof mine[k], typeof en[k], `${lang} ${k}`);
+      if (typeof en[k] === "function") assert.equal(mine[k].length, en[k].length, `${lang} ${k}: the same figures`);
+    }
+  }
+  const used = [...fs.readFileSync(path.join(__dirname, "app.js"), "utf8").matchAll(/\bt\("([a-zA-Z.]+)"/g)].map((m) => m[1]);
+  for (const k of used) assert.ok(k in en, `app.js uses ${k}`);
+  for (const k of ["complete", "follow"]) for (const p of ["rate", "lede", "notShown"]) assert.ok(`${p}.${k}` in en);
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  for (const [, k] of html.matchAll(/data-i18n="([^"]+)"/g)) assert.ok(k in en, `index.html uses ${k}`);
+  assert.ok(html.indexOf('<script src="i18n.js" defer>') >= 0 && html.indexOf('<script src="i18n.js"') < html.indexOf('<script src="app.js"'),
+    "index.html loads i18n.js before app.js");
+});
+test("the page's language: ?lang= first, then the one chosen before, then the browser's, any Chinese as Traditional, else English", () => {
+  const { pickLang } = I18N;
+  assert.equal(pickLang("", null, []), "en");
+  assert.equal(pickLang("", null, ["fr-FR", "de"]), "en");
+  assert.equal(pickLang("", null, ["fr-FR", "zh-TW", "en"]), "zh-TW");
+  for (const l of ["zh-TW", "zh-HK", "zh-Hant", "zh-CN", "zh"]) assert.equal(pickLang("", null, [l]), "zh-TW", l);
+  assert.equal(pickLang("", null, ["en-GB", "zh-TW"]), "en");
+  assert.equal(pickLang("", "en", ["zh-TW"]), "en", "the one chosen before over the browser's");
+  assert.equal(pickLang("?lang=zh-TW", "en", ["en"]), "zh-TW", "?lang= over both");
+  assert.equal(pickLang("?lang=xx", "zh-TW", ["en"]), "zh-TW", "a ?lang= the page doesn't offer is passed over");
+  assert.equal(app.setLang("xx"), "en", "setLang falls back to English");
+});
+test("in Traditional Chinese the committed bench.db's page has the same figures, in Chinese, and no English of its own", () => {
+  app.setLang("zh-TW");
+  try {
+    const zh = renderPage(committed);
+    const zcs = cells(zh);
+    assert.equal(zcs.length, cs.length, "the same cells");
+    for (let i = 0; i < cs.length; i++) {
+      const { text: a, ...ka } = cs[i];
+      const { text: b, ...kb } = zcs[i];
+      assert.deepEqual(kb, ka);
+      assert.deepEqual(b.match(/\d+(\.\d+)?%?/g), a.match(/\d+(\.\d+)?%?/g), `${a} / ${b}: the same figures`);
+    }
+    const [id, skill, c, runs, reached, errors] = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name, runs, reached, errors FROM complete_results LIMIT 1")[0];
+    assert.equal(cellOf(zcs, { figure: "complete", run: id, skill, case: c }).text,
+      `${pct(reached, runs - errors)}${mark(id) ? " 不完整" : ""} 達成 ${reached} / 共 ${runs} 次 · 出錯 ${errors}`);
+    assert.ok(zh.includes(`達成\u00a0${reached} / 共\u00a0${runs}\u00a0次 · 出錯\u00a0${errors}`), "a count kept on the line of its label");
+    for (const w of ["<h2>完成率</h2>", "<h2>遵循率</h2>", "<th scope=\"col\">Skill 與 case</th>", ">詳情</button>", "<th scope=\"row\">每次 run</th>",
+      "<th scope=\"row\">總計</th>", ">開始時間</th>", "<h2>Benchmark run 紀錄</h2>", ">關閉</button>"]) assert.ok(zh.includes(w), w);
+    const words = wordsOf(zh, committed);
+    for (const w of ["reached", "missed", "errored", "passed", "score", "not run", "Per run", "Cached", "In all", "Outcome",
+      "Skill and case", "all cases", "Details", "Close", "Commit is", "Started", "Model", "Judge", "Runs per case", "Input",
+      "Output", "Time", "Complete rate", "Follow rate", "partial", "through", "over", "cached", "benchmark runs,", " min ", " s "]) {
+      assert.ok(!words.includes(w), `"${w}" left in English`);
+    }
+    assert.equal(statusText(committed), `已記錄 ${RUNS.size} 次 benchmark run。`);
+    assert.equal(app.notShownText("complete"), "不適用：這個 skill 沒有任何 case 具備 outcome check。");
+    assert.equal(app.tokens(1234567), "1.23 Mtokens", "token units as written in English");
+  } finally {
+    app.setLang("en");
+  }
+  assert.equal(renderPage(committed), page, "back in English, the page is as it was");
+});
+
 fs.rmSync(TMP, { recursive: true, force: true });
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
