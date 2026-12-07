@@ -525,12 +525,18 @@ function partialSection(data, blocks) {
     return `<tr class="partial-row" data-run="${run.id}"><td>${run.id}</td>` +
       `<th scope="row"><button type="button" class="case-toggle" aria-expanded="false" aria-controls="${id}">` +
       `<span class="run-model"><span>${esc(run.model ?? "–")}<span class="sub">${esc(vendorName(run.vendor))}</span></span>${partialMark()}</span></button></th>` +
-      `<td><code>${esc(String(run.commit_sha).slice(0, 7))}</code></td><td>${items.length}</td></tr>` +
-      `<tr class="detail" id="${id}" hidden><td colspan="4">${inner}</td></tr>`;
+      `<td>${items.length}</td></tr>` +
+      `<tr class="detail" id="${id}" hidden><td colspan="3">${inner}</td></tr>`;
   });
-  const head = ["#", t("runs.model"), t("runs.commit"), t("partialReport.col.short")].map((h) => `<th scope="col">${h}</th>`).join("");
-  return `<section id="partial"><h2>${t("partialReport.title")}</h2><p class="note">${t("partialReport.note")}</p>` +
-    `<div class="scroll"><table class="partial-runs"><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div></section>`;
+  // A table per commit, named in the title when every partial run is at one.
+  const head = ["#", t("runs.model"), t("partialReport.col.short")].map((h) => `<th scope="col">${h}</th>`).join("");
+  const commits = [...new Set(report.map(({ run }) => run.commit_sha))];
+  const short = (sha) => `<code>${esc(String(sha).slice(0, 7))}</code>`;
+  const tables = commits.map((sha) => (commits.length > 1 ? `<h3>${t("block.commit")} ${short(sha)}</h3>` : "") +
+    `<div class="scroll"><table class="partial-runs"><thead><tr>${head}</tr></thead><tbody>` +
+    report.map(({ run }, i) => (run.commit_sha === sha ? rows[i] : "")).join("") + "</tbody></table></div>");
+  const title = commits.length === 1 ? t("partialReport.titleAt", short(commits[0])) : t("partialReport.title");
+  return `<section id="partial"><h2>${title}</h2><p class="note">${t("partialReport.note")}</p>${tables.join("")}</section>`;
 }
 
 // The runs table's columns: each its heading, the benchmark_runs columns it

@@ -91,6 +91,7 @@ const STRINGS = {
     "runs.time": "Time",
 
     "partialReport.title": "Partial report",
+    "partialReport.titleAt": (commit) => `Partial report @ ${commit}`,
     "partialReport.note": "What went short in each partial run shown above: the cases whose runs errored or fell short " +
       "of its runs per case, and those another run at the same commit has and it lacks. Why a run errored isn't " +
       "recorded: the database keeps no run's output.",
@@ -184,6 +185,7 @@ const STRINGS = {
     "runs.time": "時間",
 
     "partialReport.title": "不完整報告",
+    "partialReport.titleAt": (commit) => `不完整報告 @ ${commit}`,
     "partialReport.note": "上方顯示的每筆不完整 run 缺了什麼：run 出錯或少於每個 case 應跑次數的 case，以及同一個 commit " +
       "的其他 run 有、這筆卻沒有的 case。run 出錯的原因沒有記錄：資料庫不保存任何 run 的輸出。",
     "partialReport.unexplained": "沒有任何 case 能說明原因：原因沒有記錄，可能是執行期間 case 被改了。",
