@@ -634,9 +634,10 @@ class SidesTests(unittest.TestCase):
                 else:
                     self.assertAlmostEqual(g['value'], 0.9 - 0.4)
                     self.assertFalse(g['errors'])
-        # Over every case: the summary's two rates, 36/40 with and 16/39 without.
-        self.assertAlmostEqual(report['gap']['value'], report['summary']['with']['rate'] - report['summary']['without']['rate'])
-        self.assertAlmostEqual(report['gap']['value'], 36 / 40 - 16 / 39)
+        # Over every case: the mean of the four cases' gaps, each weighted
+        # alike, not the summary's pooled rates, 36/40 with and 16/39 without.
+        self.assertAlmostEqual(report['gap']['value'], (3 * (0.9 - 0.4) + (0.9 - 4 / 9)) / 4)
+        self.assertEqual((report['gap']['cases'], report['gap']['shared']), (4, 4))
         self.assertTrue(report['gap']['errors'])
         # A side with no run that didn't error has no rate, so no gap.
         rc, report, _ = self.run_sides(
@@ -645,6 +646,39 @@ class SidesTests(unittest.TestCase):
         self.assertIsNone(report['cases'][0]['gap']['value'])
         self.assertIsNone(report['gap']['value'])
         self.assertTrue(report['gap']['errors'])
+
+    def test_the_gap_is_the_mean_over_the_cases_both_sides_scored(self):
+        # #140's fixture: ten runs a case a side; A scored on both sides, B
+        # unable without the skill, C unable with it. Both sides scored 20 of
+        # 30 runs, yet their pooled rates, 8/20 and 16/20, would give -40.
+        def side(reached, scored):
+            return {'runs': made_runs('reached', reached) + made_runs('missed', scored - reached)
+                    + made_runs('unable', 10 - scored)}
+        a = {'id': 'A', 'with': side(8, 10), 'without': side(6, 10)}
+        b = {'id': 'B', 'with': side(0, 10), 'without': side(0, 0)}
+        c = {'id': 'C', 'with': side(0, 0), 'without': side(10, 10)}
+        rate = CompleteRate()
+        cases = [a, b, c]
+        summary = rate.summarize(cases)
+        self.assertEqual([(summary[s]['reached'], summary[s]['runs'] - summary[s]['errors']) for s in ('with', 'without')],
+                         [(8, 20), (16, 20)])
+        g = rate.compare(cases)
+        # Only A is shared: 8/10 - 6/10, +20 points, over 1 of 3 cases.
+        self.assertAlmostEqual(g['value'], 0.2)
+        self.assertEqual((g['cases'], g['shared'], g['errors']), (3, 1, True))
+        self.assertAlmostEqual(a['gap']['value'], 0.2)
+        for one in (b, c):
+            self.assertIsNone(one['gap']['value'])
+            self.assertEqual((one['gap']['cases'], one['gap']['shared']), (1, 0))
+        # Without A no case is shared: no gap, where the pooled rule gave -100.
+        g = rate.compare([b, c])
+        self.assertIsNone(g['value'])
+        self.assertEqual((g['cases'], g['shared']), (2, 0))
+        # Each shared case weighs alike, however many of its runs scored:
+        # +100 over 1 scored run and 0 over 10 average to +50.
+        d = {'id': 'D', 'with': side(1, 1), 'without': side(0, 1)}
+        e = {'id': 'E', 'with': side(5, 10), 'without': side(5, 10)}
+        self.assertAlmostEqual(rate.compare([d, e])['value'], 0.5)
 
     def test_the_exit_status_reads_both_sides(self):
         for statuses, want in ((('reached', 'reached'), 0), (('reached', 'missed'), 1), (('missed', 'reached'), 1),

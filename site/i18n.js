@@ -35,7 +35,9 @@ const STRINGS = {
     "rate.complete-with": "Complete rate with the skill",
     "lede.complete": "Runs that reached the case's outcome, of the runs that didn't error, on each side: with the skill, " +
       "sent the prompt a user of the skill types, and without it, sent the same request in plain words with no skill " +
-      "loaded; and the gap, with minus without, in percentage points. Only cases with an outcome check have one. A " +
+      "loaded; and the gap, with minus without, in percentage points. A skill's gap is the mean of its cases' gaps, " +
+      "each case weighted alike, over the cases with a run that didn't error on both sides, and says how many of its " +
+      "cases those were; with none, it has no gap. Only cases with an outcome check have one. A " +
       "benchmark run recorded before the sides were measured ran without the skill alone: its with-skill side and gap " +
       "are not measured.",
     "side.with": "With the skill",
@@ -45,7 +47,8 @@ const STRINGS = {
     "gap.pts": (n) => `${n} pts`,
     "gap.errors": "errors",
     "gap.errorsTitle": "A side has runs that errored, left out of its rate",
-    "gap.noRate": "A side has no run that didn't error",
+    "gap.noRate": "No case has a run that didn't error on both sides",
+    "gap.shared": (s, n) => ` over ${s} of ${n} cases`,
     "stat.sided": (label, side) => `${label}, ${side.toLowerCase()}`,
     "stat.gap": "Gap, with minus without",
     "lede.follow": "The mean score of the case's graders, and runs that passed every grader, of the runs that " +
@@ -146,7 +149,8 @@ const STRINGS = {
     "rate.complete-without": "完成率（不載入 skill）",
     "rate.complete-with": "完成率（載入 skill）",
     "lede.complete": "兩側各自達成 case 結果的 run 占未出錯 run 的比例：載入 skill 時送出 skill 使用者會輸入的提示，" +
-      "不載入 skill 時以白話送出同樣的要求；以及差距，載入減不載入，單位為百分點。只有具備 outcome check 的 case " +
+      "不載入 skill 時以白話送出同樣的要求；以及差距，載入減不載入，單位為百分點。一個 skill 的差距是其 case 差距的平均，" +
+      "每個 case 權重相同，只計兩側都有未出錯 run 的 case，並註明是幾個 case 中的幾個；一個都沒有則不算差距。只有具備 outcome check 的 case " +
       "才有完成率。分兩側量測之前記錄的 benchmark run 只跑了不載入 skill 的一側：其載入 skill 的一側與差距顯示為未量測。",
     "side.with": "載入 skill",
     "side.without": "不載入 skill",
@@ -155,7 +159,8 @@ const STRINGS = {
     "gap.pts": (n) => `${n}\u00a0個百分點`,
     "gap.errors": "有出錯",
     "gap.errorsTitle": "有一側的 run 出錯，已排除在該側比率之外",
-    "gap.noRate": "有一側沒有未出錯的 run",
+    "gap.noRate": "沒有一個 case 兩側都有未出錯的 run",
+    "gap.shared": (s, n) => `，依 ${n} 個 case 中的 ${s} 個`,
     "stat.sided": (label, side) => `${label}（${side}）`,
     "stat.gap": "差距（載入減不載入）",
     "lede.follow": "case 各 grader 的平均分數，以及通過所有 grader 的 run 占未出錯 run 的比例。展開 case 可看各 grader。",

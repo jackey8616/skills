@@ -54,8 +54,10 @@ check "no row recorded before this schema" \
   '[ "$(q "$ROOT/site/bench.db" "select count(*) from benchmark_runs where started_at < \"2026-12-07T05:54:31\"")" = 0 ]'
 check "every result and grader row belongs to a benchmark run it holds" \
   '[ "$(q "$ROOT/site/bench.db" "select (select count(*) from complete_results where benchmark_run_id not in (select id from benchmark_runs)) + (select count(*) from follow_results where benchmark_run_id not in (select id from benchmark_runs)) + (select count(*) from graders where benchmark_run_id not in (select id from benchmark_runs))")" = 0 ]'
-check "its three benchmark runs intact, each with the complete rate rows recorded before the sides, all without the skill" \
-  '[ "$(q "$ROOT/site/bench.db" "select group_concat(id || \":\" || n, \" \") from (select b.id, count(c.case_name) n from benchmark_runs b left join complete_results c on c.benchmark_run_id = b.id group by b.id order by b.id)")" = "1:14 2:14 3:14" ] && [ "$(q "$ROOT/site/bench.db" "select group_concat(distinct arm) from complete_results")" = "without" ]'
+check "its three runs recorded before the sides intact, 14 complete rate rows each, all without the skill" \
+  '[ "$(q "$ROOT/site/bench.db" "select group_concat(id || \":\" || n || \":\" || arms, \" \") from (select b.id, count(c.case_name) n, group_concat(distinct c.arm) arms from benchmark_runs b left join complete_results c on c.benchmark_run_id = b.id where b.id <= 3 group by b.id order by b.id)")" = "1:14:without 2:14:without 3:14:without" ]'
+check "each run recorded since, every case with an outcome check on both sides" \
+  '[ "$(q "$ROOT/site/bench.db" "select count(*) from (select benchmark_run_id, case_name from complete_results where benchmark_run_id > 3 group by 1, 2 having group_concat(distinct arm) not in (\"with,without\", \"without,with\"))")" = 0 ] && [ "$(q "$ROOT/site/bench.db" "select count(*) from benchmark_runs b where id > 3 and (select count(distinct case_name) from complete_results c where c.benchmark_run_id = b.id) != 14")" = 0 ]'
 check "the schema bench.py writes, column for column" \
   '[ "$(q "$ROOT/site/bench.db" "select group_concat(sql, \";\") from (select sql from sqlite_master where type=\"table\" order by name)")" = "$(cd "$WORK" && python3 -c "import sys; sys.path.insert(0, \"$ROOT/bench\"); import bench; bench.connect(\"fresh.db\").close()" && q "$WORK/fresh.db" "select group_concat(sql, \";\") from (select sql from sqlite_master where type=\"table\" order by name)")" ]'
 

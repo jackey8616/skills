@@ -128,15 +128,22 @@ def tally(runs):
     return len(runs), reached, errors
 
 
-def gap(with_skill, without):
-    """The gap between two complete rate summaries: the rate with the skill
-    less the rate without it, each over its own runs that didn't error, None
-    when either has no such run; and whether either side had an error."""
-    rates = with_skill['rate'], without['rate']
-    return {'value': None if None in rates else rates[0] - rates[1],
-            'errors': bool(with_skill['errors'] or without['errors']),
-            'definition': 'The rate with the skill minus the rate without it, each over its own runs that did not '
-                          'error; null when either side has no such run'}
+def gap(cases):
+    """The gap over cases, each a (with, without) pair of tally()s: the mean,
+    each case weighted alike, of the rate with the skill minus the rate
+    without it, over the cases with a run that didn't error on both sides,
+    the shared cases. Each side's rate is over its own runs that didn't
+    error. value is None when no case is shared; errors, whether any side
+    of any case had a run that errored."""
+    cases = list(cases)
+    diffs = [(w[1] / (w[0] - w[2])) - (wo[1] / (wo[0] - wo[2]))
+             for w, wo in cases if w[0] > w[2] and wo[0] > wo[2]]
+    return {'value': sum(diffs) / len(diffs) if diffs else None,
+            'cases': len(cases), 'shared': len(diffs),
+            'errors': any(w[2] or wo[2] for w, wo in cases),
+            'definition': 'The mean over the shared cases, those with a run that did not error on both sides, each '
+                          'case weighted alike, of the rate with the skill minus the rate without it, each over its '
+                          'own runs that did not error; null when no case is shared'}
 
 
 def summarize(cases):

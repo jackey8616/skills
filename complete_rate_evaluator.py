@@ -16,8 +16,10 @@ as `claude -p` in its own sandbox, never through `claude plugin eval`; Codex
 through its app-server. No grader or judge runs, and no run sees a
 post-check* file. Its report.json, in --output, holds each case's two sides
 under `without` and `with`, their runs, outcomes, tokens and time, and a
-summary of each side, and the gap, the rate with the skill minus the rate
-without it, for each case and over every case.
+summary of each side, and the gap: for a case, the rate with the skill minus
+the rate without it, and over every case, the mean of those, each case
+weighted alike, over the cases with a run checked on both sides, with how
+many those were, and none when none was.
 
 Exit status: 0 when every run on both sides reached the outcome, 1 when one
 missed it, 2 when a run on either side couldn't be checked or the cases

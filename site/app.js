@@ -2,7 +2,8 @@
 // shows each benchmark run's two rates, kept apart and never as one figure:
 // the complete rate, the share of runs that reached a case's outcome, first,
 // on each of a case's two sides, with the skill and without it, and the gap
-// between them, with minus without, in percentage points; then the follow
+// between them, with minus without, in percentage points, a skill's the mean
+// of its cases' over those both sides scored, with their count; then the follow
 // rate, how well the skill's graders say its instructions were followed. A
 // rate leaves out the runs that errored, and the error count is shown beside
 // it. A benchmark run recorded before the sides were has no row with the
@@ -121,21 +122,38 @@ const SIDES = ["with", "without"];
 const armOf = (r) => (r.arm == null ? "without" : r.arm);
 const sideRows = (rs, arm) => rs.filter((r) => armOf(r) === arm);
 
-// The gap between a case's sides, over rows of complete_results of both:
-// { measured, value, errors }. measured is false when a side has no row; value
-// is the with-skill rate minus the without-skill one, each over its own runs
-// that didn't error, null when either has none; errors, whether either side
-// has a run that errored.
+// The gap over rows of complete_results of both sides, of one case or of a
+// skill's cases: { measured, value, errors, cases, shared }. A case's gap is
+// its with-skill rate minus its without-skill one, each over its own runs that
+// didn't error; value is the mean of those gaps, each case weighted alike,
+// over the shared cases, those with a run that didn't error on both sides,
+// null when none is. cases counts the cases with a row; shared, the shared
+// ones. measured is false when no case has a row on both sides; errors,
+// whether any side has a run that errored.
 function gapFigure(rs) {
-  const withRs = sideRows(rs, "with");
-  const withoutRs = sideRows(rs, "without");
-  if (!withRs.length || !withoutRs.length) return { measured: false, value: null, errors: false };
-  const w = completeFigure(withRs);
-  const wo = completeFigure(withoutRs);
+  const byCase = new Map();
+  for (const r of rs) {
+    const key = `${r.skill}\u0000${r.case_name}`;
+    if (!byCase.has(key)) byCase.set(key, []);
+    byCase.get(key).push(r);
+  }
+  const diffs = [];
+  let measured = false;
+  for (const mine of byCase.values()) {
+    const withRs = sideRows(mine, "with");
+    const withoutRs = sideRows(mine, "without");
+    if (!withRs.length || !withoutRs.length) continue;
+    measured = true;
+    const w = completeFigure(withRs);
+    const wo = completeFigure(withoutRs);
+    if (w.rate != null && wo.rate != null) diffs.push(w.rate - wo.rate);
+  }
   return {
-    measured: true,
-    value: w.rate == null || wo.rate == null ? null : w.rate - wo.rate,
-    errors: w.errors > 0 || wo.errors > 0,
+    measured,
+    value: diffs.length ? diffs.reduce((a, b) => a + b, 0) / diffs.length : null,
+    errors: rs.some((r) => r.errors > 0),
+    cases: byCase.size,
+    shared: diffs.length,
   };
 }
 
@@ -288,12 +306,14 @@ function points(v) {
   return t("gap.pts", n > 0 ? `+${n}` : n < 0 ? `\u2212${-n}` : "0");
 }
 
-// A gap as the page writes it: its points and its errors mark, – with a side
-// that has no run that didn't error, or not measured with a side unmeasured.
+// A gap as the page writes it: its points and its errors mark, – with no
+// shared case, or not measured with no case measured on both sides; over more
+// than one case, how many of them were shared.
 function gapText(g) {
   if (!g.measured) return t("notMeasured");
-  if (g.value == null) return `<span title="${esc(t("gap.noRate"))}">–</span>${g.errors ? errorsMark() : ""}`;
-  return `${points(g.value)}${g.errors ? errorsMark() : ""}`;
+  const shared = g.cases > 1 ? `<span class="shared">${esc(t("gap.shared", g.shared, g.cases))}</span>` : "";
+  if (g.value == null) return `<span title="${esc(t("gap.noRate"))}">–</span>${g.errors ? errorsMark() : ""}${shared}`;
+  return `${points(g.value)}${g.errors ? errorsMark() : ""}${shared}`;
 }
 
 // A complete rate cell: with the skill, without it, and the gap.

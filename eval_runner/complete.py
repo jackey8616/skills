@@ -34,12 +34,12 @@ class CompleteRate(Rate):
 
     def compare(self, cases):
         """Each case's gap, written into the case beside its sides, and the
-        gap over every case's runs, the summary's two rates'."""
-        for c in cases:
-            sides = {side: outcome.summarize([c.get(side) or {}]) for side in self.sides}
-            c['gap'] = outcome.gap(sides['with'], sides['without'])
-        summary = self.summarize(cases)
-        return outcome.gap(summary['with'], summary['without'])
+        gap over every case: the mean of the shared cases' gaps."""
+        pairs = [tuple(outcome.tally((c.get(side) or {}).get('runs') or []) for side in ('with', 'without'))
+                 for c in cases]
+        for c, pair in zip(cases, pairs):
+            c['gap'] = outcome.gap([pair])
+        return outcome.gap(pairs)
 
     def exit_status(self, report):
         """2 when either side has an error, else 1 when either has a run that

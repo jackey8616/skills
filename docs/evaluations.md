@@ -162,12 +162,17 @@ no `EVAL_LAST_MESSAGE`: a check that reads the message fails, and the run
 each case's two sides under `without` and `with`, each with its runs, and its
 `summary` is `{"without": {...}, "with": {...}}`, each side's cases, runs,
 runs reached and errors, and the rate over the runs checked; an unable run is
-an error and left out. `runs_per_case` is the runs of each side. The gap, the
-rate with the skill minus the rate without it, each over its own runs that
-didn't error, is recorded beside them: each case's `gap`, and the report's
-`gap` over every case, the summary's two rates', each `{"value", "errors"}`,
-`value` null when either side has no run that didn't error and `errors`
-whether either side had one. The comparison is the report's: the outcome
+an error and left out. `runs_per_case` is the runs of each side. The gap is
+recorded beside them: each case's `gap`, the rate with the skill minus the
+rate without it, each over its own runs that didn't error, and the report's
+`gap` over every case, the mean of the cases' gaps, each case weighted alike,
+over the shared cases, those with a run that didn't error on both sides. Each
+is `{"value", "cases", "shared", "errors"}`: `value` null when no case is
+shared, `cases` the cases it is over, `shared` the shared ones, and `errors`
+whether any side had a run that errored. It isn't the summary's two pooled
+rates subtracted: they can be over different cases, so that difference can
+turn the gap's sign. Each side's pooled rate and its runs scored stay in the
+summary. The comparison is the report's: the outcome
 check judges one run at a time and isn't told which side it ran on.
 
 Neither the agent nor the scaffold can read the check, in either evaluator:
