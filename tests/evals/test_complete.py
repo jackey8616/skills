@@ -334,6 +334,10 @@ class CodexCompleteTests(unittest.TestCase):
             self.assertNotIn(str(out.parent / 'machine-codex'), json.dumps(env))
             params = started['params']
             self.assertEqual([t['name'] for t in params['dynamicTools']], ['Agent'])
+            # Its instructions describe that Agent tool and name no skill or Skill tool.
+            role = params['developerInstructions']
+            self.assertIn('Agent tool', role)
+            self.assertNotIn('skill', role.lower())
             self.assertFalse(params['config']['features.hooks'])
             self.assertNotIn('requests', started)  # no hooks/list
             self.assertEqual(started['hidden'], [])
@@ -361,6 +365,56 @@ class CodexCompleteTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             result = codex_app.execute(discover(REPO, PLAIN_CASE)[0], REPO, Path(temp), 1, None, complete=True)
         self.assertEqual(result['runs'][0]['status'], 'unable')
+
+
+class CheckTimeoutTests(unittest.TestCase):
+    """A check that never finishes is an error, never a miss (PR #137's comment)."""
+
+    def test_a_timed_out_check_is_unable_kept_and_left_out_of_the_rate(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project = root / 'project'
+            project.mkdir()
+
+            def check(name, script):
+                path = root / f'{name}.sh'
+                path.write_text(script)
+                return outcome.check(project, path, root / name)
+
+            passed = check('pass', "echo 'ok expected'; exit 0\n")
+            missed = check('miss', "echo 'FAIL expected'; exit 1\n")
+            timeout = subprocess.TimeoutExpired(['bash', 'post-check.sh'], outcome.TIMEOUT, output=b'checker started')
+            with patch.object(outcome.subprocess, 'run', side_effect=timeout):
+                timed_out = check('timeout', 'exit 0\n')
+            # A check that exits 1 is still a miss.
+            self.assertEqual((missed['status'], missed['returncode']), ('missed', 1))
+            self.assertEqual((timed_out['status'], timed_out['returncode']), ('unable', None))
+            self.assertIn('timed out', timed_out['reason'])
+            log = Path(timed_out['log']).read_text()
+            self.assertIn('checker started', log)
+            self.assertIn(f'Timed out after {outcome.TIMEOUT} seconds', log)
+            runs = [{'outcome': r} for r in (passed, missed, timed_out)]
+            summary = outcome.summarize([{'runs': runs}])
+            self.assertEqual((summary['runs'], summary['reached'], summary['errors'], summary['rate']), (3, 1, 1, 0.5))
+            # The row bench.py records counts it as an error, which makes the benchmark run partial.
+            self.assertEqual(bench.complete_row('probe', 'timeout', runs)[2:5], (3, 1, 1))
+
+
+class CodexInstructionsTests(unittest.TestCase):
+    def test_a_complete_rate_run_is_told_of_no_skill(self):
+        root, child = codex_app.instructions(True, True)
+        for text in (root, child):
+            self.assertNotIn('skill', text.lower())
+            self.assertIn('never through the collaboration', text)
+        self.assertIn('delegated worker', child)
+        # With no Agent tool there is no tool to describe, and no child.
+        self.assertEqual(codex_app.instructions(True, False), (None, None))
+
+    def test_the_follow_rates_instructions_are_unchanged(self):
+        for allow_agent in (True, False):
+            self.assertEqual(codex_app.instructions(False, allow_agent),
+                             (codex_app.ROLE, codex_app.ROLE + codex_app.WORKER))
 
 
 class DiscoveryTests(unittest.TestCase):

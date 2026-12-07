@@ -126,9 +126,10 @@ no baseline prompt is `claude plugin eval`'s own check after a run, which
 case out. `complete_rate_evaluator.py` runs each case it selects, every run in
 a fresh fixture from the case's scaffold, and runs the outcome check on a
 throwaway copy of the tree the run left. It records the run as `reached` when
-the check exits 0, `missed` otherwise, with its `ok` and `FAIL` counts and a
-log, `outcome.txt`, in the run's directory, and `unable` when the run left no
-tree to check, never started or never ended. A task whose product is a reply,
+the check exits 0, `missed` when it exits otherwise, with its `ok` and `FAIL`
+counts and a log, `outcome.txt`, in the run's directory, and `unable` when the
+run left no tree to check, never started or never ended, or the check itself
+ran past its 600 seconds, its log kept all the same. A task whose product is a reply,
 a review say, isn't in the tree: the check is also handed the run's last
 message, the root agent's final reply as each vendor's evidence carries it
 (the last root `result` event of Claude's trace, the root thread's last final
@@ -178,9 +179,11 @@ from it. On Linux the sandbox needs `bubblewrap` and `socat`, and writes under
 `/tmp` and `/var/tmp` are denied, so set `TMPDIR` as CLAUDE.md says.
 
 Codex runs through its app-server, as the follow rate does, with no skill
-installed, no hook, a Skill tool that names no skill, the Agent tool only, a
-private `HOME` beside its private `CODEX_HOME`, and connectors off (see
-"The app-server transport" below).
+installed, no hook, no Skill tool, the Agent tool only where the case allows
+it, developer instructions that describe that Agent tool alone and name no
+skill (none at all for a run with no Agent tool), a private `HOME` beside its
+private `CODEX_HOME`, and connectors off (see "The app-server transport"
+below).
 
 Each run of either evaluator records `duration_seconds` and `usage`, its
 token counts: `input_tokens`, every input token, cache reads and writes

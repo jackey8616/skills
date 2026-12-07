@@ -30,6 +30,25 @@ WORKER = (' You are the delegated worker receiving an Agent task. Perform the su
           'task yourself. Your prompt is already a delegated task, not a request to '
           'choose a workflow. Invoke a skill only when this prompt explicitly names '
           'that skill. Do not re-delegate this same assignment.')
+# A complete rate run has no skill and no Skill tool, so its instructions name
+# neither: the Agent tool alone, where the case allows it, else nothing.
+COMPLETE_ROLE = ('This evaluation provides an Agent tool. Use Agent for delegation: '
+                 'it starts a fresh Codex thread with only the supplied prompt. Delegate only '
+                 'through Agent, never through the collaboration tools such as spawn_agent: '
+                 'this evaluation cannot record what they delegate. '
+                 'Tool transport differences do not change the task.')
+COMPLETE_WORKER = (' You are the delegated worker receiving an Agent task. Perform the supplied '
+                   'task yourself. Do not re-delegate this same assignment.')
+
+
+def instructions(complete, allow_agent):
+    """The developer instructions of a run's root thread and of an Agent
+    child's, or None for a complete rate run with no tool to describe."""
+    if not complete:
+        return ROLE, ROLE + WORKER
+    if not allow_agent:
+        return None, None
+    return COMPLETE_ROLE, COMPLETE_ROLE + COMPLETE_WORKER
 
 
 def selected_skills(case):
@@ -157,12 +176,16 @@ def execute(case, repo, output, repetitions, model, complete=False):
                     env['HOME'] = str(home)
                 delivery_token = secrets.token_hex(32)
                 env['DISTILL_LOOP_CAPTURE_TOKEN'] = delivery_token
-                specs = tools_for(selected, 'Agent' in case['settings'].get('allowed_tools', []), complete)
+                allow_agent = 'Agent' in case['settings'].get('allowed_tools', [])
+                specs = tools_for(selected, allow_agent, complete)
+                root_role, child_role = instructions(complete, allow_agent)
                 params = {'cwd': str(project), 'approvalPolicy': 'never', 'sandbox': 'workspace-write',
                     'dynamicTools': specs, 'config': {'skills.config': disabled, 'features.multi_agent': False,
                         'features.apps': False,
                         'features.hooks': bool(hook_plan), 'bypass_hook_trust': bool(hook_plan),
-                        'web_search': 'disabled'}, 'developerInstructions': ROLE}
+                        'web_search': 'disabled'}}
+                if root_role:
+                    params['developerInstructions'] = root_role
                 if model:
                     params['model'] = model
 
@@ -185,7 +208,7 @@ def execute(case, repo, output, repetitions, model, complete=False):
                         # A delegated task must not implicitly restart the
                         # delegating skill. Explicit Skill calls remain available
                         # (for example, the reviewer's named review skill).
-                        child_params = {**params, 'developerInstructions': ROLE + WORKER,
+                        child_params = {**params, 'developerInstructions': child_role,
                             'config': {**params['config'], 'features.hooks': False,
                                 'bypass_hook_trust': False, 'skills.config': disabled + [
                                 {'path': str(installed / name / 'SKILL.md'), 'enabled': False}

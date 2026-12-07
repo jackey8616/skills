@@ -15,7 +15,7 @@ case's baseline-prompt.md on stdin, with:
 - `--strict-mcp-config` with no server;
 - `--tools` naming the only tools it has, the ones the same case's follow
   rate runs are given: the case's own allowed_tools, and Bash, Write, Edit
-  and Agent, which evals.py granted on top of them (Task, Agent's older
+  and Agent, which the follow rate grants on top of them (Task, Agent's older
   name, as Claude Code's init event may list it);
 - through `--settings`, its own sandbox turned on, Bash allowed inside it,
   and every plugin Claude Code builds in turned off, so no plugin's hook or

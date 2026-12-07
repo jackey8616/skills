@@ -104,9 +104,13 @@ def check(project, post_check, destination, message=None):
             code = None
     log.write_text(output)
     lines = output.splitlines()
-    return {'status': 'reached' if code == 0 else 'missed', 'returncode': code,
-            'ok': sum(l.startswith('ok ') for l in lines), 'failed': sum(l.startswith('FAIL ') for l in lines),
-            'log': str(log)}
+    counts = {'ok': sum(l.startswith('ok ') for l in lines), 'failed': sum(l.startswith('FAIL ') for l in lines),
+              'log': str(log)}
+    if code is None:
+        # A check that never finished says nothing of the run: an error, left
+        # out of the rate, never a miss. Its log is kept all the same.
+        return {**unable(f'The outcome check timed out after {TIMEOUT} seconds'), 'returncode': None, **counts}
+    return {'status': 'reached' if code == 0 else 'missed', 'returncode': code, **counts}
 
 
 def errored(run):
