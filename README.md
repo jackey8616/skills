@@ -61,7 +61,7 @@ How they fit together, in four diagrams: [docs/how-the-skills-fit.md](docs/how-t
 | Skill | What it does |
 | ----- | ------------ |
 | [`test-first-code-review`](skills/test-first-code-review/SKILL.md) | Reviews a change by running its tests first, then reading the code. Never edits. |
-| [`review-loop`](skills/review-loop/SKILL.md) | Repeats review → fix until a fresh reviewer passes it, with the verdict recorded on disk. Pairs with `/goal`. |
+| [`review-loop`](skills/review-loop/SKILL.md) | Repeats review → fix until a fresh reviewer passes it; the verdict is recorded on disk and `verify.sh` re-checks it. Pairs with `/goal`. |
 | [`cold-read`](skills/cold-read/SKILL.md) | A fresh reader lists what a document leaves it to guess. |
 | [`mine-deviation`](skills/mine-deviation/SKILL.md) | When an agent didn't follow a skill, drafts an issue for its maintainer. |
 
