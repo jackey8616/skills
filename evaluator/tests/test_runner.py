@@ -319,7 +319,7 @@ class SelectionTests(unittest.TestCase):
         result and its report, the last line it prints; it writes nothing."""
         env = {k: v for k, v in os.environ.items() if k != 'TMPDIR'}
         with tempfile.TemporaryDirectory() as temp:
-            result = subprocess.run(['python3', str(REPO / script), '--vendor', vendor, '--catalog'],
+            result = subprocess.run(['python3', str(REPO / 'evaluator' / script), '--vendor', vendor, '--catalog'],
                                     capture_output=True, text=True, env=env, cwd=temp)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(list(Path(temp).iterdir()), [])

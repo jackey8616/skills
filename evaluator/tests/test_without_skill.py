@@ -17,7 +17,7 @@ skills/list. The first three tests assert on those parameters: each location
 lies under a `deny` of the thread's permission profile, with no more
 specific entry reopening it, and no `sandbox` that would drop the profile;
 that Codex 0.166.0 then refuses the read was shown on its real app-server
-(docs/evaluations.md). The fourth asserts that skills/list is asked for the
+on 2026-12-07. The fourth asserts that skills/list is asked for the
 threads' working directory before the prompt goes, and that a case skill it
 returns leaves the run unable, with its reason.
 
