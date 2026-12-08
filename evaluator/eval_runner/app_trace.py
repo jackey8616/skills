@@ -93,7 +93,7 @@ def project(wire, root_id, links, process, cwd, stdout, hook_plan=None):
                     turn_requests[key] = requested_at
                 elif rpc == 'hooks/list':
                     hooks.listed(supplied, result)
-                elif rpc != 'initialize':
+                elif rpc not in ('initialize', 'skills/list'):
                     raise ValueError('Unsupported client method: ' + rpc)
                 continue
             if 'id' in message:

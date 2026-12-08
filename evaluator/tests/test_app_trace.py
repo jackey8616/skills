@@ -29,6 +29,64 @@ class AppTraceTests(unittest.TestCase):
         stdout = [r['message'] for r in f['wire'] if r['direction'] == 'receive']
         return transform(f['wire'], f['root'], f['links'], f['process'], Path(f['cwd']), stdout)
 
+    def with_skills_list(self):
+        f = copy.deepcopy(self.capture)
+        index = next(i for i, r in enumerate(f['wire'])
+                     if r['direction'] == 'send' and r['message'].get('method') == 'turn/start')
+        f['wire'][index:index] = [
+            {'direction': 'send', 'message': {'id': 'skills-discovery', 'method': 'skills/list',
+                'params': {'cwds': [f['cwd']], 'forceReload': True}}},
+            {'direction': 'receive', 'message': {'id': 'skills-discovery',
+                'result': {'data': [{'cwd': f['cwd'], 'skills': [], 'errors': []}]}}},
+        ]
+        return f
+
+    def test_skills_list_preserves_validated_trace_and_model_counts(self):
+        original = self.translate()
+        evidence = self.translate(self.with_skills_list())
+        self.assertTrue(evidence['complete'], evidence['limitations'])
+        self.assertTrue(evidence['calls_complete'])
+        self.assertEqual(evidence['limitations'], [])
+        self.assertEqual(evidence['model_calls'], 8)
+        self.assertEqual(evidence['root_model_calls'], 4)
+        for field in ('model_calls', 'root_model_calls', 'model_calls_by_thread',
+                      'trace', 'calls', 'last_message'):
+            with self.subTest(field=field):
+                self.assertEqual(evidence[field], original[field])
+
+    def test_skills_list_keeps_rpc_integrity_checks(self):
+        defects = {
+            'unknown': 'Unsupported client method: skills/unknown',
+            'unmatched': 'Unmatched client response',
+            'duplicate_response': 'Unmatched client response',
+            'unfinished': 'Unfinished request or turn',
+            'protocol_error': 'App-server recorded a protocol error',
+            'duplicate_request': 'Repeated client request',
+        }
+        for defect, reason in defects.items():
+            with self.subTest(defect=defect):
+                f = self.with_skills_list()
+                index = next(i for i, r in enumerate(f['wire'])
+                             if r['message'].get('id') == 'skills-discovery')
+                request, response = f['wire'][index:index + 2]
+                if defect == 'unknown':
+                    request['message']['method'] = 'skills/unknown'
+                elif defect == 'unmatched':
+                    response['message']['id'] = 'unmatched-skills-discovery'
+                elif defect == 'duplicate_response':
+                    f['wire'].insert(index + 2, copy.deepcopy(response))
+                elif defect == 'unfinished':
+                    del f['wire'][index + 1]
+                elif defect == 'protocol_error':
+                    del response['message']['result']
+                    response['message']['error'] = {'code': -32603, 'message': 'Discovery failed'}
+                else:
+                    f['wire'].insert(index + 1, copy.deepcopy(request))
+                evidence = self.translate(f)
+                self.assertFalse(evidence['complete'])
+                self.assertFalse(evidence['calls_complete'])
+                self.assertIn(reason, evidence['limitations'])
+
     def test_measured_plaintext_agent_prompt_satisfies_original_grader(self):
         evidence = self.translate()
         self.assertTrue(evidence['complete'], evidence['limitations'])
