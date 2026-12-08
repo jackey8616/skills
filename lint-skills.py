@@ -29,8 +29,8 @@ Repo-wide:
   - README.md links no path under skills/ that doesn't exist, inline or
     reference-style, with or without a leading ./
   - every *.test.sh sits at the repo root, in evaluator/ or in
-    skills/<name>/tests/, not hidden, where CI's glob finds it, and is listed
-    in CLAUDE.md
+    skills/<name>/tests/, not hidden, where CI's glob finds it; a skill's is
+    listed in its tests/README.md, every other in CLAUDE.md
   - every requirements*.txt pins each requirement to an exact version and at
     least one sha256, as pip --require-hashes needs; the eval fixtures under
     skills/<name>/tests/evals/ are other projects' files, so they're left out
@@ -277,7 +277,13 @@ def main():
                   or (len(parts) == 4 and parts[0] == "skills" and parts[2] == "tests"))
         if not placed or parts[-1].startswith("."):
             fail(f"{rel}: tests sit at the repo root, in evaluator/ or in skills/<name>/tests/, where CI runs them")
-        if f"bash {rel}`" not in claude:
+        if parts[0] == "skills" and len(parts) > 2:
+            listing = Path("skills", parts[1], "tests", "README.md")
+            path = root / listing
+            text = path.read_text(encoding="utf-8") if path.is_file() else ""
+            if f"bash {rel}`" not in text:
+                fail(f"{rel}: not listed under the tests in {listing.as_posix()}")
+        elif f"bash {rel}`" not in claude:
             fail(f"{rel}: not listed under the tests in CLAUDE.md")
 
     for req in sorted(root.rglob("requirements*.txt")):

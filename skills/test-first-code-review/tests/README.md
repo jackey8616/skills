@@ -1,0 +1,18 @@
+# test-first-code-review: layout and tests
+
+For working on this skill in this repo. `install.sh` leaves `tests/` out, so this file isn't installed.
+
+## Layout
+
+- `SKILL.md` — the skill; `agents/openai.yaml` — its Codex entry.
+- `scripts/report.sh` — checks a review reply and adds its report block; review-loop's reviewer runs it too.
+- `tests/` — the tests below; `tests/evals/`, one folder per behaviour case, and `post-check.py`, the outcome check its cases with a `post-check.sh` share.
+
+## Tests
+
+Offline, run from the repo root. `python3 lint-skills.py` checks that every `*.test.sh` here is listed below.
+
+- `bash skills/test-first-code-review/tests/report.test.sh` — `skills/test-first-code-review/scripts/report.sh`: each verdict printed as its `VERDICT` line, with its `CLAIM`, `FINDING`, `MISSING` and `RUN` lines, the verdict lines it reads and refuses, each refusal of a reply that contradicts itself by SKILL.md section 4, a no-tests stop in its table among them, and Cannot determine's "not run" none, a Requirement status not in brackets, a Meets with no claim, a bulleted finding and a heading such as Requirements read as the template's, a fenced block's lines read as none, a reply passed through verbatim, `Tree:` included, `HARNESS` under each environment, and that it writes no file
+- `bash skills/test-first-code-review/tests/evals.test.sh` — the cases in `skills/test-first-code-review/tests/evals/`: that each loads, that each regex and `tool_used` grader passes and fails the made-up traces it should, grader 01 on the tool results a run saw before its tests' outcome among them, each line of the case's durations.py, a git diff that printed only its usage, and calls asked for in one message, the verdict, claim and finding graders on the last report block the real `scripts/report.sh` prints, and none on a trace holding only SKILL.md's text, a quoted revision before a `--` pathspec and two commands in one call among them, and that its fixture's tests pass and fail where the case says; and that the ten cases with an outcome check, each kept for meeting its pilot's bar, fault cases new-tests-never-run, new-tests-skipped, test-asserts-nothing, test-passes-without-change and test-uses-lower-case, each a change whose code is right and whose tests don't prove it, and controls feature-with-tests-meets, minutes-fix-meets, old-test-rewritten-as-asked, tests-in-new-file-meets and upper-case-meets, and only they, hold `post-check.sh`, `baseline-prompt.md` and a reference reply `post-check-fix.md`, each check, `../post-check.py`, reading the last line of the run's last message that is MEETS or DOES NOT MEET alone, never one in a fenced block or with other words on it, failing no message, one with no such line, the other verdict and, for a fault case, a decoy naming another case's defect or a review restating the requirement for a wrong reason, passing its reference reply alone and as the real `scripts/report.sh` prints it, each defect string from its expected_outcome and in neither prompt, writing nothing, each new case's fixture what its case says: its new tests passing on the base, never collected, skipped or leaving a claim untested, or, in a control, failing on the base alone, and each baseline prompt its prompt with `/test-first-code-review` out, "Review the change on this branch against this requirement:" before the requirement and the same verdict-line sentence after it, naming no skill, slash command, `$` mention or skill script
+
+The behaviour evals in `tests/evals/` are billed model runs, out of CI; CLAUDE.md, under Layout, says how to run them by hand.

@@ -4,50 +4,17 @@ Agent skills, written from scratch. Markdown, plus a few scripts and their tests
 
 Tests are offline. Run the one for whatever you changed, and `python3 lint-skills.py` for any change under `skills/`. CI (`.github/workflows/test.yml`) runs the lint and every test on each pull request and each push to `main`. Most need PyYAML (`pip install --require-hashes -r requirements.txt`); the evals tests need `node`; setup-annotation-guard's need ast-grep 0.39.5 (`pip install --require-hashes -r skills/setup-annotation-guard/tests/requirements.txt`, or `AST_GREP=<path>`).
 
+Each skill's own tests are listed in its `skills/<name>/tests/README.md`, beside its layout: read it before changing the skill, and list a new test there. The rest are here:
+
 - `bash evaluator/evals.test.sh` — `evaluator/`: both evaluators and their `eval_runner` package, their flags, adapters, isolation and reports, with stand-in `claude` and `codex`
 - `bash install.test.sh` — `install.sh`, and that it installs no outcome check or hidden test
 - `bash bench.test.sh` — `bench/bench.py` with fake evaluators and CLIs: its refusals, question, runs and database; `site/`'s sql.js pins and `node site/app.test.js`
 - `bash check-evals.test.sh` — `check-evals.py`, the case check each skill's `evals.test.sh` runs, on a made-up skill and copies of it each check breaks
 - `bash lint-skills.test.sh` — `lint-skills.py`, one fixture per rule its docstring lists
-- `bash skills/review-loop/tests/detect.test.sh` — `scripts/detect.sh`, which harness and reviewer a run has
-- `bash skills/review-loop/tests/evals.test.sh` — review-loop's cases: each loads, its fixture and outcome checks are what it says, and each grader passes and fails what it should
-- `bash skills/review-loop/tests/fingerprint.test.sh` — `scripts/fingerprint.sh`, the working-tree fingerprint, in a throwaway repo
-- `bash skills/review-loop/tests/lock.test.sh` — `scripts/lock.sh`: what it fetches through `gh api` or HTTPS, what the lock records, and where an allow line came from
-- `bash skills/review-loop/tests/gate.test.sh` — `scripts/gate.sh`: the round and prompt it writes, the integrity gate, the allow-list and the stop rules
-- `bash skills/review-loop/tests/checks.test.sh` — the base's `.agents/review-loop/checks.txt`: locked from the base, run by `gate.sh`, their outcomes and logs
-- `bash skills/review-loop/tests/base-file.test.sh` — `lock.sh --base-file`, a requirement the user committed: its bytes at the base, refusals, guard and lock check
-- `bash skills/review-loop/tests/protected.test.sh` — the base's `.agents/review-loop/protected.txt`: locked from the base, and the gate's `protected` finding
-- `bash skills/review-loop/tests/check.test.sh` — `gate.sh --check`: a run-less check against the base that leaves the repo and `.git/` alone
-- `bash skills/review-loop/tests/scripts.test.sh` — which copy of the scripts judges a run: the one `lock.sh` keeps, wherever they are edited or copied
-- `bash skills/review-loop/tests/verdict.test.sh` — `scripts/verdict.sh`: each row of its table, the report it accepts, and what it records
-- `bash skills/review-loop/tests/verify.test.sh` — `scripts/verify.sh`: VERIFIED, STALE, TAMPERED and NO-PASS, and that checking changes no file
-- `bash skills/review-loop/tests/report-sh.test.sh` — `scripts/report.sh`, the reviewer's one way to write its round report, and what it refuses
-- `bash skills/review-loop/tests/report.test.sh` — `verify.sh --report`, the end report: every heading, round, relaxed item and status line
-- `bash skills/cold-read/tests/evals.test.sh` — cold-read's cases: each loads, allows `Agent`, its fixture is what it says, and each grader passes and fails what it should
-- `bash skills/cold-read/tests/resolve.test.sh` — `scripts/resolve.sh`, which document a cold read reads, with a fake `gh`, and each refusal
-- `bash skills/cold-read/tests/pass.test.sh` — `scripts/pass.sh`: a reader's reply passed through with its fingerprint, `--second`, and refusals
-- `bash skills/deepen/tests/evals.test.sh` — deepen's cases: each loads, its prompt fits, and its asks grader passes and fails what it should
-- `bash skills/distill-loop/tests/check.test.sh` — `scripts/check.sh`: a handover document against the template beside it
-- `bash skills/distill-loop/tests/round.test.sh` — `scripts/round.sh`: a round's `round.md`, each section's shape, and the round count
-- `bash skills/distill-loop/tests/deliver.test.sh` — `scripts/deliver.sh`: the delivery block, the copy it writes under `.git/`, and what it refuses
-- `bash skills/distill-loop/tests/evals.test.sh` — distill-loop's cases: each loads with `cold-read`, its fixture is what it says, and each grader passes and fails what it should
-- `bash skills/mine-deviation/tests/evals.test.sh` — mine-deviation's cases: each loads, its fixture and post-checks hold, and each grader passes and fails what it should
-- `bash skills/mine-deviation/tests/draft.test.sh` — `scripts/draft.sh`, an issue draft written outside any repository, and its refusals
-- `bash skills/mine-deviation/tests/source.test.sh` — `scripts/source.sh`, where to file against a skill, each `SOURCE none`, and that it writes nothing
-- `bash skills/mine-deviation/tests/report.test.sh` — `scripts/report.sh`, the Reply block for each outcome, and its refusals
-- `bash skills/test-first-code-review/tests/report.test.sh` — `scripts/report.sh`: each verdict's lines, and each self-contradicting reply refused
-- `bash skills/test-first-code-review/tests/evals.test.sh` — test-first-code-review's cases: each loads, each grader and outcome check passes and fails what it should
-- `bash skills/setup-annotation-guard/tests/tidy.test.sh` — `scripts/tidy.py`
-- `bash skills/setup-annotation-guard/tests/inventory.test.sh` — `scripts/inventory.sh`, section 1's inventory, against ast-grep's own counts
-- `bash skills/setup-annotation-guard/tests/audit.test.sh` — `scripts/audit.sh`, section 0's check of an installed guard, item by item
-- `bash skills/setup-annotation-guard/tests/report.test.sh` — `scripts/report.sh`, section 7's reply, line for line, and its refusals
-- `bash skills/setup-annotation-guard/tests/probe.test.sh` — `scripts/probe.sh`, section 6's bypass probe through the repo's lint target
-- `bash skills/setup-annotation-guard/tests/evals.test.sh` — setup-annotation-guard's cases: each loads, its fixture holds, and each grader passes and fails what it should
-- `bash skills/setup-annotation-guard/tests/setup-annotation-guard.test.sh` — SKILL.md's ast-grep claims, and `ledger.sh`, `remove.sh` and `checks.sh`
 
 ## Layout
 
-One skill per directory: `skills/<name>/SKILL.md`, with `skills/<name>/agents/openai.yaml` beside it for Codex. The yaml is never optional. A skill's tests go in `skills/<name>/tests/`; `install.sh` leaves that directory out. Every other `*.test.sh` sits at the repo root or in `evaluator/`, and each is listed above.
+One skill per directory: `skills/<name>/SKILL.md`, with `skills/<name>/agents/openai.yaml` beside it for Codex. The yaml is never optional. A skill's tests go in `skills/<name>/tests/`; `install.sh` leaves that directory out. Every other `*.test.sh` sits at the repo root or in `evaluator/`. A skill's tests are listed in its `tests/README.md`, every other test above; `lint-skills.py` checks both.
 
 A skill's behaviour evals go in `skills/<name>/tests/evals/`, one folder per case, in the layout `claude plugin eval` reads; a case that needs a repo builds it with a `place-files.sh` scaffold. Each skill with evals has a `tests/evals.test.sh` that runs no model and checks every case loads and every fixture is what its case says. Every grader gives the same verdict every time: `regex`, `tool_used`, `tool_order` or `file_exists`, and an `llm` grader only when its skill's `tests/evals/llm-graders.txt` lists it with why. `docs/writing-cases.md` says how; `check-evals.py` refuses the rest.
 
