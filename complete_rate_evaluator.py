@@ -14,7 +14,7 @@ with the run's last message in the file EVAL_LAST_MESSAGE names: each run
 reached the outcome, missed it, or was unable to be checked. Claude Code runs
 as `claude -p` in its own sandbox, never through `claude plugin eval`; Codex
 through its app-server. No grader or judge runs, and no run sees a
-post-check* file. Its report.json, in --output, holds each case's two sides
+post-check* file. Its report.json, in $TMPDIR/<--output>, holds each case's two sides
 under `without` and `with`, their runs, outcomes, tokens and time, and a
 summary of each side, and the gap: for a case, the rate with the skill minus
 the rate without it, and over every case, the mean of those, each case

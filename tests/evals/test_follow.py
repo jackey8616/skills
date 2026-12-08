@@ -3,6 +3,7 @@ graded by its graders, no outcome check run and none in its report; each
 run's token counts and duration; and a report bench.py reads. Offline: test
 doubles stand in for every CLI."""
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -76,9 +77,9 @@ class ClaudeFollowTests(unittest.TestCase):
                                                               for i in range(n)]}}]}))
             return {'returncode': 0, 'timeout': False}
 
-        with patch('eval_runner.runner.version', return_value='2.1.314 (Claude Code)'), \
+        with patch.dict(os.environ, {'TMPDIR': temp.name}), patch('eval_runner.runner.version', return_value='2.1.314 (Claude Code)'), \
                 patch('eval_runner.claude.run', fake_run), patch('eval_runner.outcome.check', no_check):
-            rc = follow([case_path, '--runs', runs, '--model', 'claude-test-model', '--output', temp.name + '/run'])
+            rc = follow([case_path, '--runs', runs, '--model', 'claude-test-model', '--output', 'run'])
         return rc, json.loads(Path(temp.name, 'run/report.json').read_text()), calls, Path(temp.name, 'run/report.json')
 
     def test_one_native_call_graded_by_its_graders(self):
@@ -179,9 +180,9 @@ class CodexFollowTests(unittest.TestCase):
                     'execution_model': ['gpt-test'] * runs}
 
         with tempfile.TemporaryDirectory() as temp:
-            with patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), \
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), \
                     patch('eval_runner.codex_app.execute', side_effect=execute):
-                rc = follow(['skills/deepen', '--vendor', 'codex', '--model', 'gpt-test', '--output', temp + '/run'])
+                rc = follow(['skills/deepen', '--vendor', 'codex', '--model', 'gpt-test', '--output', 'run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
             rows, meta = bench.read_report(Path(temp, 'run/report.json'), 'follow-rate')
         selected = [c['id'] for c in discover(REPO, 'skills/deepen')]

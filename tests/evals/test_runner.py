@@ -1,6 +1,7 @@
 """Offline evidence tests: no execution backend, network, or model calls."""
 import copy
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -313,7 +314,19 @@ class SelectionTests(unittest.TestCase):
             codex_app.selected_skills(case)
             self.assertEqual(codex_app.unsupported_graders(case), [], name)
 
-    def test_catalog_writes_outside_sources_and_includes_every_case(self):
+    def catalog(self, script, vendor):
+        """A catalog run with TMPDIR unset, from an empty directory: its
+        result and its report, the last line it prints; it writes nothing."""
+        env = {k: v for k, v in os.environ.items() if k != 'TMPDIR'}
+        with tempfile.TemporaryDirectory() as temp:
+            result = subprocess.run(['python3', str(REPO / script), '--vendor', vendor, '--catalog'],
+                                    capture_output=True, text=True, env=env, cwd=temp)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(list(Path(temp).iterdir()), [])
+        self.assertNotIn('Report:', result.stdout)
+        return result, json.loads(result.stdout.splitlines()[-1])
+
+    def test_catalog_writes_nothing_and_includes_every_case(self):
         from eval_runner.core import manifest
         before = {str(p): manifest(p) for p in REPO.glob('skills/*/tests/evals')}
         every = len(list(REPO.glob('skills/*/tests/evals/*/case.yaml')))
@@ -322,32 +335,24 @@ class SelectionTests(unittest.TestCase):
         self.assertGreater(every, with_outcome)
         for script, vendor, count, runs in (('follow_rate_evaluator.py', 'codex', every, 3),
                                              ('follow_rate_evaluator.py', 'claude', every, 3)):
-            with tempfile.TemporaryDirectory() as temp:
-                result = subprocess.run(['python3', str(REPO / script), '--vendor', vendor, '--catalog',
-                                         '--output', temp + '/run'], capture_output=True, text=True)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                report = json.loads(Path(temp, 'run/report.json').read_text())
-                self.assertEqual((report['mode'], report['vendor'], report['runs_per_case']), ('catalog', vendor, runs))
-                self.assertEqual(len(report['cases']), count, script)
-                self.assertEqual({len(c['runs']) for c in report['cases']}, {runs})
-                # Each case named with its runs, and no model called.
-                self.assertEqual(len([l for l in result.stdout.splitlines() if l.endswith(f': {runs} runs')]), count)
-                self.assertTrue(report['sources_unchanged'])
+            result, report = self.catalog(script, vendor)
+            self.assertEqual((report['mode'], report['vendor'], report['runs_per_case']), ('catalog', vendor, runs))
+            self.assertEqual(len(report['cases']), count, script)
+            self.assertEqual({len(c['runs']) for c in report['cases']}, {runs})
+            # Each case named with its runs, and no model called.
+            self.assertEqual(len([l for l in result.stdout.splitlines() if l.endswith(f': {runs} runs')]), count)
+            self.assertTrue(report['sources_unchanged'])
         # The complete rate: each case with an outcome check on both its sides, 10 runs a side.
         for vendor in ('codex', 'claude'):
-            with tempfile.TemporaryDirectory() as temp:
-                result = subprocess.run(['python3', str(REPO / 'complete_rate_evaluator.py'), '--vendor', vendor,
-                                         '--catalog', '--output', temp + '/run'], capture_output=True, text=True)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                report = json.loads(Path(temp, 'run/report.json').read_text())
-                self.assertEqual((report['mode'], report['vendor'], report['runs_per_case']), ('catalog', vendor, 10))
-                self.assertEqual(len(report['cases']), with_outcome)
-                self.assertEqual({len(c[side]['runs']) for c in report['cases'] for side in ('without', 'with')}, {10})
-                self.assertEqual(set(report['summary']), {'without', 'with'})
-                lines = result.stdout.splitlines()
-                for side in ('without', 'with'):
-                    self.assertEqual(len([l for l in lines if l.endswith(f' ({side} the skill): 10 runs')]), with_outcome)
-                self.assertTrue(report['sources_unchanged'])
+            result, report = self.catalog('complete_rate_evaluator.py', vendor)
+            self.assertEqual((report['mode'], report['vendor'], report['runs_per_case']), ('catalog', vendor, 10))
+            self.assertEqual(len(report['cases']), with_outcome)
+            self.assertEqual({len(c[side]['runs']) for c in report['cases'] for side in ('without', 'with')}, {10})
+            self.assertEqual(set(report['summary']), {'without', 'with'})
+            lines = result.stdout.splitlines()
+            for side in ('without', 'with'):
+                self.assertEqual(len([l for l in lines if l.endswith(f' ({side} the skill): 10 runs')]), with_outcome)
+            self.assertTrue(report['sources_unchanged'])
         self.assertEqual(before, {str(p): manifest(p) for p in REPO.glob('skills/*/tests/evals')})
 
 

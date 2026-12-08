@@ -73,6 +73,93 @@ def selected_skills(case):
     return result
 
 
+# The permission profile a complete rate run without the skill runs under,
+# root thread and Agent threads alike: Codex's own workspace profile, with
+# every place a copy of a skill is known to lie denied to every tool call and
+# each command it starts. thread/start drops a profile sent beside `sandbox`,
+# so such a run sends none.
+PROFILE = 'eval-without-skill'
+
+
+def skill_names(case):
+    """Every name a case's skill goes by: each name selected_skills gives
+    it, the directory it sits in, and each of the case's plugins' directory."""
+    names = set()
+    for name, path in selected_skills(case).items():
+        names |= {name, path.name}
+    return names | {plugin.name for plugin in case['plugins']}
+
+
+def denied(case, output, auth_home):
+    """The directories a run without the skill may not read, each a place a
+    copy of a skill is known to lie:
+
+    1. every run's copies and logs: the evaluators' output, under $TMPDIR and
+       /tmp, and this run's own evaluator output, `output`'s parent, whatever
+       side or case they ran, each run's private CODEX_HOME
+       (skills-app-auth-*) among them, and review-loop's run directories,
+       under $REVIEW_LOOP_HOME, $TMPDIR/review-loop and /tmp/review-loop;
+    2. the skills installed for the evaluator's own user: ~/.agents/skills,
+       the skills/ of its CODEX_HOME, ~/.claude/skills and
+       $CLAUDE_CONFIG_DIR/skills;
+    3. each of the case's skills and plugins in the checkout, whole, tests/
+       included.
+
+    The fourth, the places Codex itself finds skills in, is checked by
+    skills/list before the prompt goes (case_skills_listed).
+
+    Only places that exist, each as given and through any link, and none
+    that another already holds: the sandbox mounts each deny, and can't for
+    a path missing under a directory it already denies. A place that
+    doesn't exist holds no copy to read, but for $REVIEW_LOOP_HOME, where a
+    run with the skill, or the user's own review-loop session, can make a
+    run directory while this run goes on: it is made first, so it exists
+    to deny."""
+    tmp = os.environ.get('TMPDIR')
+    if os.environ.get('REVIEW_LOOP_HOME'):
+        os.makedirs(os.environ['REVIEW_LOOP_HOME'], exist_ok=True)
+    places = [tmp, '/tmp', output.parent,
+              os.environ.get('REVIEW_LOOP_HOME'), tmp and Path(tmp, 'review-loop'), '/tmp/review-loop',
+              Path.home() / '.agents/skills', auth_home / 'skills', Path.home() / '.claude/skills',
+              os.environ.get('CLAUDE_CONFIG_DIR') and Path(os.environ['CLAUDE_CONFIG_DIR'], 'skills'),
+              *selected_skills(case).values(), *case['plugins']]
+    found = []
+    for place in places:
+        if not place or not os.path.exists(place):
+            continue
+        # As given and as the sandbox sees it, through any link.
+        for path in (os.path.abspath(place), os.path.realpath(place)):
+            if path not in found:
+                found.append(path)
+    return [p for p in found if not any(o != p and Path(p).is_relative_to(o) for o in found)]
+
+
+def permissions(denies, grants):
+    """A thread/start config's permission profile: the denies, and the
+    run's own private directories under them written to as before."""
+    filesystem = {path: 'deny' for path in denies}
+    filesystem.update({str(path): 'write' for path in grants})
+    return {'default_permissions': PROFILE,
+            'permissions': {PROFILE: {'extends': ':workspace', 'filesystem': filesystem}}}
+
+
+def case_skills_listed(listed, names, system):
+    """The skills Codex's skills/list found that are the case's, by name or
+    by the directory they sit in; Codex's own system skills, under
+    `system`, never are."""
+    if not isinstance(listed, dict) or not isinstance(listed.get('data'), list):
+        raise ProtocolError('skills/list returned no list of skills')
+    found = []
+    for entry in listed['data']:
+        for skill in entry.get('skills') or []:
+            path = Path(skill.get('path') or '')
+            if Path(os.path.realpath(path)).is_relative_to(os.path.realpath(system)):
+                continue
+            if skill.get('name') in names or path.parent.name in names:
+                found.append(f"{skill.get('name')} at {path}")
+    return found
+
+
 def unsupported_graders(case):
     """Why a grader can't be evaluated from app-server evidence; none for
     the grader types and tools this profile records completely."""
@@ -167,6 +254,12 @@ def execute(case, repo, output, repetitions, model, complete=False, side=None):
             (root / 'files-before.json').write_text(json.dumps(before, indent=2) + '\n')
             links, depths, state_lock = [], {}, threading.Lock()
             allocated_threads = 1
+            denies = denied(case, output, Path(os.environ.get('CODEX_HOME', str(Path.home() / '.codex')))) \
+                if not skilled else []
+            codex = shutil.which('codex')
+            if codex and any(Path(os.path.realpath(codex)).is_relative_to(d) for d in denies):
+                raise ValueError(f'Codex at {os.path.realpath(codex)} lies where a run without the skill is denied; '
+                                 'install it outside $TMPDIR and /tmp')
             with tempfile.TemporaryDirectory(prefix='skills-app-auth-') as private:
                 private_skills = Path(private) / 'skills'; private_skills.mkdir()
                 for name in selected:
@@ -185,6 +278,10 @@ def execute(case, repo, output, repetitions, model, complete=False, side=None):
                     # Nothing of the machine's: no ~/.agents/skills, no user config.
                     home = Path(private) / 'home'; home.mkdir()
                     env['HOME'] = str(home)
+                if denies:
+                    # $TMPDIR and /tmp are denied: the run's own temp directory.
+                    scratch = (root / 'tmp').resolve(); scratch.mkdir()
+                    env['TMPDIR'] = str(scratch)
                 delivery_token = secrets.token_hex(32)
                 env['DISTILL_LOOP_CAPTURE_TOKEN'] = delivery_token
                 allow_agent = 'Agent' in case['settings'].get('allowed_tools', [])
@@ -195,6 +292,11 @@ def execute(case, repo, output, repetitions, model, complete=False, side=None):
                         'features.apps': False,
                         'features.hooks': bool(hook_plan), 'bypass_hook_trust': bool(hook_plan),
                         'web_search': 'disabled'}}
+                if denies:
+                    # The profile, which `sandbox` would drop, and which an
+                    # Agent thread's config, made from this one, keeps.
+                    del params['sandbox']
+                    params['config'].update(permissions(denies, [home, scratch]))
                 if root_role:
                     params['developerInstructions'] = root_role
                 if model:
@@ -257,6 +359,14 @@ def execute(case, repo, output, repetitions, model, complete=False, side=None):
                         (root / 'links.json').write_text('[]\n')
                         if hook_plan:
                             server.request('hooks/list', {'threadId': root_id})
+                        if not skilled:
+                            # Path 4: no place Codex looks for skills holds one of the case's.
+                            listed = server.request('skills/list', {'cwds': [str(project)], 'forceReload': True})
+                            (root / 'skills-list.json').write_text(json.dumps(listed, indent=2) + '\n')
+                            found = case_skills_listed(listed, skill_names(case), Path(private) / 'skills/.system')
+                            if found:
+                                raise ValueError('Codex lists the case\'s skills for a run without the skill: '
+                                                 + '; '.join(found))
                         prompt = case['prompt']
                         invocation = '/' + case['skill'].name
                         if not skilled:

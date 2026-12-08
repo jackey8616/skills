@@ -115,8 +115,8 @@ class AdapterTests(unittest.TestCase):
 
     def test_interruption_retains_all_selected_cases(self):
         with tempfile.TemporaryDirectory() as temp:
-            with patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=KeyboardInterrupt):
-                rc = follow(['skills/deepen', '--vendor', 'codex', '--model', 'requested-execution-model', '--output', temp + '/run'])
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=KeyboardInterrupt):
+                rc = follow(['skills/deepen', '--vendor', 'codex', '--model', 'requested-execution-model', '--output', 'run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
             selected = len(discover(REPO, 'skills/deepen'))
             self.assertGreater(selected, 1)
@@ -153,9 +153,9 @@ class AdapterTests(unittest.TestCase):
                              for _ in range(runs)]}
 
         with tempfile.TemporaryDirectory() as temp:
-            with patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
                 rc = follow(['skills/distill-loop', '--vendor', 'codex',
-                                 '--concurrency', '3', '--output', temp + '/run'])
+                                 '--concurrency', '3', '--output', 'run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
             self.assertEqual(rc, 0)
             self.assertEqual(most[0], 3)
@@ -171,8 +171,8 @@ class AdapterTests(unittest.TestCase):
         for rate in (FollowRate(), CompleteRate()):
             for flag, value in (('--concurrency', '0'), ('--concurrency', '9'), ('--runs', '0'), ('--runs', '51')):
                 with self.subTest(rate=rate.name, flag=flag, value=value), tempfile.TemporaryDirectory() as temp, \
-                        self.assertRaises(SystemExit):
-                    runner.main(rate, ['skills', '--vendor', 'codex', flag, value, '--output', temp + '/run'])
+                        patch.dict(os.environ, {'TMPDIR': temp}), self.assertRaises(SystemExit):
+                    runner.main(rate, ['skills', '--vendor', 'codex', flag, value, '--output', 'run'])
                 self.assertFalse(Path(temp, 'run').exists())
 
     def test_removed_flags_are_refused(self):
@@ -181,8 +181,8 @@ class AdapterTests(unittest.TestCase):
                           ['--regrade-delivery', 'r.json'], ['--judge-profile', 'native'], ['--judge-transport', 'codex'],
                           ['--judge-model', 'haiku'], ['--outcome-runs', '3']):
                 with self.subTest(rate=rate.name, flags=flags), tempfile.TemporaryDirectory() as temp, \
-                        self.assertRaises(SystemExit):
-                    runner.main(rate, ['skills/deepen', *flags, '--output', temp + '/run'])
+                        patch.dict(os.environ, {'TMPDIR': temp}), self.assertRaises(SystemExit):
+                    runner.main(rate, ['skills/deepen', *flags, '--output', 'run'])
 
     def test_only_the_follow_rate_mentions_a_judge_in_its_help(self):
         import contextlib
@@ -213,9 +213,9 @@ class AdapterTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp:
             started = time.monotonic()
-            with patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
                 rc = follow(['skills/distill-loop', '--vendor', 'codex',
-                                 '--concurrency', '2', '--output', temp + '/run'])
+                                 '--concurrency', '2', '--output', 'run'])
             self.assertLess(time.monotonic() - started, 30)
             report = json.loads(Path(temp, 'run/report.json').read_text())
             self.assertEqual(rc, runner.INTERRUPTED)
@@ -259,10 +259,10 @@ class AdapterTests(unittest.TestCase):
             return real_aggregate(cases)
 
         with tempfile.TemporaryDirectory() as temp:
-            with patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute), \
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute), \
                     patch('eval_runner.follow.aggregate', side_effect=aggregate):
                 rc = follow(['skills/distill-loop', '--vendor', 'codex',
-                                 '--concurrency', '2', '--output', temp + '/run'])
+                                 '--concurrency', '2', '--output', 'run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
             self.assertEqual(rc, runner.INTERRUPTED)
             self.assertEqual([c['id'] for c in report['cases']], selected)
@@ -301,9 +301,9 @@ class AdapterTests(unittest.TestCase):
             Run.raised = False
             started_cases.clear()
             with self.subTest(concurrency=concurrency), tempfile.TemporaryDirectory() as temp:
-                with patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
+                with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
                     rc = follow(['skills/distill-loop', '--vendor', 'codex',
-                                     '--concurrency', concurrency, '--output', temp + '/run'])
+                                     '--concurrency', concurrency, '--output', 'run'])
                 report = json.loads(Path(temp, 'run/report.json').read_text())
                 self.assertEqual(rc, runner.INTERRUPTED)
                 self.assertTrue(report['interrupted'])
@@ -341,9 +341,9 @@ class AdapterTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             started = time.monotonic()
             threading.Thread(target=operator, daemon=True).start()
-            with patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
                 rc = follow(['skills/distill-loop', '--vendor', 'codex',
-                                 '--concurrency', '2', '--output', temp + '/run'])
+                                 '--concurrency', '2', '--output', 'run'])
             self.assertLess(time.monotonic() - started, 30)
             report = json.loads(Path(temp, 'run/report.json').read_text())
             self.assertEqual(rc, runner.INTERRUPTED)
@@ -360,9 +360,9 @@ class AdapterTests(unittest.TestCase):
             ('codex', 'codex-cli unknown', None),
         ):
             with self.subTest(backend=backend, version=backend_version), tempfile.TemporaryDirectory() as temp:
-                with patch('eval_runner.runner.version', return_value=backend_version), patch({'codex': 'eval_runner.codex_app.execute', 'claude': 'eval_runner.claude.execute'}[backend], side_effect=error) as execute:
+                with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value=backend_version), patch({'codex': 'eval_runner.codex_app.execute', 'claude': 'eval_runner.claude.execute'}[backend], side_effect=error) as execute:
                     rc = follow(['skills/deepen/tests/evals/empty-arguments-asks', '--vendor', backend,
-                                     '--model', 'requested-model', '--runs', '2', '--output', temp + '/run'])
+                                     '--model', 'requested-model', '--runs', '2', '--output', 'run'])
                 report = json.loads(Path(temp, 'run/report.json').read_text())
                 case = report['cases'][0]
                 self.assertEqual(rc, 2)
