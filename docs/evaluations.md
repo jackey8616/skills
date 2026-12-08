@@ -30,7 +30,7 @@ a virtual environment:
 ```bash
 python3 -m venv /tmp/skills-eval-venv
 . /tmp/skills-eval-venv/bin/activate
-pip install --require-hashes -r skills/skills-audit/requirements.txt
+pip install --require-hashes -r requirements.txt
 bash evals.test.sh
 python3 lint-skills.py
 ```
@@ -38,8 +38,8 @@ python3 lint-skills.py
 CI's existing `*.test.sh` discovery includes the offline tests. It invokes
 no model, Claude or Codex runner. Existing skill fixture checks remain separate
 and unchanged. Some existing fixtures assume GNU `sed`/`paste`: on the
-development macOS machine, distill-loop's heading check and two skills-replay
-scaffolds fail identically on the untouched base. Run those checks in the
+development macOS machine, distill-loop's heading check fails identically on
+the untouched base. Run those checks in the
 repository's Linux CI environment or with GNU tools on PATH. No billed run was added to CI.
 
 The measured runtime versions are Claude Code 2.1.314 and Codex CLI 0.166.0,
@@ -129,9 +129,8 @@ A case may carry an outcome check, `post-check.sh` beside its `case.yaml`,
 and a baseline prompt, `baseline-prompt.md`: the same task as `prompt.md`,
 asked as a user without the skill would ask it, naming no skill, slash
 command, `$` mention or skill script. It takes both: a `post-check.sh` with
-no baseline prompt is `claude plugin eval`'s own check after a run, which
-`collect.py` reads, not an outcome check, and the complete rate leaves such a
-case out. `complete_rate_evaluator.py` runs each case it selects on its two
+no baseline prompt is a check its skill's `evals.test.sh` runs on the
+fixture, not an outcome check, and the complete rate leaves such a case out. `complete_rate_evaluator.py` runs each case it selects on its two
 sides, as many runs each, `--runs`, 10 by default, each case's side without
 the skill then its side with it, in selection order:
 
@@ -328,10 +327,10 @@ only through the supplied Agent tool. Eight cases at once also met the OpenAI
 rate limit: one case spent its 600 seconds reconnecting and was unable on its
 deadline, so `--concurrency 4` or lower suits a Codex run.
 
-skills-replay's two scaffolds stopped at `Scaffold failed`: they use GNU
-`sed -i`, which macOS's BSD sed refuses. Put Homebrew `gnu-sed` first on PATH,
-as the macOS note below says, before a run on a Mac. The 55/55 coverage below
-was measured on the older revision's graders.
+Two scaffolds, since removed with their skill, stopped at `Scaffold failed`:
+they used GNU `sed -i`, which macOS's BSD sed refuses. Put Homebrew `gnu-sed`
+first on PATH, as the macOS note below says, before a run on a Mac. The 55/55
+coverage below was measured on the older revision's graders.
 
 Codex runs only through the app-server. The earlier `codex exec` profile, which
 recorded only shell calls and so could evaluate 249 of the 445 graders the cases then had, is gone,
@@ -444,10 +443,9 @@ answer after the hook; the trace also preserves the earlier answer and actual
 hook prompt. The 55-case catalog now has no
 unsupported execution setting. Complete model-run coverage is recorded below.
 
-On macOS the unchanged replay scaffolds need GNU `sed`, and the distill-loop
-offline checks need GNU `paste`. With Homebrew `gnu-sed` and `coreutils`
-installed, prepend their `libexec/gnubin` directories to PATH for both fixture
-checks and evaluation runs. This supplies the commands the existing fixtures
+On macOS the distill-loop offline checks need GNU `paste`. With Homebrew
+`coreutils` installed, prepend its `libexec/gnubin` directory to PATH for both
+fixture checks and evaluation runs. This supplies the commands the existing fixtures
 expect without changing the cases or graders.
 
 Each output contains `report.json`, a before/after SHA-256 manifest of **all**
@@ -760,8 +758,8 @@ FAIL is wrong. Independently graded evidence audits live under
 are labelled as historical, not as validation of a changed skill.
 
 Some original criteria require `post-check.md`, `repo-state.md` or `changes.diff`
-from skills-audit's collector. The native evaluator and existing adapter do not
-produce those collector artifacts. A returned vote alone cannot establish the
+from a collector script that has since been removed. The native evaluator and
+existing adapter do not produce those collector artifacts. A returned vote alone cannot establish the
 criterion. Supplemental post-checks therefore run the original scripts on
 copies of retained projects and record their provenance separately; no agent
 tool call is invented and no native result is overwritten. The first complete

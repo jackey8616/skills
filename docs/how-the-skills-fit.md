@@ -10,8 +10,7 @@ Four diagrams: what each skill is for and where it hands off to the next, a whol
 - `mine-deviation` works with any skill, not only `review-loop`. When an agent notices it didn't follow one, it drafts an issue for that skill's maintainer. An issue filed here can become the next requirement, which is the arrow back to `/goal`.
 - `distill-loop` writes a requirement from loose input: half a thought, a pasted note, a link. Over a few rounds of questions, each with a recommended default, it writes one document, an issue or a file, from a template. Before it delivers the document, it hands the draft to `cold-read`, and fixes what comes back, which is the loop between the two. What's done with the document next is yours: it can be the next requirement, which is its arrow to `/goal`.
 - `cold-read` hands one document to a fresh reader with none of the conversation, and passes back the reader's list of what it would have to guess. It judges nothing and changes nothing: what to do with each guess is up to the skill that called it, or to you. `distill-loop` is the skill that calls it, but you can run it yourself on any document written for another session to act on.
-- `setup-annotation-guard` is run once in a repo and stands apart from the loop, with the two skills above it.
-- `skills-audit` and `skills-replay` work on the skills themselves. One runs a skill's evals and improves it. The other replays merged PRs to measure what the skills add.
+- `setup-annotation-guard` is run once in a repo and stands apart from the loop.
 
 Purple is model-invoked: the agent uses the skill when the request fits. Green is user-invoked: you type its name. Grey isn't a skill.
 

@@ -18,9 +18,9 @@ exits 1 if any is bad. A case passes when:
     itself is among them: a list replaces the skill under test
   - graders/ holds at least one NN-few-words.md, each with a type, a numeric
     weight, and a statement
-  - no grader cites post-check.md, repo-state.md or changes.diff: only
-    skills-audit's collect.py writes them, so a grader that reads one fails
-    under `claude plugin eval` whatever the run did
+  - no grader cites post-check.md, repo-state.md or changes.diff: no eval
+    run writes them, so a grader that reads one fails under
+    `claude plugin eval` whatever the run did
   - each `type: llm` grader is listed in the skill's tests/evals/llm-graders.txt,
     with the reason it can't be deterministic, and its focus is
     `last_message` or a file ({source: file, path: …}), never the trace a
@@ -160,7 +160,7 @@ def check(case, skill_dir, user_invoked, allowed=None):
         if not body or "TODO" in body:
             problems.append(f"{g.name}: no statement")
         if COLLECTED.search(g.read_text()):
-            problems.append(f"{g.name}: cites a file only collect.py writes ({COLLECTED.search(g.read_text()).group(0)})")
+            problems.append(f"{g.name}: cites a file no eval run writes ({COLLECTED.search(g.read_text()).group(0)})")
         meta = meta if isinstance(meta, dict) else {}
         if meta.get("type") == "llm":
             if f"{case.name}/{g.name}" not in allowed:

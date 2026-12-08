@@ -466,6 +466,27 @@ test("every skill in follow_results has a card, and each card leads to its skill
   }
 });
 
+test("on the committed bench.db, skills-replay, since removed, has its card and its follow rate rows at 04ac86b and at 4898a79, as follow_results holds them", () => {
+  for (const short of ["04ac86b", "4898a79"]) {
+    const sha = SHAS.find((x) => x.startsWith(short));
+    assert.ok(sha, `a commit ${short}`);
+    const html = renderPage(committed, sha);
+    assert.match(html, /<a class="card" href="#[^"]+" data-skill="skills-replay"/, `${short}: its card`);
+    const follow = html.match(/<section id="follow">[\s\S]*?<\/section>/)[0];
+    assert.match(follow, /<tbody data-skill="skills-replay">/, `${short}: its rows`);
+    const shown = [...follow.matchAll(/<th scope="col" class="run" data-run="(\d+)"/g)].map((m) => m[1]);
+    const rows = query(COMMITTED, `SELECT f.benchmark_run_id, f.case_name, f.runs, f.passes, f.errors, f.score FROM follow_results f JOIN benchmark_runs r ON r.id = f.benchmark_run_id WHERE f.skill = 'skills-replay' AND r.commit_sha = '${sha}'`);
+    const mine = rows.filter(([id]) => shown.includes(String(id)));
+    assert.ok(mine.length > 0, `${short}: rows of the runs shown`);
+    const fc = cells(follow);
+    for (const [id, c, runs, passes, errors, score] of mine) {
+      const cell = cellOf(fc, { figure: "follow", run: id, skill: "skills-replay", case: c });
+      assert.ok(cell.text.startsWith(`${Math.round(score * 100)}% score${mark(id)}`), `${short} run ${id} ${c}: ${cell.text}`);
+      assert.ok(cell.text.includes(`${passes} passed / ${runs} runs · ${errors} errored`), `${short} run ${id} ${c}: ${cell.text}`);
+    }
+  }
+});
+
 // ---- Made-up databases -----------------------------------------------------------
 
 test("a partial run is marked beside its model's name and each rate, never in a case's detail rows, and a rate with errors shows its error count", () => {
@@ -712,6 +733,60 @@ test("the commit menu: every commit, newest first; the sections at the one chose
   assert.equal(renderPage(data, "f".repeat(40)), first, "a commit no run is at: the newest");
   const ids = [...c.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), [], "every id its own");
+});
+// A skill measured at an older commit and by no run at a later one, and one
+// measured by one run at a commit and not by the other run there.
+const hidden = () => loadData(pyDb(madeDb([
+  run(1, "a", { commit: "a".repeat(40) }), run(2, "b", { commit: "a".repeat(40) }),
+  run(3, "a", { commit: "b".repeat(40) }), run(4, "b", { commit: "b".repeat(40) }),
+  follow(1, "gone", "g1", 3, 3, 0, 1), follow(1, "kept", "k1", 3, 3, 0, 1), complete(1, "gone", "g1", 10, 4, 0),
+  follow(2, "gone", "g1", 3, 2, 0, 0.5), follow(2, "kept", "k1", 3, 3, 0, 1),
+  follow(3, "kept", "k1", 3, 3, 0, 1), follow(3, "partly", "p1", 3, 1, 0, 0.75),
+  follow(4, "kept", "k1", 3, 3, 0, 1),
+].join("\n"))));
+const cardSkills = (html) => [...html.matchAll(/<a class="card" href="([^"]+)" data-skill="([^"]+)"/g)].map((m) => ({ skill: m[2], href: m[1] }));
+const groupsIn = (html, kind) => [...html.match(new RegExp(`<section id="${kind}">[\\s\\S]*?</section>`))[0].matchAll(/<tbody data-skill="([^"]+)">/g)].map((m) => m[1]);
+test("a skill no run at the commit chosen measured has no card and no row in either table; an earlier commit that measured it shows both", () => {
+  const data = hidden();
+  const later = renderPage(data, "b".repeat(40));
+  assert.deepEqual(cardSkills(later).map((c) => c.skill), ["kept", "partly"]);
+  assert.deepEqual(groupsIn(later, "follow"), ["kept", "partly"]);
+  assert.deepEqual(groupsIn(later, "complete"), []);
+  assert.doesNotMatch(later, /gone/);
+  assert.equal(renderPage(data), later, "the newest commit by default");
+  const earlier = renderPage(data, "a".repeat(40));
+  assert.deepEqual(cardSkills(earlier).map((c) => c.skill), ["gone", "kept"]);
+  assert.deepEqual(groupsIn(earlier, "follow"), ["gone", "kept"]);
+  assert.deepEqual(groupsIn(earlier, "complete"), ["gone"]);
+  // Its card still charts its whole history: a point per run that measured it.
+  const series = skillCard(data, "gone").follow.series;
+  assert.deepEqual(series.flatMap((x) => x.points.map((pt) => pt.run)).sort(), [1, 2]);
+  assert.equal(skillCard(data, "gone").follow.slots.length, 2, "a slot per commit, the later one too");
+  const ec = cells(earlier);
+  assert.equal(cellOf(ec, { figure: "follow", run: 2, skill: "gone", case: "g1" }).text.split(" ")[0], "50%");
+  assert.match(cellOf(ec, { figure: "complete", run: 1, skill: "gone", case: "g1" }).text, /Without the skill 40%/);
+});
+test("the rate sections show the skill the address names, else the one shown before, else the first card's, never a skill with no card at the commit chosen", () => {
+  const data = hidden();
+  const later = cardSkills(renderPage(data, "b".repeat(40)));
+  const earlier = cardSkills(renderPage(data, "a".repeat(40)));
+  const gone = earlier.find((c) => c.skill === "gone");
+  assert.equal(app.skillShown(earlier, gone.href, null), "gone", "a link to it at a commit that measured it");
+  assert.equal(app.skillShown(later, gone.href, null), "kept", "a link to it at a later commit: the first card's");
+  assert.equal(app.skillShown(later, gone.href, "gone"), "kept", "chosen, then the commit changed: the first card's");
+  assert.equal(app.skillShown(later, "", "partly"), "partly", "a skill with a card stays when the commit changes");
+  assert.equal(app.skillShown(later, later[1].href, "kept"), "partly", "the address first");
+  assert.equal(app.skillShown([], gone.href, "gone"), null);
+});
+test("a skill one run at a commit lacks and another there measured: its card and row show, not run in the cell of the run that lacks it", () => {
+  const data = hidden();
+  const later = renderPage(data, "b".repeat(40));
+  assert.ok(cardSkills(later).some((c) => c.skill === "partly"));
+  assert.ok(groupsIn(later, "follow").includes("partly"));
+  const lc = cells(later);
+  assert.equal(cellOf(lc, { figure: "follow", run: 3, skill: "partly", case: "" }).text.split(" ")[0], "75%");
+  assert.equal(cellOf(lc, { figure: "follow", run: 4, skill: "partly", case: "" }).text, "not run");
+  assert.equal(cellOf(lc, { figure: "follow", run: 4, skill: "partly", case: "p1" }).text, "not run");
 });
 test("a grader's weight is shown only when not 1, and its type as stored", () => {
   const file = madeDb([run(1, "a"), follow(1, "s", "c1", 3, 3, 0, 1), grader(1, "s", "c1", "g1", 0, 3, 3), grader(1, "s", "c1", "g2", 1, 3, 2, 2)].join("\n"));
