@@ -45,7 +45,7 @@ from pathlib import Path
 try:
     import yaml
 except ImportError:
-    req = Path(__file__).resolve().parent / "skills/skills-audit/requirements.txt"
+    req = Path(__file__).resolve().parent / "requirements.txt"
     print(f"PyYAML not found. Install it, pinned by hash: pip install --require-hashes -r {req}", file=sys.stderr)
     sys.exit(2)
 

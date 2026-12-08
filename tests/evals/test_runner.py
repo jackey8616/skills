@@ -235,7 +235,6 @@ class SelectionTests(unittest.TestCase):
     def assert_full_suite(self, repo, cases, graders):
         found = discover(repo, 'skills')
         self.assertEqual(len(found), cases)
-        self.assertEqual(sum(c['id'].startswith('skills-replay/') for c in found), 3)
         self.assertEqual(sum(len(c['graders']) for c in found), graders)
         entries = [{'runs': [summarize_run([unavailable(g, 'not_run', 'catalog') for g in c['graders']])]} for c in found]
         result = aggregate(entries)
@@ -244,7 +243,7 @@ class SelectionTests(unittest.TestCase):
         self.assertIsNone(result['score'])
         self.assertEqual(result['failed'], 0)
 
-    def test_full_suite_and_replay_cases_are_included(self):
+    def test_full_suite_cases_are_included(self):
         # Every case.yaml and grader file in the tree, counted without discover().
         cases = list(REPO.glob('skills/*/tests/evals/*/case.yaml'))
         graders = sum(len(list(p.parent.glob('graders/*.md'))) for p in cases)

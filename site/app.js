@@ -12,8 +12,12 @@
 // The page, top to bottom: a card per skill charting the rates across every
 // benchmark run, a line per model, a triangle for the complete rate without
 // the skill, a downward triangle on a dashed line for it with the skill, and a
-// square for the follow rate; the complete rate section and the follow rate
-// section, which show the skill whose card is chosen, one at a time, since
+// square for the follow rate; the menu of commits, which decides what the
+// cards above it show as well as the sections below it: only the skills some
+// benchmark run at the commit chosen measured, in either rate, have a card or
+// a row, each card still charting its skill's whole history; the complete rate
+// section and the follow rate section, which show the skill whose card is
+// chosen, else the first card's, one at a time, since
 // figures of different skills aren't comparable, each model's latest
 // benchmark run side by side, whatever its vendor, when they ran at the same
 // commit; and every benchmark run. A case opens into rows under it: for the
@@ -203,16 +207,21 @@ function compareBlocks(shown) {
 // run at it, in id order.
 const commitsOf = (runs) => compareBlocks(runs);
 
-// The runs the rate sections show at `commit`: each model's latest run at it.
-// With no commit given, or one no run is at, the newest commit's.
+const uniq = (xs) => [...new Set(xs)];
+const skillsOf = (rs) => uniq(rs.map((r) => r.skill)).sort();
+
+// The runs the rate sections show at `commit`: each model's latest run at it,
+// and the skills the page shows there: those any run at it, not only the
+// latest, has rows of in either rate. With no commit given, or one no run is
+// at, the newest commit's.
 function blockAt(data, commit) {
   const all = commitsOf(data.runs);
   const at = all.find((b) => b.commit === commit) || all[0];
-  return { commit: at.commit, runs: latestRuns(at.runs) };
+  const ids = new Set(at.runs.map((r) => r.id));
+  const measured = (rs) => rs.filter((r) => ids.has(r.benchmark_run_id));
+  const skills = uniq([...skillsOf(measured(data.follow)), ...skillsOf(measured(data.complete))]).sort();
+  return { commit: at.commit, runs: latestRuns(at.runs), skills };
 }
-
-const uniq = (xs) => [...new Set(xs)];
-const skillsOf = (rs) => uniq(rs.map((r) => r.skill)).sort();
 const casesOf = (rs, skill) => uniq(rs.filter((r) => r.skill === skill).map((r) => r.case_name)).sort();
 
 // A skill card's chart: every commit runs were recorded at is a slot on the
@@ -431,11 +440,13 @@ function graderRows(runs, graders, skill, caseName, id) {
   });
 }
 
-// One block's table of a rate: a row per skill, every case under it.
+// One block's table of a rate: a row per skill measured at its commit, every
+// case under it.
 function rateTable(kind, block, data, anchors) {
   const runs = block.runs;
   const rs = kind === "complete" ? data.complete : data.follow;
-  const all = kind === "complete" ? skillsOf(data.complete) : uniq([...skillsOf(data.follow), ...skillsOf(data.complete)]).sort();
+  const all = (kind === "complete" ? skillsOf(data.complete) : uniq([...skillsOf(data.follow), ...skillsOf(data.complete)]).sort())
+    .filter((skill) => block.skills.includes(skill));
   const cell = kind === "complete" ? completeCell : followCell;
   const mineOf = (run, skill, c) => rs.filter((r) => r.benchmark_run_id === run.id && r.skill === skill && (c === "" || r.case_name === c));
   const shownRs = rs.filter((r) => runs.some((run) => run.id === r.benchmark_run_id));
@@ -572,9 +583,11 @@ function cardKey(data, colors) {
   return `<div class="keys">${models.join("")}</div><div class="keys">${shapes.join("")}</div>`;
 }
 
-function cardsSection(data) {
+// A card per skill measured at the block's commit, each charting its whole
+// history.
+function cardsSection(data, block) {
   const colors = colorsOf(data.runs);
-  const skills = uniq([...skillsOf(data.follow), ...skillsOf(data.complete)]).sort();
+  const skills = block.skills;
   const cards = skills.map((skill) => {
     const card = skillCard(data, skill);
     const layers = RATES.filter((r) => card[r.rate]).map((r) => ({ ...r, series: card[r.rate] }));
@@ -700,14 +713,14 @@ function commitPicker(data, commit) {
     ` <a href="${REPO}/commit/${esc(commit)}">${t("commit.link")}</a></div>`;
 }
 
-// The whole page below the header, or "" with no benchmark run: the skill
-// cards across every run, then the sections at one commit, the newest unless
-// `commit` names another.
+// The whole page below the header, or "" with no benchmark run: the cards of
+// the skills measured at one commit, the newest unless `commit` names another,
+// each across every run, then the sections at that commit.
 function renderPage(data, commit) {
   if (!data || !data.runs || !data.runs.length) return "";
   const block = blockAt(data, commit);
   return [
-    cardsSection(data),
+    cardsSection(data, block),
     commitPicker(data, block.commit),
     rateSection("complete", data, block),
     rateSection("follow", data, block),
@@ -763,6 +776,20 @@ function select(skill) {
   }
 }
 
+// Which skill the rate sections show, given the cards on the page, each
+// { skill, href }: the card the address `hash` names, else `before`, the skill
+// shown until now, else the first card's. A skill with no card at the commit
+// chosen is passed over, so the page stays on something measured there. null
+// with no card.
+function skillShown(cards, hash, before) {
+  const named = hash ? cards.find((c) => c.href === hash) : undefined;
+  if (named) return named.skill;
+  if (before && cards.some((c) => c.skill === before)) return before;
+  return cards.length ? cards[0].skill : null;
+}
+
+const cardsOnPage = () => [...document.querySelectorAll(".card")].map((c) => ({ skill: c.dataset.skill, href: c.getAttribute("href") }));
+
 // The rate sections show one skill at a time: at first the one the page's
 // address names, so a link to a skill opens on it, else the first card's; then
 // the card chosen. Choosing a card puts its link in the address, for sharing,
@@ -779,16 +806,18 @@ function cards(root) {
   // The address naming a skill, on opening the page or edited after: its
   // card chosen and its section brought into view.
   const follow = () => {
-    const named = [...document.querySelectorAll(".card")].find((c) => location.hash && c.getAttribute("href") === location.hash);
+    const named = cardsOnPage().find((c) => location.hash && c.href === location.hash);
     if (named) {
-      select(named.dataset.skill);
+      select(named.skill);
       document.getElementById(location.hash.slice(1))?.scrollIntoView();
     }
     return named;
   };
   window.addEventListener("hashchange", follow);
-  const first = document.querySelector(".card");
-  if (!follow() && first) select(first.dataset.skill);
+  if (!follow()) {
+    const skill = skillShown(cardsOnPage(), location.hash, null);
+    if (skill) select(skill);
+  }
 }
 
 // A grader's Details button opens the dialog with its name, its case and type,
@@ -867,14 +896,17 @@ function header() {
 let COMMIT;
 
 // Fills the page in for `data` in the page's language at COMMIT. When the
-// language or the commit changes, the skill shown and the cases open stay.
+// language or the commit changes, the cases open stay, and so does the skill
+// shown, unless the commit chosen has no card of it: then the one the address
+// names, else the first card's.
 function render(data) {
   const shown = document.querySelector(".card.selected");
   const open = [...document.querySelectorAll('.case-toggle[aria-expanded="true"]')].map((b) => b.getAttribute("aria-controls"));
   header();
   document.getElementById("status").textContent = statusText(data);
   document.getElementById("page").innerHTML = renderPage(data, COMMIT);
-  if (shown) select(shown.dataset.skill);
+  const skill = shown ? skillShown(cardsOnPage(), location.hash, shown.dataset.skill) : null;
+  if (skill) select(skill);
   for (const b of document.querySelectorAll(".case-toggle")) {
     if (!open.includes(b.getAttribute("aria-controls"))) continue;
     b.setAttribute("aria-expanded", "true");
@@ -917,6 +949,6 @@ if (typeof document !== "undefined") main();
 else if (typeof module !== "undefined") {
   module.exports = {
     setLang, t, notShownText, tokens, statusText, countRuns, loadData, rows, completeFigure, gapFigure, points, followFigure, latestRuns, compareBlocks, commitsOf, blockAt,
-    cardSeries, skillCard, partialReport, renderPage, esc,
+    cardSeries, skillCard, partialReport, renderPage, skillShown, esc,
   };
 }

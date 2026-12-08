@@ -2,7 +2,7 @@
 # Offline checks for the behaviour evals in tests/evals/. The evals are billed
 # model runs (see CLAUDE.md); this runs no model. deepen works on text alone,
 # so the cases have no fixtures. This checks every case is in the shape
-# `claude plugin eval` loads (skills-audit's check-evals.py), that its prompt
+# `claude plugin eval` loads (the repo's check-evals.py), that its prompt
 # is the one its case is about: no arguments for the empty-arguments case, a
 # prompt to deepen for the other, that the one grader on the reply,
 # empty-arguments-asks' asks grader, passes and fails the made-up replies it
@@ -22,7 +22,7 @@ bad()  { fail=$((fail + 1)); echo "  FAIL $1 — got: $2"; }
 echo "format"
 # Read its output after it exits, not through < <(…), which drops its exit
 # status: a crash (PyYAML missing, say) would print nothing and pass.
-format="$(python3 "$TESTS/../../skills-audit/scripts/check-evals.py" "$(dirname "$TESTS")")"; rc=$?
+format="$(python3 "$TESTS/../../../check-evals.py" "$(dirname "$TESTS")")"; rc=$?
 before=$fail
 while IFS='|' read -r verdict name why; do
   case "$verdict" in
