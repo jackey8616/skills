@@ -1,7 +1,7 @@
 // Offline tests of the dashboard, run by hand or by bench.test.sh: node site/app.test.js
 // The page is built as an HTML string from the database, so these read what it
 // shows, its figures and the points its charts are drawn from, and compare them
-// with SQL queries: on the committed bench.db, and on made-up databases with
+// with SQL queries: on the legacy copy of bench.db, and on made-up databases with
 // bench.py's own schema. Python's sqlite3 stands in for sql.js, behind the same
 // exec, so nothing is fetched.
 "use strict";
@@ -14,7 +14,7 @@ const app = require("./app.js");
 const { statusText, countRuns, loadData, renderPage, skillCard, latestRuns, compareBlocks, esc } = app;
 
 const ROOT = path.join(__dirname, "..");
-const COMMITTED = path.join(__dirname, "bench.db");
+const STORED = path.join(__dirname, "bench.db");
 
 let passed = 0;
 let failed = 0;
@@ -55,6 +55,13 @@ const query = (file, sql) => pyDb(file).exec(sql).flatMap((r) => r.values);
 
 // A made-up database: bench.py's schema, then the SQL given.
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "app-test-"));
+// Preserve coverage of the pre-migration dashboard on a legacy copy of real rows.
+// The shipped, migrated database is tested separately below for merged versions.
+const COMMITTED = path.join(TMP, "legacy.db");
+execFileSync("python3", ["-c", `import sqlite3, sys
+src = sqlite3.connect(sys.argv[1]); dst = sqlite3.connect(sys.argv[2]); src.backup(dst)
+dst.execute("ALTER TABLE benchmark_runs DROP COLUMN skills_hash"); dst.commit()
+src.close(); dst.close()`, STORED, COMMITTED]);
 let made = 0;
 function madeDb(sql, { schema = true } = {}) {
   const file = path.join(TMP, `db${++made}.db`);
@@ -69,8 +76,8 @@ c = sqlite3.connect(sys.argv[1]); c.executescript(sys.argv[2]); c.commit()
   execFileSync("python3", ["-c", py, file, sql]);
   return file;
 }
-function run(id, model, { vendor = "claude", partial = 0, commit = "c".repeat(40), cli = "2.1.314 (Claude Code)" } = {}) {
-  return `INSERT INTO benchmark_runs VALUES (${id}, '2026-12-0${id}T00:00:00Z', '${vendor}', '${model}', '${cli}', '${commit}', ${partial}, 'claude plugin eval', 'judge', 3, 10, 100, 50, 10, 60.0);`;
+function run(id, model, { vendor = "claude", partial = 0, commit = "c".repeat(40), hash = null, cli = "2.1.314 (Claude Code)" } = {}) {
+  return `INSERT INTO benchmark_runs VALUES (${id}, '2026-12-0${id}T00:00:00Z', '${vendor}', '${model}', '${cli}', '${commit}', ${partial}, 'claude plugin eval', 'judge', 3, 10, 100, 50, 10, 60.0, ${hash ? `'${hash}'` : "NULL"});`;
 }
 // A complete rate row: a side's, without the skill unless arm says with.
 const complete = (id, skill, c, runs, reached, errors, arm = "without", cost = [1, 0, 1, 1.0]) =>
@@ -144,7 +151,7 @@ test("benchmark runs with no result tables: the runs are shown, and the missing 
   assert.match(statusText(one), /no graders table,/);
 });
 
-// ---- The committed bench.db ------------------------------------------------------
+// ---- Legacy compatibility using a copy of bench.db ------------------------------------------------------
 
 const committed = loadData(pyDb(COMMITTED));
 // The page opens at the newest commit; each run shows at its own. The cells
@@ -156,7 +163,7 @@ const all = pages.join("\n");
 const cs = cells(all);
 const pageAt = (id) => pages[SHAS.indexOf(query(COMMITTED, `SELECT commit_sha FROM benchmark_runs WHERE id = ${id}`)[0][0])];
 const RUNS = new Map(query(COMMITTED, "SELECT id, vendor, model, partial, commit_sha FROM benchmark_runs")
-  .map(([id, vendor, model, partial, sha]) => [String(id), { vendor, model, partial, commit: sha.slice(0, 7) }]));
+  .map(([id, vendor, model, partial, sha]) => [String(id), { vendor, model, partial, commit: sha }]));
 const VENDOR = { claude: "Claude Code", codex: "Codex" };
 const mark = (id) => (RUNS.get(String(id)).partial ? " partial" : "");
 const detail = (kind, id, skill, c) => `detail-${kind}-${RUNS.get(String(id)).commit}-${skill}-${c}`;
@@ -195,12 +202,12 @@ function completeText(id, skill, c) {
   return [`${rate("with")} ${gapOf(rs)}`, rate("without")];
 }
 
-test("on the committed bench.db, the status line counts its benchmark runs", () => {
+test("on the legacy copy of bench.db, the status line counts its benchmark runs", () => {
   const n = query(COMMITTED, "SELECT count(*) FROM benchmark_runs")[0][0];
   assert.equal(statusText(committed), `${n} benchmark run${n === 1 ? " is" : "s are"} recorded.`);
   assert.doesNotMatch(statusText(committed), /still to come/);
 });
-test("on the committed bench.db, every benchmark run is shown, the complete rate section before the follow rate", () => {
+test("on the legacy copy of bench.db, every benchmark run is shown, the complete rate section before the follow rate", () => {
   const ids = query(COMMITTED, "SELECT id FROM benchmark_runs").map((r) => r[0]);
   assert.ok(ids.length >= 2);
   for (const id of ids) {
@@ -235,19 +242,20 @@ test("each benchmark run is headed in both rate sections with its model, its ven
   const cols = query(COMMITTED, "SELECT name FROM pragma_table_info('benchmark_runs')").map((r) => r[0]);
   const head = page.match(/<table class="runs"><thead>([\s\S]*?)<\/thead>/)[1];
   const shown = [...head.matchAll(/<th scope="col" data-fields="([^"]*)">([^<]*)<\/th>/g)];
-  assert.deepEqual(shown.map((m) => m[2]), ["#", "Started", "Model", "CLI", "Judge", "Runs per case", "Input", "Output", "Time"]);
-  assert.deepEqual(shown.flatMap((m) => m[1].split(" ")).sort(), cols.filter((c) => c !== "commit_sha").sort(), "every column of benchmark_runs, each once, but the commit, the section's title");
+  assert.deepEqual(shown.map((m) => m[2]), ["#", "Started", "Model", "Source commit", "CLI", "Judge", "Runs per case", "Input", "Output", "Time"]);
+  assert.deepEqual(shown.flatMap((m) => m[1].split(" ")).sort(), cols.filter((c) => c !== "skills_hash").sort(), "every column of benchmark_runs, each once, but the skills hash, the section's title");
 });
-test("the runs table writes each run as the rest of the page does: its time to the minute, tokens and time read, its commit in the title alone", () => {
+test("the runs table writes each run as the rest of the page does: its time to the minute, tokens and time read, its source commit linked in the row", () => {
   const file = madeDb([run(1, "a", { partial: 1, commit: "f".repeat(40) })].join("\n"));
   const html = pageOf(file);
-  assert.match(html, /<section id="runs"><h2>Benchmark runs @ <code>fffffff<\/code><\/h2>/);
+  assert.match(html, /<section id="runs"><h2>Benchmark runs @ <code[^>]*>Legacy commit fffffff<\/code><\/h2>/);
   const row = html.match(/<tr data-run="1" class="partial">([\s\S]*?)<\/tr>/)[1];
   const tds = [...row.matchAll(/<td>([\s\S]*?)<\/td>/g)].map((m) => m[1]);
   assert.deepEqual(tds, [
     "1",
     "2026-12-01 00:00 UTC",
     '<div class="run-model"><div>a<span class="sub">Claude Code</span></div><span class="partial-mark" title="A partial benchmark run: a run errored, or a case is short of its runs">partial</span></div>',
+    `<a href="https://github.com/jackey8616/skills/commit/${"f".repeat(40)}" title="${"f".repeat(40)}">fffffff</a>`,
     "2.1.314 (Claude Code)",
     'judge<span class="sub">through claude plugin eval</span>',
     '10 complete<span class="sub">3 follow</span>',
@@ -352,9 +360,9 @@ test("a case's detail is rows of the same table under the case, hidden until its
     const row = after.match(new RegExp(`id="${rid}" hidden>([\\s\\S]*?)</tr>`))[1];
     assert.equal((row.match(/<td /g) || []).length, runsShown, `${rid}: a cell under each run's column`);
   }
-  assert.doesNotMatch(page, /<details>|<summary>|<table class="graders"/, "no table inside the table, so no header of its own");
+  assert.doesNotMatch(sectionOf(page, "follow"), /<details>|<summary>|<table class="graders"/, "no table inside the table, so no header of its own");
 });
-test("on the committed bench.db, every id on the page is its own, and every id a case's button names is a row, at every commit", () => {
+test("on the legacy copy of bench.db, every id on the page is its own, and every id a case's button names is a row, at every commit", () => {
   for (const one of pages) {
     const ids = [...one.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
     assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), [], "no id twice");
@@ -472,7 +480,7 @@ test("the skill cards: cold-read has the follow rate alone, test-first-code-revi
   assert.doesNotMatch(card, /<rect [^>]*class="pt complete"|<path d="[^"]*" class="pt follow"|<circle/);
   assert.doesNotMatch(card.replace(/<title>[\s\S]*?<\/title>|aria-label="[^"]*"|data-tip="[^"]*"/g, ""), /Complete rate|Follow rate/, "no rate named on the card itself");
   const [r2, s2, e2] = query(COMMITTED, "SELECT sum(reached), sum(runs - errors), sum(errors) FROM complete_results WHERE benchmark_run_id = 2 AND skill = 'test-first-code-review'")[0];
-  assert.ok(card.includes(`class="pt complete" data-run="2" data-tip="Complete rate without the skill ${Math.round((r2 / s2) * 100)}%\nclaude-opus-5-5 (Claude Code), #2 @ 04ac86b\n${r2} reached / ${s2} runs scored · ${e2} errored"`),
+  assert.ok(card.includes(`class="pt complete" data-run="2" data-tip="Complete rate without the skill ${Math.round((r2 / s2) * 100)}%\nclaude-opus-5-5 (Claude Code), #2 @ Legacy commit 04ac86b\n${r2} reached / ${s2} runs scored · ${e2} errored\nLegacy commit ${RUNS.get("2").commit}"`),
     "a point's pop-up gives its rate and counts");
   const coldCard = page.match(/<a class="card" href="#follow-cold-read"[\s\S]*?<\/a>/)[0];
   assert.doesNotMatch(coldCard, /class="pt complete"/);
@@ -656,7 +664,7 @@ test("every skill in follow_results has a card, and each card leads to its skill
   }
 });
 
-test("on the committed bench.db, skills-replay, since removed, has its card and its follow rate rows at 04ac86b and at 4898a79, as follow_results holds them", () => {
+test("on the legacy copy of bench.db, skills-replay, since removed, has its card and its follow rate rows at 04ac86b and at 4898a79, as follow_results holds them", () => {
   for (const short of ["04ac86b", "4898a79"]) {
     const sha = SHAS.find((x) => x.startsWith(short));
     assert.ok(sha, `a commit ${short}`);
@@ -905,10 +913,10 @@ test("a skill card charts both complete rates, told apart: an upward triangle wi
   assert.match(svg, /<g style="--c: [^"]+" data-model="a \(Claude Code\)" data-rate="complete-with"><path class="line" d="M/,
     "a line per model with the skill, in its group the stylesheet dashes");
   assert.match(svg, /data-rate="complete"><path class="line" d="M/);
-  assert.ok(svg.includes('class="pt complete-with" data-run="3" data-tip="Complete rate with the skill 90%\nb (Claude Code), #3 @ ddddddd\n9 reached / 10 runs scored · 0 errored"'));
-  assert.ok(svg.includes('class="pt complete" data-run="3" data-tip="Complete rate without the skill 40%\nb (Claude Code), #3 @ ddddddd\n4 reached / 10 runs scored · 0 errored"'));
+  assert.ok(svg.includes('class="pt complete-with" data-run="3" data-tip="Complete rate with the skill 90%\nb (Claude Code), #3 @ Legacy commit ddddddd\n9 reached / 10 runs scored · 0 errored\nLegacy commit dddddddddddddddddddddddddddddddddddddddd"'));
+  assert.ok(svg.includes('class="pt complete" data-run="3" data-tip="Complete rate without the skill 40%\nb (Claude Code), #3 @ Legacy commit ddddddd\n4 reached / 10 runs scored · 0 errored\nLegacy commit dddddddddddddddddddddddddddddddddddddddd"'));
   assert.doesNotMatch(svg, /data-rate="gap"|Gap/, "the gap is not charted");
-  assert.match(svg, /aria-label="[^"]*Complete rate with the skill, a \(Claude Code\): ccccccc #1 80%, ddddddd #2 70% partial/);
+  assert.match(svg, /aria-label="[^"]*Complete rate with the skill, a \(Claude Code\): Legacy commit ccccccc #1 80%, Legacy commit ddddddd #2 70% partial/);
 });
 test("a card's chart: a slot per commit, oldest first, a line per model through its latest run at each, a partial run hollow, a run without the skill a gap", () => {
   const [C, D, E, F] = ["c", "d", "e", "f"].map((x) => x.repeat(40));
@@ -921,19 +929,19 @@ test("a card's chart: a slot per commit, oldest first, a line per model through 
   ].join("\n"));
   const data = loadData(pyDb(file));
   const card = skillCard(data, "s");
-  assert.deepEqual(card.follow.slots.map((s) => [s.commit[0], s.runs.map((r) => r.id)]), [["c", [1, 2]], ["d", [4, 5]], ["e", [6]], ["f", [7, 8]]],
+  assert.deepEqual(card.follow.slots.map((s) => [s.version[0], s.runs.map((r) => r.id)]), [["c", [1, 2]], ["d", [4, 5]], ["e", [6]], ["f", [7, 8]]],
     "a slot per commit, oldest first, each model's latest run at it: a's run 4 at d, not 3");
   const [a, b] = card.follow.series;
   assert.equal(a.label, "a (Claude Code)");
-  assert.deepEqual(a.points.map((p) => [p.run, p.commit[0], p.slot]), [[1, "c", 0], [4, "d", 1], [7, "f", 3]]);
+  assert.deepEqual(a.points.map((p) => [p.run, p.version[0], p.slot]), [[1, "c", 0], [4, "d", 1], [7, "f", 3]]);
   assert.deepEqual(a.segments.map((s) => s.map((p) => p.run)), [[1, 4], [7]], "run 6 at e lacks the skill: a gap");
   assert.deepEqual(b.points.map((p) => [p.run, p.slot, p.partial]), [[2, 0, false], [5, 1, true], [8, 3, false]]);
   assert.deepEqual(b.segments.map((s) => s.map((p) => p.run)), [[2, 5, 8]], "b has no run at e: its line goes on past it");
   assert.deepEqual(a.points.map((p) => p.value), [1 / 3, 1 / 3, 1 / 3]);
   assert.deepEqual(card.complete.series.map((s) => s.points.map((p) => [p.run, p.value])), [[[1, 0.5], [4, 1]], [[5, 0.2]]]);
   const svg = pageOf(file).match(/<a class="card" href="#complete-s"[\s\S]*?<\/a>/)[0];
-  assert.match(svg, /<text [^>]*>ccccccc<\/text>/);
-  assert.match(svg, /<text [^>]*text-anchor="end">fffffff<\/text>/);
+  assert.match(svg, /<text [^>]*>Legacy commit ccccccc<\/text>/);
+  assert.match(svg, /<text [^>]*text-anchor="end">Legacy commit fffffff<\/text>/);
   assert.doesNotMatch(svg, />#\d+<\/text>/, "no run number on the axis");
   assert.match(svg, /<path d="[^"]*" class="pt complete partial" data-run="5"/);
   assert.match(svg, /<rect [^>]*class="pt follow partial" data-run="5"/);
@@ -943,7 +951,7 @@ test("a card's chart: a slot per commit, oldest first, a line per model through 
   // Two models at one commit sit a little apart.
   const xOf = (id) => Number(svg.match(new RegExp(`<rect x="([\\d.]+)"[^>]*class="pt follow[^"]*" data-run="${id}"`))[1]);
   assert.ok(xOf(2) - xOf(1) > 0 && xOf(2) - xOf(1) < 12, `${xOf(1)} ${xOf(2)}`);
-  assert.match(svg, /data-tip="Follow rate \d+%\nb \(Claude Code\), #5 @ ddddddd, partial\n/);
+  assert.match(svg, /data-tip="Follow rate \d+%\nb \(Claude Code\), #5 @ Legacy commit ddddddd, partial\n/);
   assert.equal(skillCard(data, "other").complete, null);
 });
 test("the rate sections show each model's latest run: its highest id not partial, else its newest partial", () => {
@@ -964,29 +972,29 @@ test("the commit menu: every commit, newest first; the sections at the one chose
     ...[1, 2, 3, 4, 5, 6].map((id) => follow(id, "s", "c1", 3, 3, 0, 1)),
   ].join("\n"));
   const data = loadData(pyDb(file));
-  assert.deepEqual(app.commitsOf(data.runs).map((b) => [b.commit[0], b.runs.map((r) => r.id)]), [["d", [3, 6]], ["e", [5]], ["c", [1, 2, 4]]]);
+  assert.deepEqual(app.versionsOf(data.runs).map((b) => [b.version[0], b.runs.map((r) => r.id)]), [["d", [3, 6]], ["e", [5]], ["c", [1, 2, 4]]]);
   const runsIn = (html, kind) => [...new Set([...sectionOf(html, kind).matchAll(/<th scope="colgroup"[^>]* class="run" data-run="(\d+)"/g)].map((m) => m[1]))];
   const rowsIn = (html) => [...html.match(/<table class="runs">[\s\S]*?<\/table>/)[0].matchAll(/<tr data-run="(\d+)"/g)].map((m) => m[1]);
   // By default the newest commit; the menu between the cards and the complete rate.
   const first = renderPage(data);
-  const menu = first.match(/<div class="commit-pick">[\s\S]*?<\/div>/)[0];
-  assert.deepEqual([...menu.matchAll(/<option value="(\w)\w*"( selected)?>([^<]*)<\/option>/g)].map((m) => [m[1], !!m[2], m[3]]), [
-    ["d", true, "ddddddd · 2026-12-06 · 2 benchmark runs"], ["e", false, "eeeeeee · 2026-12-05 · 1 benchmark run"], ["c", false, "ccccccc · 2026-12-04 · 3 benchmark runs"],
+  const menu = first.match(/<div class="version-pick">[\s\S]*?<\/div>/)[0];
+  assert.deepEqual([...menu.matchAll(/<option value="(\w)\w*" title="[^"]*"( selected)?>([^<]*)<\/option>/g)].map((m) => [m[1], !!m[2], m[3]]), [
+    ["d", true, "Legacy commit ddddddd · 2026-12-06 · 2 benchmark runs"], ["e", false, "Legacy commit eeeeeee · 2026-12-05 · 1 benchmark run"], ["c", false, "Legacy commit ccccccc · 2026-12-04 · 3 benchmark runs"],
   ]);
-  assert.match(menu, new RegExp(`<a href="https://github.com/jackey8616/skills/commit/${"d".repeat(40)}">View on GitHub</a>`));
+  assert.ok(menu.includes(`<summary>Full version ID</summary><code>Legacy commit ${"d".repeat(40)}</code>`));
   const at = (id) => first.indexOf(id);
-  assert.ok(at('<section id="skills">') < at('class="commit-pick"') && at('class="commit-pick"') < at('<section id="complete">'));
+  assert.ok(at('<section id="skills">') < at('class="version-pick"') && at('class="version-pick"') < at('<section id="complete">'));
   assert.deepEqual(runsIn(first, "follow"), ["3", "6"]);
   assert.deepEqual(rowsIn(first), ["6", "3"], "the runs table: the runs at the commit");
   for (const [id, title] of [["complete", "Complete rate"], ["follow", "Follow rate"], ["runs", "Benchmark runs"]]) {
-    assert.match(first, new RegExp(`<section id="${id}"><h2>${title} @ <code>ddddddd</code></h2>`));
+    assert.match(first, new RegExp(`<section id="${id}"><h2>${title} @ <code[^>]*>Legacy commit ddddddd</code></h2>`));
   }
   // Another commit: each model's latest run at it, a's run 1 though its run 6 is newer.
   const c = renderPage(data, "c".repeat(40));
-  assert.match(c, /<option value="c{40}" selected>/);
+  assert.match(c, /<option value="c{40}" title="[^"]*" selected>/);
   assert.deepEqual(runsIn(c, "follow"), ["1", "2", "4"]);
   assert.deepEqual(rowsIn(c), ["4", "2", "1"]);
-  assert.match(c, /<section id="follow"><h2>Follow rate @ <code>ccccccc<\/code><\/h2>/);
+  assert.match(c, /<section id="follow"><h2>Follow rate @ <code[^>]*>Legacy commit ccccccc<\/code><\/h2>/);
   for (const [id, cli] of [["1", "2.1.314"], ["2", "2.1.400"], ["4", "0.1.0"]]) {
     assert.ok(c.includes(`class="run-id" data-run="${id}">#${id} · ${cli}</th>`), `run ${id}: its CLI version, whatever it is`);
   }
@@ -1070,7 +1078,7 @@ test("index.html holds the status line and the container app.js fills in, and lo
 
 // ---- The Partial report ----------------------------------------------------------
 
-test("on the committed bench.db, the Partial report lists each partial shown run's cases that errored or fell short, as the result tables hold them", () => {
+test("on the legacy copy of bench.db, the Partial report lists each partial shown run's cases that errored or fell short, as the result tables hold them", () => {
   // Each partial run is shown at its own commit, beside the other runs there.
   const partial = query(COMMITTED, "SELECT id FROM benchmark_runs WHERE partial = 1 ORDER BY id").map((r) => r[0]);
   assert.ok(partial.includes(3));
@@ -1128,14 +1136,14 @@ test("the Partial report: a case another run at the commit has and it lacks, a p
   // commit in the title, their cases in a table of their own under each row,
   // hidden until its button opens it.
   const outer = html.match(/<section id="partial">[\s\S]*?<\/section>/)[0];
-  assert.match(outer, /^<section id="partial"><h2>Partial report @ <code>ccccccc<\/code><\/h2><p class="note">[^<]*<\/p><div class="scroll"><table class="partial-runs"><thead><tr><th scope="col">#<\/th><th scope="col">Model<\/th><th scope="col">Cases short<\/th><\/tr><\/thead>/);
+  assert.match(outer, /^<section id="partial"><h2>Partial report @ <code[^>]*>Legacy commit ccccccc<\/code><\/h2><p class="note">[^<]*<\/p><div class="scroll"><table class="partial-runs"><thead><tr><th scope="col">#<\/th><th scope="col">Model<\/th><th scope="col">Cases short<\/th><\/tr><\/thead>/);
   assert.deepEqual([...outer.matchAll(/<tr class="partial-row" data-run="(\d+)"><td>\d+<\/td><th scope="row"><button type="button" class="case-toggle" aria-expanded="false" aria-controls="partial-run-(\d+)">[\s\S]*?<\/th><td>(\d+)<\/td><\/tr><tr class="detail" id="partial-run-(\d+)" hidden><td colspan="3">/g)]
     .map((r) => [r[1], r[2], r[3], r[4]]), [["2", "2", "2", "2"], ["4", "4", "1", "4"]]);
   assert.match(outer, /<span class="run-model"><span>e<span class="sub">Claude Code<\/span><\/span><span class="partial-mark"[^>]*>partial<\/span><\/span>/);
   assert.match(outer, /id="partial-run-4" hidden><td colspan="3"><table class="partial-cases">[\s\S]*?<td>Complete rate<\/td><td>s<\/td><td>c1<span class="sub" data-side="without">Without the skill<\/span><\/td><td>10 of 10<\/td><td>1<\/td>/);
   assert.doesNotMatch(outer, /data-run="3"/, "a partial run at another commit isn't reported");
   const atD = renderPage(data, "d".repeat(40)).match(/<section id="partial">[\s\S]*?<\/section>/)[0];
-  assert.match(atD, /<h2>Partial report @ <code>ddddddd<\/code><\/h2>/);
+  assert.match(atD, /<h2>Partial report @ <code[^>]*>Legacy commit ddddddd<\/code><\/h2>/);
   assert.match(atD, /id="partial-run-3" hidden><td colspan="3"><p class="note">None of its cases explains it/);
   const whole = madeDb([run(1, "a"), follow(1, "s", "c1", 3, 3, 0, 1)].join("\n"));
   assert.doesNotMatch(pageOf(whole), /id="partial"/, "no section when no shown run is partial");
@@ -1205,7 +1213,7 @@ test("the page's language: ?lang= first, then the one chosen before, then the br
   assert.equal(pickLang("?lang=xx", "zh-TW", ["en"]), "zh-TW", "a ?lang= the page doesn't offer is passed over");
   assert.equal(app.setLang("xx"), "en", "setLang falls back to English");
 });
-test("in Traditional Chinese the committed bench.db's page has the same figures, in Chinese, and no English of its own", () => {
+test("in Traditional Chinese the legacy copy of bench.db's page has the same figures, in Chinese, and no English of its own", () => {
   app.setLang("zh-TW");
   try {
     const zh = SHAS.map((sha) => renderPage(committed, sha)).join("\n");
@@ -1229,12 +1237,12 @@ test("in Traditional Chinese the committed bench.db's page has the same figures,
     assert.match(placeOf(renderPage(committed, BEFORE, TFCR), "complete", TFCR), /<p class="summary">每個模型 · 無 skill 100 次 run · 出錯 0 次<\/p>/);
     const base = detail("complete", 4, TFCR, "feature-with-tests-meets");
     assert.match(at, new RegExp(`id="${base}-input" hidden><th scope="row">輸入 token</th><td class="stat" data-run="4" data-side="with">312\\.3k</td><td class="stat" data-run="4" data-side="without">64\\.1k</td>`));
-    for (const w of ["<h2>完成率 @ <code>04ac86b</code></h2>", "<h2>完成率 @ <code>4898a79</code></h2>", "<h2>遵循率 @ <code>04ac86b</code></h2>", ">在 GitHub 上查看</a>", " 筆 benchmark run</option>",
+    for (const w of ["<h2>完成率 @ <code title=\"舊版 commit 04ac86b2d533c0183655d72224affd996e5c4c90\">舊版 commit 04ac86b</code></h2>", "<h2>完成率 @ <code title=\"舊版 commit 4898a7975f108a00a85c9c1a63570013632330b7\">舊版 commit 4898a79</code></h2>", "<h2>遵循率 @ <code title=\"舊版 commit 04ac86b2d533c0183655d72224affd996e5c4c90\">舊版 commit 04ac86b</code></h2>", ">完整版本識別碼</summary>", " 筆 benchmark run</option>",
       "<th scope=\"col\">Skill 與 case</th>", "<th scope=\"row\">Run 編號 · CLI 版本</th>", "<th scope=\"row\">完成率</th>", "data-side=\"with\">有 skill</th>", "data-side=\"without\">無 skill</th>",
       "<th scope=\"row\">所有 case</th>", "<th colspan=\"7\">結果次數</th>", "<th colspan=\"7\">每次 run 的資源</th>", "<th scope=\"row\">Run 數</th>", "<th scope=\"row\">達成</th>",
       "<th scope=\"row\">未達成</th>", "<th scope=\"row\">出錯</th>", "<th scope=\"row\">每次 run 的時間</th>", "<th scope=\"row\">輸出 token</th>", "<th scope=\"row\">快取輸入 · 占輸入的 %</th>",
-      ">詳情</button>", "<th scope=\"row\">每次 run</th>", "<th scope=\"row\">總計</th>", ">開始時間</th>", "<h2>Benchmark run 紀錄 @ <code>04ac86b</code></h2>", ">關閉</button>",
-      "<h2>不完整報告 @ <code>04ac86b</code></h2>", "<th scope=\"col\">回報 token 的 run</th>"]) assert.ok(zh.includes(w) || at.includes(w), w);
+      ">詳情</button>", "<th scope=\"row\">每次 run</th>", "<th scope=\"row\">總計</th>", ">開始時間</th>", "<h2>Benchmark run 紀錄 @ <code title=\"舊版 commit 04ac86b2d533c0183655d72224affd996e5c4c90\">舊版 commit 04ac86b</code></h2>", ">關閉</button>",
+      "<h2>不完整報告 @ <code title=\"舊版 commit 04ac86b2d533c0183655d72224affd996e5c4c90\">舊版 commit 04ac86b</code></h2>", "<th scope=\"col\">回報 token 的 run</th>"]) assert.ok(zh.includes(w) || at.includes(w), w);
     for (const words of [wordsOf(zh, committed), wordsOf(at, committed)]) {
       for (const w of ["reached", "missed", "errored", "passed", "score", "not run", "Per run", "Cached", "In all", "Outcome",
         "Skill and case", "all cases", "All cases", "Details", "Close", "Commit is", "Started", "Model", "Judge", "Runs per case", "Input",
@@ -1268,6 +1276,92 @@ test("the fonts style.css names are in site/fonts, served from there, each famil
     assert.match(fs.readFileSync(path.join(__dirname, "fonts", licence), "utf8"), /SIL Open Font License, Version 1\.1/);
   }
   assert.match(css, /font: 15px\/1\.5 "Inter", "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC"/, "Chinese in a Traditional Chinese face after Inter, a free one first");
+});
+
+// Content identity: the actual shipped database and cross-commit fixtures.
+test("the shipped database merges identical skills across commits, retaining all executions and selecting each model's representative", () => {
+  const data = loadData(pyDb(STORED));
+  assert.equal(new Set(data.runs.map((r) => r.commit_sha)).size, 2);
+  const hashes = [...new Set(data.runs.map((r) => r.skills_hash))];
+  assert.equal(hashes.length, 1);
+  assert.match(hashes[0], /^[a-f0-9]{40}$/);
+  const key = `sk-${hashes[0]}`;
+  const html = renderPage(data);
+  assert.equal((html.match(/<option value=/g) || []).length, 1);
+  assert.match(html, new RegExp(`<option value="${key}" title="${key}" selected>sk-${hashes[0].slice(0, 7)} · .* · 8 benchmark runs`));
+  assert.ok(html.includes(`<code>${key}</code>`), "the full ID can be inspected");
+  const expected = query(STORED, `SELECT COALESCE(max(CASE WHEN partial=0 THEN id END),max(id)) FROM benchmark_runs GROUP BY vendor,model ORDER BY 1`).flat();
+  assert.deepEqual(app.blockAt(data).runs.map((r) => r.id), expected);
+  for (const kind of ["follow"]) {
+    const section = sectionOf(html, kind);
+    assert.deepEqual(uniqOrder(cells(section).map((r) => Number(r.run))), expected);
+
+  }
+  const measured = renderPage(data, key, TFCR);
+  const figures = cells(measured);
+  for (const id of expected) {
+    assert.deepEqual(sidesOf(figures, { run: id, skill: TFCR, case: "" }), completeText(id, TFCR, ""));
+  }
+  const runs = sectionOf(html, "runs");
+  assert.deepEqual([...runs.matchAll(/<tr data-run="(\d+)"/g)].map((m) => Number(m[1])), data.runs.map((r) => r.id).reverse());
+  for (const r of data.runs) assert.ok(runs.includes(`/commit/${r.commit_sha}`));
+  for (const r of data.runs.filter((r) => expected.includes(r.id))) {
+    assert.ok(measured.includes(`/blob/${r.commit_sha}/skills/${TFCR}/`));
+  }
+  const chart = skillCard(data, TFCR);
+  for (const series of [chart.complete, chart["complete-with"], chart.follow].filter(Boolean)) {
+    assert.equal(series.slots.length, 1);
+    assert.equal(series.slots[0].version, key);
+  }
+});
+
+test("content groups span source commits, preserve latest-full preference and vendor identity, and keep missing-source legacy groups separate", () => {
+  const H = "a".repeat(40), J = "a".repeat(39) + "b";
+  const sql = [
+    run(1, "same", { commit: "1".repeat(40), hash: H }),
+    run(2, "same", { commit: "2".repeat(40), hash: H }),
+    run(3, "same", { commit: "3".repeat(40), hash: H, partial: 1 }),
+    run(4, "partial", { commit: "4".repeat(40), hash: H, partial: 1 }),
+    run(5, "partial", { commit: "5".repeat(40), hash: H, partial: 1 }),
+    run(6, "same", { vendor: "codex", commit: "6".repeat(40), hash: H }),
+    run(7, "same", { commit: "7".repeat(40), hash: J }),
+    run(8, "same", { commit: "8".repeat(40) }),
+    run(9, "same", { commit: "9".repeat(40) }),
+    ...[1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((id) => [follow(id, "s", "one", 3, id % 3, 0, id % 3 / 3),
+      complete(id, "s", "one", 10, id, 0), complete(id, "s", "one", 10, id, 0, "with")]),
+    follow(2, "s", "missing", 3, 3, 0, 1),
+    grader(2, "s", "one", "01-check", 1, 3, 3),
+  ];
+  const data = loadData(pyDb(madeDb(sql.join("\n"))));
+  assert.deepEqual(app.versionsOf(data.runs).map((b) => [b.version, b.runs.map((r) => r.id)]), [
+    ["9".repeat(40), [9]], ["8".repeat(40), [8]], [`sk-${J}`, [7]], [`sk-${H}`, [1, 2, 3, 4, 5, 6]],
+  ]);
+  const block = app.blockAt(data, `sk-${H}`);
+  assert.deepEqual(block.runs.map((r) => r.id), [2, 5, 6]);
+  const html = renderPage(data, `sk-${H}`);
+  assert.ok(html.includes(`data-url="https://github.com/jackey8616/skills/blob/${"2".repeat(40)}/skills/s/tests/evals/one/graders/01-check.md"`));
+  assert.deepEqual(sidesOf(cells(html), { run: 2, skill: "s", case: "one" }), ["20% =", "20%"]);
+  assert.deepEqual(sidesOf(cells(html), { run: 5, skill: "s", case: "one" }), ["50% =", "50%"]);
+  assert.deepEqual(app.partialReport(data, block).map((r) => [r.run.id, r.items.map((i) => [i.case, i.missing])]), [[5, [["missing", true]]]]);
+  const chart = skillCard(data, "s");
+  assert.deepEqual(chart.follow.slots.map((s) => s.version), [`sk-${H}`, `sk-${J}`, "8".repeat(40), "9".repeat(40)]);
+  assert.deepEqual(chart.follow.series[0].points.map((p) => [p.run, p.slot]), [[2, 0], [7, 1], [8, 2], [9, 3]]);
+  assert.ok(html.includes(`@ sk-${H.slice(0, 7)}`));
+  assert.ok(html.includes(`\nsk-${H}`), "chart pop-ups carry the full identity");
+  assert.ok(html.includes(`<option value="sk-${J}"`), "full IDs distinguish equal display prefixes");
+  const other = renderPage(data, `sk-${J}`);
+  const ids = (page) => [...page.matchAll(/ id="(detail-[^"]+)"/g)].map((m) => m[1]);
+  assert.ok(ids(html).every((id) => !ids(other).includes(id)), "detail IDs do not collide on shortened hashes");
+  app.setLang("zh-TW");
+  try {
+    const zh = renderPage(data, `sk-${H}`);
+    assert.ok(zh.includes("Skills 版本") && zh.includes("完整版本識別碼") && zh.includes("來源 commit"));
+    assert.ok(zh.includes("舊版 commit 8888888"));
+    assert.ok(zh.includes(`sk-${H.slice(0, 7)}`));
+    for (const english of ["Skills version", "Full version ID", "Source commit", "Legacy commit", "By skills version"])
+      assert.ok(!textOf(zh).includes(english), english);
+    assert.deepEqual(cells(zh).map(({ text, ...rest }) => rest), cells(html).map(({ text, ...rest }) => rest));
+  } finally { app.setLang("en"); }
 });
 
 fs.rmSync(TMP, { recursive: true, force: true });

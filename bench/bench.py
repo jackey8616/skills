@@ -40,7 +40,7 @@ Codex (`--vendor codex`), bench.py:
   6. checks each report against what it asked for (vendor, model, commit,
      runs per case, for the complete rate on each side, and a summary of
      each side) and the follow rate's judge (each vendor judges itself), and
-     writes one benchmark run: its vendor, model, CLI version, commit, judge,
+     writes one benchmark run: its vendor, model, CLI version, commit, skills hash, judge,
      and the tokens and duration of every run, both sides' included; a
      `complete_results` row per side of each case with an outcome check, its
      `arm` `without` or `with`, its runs, how many reached the outcome and
@@ -50,6 +50,10 @@ Codex (`--vendor codex`), bench.py:
 
 `--only follow-rate` or `--only complete-rate` runs that evaluator alone and
 writes nothing to the database: a benchmark run holds both rates.
+
+Existing databases need the explicit offline `python3 bench/migrate.py` migration
+before recording. It backfills local skills tree IDs without running evaluators.
+New databases include skills_hash from creation.
 
 An evaluator exiting 1 (a run failed or missed) or 2 (a run it couldn't judge)
 has finished: what its report.json holds is recorded. A case missing from
@@ -70,6 +74,7 @@ import datetime
 import importlib.util
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -120,7 +125,8 @@ CREATE TABLE IF NOT EXISTS benchmark_runs (
   input_tokens INTEGER,
   cached_input_tokens INTEGER,
   output_tokens INTEGER,
-  duration_seconds REAL
+  duration_seconds REAL,
+  skills_hash TEXT
 );
 CREATE TABLE IF NOT EXISTS complete_results (
   benchmark_run_id INTEGER NOT NULL REFERENCES benchmark_runs(id),
@@ -183,11 +189,46 @@ def now_iso():
 
 def connect(db):
     db = Path(db)
+    check_database(db)
     db.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(db)
     con.executescript(SCHEMA)
     con.commit()
     return con
+
+
+def check_database(db):
+    """Refuse an old schema without writing, before any billed work."""
+    db = Path(db).resolve()
+    if not db.exists():
+        return
+    con = sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)
+    try:
+        columns = {r[1] for r in con.execute("PRAGMA table_info(benchmark_runs)")}
+        if columns and "skills_hash" not in columns:
+            raise ValueError("database needs an explicit migration: python3 bench/migrate.py --db " + str(db))
+    finally:
+        con.close()
+
+
+def skills_hash(commit):
+    """The local Git tree ID covers every skills path, blob, mode and symlink.
+
+    A tree ID is independent of its containing commit. Disable lazy fetching
+    and replacement objects so historical identity is local and immutable.
+    None means the recorded source's skills tree is unavailable locally.
+    """
+    if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", str(commit)):
+        return None
+    env = {**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_NO_REPLACE_OBJECTS": "1"}
+    ref = f"{commit}:skills"
+    kind = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-t", ref],
+                          env=env, capture_output=True, text=True)
+    if kind.returncode or kind.stdout.strip() != "tree":
+        return None
+    result = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", ref],
+                            env=env, capture_output=True, text=True)
+    return result.stdout.strip() if result.returncode == 0 else None
 
 
 def git(*args):
@@ -426,15 +467,18 @@ def write_benchmark_run(db, *, started_at, vendor, model, cli_version, commit, p
     if vendor not in VENDORS:
         raise ValueError(f"the benchmark run's vendor {vendor!r} is not one of {', '.join(VENDORS)}")
     tokens = tokens or {}
+    digest = skills_hash(commit)
+    if digest is None:
+        raise ValueError("the benchmark run's skills tree is unavailable locally")
     con = connect(db)
     try:
         with con:
             cur = con.execute(
                 "INSERT INTO benchmark_runs (started_at, vendor, model, cli_version, commit_sha, partial,"
                 " judge_transport, judge_model, follow_runs_per_case, complete_runs_per_case, input_tokens,"
-                " cached_input_tokens, output_tokens, duration_seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " cached_input_tokens, output_tokens, duration_seconds, skills_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (started_at, vendor, model, cli_version, commit, int(partial), *judge, FOLLOW_RUNS, COMPLETE_RUNS,
-                 *(tokens.get(k) for k in TOKENS), duration),
+                 *(tokens.get(k) for k in TOKENS), duration, digest),
             )
             bid = cur.lastrowid
             con.executemany(
@@ -592,6 +636,11 @@ def main(argv=None):
     if changes:
         die("the working tree has uncommitted changes; commit or stash them, so the recorded commit is what ran:\n  "
             + "\n  ".join(changes))
+    if not args.only:
+        try:
+            check_database(args.db)
+        except (ValueError, sqlite3.Error) as e:
+            die(str(e))
     problems = check_prerequisites(args.vendor, rates)
     if problems:
         die("missing prerequisites, nothing run:\n  " + "\n  ".join(problems))

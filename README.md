@@ -86,6 +86,36 @@ A benchmark run measures one model two ways:
 
 Results: **https://jackey8616.github.io/skills/**, read from [`site/bench.db`](site/bench.db).
 
+<details>
+<summary>Skills versions and database migration</summary>
+
+The dashboard groups runs by the content of the entire tracked `skills/` tree, including
+its tests, prompts, graders, executable flags and symlink targets. The skills hash is
+the Git tree object ID at `<source commit>:skills`: identical trees across commits
+share a version. Changes outside `skills/`, such as this README, the website or shared
+evaluators, do not change it. Labels use `sk-<hash>` with a shortened hash and a full
+value available to inspect. Storage and grouping use the full hash. Every execution
+keeps its own ID, scores and source commit; the runs table and grader links preserve
+that provenance. Within a skills version, each vendor/model shows its highest-ID
+complete run, or its highest-ID partial run if no complete run exists.
+
+Upgrade an existing database separately, without running or paying for evaluations:
+
+```bash
+python3 bench/migrate.py                       # site/bench.db
+python3 bench/migrate.py --db /path/to/bench.db  # a custom database
+```
+
+Migration adds `skills_hash` and backfills missing values using local Git trees only;
+it never fetches history or changes existing scores. Runs whose sources are unavailable
+stay in separate legacy commit groups. It is safe to repeat the operation, including
+after making missing history available locally. New databases already use this schema.
+The benchmark recorder refuses an old schema before any billed work and names the
+migration command; it does not migrate automatically. The dashboard can also display
+an unmigrated database using its legacy commit groups.
+
+</details>
+
 Record a run from the repo root, with a clean working tree:
 
 ```bash
@@ -147,7 +177,7 @@ It prints how many billed runs it will make and asks once. Then commit `site/ben
 <details>
 <summary>What the database records</summary>
 
-- Each benchmark run: vendor, model, CLI version, commit, judge, token counts (input, cached input, output, over every run) and duration.
+- Each benchmark run: vendor, model, CLI version, source commit, skills hash, judge, token counts (input, cached input, output, over every run) and duration.
 - A row per side of each complete rate case: its `arm` (`with` or `without` the skill), runs, runs that reached the outcome, errors, tokens and duration.
 - A row per follow rate case: runs, passes, errors and score. A case's score is the mean of its scored runs.
 - A row per grader: runs that passed it, its type and config, its file's prose at the commit, and an LLM judge's votes per run.
