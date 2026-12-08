@@ -183,7 +183,7 @@ expect_fail "an empty single-quoted display_name" "no interface.display_name" \
   "sed -i.bak \"s/display_name: .*/display_name: ''/\" skills/alpha/agents/openai.yaml"
 expect_fail "openai.yaml that isn't valid YAML" "skills/alpha/agents/openai.yaml: not valid YAML" \
   "printf 'interface: [\n' > skills/alpha/agents/openai.yaml"
-expect_fail "a skill's test outside tests/" "skills/beta/other/x.test.sh: tests sit at the repo root or in skills/<name>/tests/" \
+expect_fail "a skill's test outside tests/" "skills/beta/other/x.test.sh: tests sit at the repo root, in evaluator/ or in skills/<name>/tests/" \
   "mkdir skills/beta/other && touch skills/beta/other/x.test.sh && echo '- \`bash skills/beta/other/x.test.sh\`' >> CLAUDE.md"
 
 expect_fail "a description on the line after the key" "description must be on the description: line" \
@@ -196,8 +196,14 @@ expect_fail "a description from a merge key" "description must be on the descrip
   "sed -i.bak 's/^description: .*/d: \&d {description: Do the alpha thing.}\n<<: *d/' skills/alpha/SKILL.md"
 expect_fail "frontmatter that isn't a mapping" "frontmatter: must be a YAML mapping" \
   "printf -- '---\n- a\n- b\n---\n' > skills/alpha/SKILL.md"
-expect_fail "a test outside the root and skills/<name>/tests/" "tools/x.test.sh: tests sit at the repo root or in skills/<name>/tests/" \
+expect_fail "a test outside the root, evaluator/ and skills/<name>/tests/" "tools/x.test.sh: tests sit at the repo root, in evaluator/ or in skills/<name>/tests/" \
   "mkdir tools && touch tools/x.test.sh && echo '- \`bash tools/x.test.sh\`' >> CLAUDE.md"
+expect_pass "a test in evaluator/, listed in CLAUDE.md" \
+  "mkdir evaluator && touch evaluator/x.test.sh && echo '- \`bash evaluator/x.test.sh\`' >> CLAUDE.md"
+expect_fail "a test in evaluator/ not listed in CLAUDE.md" "evaluator/x.test.sh: not listed" \
+  "mkdir evaluator && touch evaluator/x.test.sh"
+expect_fail "a test nested below evaluator/" "evaluator/tests/x.test.sh: tests sit at the repo root, in evaluator/ or in skills/<name>/tests/" \
+  "mkdir -p evaluator/tests && touch evaluator/tests/x.test.sh && echo '- \`bash evaluator/tests/x.test.sh\`' >> CLAUDE.md"
 expect_fail "a skill linked in prose but not in a table row" "skills/beta: no row in README.md" \
   "sed -i.bak '/beta/d' README.md && echo 'See [\`beta\`](skills/beta/SKILL.md) in prose.' >> README.md"
 expect_fail "README links a skill directory that doesn't exist" "README.md: links skills/gone/" \
@@ -209,9 +215,9 @@ expect_fail "a key written twice under policy:" "policy.allow_implicit_invocatio
   "sed -i.bak 's/  allow_implicit_invocation: false/  allow_implicit_invocation: true\n&/' skills/alpha/agents/openai.yaml"
 expect_fail "a key written twice under a frontmatter mapping" "metadata.a: appears twice" \
   "sed -i.bak 's/^name: alpha/&\nmetadata:\n  a: 1\n  a: 2/' skills/alpha/SKILL.md"
-expect_fail "a hidden test file CI's glob skips" ".hidden.test.sh: tests sit at the repo root or in skills/<name>/tests/" \
+expect_fail "a hidden test file CI's glob skips" ".hidden.test.sh: tests sit at the repo root, in evaluator/ or in skills/<name>/tests/" \
   "touch .hidden.test.sh && echo '- \`bash .hidden.test.sh\`' >> CLAUDE.md"
-expect_fail "a test nested below tests/" "skills/beta/tests/sub/x.test.sh: tests sit at the repo root or in skills/<name>/tests/" \
+expect_fail "a test nested below tests/" "skills/beta/tests/sub/x.test.sh: tests sit at the repo root, in evaluator/ or in skills/<name>/tests/" \
   "mkdir skills/beta/tests/sub && touch skills/beta/tests/sub/x.test.sh && echo '- \`bash skills/beta/tests/sub/x.test.sh\`' >> CLAUDE.md"
 expect_fail "a skill linked in a row's second column" "skills/beta: no row in README.md" \
   "sed -i.bak '/beta/d' README.md && echo '| Beta | [\`beta\`](skills/beta/SKILL.md) |' >> README.md"

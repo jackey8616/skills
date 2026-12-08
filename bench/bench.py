@@ -5,7 +5,7 @@
                            [--only follow-rate|complete-rate] [--db <path>]
 
 A benchmark run measures one model two ways, each with an evaluator of its
-own at the repo root: the complete rate (complete_rate_evaluator.py), how
+own in evaluator/: the complete rate (complete_rate_evaluator.py), how
 often the model reaches a task's outcome, on each of a case's two sides,
 without the skill and with it, and the follow rate (follow_rate_evaluator.py), how well it follows a skill's instructions
 with the skill loaded. On Claude Code (`--vendor claude`, the default) or
@@ -14,7 +14,7 @@ Codex (`--vendor codex`), bench.py:
   1. refuses a working tree with uncommitted changes, the database left out,
      so the commit it records is the one that ran;
   2. checks the prerequisites, before any billed run: the vendor's CLI on
-     PATH at the version eval_runner/pins.py pins; for Claude Code,
+     PATH at the version evaluator/eval_runner/pins.py pins; for Claude Code,
      `bubblewrap` (bwrap) and `socat` for its sandbox; for Codex, `codex`
      signed in and `node` for its regex and tool graders, and, when the
      follow rate runs, the judge model pins.py pins for Codex's llm graders;
@@ -78,7 +78,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+# The evaluators and their eval_runner package live in evaluator/.
+EVALUATOR = ROOT / "evaluator"
+sys.path.insert(0, str(EVALUATOR))
 from eval_runner.pins import BACKEND_VERSIONS, CODEX_JUDGE_EFFORT, CODEX_JUDGE_MODEL, SELF_JUDGE_TRANSPORT  # noqa: E402
 
 DEFAULT_DB = ROOT / "site" / "bench.db"
@@ -467,7 +469,7 @@ def pinned(program, want, role):
     if got == want:
         return None
     return (f"{program} on PATH is {got or 'not a working ' + program!r}, not {want!r}, the version pinned for "
-            f"{role} (eval_runner/pins.py); measure a new version first, then move the pin")
+            f"{role} (evaluator/eval_runner/pins.py); measure a new version first, then move the pin")
 
 
 def check_prerequisites(vendor="claude", rates=RATES):
@@ -497,17 +499,17 @@ def check_prerequisites(vendor="claude", rates=RATES):
         # Only the follow rate has a judge: Codex, on the model pins.py pins.
         if "follow-rate" in rates and not (isinstance(CODEX_JUDGE_MODEL, str) and CODEX_JUDGE_MODEL.strip()
                                            and isinstance(CODEX_JUDGE_EFFORT, str) and CODEX_JUDGE_EFFORT.strip()):
-            problems.append("eval_runner/pins.py pins no Codex judge model and effort for the follow rate's llm graders")
+            problems.append("evaluator/eval_runner/pins.py pins no Codex judge model and effort for the follow rate's llm graders")
     if importlib.util.find_spec("yaml") is None:
         problems.append("PyYAML is not importable; the evaluators read the cases with it")
     if not shutil.which("ast-grep"):
         problems.append(f"ast-grep not found on PATH (setup-annotation-guard's evals need {AST_GREP_VERSION}; "
-                        "CLAUDE.md, under Layout, says how to install it)")
+                        "README.md, under Benchmark, says how to install it)")
     else:
         got = cli_version("ast-grep")
         if got != f"ast-grep {AST_GREP_VERSION}":
             problems.append(f"ast-grep on PATH is {got or 'not a working ast-grep'!r}, not {AST_GREP_VERSION} "
-                            "(CLAUDE.md, under Layout, says how to install it)")
+                            "(README.md, under Benchmark, says how to install it)")
     tmp = os.environ.get("TMPDIR", "")
     if not tmp:
         problems.append("TMPDIR is not set; point it at an existing directory outside /tmp, /var/tmp and the repo")
@@ -543,7 +545,7 @@ def run_evaluator(rate, args, out):
     recorded when it failed as a whole or was interrupted."""
     output = out / rate
     # --output names a directory under TMPDIR, where out lies: bench-<id>/<rate>.
-    cmd = [sys.executable, str(ROOT / EVALUATORS[rate]), "skills", "--vendor", args.vendor, "--output", f"{out.name}/{rate}",
+    cmd = [sys.executable, str(EVALUATOR / EVALUATORS[rate]), "skills", "--vendor", args.vendor, "--output", f"{out.name}/{rate}",
            "--concurrency", str(args.concurrency), "--model", args.model]
     print(f"bench: {EVALUATORS[rate]}, output in {output}", flush=True)
     child = subprocess.Popen(cmd, cwd=ROOT)
