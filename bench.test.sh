@@ -10,7 +10,7 @@
 # yes-or-no question, the evaluators it starts and in what order, what it
 # records as one benchmark run, what it refuses to record, and --only. That
 # the real evaluators' reports have the shape bench.py reads is checked in
-# evals.test.sh, which feeds them to bench.py's reader.
+# evaluator/evals.test.sh, which feeds them to bench.py's reader.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -62,11 +62,11 @@ check "the schema bench.py writes, column for column" \
   '[ "$(q "$ROOT/site/bench.db" "select group_concat(sql, \";\") from (select sql from sqlite_master where type=\"table\" order by name)")" = "$(cd "$WORK" && python3 -c "import sys; sys.path.insert(0, \"$ROOT/bench\"); import bench; bench.connect(\"fresh.db\").close()" && q "$WORK/fresh.db" "select group_concat(sql, \";\") from (select sql from sqlite_master where type=\"table\" order by name)")" ]'
 
 REPO="$WORK/repo"
-mkdir -p "$REPO/bench" "$REPO/site" "$REPO/eval_runner" "$REPO/skills/alpha/tests/evals"/{one,two,results} \
+mkdir -p "$REPO/bench" "$REPO/site" "$REPO/evaluator/eval_runner" "$REPO/skills/alpha/tests/evals"/{one,two,results} \
   "$REPO/skills/beta/tests/evals"/{three,benchmarks,mocks} "$REPO/skills/gamma/tests"
 cp "$BENCH" "$REPO/bench/"
-# The pins bench.py checks are the evaluators' own, imported from eval_runner/pins.py.
-cp "$ROOT/eval_runner/__init__.py" "$ROOT/eval_runner/pins.py" "$REPO/eval_runner/"
+# The pins bench.py checks are the evaluators' own, imported from evaluator/eval_runner/pins.py.
+cp "$ROOT/evaluator/eval_runner/__init__.py" "$ROOT/evaluator/eval_runner/pins.py" "$REPO/evaluator/eval_runner/"
 cp "$ROOT/.gitignore" "$REPO/"  # __pycache__/ among it, as importing the pins writes one
 for c in alpha/tests/evals/one alpha/tests/evals/two beta/tests/evals/three; do
   echo "name: ${c##*/}" > "$REPO/skills/$c/case.yaml"
@@ -114,7 +114,7 @@ if fake("FAIL"):
     sys.exit(3)
 if fake("NOREPORT"):
     sys.exit(0)
-root = Path(__file__).resolve().parent
+root = Path(__file__).resolve().parents[1]  # the repo: the evaluators live in evaluator/
 version = subprocess.run([a.vendor, "--version"], capture_output=True, text=True).stdout.strip()
 revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True).stdout.strip()
 def g(name, kind, passed, votes=None, status="evaluated"):
@@ -190,8 +190,8 @@ if fake("INTERRUPT"):
     sys.exit(130)
 sys.exit(2 if fake("UNABLE") else 0)
 EOF
-cp "$REPO/fake_evaluator.py" "$REPO/complete_rate_evaluator.py"
-mv "$REPO/fake_evaluator.py" "$REPO/follow_rate_evaluator.py"
+cp "$REPO/fake_evaluator.py" "$REPO/evaluator/complete_rate_evaluator.py"
+mv "$REPO/fake_evaluator.py" "$REPO/evaluator/follow_rate_evaluator.py"
 git -C "$REPO" init -q
 git -C "$REPO" -c user.email=t@example.com -c user.name=t add -A
 git -C "$REPO" -c user.email=t@example.com -c user.name=t commit -qm init
@@ -279,7 +279,7 @@ check "a Codex benchmark run doesn't ask for bwrap or socat" '[[ "$out" != *"soc
 echo "the CLI versions pins.py pins, checked before any billed run"
 out="$(FAKE_CLAUDE_VERSION="2.1.337 (Claude Code)" bench y --model m)"; rc=$?
 check "Claude Code at another version, naming both versions and the pin" \
-  '[ $rc -ne 0 ] && [[ "$out" == *"2.1.337 (Claude Code)"* ]] && [[ "$out" == *"not '"'"'2.1.314 (Claude Code)'"'"'"* ]] && [[ "$out" == *"eval_runner/pins.py"* ]]'
+  '[ $rc -ne 0 ] && [[ "$out" == *"2.1.337 (Claude Code)"* ]] && [[ "$out" == *"not '"'"'2.1.314 (Claude Code)'"'"'"* ]] && [[ "$out" == *"evaluator/eval_runner/pins.py"* ]]'
 out="$(FAKE_CODEX_VERSION="codex-cli 0.167.0" bench y --vendor codex --model gpt-x)"; rc=$?
 check "Codex at another version" '[ $rc -ne 0 ] && [[ "$out" == *"codex-cli 0.167.0"* ]] && [[ "$out" == *"not '"'"'codex-cli 0.166.0'"'"'"* ]]'
 out="$(FAKE_CLAUDE_VERSION="2.1.337 (Claude Code)" FAKE_CODEX_LOGIN=1 bench y --vendor codex --model gpt-x)"; rc=$?
@@ -294,7 +294,7 @@ check "no benchmark run written by any refusal" '[ "$(runs)" = 0 ]'
 
 echo "the Codex judge model's pin, checked only when the follow rate runs"
 cp -r "$REPO" "$WORK/nojudge"
-sed -i.bak "s/^CODEX_JUDGE_MODEL = .*/CODEX_JUDGE_MODEL = ''/" "$WORK/nojudge/eval_runner/pins.py" && rm "$WORK/nojudge/eval_runner/pins.py.bak"
+sed -i.bak "s/^CODEX_JUDGE_MODEL = .*/CODEX_JUDGE_MODEL = ''/" "$WORK/nojudge/evaluator/eval_runner/pins.py" && rm "$WORK/nojudge/evaluator/eval_runner/pins.py.bak"
 git -C "$WORK/nojudge" -c user.email=t@example.com -c user.name=t commit -qam "no judge pin"
 out="$(cd "$WORK/nojudge" && echo n | PATH="$FAKE:$PATH" TMPDIR="$TMPD" python3 bench/bench.py --vendor codex --model m 2>&1)"; rc=$?
 check "a Codex benchmark run with no judge model pinned is refused" '[ $rc -ne 0 ] && [[ "$out" == *"pins no Codex judge model"* ]]'
@@ -384,7 +384,7 @@ out = p.stdout.read(); p.wait()
 print(p.returncode); print(out)
 EOF
 # A slow complete rate, so the Ctrl-C lands while it runs.
-python3 - "$REPO/complete_rate_evaluator.py" <<'EOF'
+python3 - "$REPO/evaluator/complete_rate_evaluator.py" <<'EOF'
 import sys
 p = sys.argv[1]; t = open(p).read()
 t = t.replace('a = p.parse_args()\n', 'a = p.parse_args()\nif os.environ.get("FAKE_SLOW"):\n    import time\n    try:\n        time.sleep(30)\n    except KeyboardInterrupt:\n        sys.exit(130)\n', 1)

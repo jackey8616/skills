@@ -10,7 +10,7 @@ own: a case, or, for a rate with sides (the complete rate's without and with
 the skill), each side of a case, in selection order, each case's sides in
 the rate's order. A case's record then holds each side's runs under the
 side's name. follow_rate_evaluator.py and
-complete_rate_evaluator.py at the repo root each hand theirs to `main`.
+complete_rate_evaluator.py beside this package, in evaluator/, each hand theirs to `main`.
 """
 import argparse
 import concurrent.futures
@@ -126,7 +126,7 @@ def main(rate, argv=None):
                               'selection order'))
     parser.add_argument('--model', help=rate.model_help)
     args = parser.parse_args(argv)
-    repo = Path(__file__).resolve().parent.parent
+    repo = Path(__file__).resolve().parents[2]
     # Every run's output lies under $TMPDIR, where a Codex run without the
     # skill is denied every other run's (codex_app.denied); a catalog writes
     # nothing, so needs none.
