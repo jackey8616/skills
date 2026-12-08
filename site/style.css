@@ -18,6 +18,9 @@
   --model-8: #ec4647;
   --seq-low: #cce3fd;
   --seq-high: #1757ac;
+  /* The complete rate's gap: higher with the skill, lower with it. */
+  --gap-up: #1a7f37;
+  --gap-down: #cf222e;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -38,6 +41,8 @@
     --model-8: #eb6263;
     --seq-low: #0e3d7e;
     --seq-high: #84b9f3;
+    --gap-up: #3fb950;
+    --gap-down: #f85149;
   }
 }
 
@@ -140,9 +145,6 @@ h3 { font-size: 1rem; margin: 16px 0 8px; }
   border-radius: 999px;
   vertical-align: middle;
 }
-.fig .side, .fig .gap { display: block; }
-.fig .side + .side, .fig .gap { margin-top: 4px; }
-.fig .side.none b, .fig .gap.none b { font-weight: normal; color: var(--text-secondary); }
 .errors-mark {
   display: inline-block;
   margin-left: 4px;
@@ -183,9 +185,43 @@ th, td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: 
 thead th { font-weight: 600; }
 .rates { width: 100%; }
 .rates tr.skill th, .rates tr.skill td { border-top: 2px solid var(--border); }
+/* All cases: its label in bold, a size above the case names. */
+.rates tr.skill > th { font-weight: 700; font-size: 1.07em; }
 .rates tr.case th { padding-left: 24px; font-weight: normal; }
 .fig b { font-size: 1.05em; }
 .fig.none { color: var(--text-secondary); }
+
+/* A skill's heading over its table: its name in bold, the day beside it and
+   the summary line under them in secondary text. One skill shows at a time. */
+.skill-block[hidden] { display: none; }
+.skill-head { margin: 16px 0 10px; }
+.skill-head h3 { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.skill-head .date { margin-left: 6px; font-size: 0.8em; font-weight: normal; color: var(--text-secondary); }
+.skill-head .summary { margin: 2px 0 0; font-size: 0.9em; color: var(--text-secondary); }
+
+/* The column header, alike in both sections: the model in bold, the vendor
+   under it; a band of run ids and CLI versions on the page's grey ground; and
+   for the complete rate each side's column in secondary text. */
+.rates thead th { vertical-align: bottom; }
+.rates thead .model { display: block; font-weight: 700; white-space: nowrap; }
+.rates thead .vendor { display: block; font-weight: normal; white-space: nowrap; }
+.rates thead tr.band > * { background: var(--surface-0); font-size: 0.85em; font-weight: normal; white-space: nowrap; }
+.rates thead tr.sides > * { font-size: 0.85em; font-weight: normal; color: var(--text-secondary); white-space: nowrap; }
+.rates thead tr.sides > th:first-child { font-weight: 600; color: var(--text-primary); }
+
+/* The complete rate: a Skill and a No skill column per run, figures and their
+   header right-aligned so tabular digits line up; the Skill rate in bold, the
+   gap under it in smaller type, ▲ green, ▼ red; the No skill rate regular. A
+   gap between runs' column groups. */
+.rates.complete thead th:not(:first-child), .rates.complete td.fig, .rates.complete td.stat { text-align: right; }
+.rates.complete td.fig, .rates.complete td.stat { white-space: nowrap; padding-left: 6px; }
+.rates.complete :is(thead th.run, thead th.run-id, th[data-side="with"], td[data-side="with"], td[colspan]):not(:first-child) { padding-left: 22px; }
+.rates.complete td.fig .rate { font-size: 1.05em; }
+.rates.complete td.fig .gap { display: block; font-size: 0.8em; color: var(--text-secondary); }
+.rates.complete td.fig .gap .gap-mark.up { color: var(--gap-up); }
+.rates.complete td.fig .gap .gap-mark.down { color: var(--gap-down); }
+.rates.complete td.fig.none .rate { font-size: 1em; }
+.rates.complete td .sub { font-size: 0.8em; }
 .case-toggle {
   padding: 0;
   font: inherit;
@@ -203,7 +239,14 @@ thead th { font-weight: 600; }
 .rates tr.detail > th { padding-left: 44px; font-weight: normal; white-space: nowrap; }
 .rates tr.stat-row > * { color: var(--text-secondary); }
 .rates tr.stat-row > th { font-style: italic; }
-.rates tr.cost-row > * { border-bottom-width: 2px; }
+.rates tr.cost-row > *, .rates tr.end-row > * { border-bottom-width: 2px; }
+/* A complete rate case's detail: the group headings in bold, their rows'
+   labels in italic secondary text under them, each side's figure in its own
+   column. */
+.rates tr.group-row > th { padding-left: 40px; font-weight: 700; color: var(--text-primary); }
+.rates.complete tr.stat-row > th { padding-left: 56px; }
+.rates.complete tr.stat-row > td { color: var(--text-primary); }
+.rates.complete tr.stat-row > td.none { color: var(--text-secondary); }
 .grader-head { display: flex; align-items: center; }
 /* The Details button sits at the right of the column; the chips stay by the name. */
 .grader-head .grader-details { margin-left: auto; }
@@ -294,8 +337,4 @@ thead th { font-weight: 600; }
 .tip[hidden] { display: none; }
 svg .pt { cursor: default; }
 .card.selected { border-color: var(--series-1); box-shadow: 0 0 0 1px var(--series-1); }
-.filter { margin: 4px 0 12px; }
-.filter-text { margin: 0; font-weight: 600; }
-.filter-note { margin: 2px 0 0; font-size: 0.85em; }
-.filter-note[hidden] { display: none; }
-.filter[hidden], .rates[hidden], tbody[hidden], .block:has(> .rates[hidden]) > h3, .block:has(> .rates[hidden]) > .alone { display: none; }
+tbody[hidden] { display: none; }

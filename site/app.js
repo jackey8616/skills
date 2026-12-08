@@ -5,9 +5,13 @@
 // between them, with minus without, in percentage points, a skill's the mean
 // of its cases' over those both sides scored, with their count; then the follow
 // rate, how well the skill's graders say its instructions were followed. A
-// rate leaves out the runs that errored, and the error count is shown beside
-// it. A benchmark run recorded before the sides were has no row with the
-// skill: its with-skill side and gap are not measured.
+// rate leaves out the runs that errored. The follow rate's error count is shown
+// beside it; the complete rate's is in a case's Errored row and, summed over a
+// skill's cases, in the summary line, or in each model's All cases row when
+// models differ in it, and an errors mark sits beside a gap with a side that
+// has any. A benchmark run recorded before the sides were has no row with the
+// skill: its with-skill side and gap are not measured. A run without a case,
+// or the skill, has one cell across both sides of it: not run.
 //
 // The page, top to bottom: a card per skill charting the rates across every
 // benchmark run, a line per model, a triangle for the complete rate without
@@ -15,16 +19,26 @@
 // square for the follow rate; the menu of commits, which decides what the
 // cards above it show as well as the sections below it: only the skills some
 // benchmark run at the commit chosen measured, in either rate, have a card or
-// a row, each card still charting its skill's whole history; the complete rate
+// a heading, each card still charting its skill's whole history; the complete rate
 // section and the follow rate section, which show the skill whose card is
 // chosen, else the first card's, one at a time, since
 // figures of different skills aren't comparable, each model's latest
 // benchmark run side by side, whatever its vendor, when they ran at the same
-// commit; and every benchmark run. A case opens into rows under it: for the
-// follow rate each grader's passes, its description a dialog away; for the
-// complete rate its outcome on each side, reached, missed and errored, and the
-// gap; and for both its tokens and time per run, cached and in all, for the
-// complete rate on each side.
+// commit; and every benchmark run. Each section heads its runs alike: a column
+// group per run, its model, its vendor and the partial badge beside it, then a
+// band of each run's id and CLI version; and the skill shown alike: its name and
+// the day its runs started over its table, whose first row is All cases.
+//
+// The complete rate gives each run a Skill and a No skill column, the gap
+// under the Skill side's rate, ▲ or ▼ and its points in pp, = when it rounds to
+// 0; over the table, a summary line of the figures every model shares, its
+// comparable cases, each side's runs and its errors, and one that differs
+// between them in each model's All cases row instead. A case opens into rows
+// under it, a figure per side: its outcome counts, runs, reached, missed and
+// errored; then its resources per run, time, input and output tokens, as 312.3k
+// or 1.23M, and the share of its input cached. The follow rate's case opens
+// into each grader's passes, its description a dialog away, then its tokens and
+// time per run, cached and in all, in Ktokens and Mtokens.
 //
 // No build step: plain JS, sql.js from a pinned CDN URL, its WASM fetched from
 // the same version with an SRI check. The page is built as one HTML string, so
@@ -297,10 +311,43 @@ function colorsOf(runs) {
   return new Map(models.map((m, i) => [m, i < 8 ? `var(--model-${i + 1})` : "var(--text-secondary)"]));
 }
 
-function runHeader(run) {
-  return `<th scope="col" class="run" data-run="${run.id}"${run.partial ? ' data-partial="1"' : ""}>` +
-    `<span class="model">${esc(modelLabel(run))}</span>${run.partial ? partialMark() : ""}` +
-    `<span class="sub">#${run.id}, ${esc(String(run.started_at).slice(0, 10))}, ${esc(run.cli_version)}</span></th>`;
+// A run's CLI version without its vendor in brackets, which the column header
+// writes under the model: "2.1.314", not "2.1.314 (Claude Code)".
+function cliOf(run) {
+  const v = run.cli_version == null ? "–" : String(run.cli_version);
+  const suffix = ` (${vendorName(run.vendor)})`;
+  return v.endsWith(suffix) ? v.slice(0, -suffix.length) : v;
+}
+
+// A rate table's columns: a group per run, of two for the complete rate, a
+// Skill and a No skill column, of one for the follow rate.
+const sidesOf = (kind) => (kind === "complete" ? SIDES.length : 1);
+
+// A rate table's column header, alike in both sections: each run's model in
+// bold with its vendor under it, the partial badge beside the vendor; then a
+// band of each run's id and CLI version; and for the complete rate each side's
+// column, Skill then No skill.
+function headRows(kind, runs) {
+  const span = sidesOf(kind) > 1 ? ` colspan="${sidesOf(kind)}"` : "";
+  const model = runs.map((run) => `<th scope="colgroup"${span} class="run" data-run="${run.id}"${run.partial ? ' data-partial="1"' : ""}>` +
+    `<span class="model">${esc(run.model ?? "–")}</span><span class="vendor">${esc(vendorName(run.vendor))}${run.partial ? partialMark() : ""}</span></th>`);
+  const band = runs.map((run) => `<th scope="colgroup"${span} class="run-id" data-run="${run.id}">${t("table.runId", run.id, esc(cliOf(run)))}</th>`);
+  const rows = [
+    `<tr class="models"><th scope="col">${t("table.skillAndCase")}</th>${model.join("")}</tr>`,
+    `<tr class="band"><th scope="row">${t("table.runIdCli")}</th>${band.join("")}</tr>`,
+  ];
+  if (kind === "complete") {
+    rows.push(`<tr class="sides"><th scope="row">${t("rate.complete")}</th>${runs.map((run) =>
+      SIDES.map((arm) => `<th scope="col" class="side" data-run="${run.id}" data-side="${arm}">${t(`column.${arm}`)}</th>`).join("")).join("")}</tr>`);
+  }
+  return rows.join("");
+}
+
+// A rate table, its columns grouped by run, scrolling sideways inside its
+// section when its runs don't fit the page.
+function rateTable(kind, runs, body) {
+  const cols = `<colgroup><col></colgroup>${runs.map(() => `<colgroup span="${sidesOf(kind)}"></colgroup>`).join("")}`;
+  return `<div class="scroll"><table class="rates ${kind}">${cols}<thead>${headRows(kind, runs)}</thead>${body}</table></div>`;
 }
 
 const attrs = (o) => Object.entries(o).map(([k, v]) => ` data-${k}="${esc(v)}"`).join("");
@@ -308,37 +355,86 @@ const attrs = (o) => Object.entries(o).map(([k, v]) => ` data-${k}="${esc(v)}"`)
 // Beside a gap one of whose sides has runs that errored, left out of its rate.
 const errorsMark = () => `<span class="errors-mark" title="${esc(t("gap.errorsTitle"))}">${esc(t("gap.errors"))}</span>`;
 
-// A gap in percentage points, signed: +12 pts, −5 pts, 0 pts.
+// A gap in percentage points: a green ▲ before them when the skill's side is
+// higher, a red ▼ when it is lower, as ▲ 46 pp and ▼ 20 pp; = alone when they
+// round to 0.
 function points(v) {
   if (v == null) return "–";
   const n = Math.round(v * 100);
-  return t("gap.pts", n > 0 ? `+${n}` : n < 0 ? `\u2212${-n}` : "0");
+  if (n === 0) return `<span class="gap-mark even" title="${esc(t("gap.evenTitle"))}">=</span>`;
+  const up = n > 0;
+  return `<span class="gap-mark ${up ? "up" : "down"}" title="${esc(t(up ? "gap.upTitle" : "gap.downTitle"))}">${up ? "▲" : "▼"}</span> ${t("gap.pp", Math.abs(n))}`;
 }
 
 // A gap as the page writes it: its points and its errors mark, – with no
-// shared case, or not measured with no case measured on both sides; over more
-// than one case, how many of them were shared.
+// shared case, or not measured with no case measured on both sides.
 function gapText(g) {
   if (!g.measured) return t("notMeasured");
-  const shared = g.cases > 1 ? `<span class="shared">${esc(t("gap.shared", g.shared, g.cases))}</span>` : "";
-  if (g.value == null) return `<span title="${esc(t("gap.noRate"))}">–</span>${g.errors ? errorsMark() : ""}${shared}`;
-  return `${points(g.value)}${g.errors ? errorsMark() : ""}${shared}`;
+  const mark = g.errors ? errorsMark() : "";
+  if (g.value == null) return `<span title="${esc(t("gap.noRate"))}">–</span>${mark}`;
+  return `${points(g.value)}${mark}`;
 }
 
-// A complete rate cell: with the skill, without it, and the gap.
-function completeCell(run, skill, caseName, rs) {
-  const a = attrs({ figure: "complete", run: run.id, skill, case: caseName }) + (run.partial ? ' data-partial="1"' : "");
-  if (!rs.length) return `<td class="fig none"${a}>${t("notRun")}</td>`;
-  const sides = SIDES.map((arm) => {
-    const mine = sideRows(rs, arm);
-    if (!mine.length) return `<span class="side none" data-side="${arm}">${t(`side.${arm}`)} <b>${t("notMeasured")}</b></span>`;
-    const f = completeFigure(mine);
-    return `<span class="side" data-side="${arm}">${t(`side.${arm}`)} <b>${pct(f.rate)}</b>` +
-      `<span class="sub">${t("complete.sub", f.reached, f.runs, f.errors)}</span></span>`;
-  });
+// What a skill's summary line counts in one run's rows of it: its comparable
+// cases, those both sides scored, of the cases it has, null when no case has
+// both sides; each side's runs, null without the side; and its errors over
+// both sides.
+function summaryFigures(rs) {
   const g = gapFigure(rs);
-  return `<td class="fig"${a}>${sides.join("")}<span class="gap${g.measured && g.value != null ? "" : " none"}">${t("gap.label")} <b>${gapText(g)}</b></span>` +
-    `${run.partial ? partialMark() : ""}</td>`;
+  const runsOn = (arm) => (sideRows(rs, arm).length ? completeFigure(sideRows(rs, arm)).runs : null);
+  return {
+    comparable: g.measured ? `${g.shared}/${g.cases}` : null, shared: g.shared, cases: g.cases,
+    with: runsOn("with"), without: runsOn("without"), errors: completeFigure(rs).errors,
+  };
+}
+
+// The summary line under a skill's complete rate heading, and the figures it
+// leaves to each run's All cases row: a figure every run shown with rows of
+// the skill shares is in the line, after "Per model"; one that differs between
+// them is in each run's cells instead, own's flag for it set. line is "" when
+// no figure is shared, or none is measured.
+function skillSummary(runs, rs) {
+  const figs = runs.map((run) => rs.filter((r) => r.benchmark_run_id === run.id)).filter((m) => m.length).map(summaryFigures);
+  const same = (k) => figs.every((f) => f[k] === figs[0][k]);
+  const own = { comparable: !same("comparable"), with: !same("with"), without: !same("without"), errors: !same("errors") };
+  const f = figs[0];
+  const parts = [];
+  if (!f) return { line: "", own };
+  if (!own.comparable && f.comparable != null) parts.push(t("summary.comparable", f.shared, f.cases));
+  const w = !own.with && f.with != null;
+  const wo = !own.without && f.without != null;
+  if (w && wo) parts.push(t("summary.runs", f.with, f.without));
+  else if (w) parts.push(t("summary.runsWith", f.with));
+  else if (wo) parts.push(t("summary.runsWithout", f.without));
+  if (!own.errors) parts.push(t("summary.errors", f.errors));
+  return { line: parts.length ? [t("summary.perModel"), ...parts].join(" · ") : "", own };
+}
+
+// A run's two complete rate cells in a row, Skill then No skill: each side's
+// rate, the Skill side's in bold with the gap under it, and, in the All cases
+// row, the figures the summary line leaves to each run (`own`, from
+// skillSummary): over how many of its cases the gap is, each side's runs and
+// its errors, each in the cell of the side it counts. A run without the case,
+// or the skill, has one cell across both, not run; a side it has no row of is
+// not measured, and the gap with it.
+function completeCells(run, skill, caseName, rs, own = null) {
+  const a = (side) => attrs({ figure: "complete", run: run.id, skill, case: caseName, ...(side ? { side } : {}) });
+  if (!rs.length) return `<td class="fig none"${a(null)} colspan="${SIDES.length}">${t("notRun")}</td>`;
+  const sub = (text) => `<span class="sub">${text}</span>`;
+  const g = gapFigure(rs);
+  return SIDES.map((arm) => {
+    const mine = sideRows(rs, arm);
+    const gap = arm === "with" ? `<span class="gap${g.measured && g.value != null ? "" : " none"}">${gapText(g)}</span>` : "";
+    if (!mine.length) return `<td class="fig none"${a(arm)}><span class="rate">${t("notMeasured")}</span>${gap}</td>`;
+    const f = completeFigure(mine);
+    let body = arm === "with" ? `<b class="rate">${pct(f.rate)}</b>${gap}` : `<span class="rate">${pct(f.rate)}</span>`;
+    if (own) {
+      if (arm === "with" && own.comparable && g.measured) body += sub(t("gap.shared", g.shared, g.cases));
+      if (own[arm]) body += sub(t("cell.runs", f.runs));
+      if (own.errors) body += sub(t("cell.errors", f.errors));
+    }
+    return `<td class="fig"${a(arm)}>${body}</td>`;
+  }).join("");
 }
 
 function followCell(run, skill, caseName, rs) {
@@ -349,7 +445,6 @@ function followCell(run, skill, caseName, rs) {
     `<span class="sub">${t("follow.sub", pct(f.rate), f.passes, f.runs, f.errors)}</span></td>`;
 }
 
-// A case's tokens and duration in each run, from its row of `rs`.
 // A token count: in millions from a million, as "1.23 Mtokens", in
 // thousands from a thousand, as "410.1 Ktokens", else as counted. A count that
 // would round up to "1000.0 Ktokens" is written in millions.
@@ -360,52 +455,84 @@ function tokens(v) {
   return `${num(v)} tokens`;
 }
 
-// The rows that close a case's detail, a cell per run under that run's
-// column: for the complete rate first its outcome, reached, missed and
-// errored; then its tokens and time per run, the share of its input tokens
-// that were cached, and its tokens and time in all. A per-run figure divides
-// by the runs that reported it, usage_runs or timed_runs, so a run that
-// reported none doesn't make the others look cheaper.
-//
-// For the complete rate each of those rows is a side's, with the skill then
-// without it, and its outcome rows are followed by the gap. A run that
-// measured the case without the skill alone, recorded before the sides, has
-// its with-skill rows not measured.
-function statRows(kind, runs, rs, id) {
-  const row = (suffix, label, cell, cls = "", arm = null) => {
+// A token count as the complete rate's detail writes it, switching where
+// tokens() does, the unit shortened: "879", "312.3k", "1.23M".
+function tokensShort(v) {
+  if (v == null) return "–";
+  if (v >= 999950) return t("tokens.M", (v / 1e6).toFixed(2));
+  if (v >= 1000) return t("tokens.k", (v / 1e3).toFixed(1));
+  return num(v);
+}
+
+// A figure per run divides by the runs that reported it, usage_runs or
+// timed_runs, so a run that reported none doesn't make the others look cheaper.
+const perRunOf = (v, n) => (v == null || !n ? null : v / n);
+
+// The rows that close a follow rate case's detail, a cell per run under that
+// run's column: its tokens and time per run, the share of its input tokens
+// that were cached, and its tokens and time in all.
+function followStatRows(runs, rs, id) {
+  const row = (suffix, label, cell, cls = "") => {
     const cells = runs.map((run) => {
-      const mine = rs.filter((x) => x.benchmark_run_id === run.id);
-      const r = arm ? sideRows(mine, arm)[0] : mine[0];
-      if (!mine.length) return `<td class="stat none">${t("notRun")}</td>`;
-      if (!r) return `<td class="stat none" data-run="${run.id}">${t("notMeasured")}</td>`;
-      return `<td class="stat" data-run="${run.id}">${cell(r, mine)}</td>`;
+      const r = rs.find((x) => x.benchmark_run_id === run.id);
+      if (!r) return `<td class="stat none">${t("notRun")}</td>`;
+      return `<td class="stat" data-run="${run.id}">${cell(r)}</td>`;
     });
     return `<tr class="detail stat-row${cls}" id="${id}-${suffix}" hidden><th scope="row">${label}</th>${cells.join("")}</tr>`;
   };
-  const per = (v, n) => (v == null || !n ? null : v / n);
   const perRun = (r) => {
     const from = r.usage_runs !== r.runs || r.timed_runs !== r.runs ? `<br>${t("stat.reportedBy", r.usage_runs, r.timed_runs)}` : "";
-    const inTok = per(r.input_tokens, r.usage_runs);
-    const outTok = per(r.output_tokens, r.usage_runs);
+    const inTok = perRunOf(r.input_tokens, r.usage_runs);
+    const outTok = perRunOf(r.output_tokens, r.usage_runs);
     return t("stat.perRunValue", tokens(inTok == null ? null : Math.round(inTok)), tokens(outTok == null ? null : Math.round(outTok)),
-      duration(per(r.duration_seconds, r.timed_runs))) + from;
+      duration(perRunOf(r.duration_seconds, r.timed_runs))) + from;
   };
   const cache = (r) =>
     (r.input_tokens && r.cached_input_tokens != null ? t("stat.cacheValue", pct(r.cached_input_tokens / r.input_tokens)) : "–");
   const cost = (r) =>
     `${t("stat.costTokens", tokens(r.input_tokens), tokens(r.cached_input_tokens), tokens(r.output_tokens))}<br>` +
     t("stat.costTime", duration(r.duration_seconds), r.runs);
-  if (kind !== "complete") {
-    return [row("per-run", t("stat.perRun"), perRun), row("cache", t("stat.cache"), cache), row("cost", t("stat.cost"), cost, " cost-row")];
-  }
-  const sided = (suffix, label, cell, cls = "") =>
-    SIDES.map((arm) => row(`${suffix}-${arm}`, t("stat.sided", label, t(`side.${arm}`)), cell, cls, arm));
+  return [row("per-run", t("stat.perRun"), perRun), row("cache", t("stat.cache"), cache), row("cost", t("stat.cost"), cost, " cost-row")];
+}
+
+// The rows that close a complete rate case's detail, a cell per side under
+// each run's two columns, in two groups: its outcome counts, runs, reached,
+// missed (runs less reached and errored) and errored; then its resources per
+// run, time, input and output tokens, and the share of its input that was
+// cached. A per-run figure that fewer runs reported than ran says over how
+// many. A run without the case has one cell across both columns, not run; a
+// side it has no row of, not measured.
+function completeStatRows(runs, rs, id) {
+  const group = (suffix, label) =>
+    `<tr class="detail group-row" id="${id}-${suffix}" hidden><th colspan="${1 + SIDES.length * runs.length}">${label}</th></tr>`;
+  const row = (suffix, label, cell, cls = "") => {
+    const cells = runs.map((run) => {
+      const mine = rs.filter((x) => x.benchmark_run_id === run.id);
+      if (!mine.length) return `<td class="stat none" data-run="${run.id}" colspan="${SIDES.length}">${t("notRun")}</td>`;
+      return SIDES.map((arm) => {
+        const r = sideRows(mine, arm)[0];
+        return r ? `<td class="stat" data-run="${run.id}" data-side="${arm}">${cell(r)}</td>`
+          : `<td class="stat none" data-run="${run.id}" data-side="${arm}">${t("notMeasured")}</td>`;
+      }).join("");
+    });
+    return `<tr class="detail stat-row${cls}" id="${id}-${suffix}" hidden><th scope="row">${label}</th>${cells.join("")}</tr>`;
+  };
+  const over = (n, of) => (n > 0 && n !== of ? `<span class="sub">${t("stat.over", n, of)}</span>` : "");
+  const tok = (k) => (r) => {
+    const v = perRunOf(r[k], r.usage_runs);
+    return tokensShort(v == null ? null : Math.round(v)) + over(r.usage_runs, r.runs);
+  };
   return [
-    ...sided("outcome", t("stat.outcome"), (r) => t("stat.outcomeValue", r.reached, r.runs - r.reached - r.errors, r.errors)),
-    row("gap", t("stat.gap"), (r, mine) => gapText(gapFigure(mine))),
-    ...sided("per-run", t("stat.perRun"), perRun),
-    ...sided("cache", t("stat.cache"), cache),
-    ...sided("cost", t("stat.cost"), cost, " cost-row"),
+    group("outcome", t("stat.outcomeCounts")),
+    row("runs", t("stat.runs"), (r) => num(r.runs)),
+    row("reached", t("stat.reached"), (r) => num(r.reached)),
+    row("missed", t("stat.missed"), (r) => num(r.runs - r.reached - r.errors)),
+    row("errored", t("stat.errored"), (r) => num(r.errors)),
+    group("resources", t("stat.resources")),
+    row("time", t("stat.time"), (r) => duration(perRunOf(r.duration_seconds, r.timed_runs)) + over(r.timed_runs, r.runs)),
+    row("input", t("stat.inputTokens"), tok("input_tokens")),
+    row("output", t("stat.outputTokens"), tok("output_tokens")),
+    row("cache", t("stat.cachedShare"), (r) => (r.input_tokens && r.cached_input_tokens != null ? pct(r.cached_input_tokens / r.input_tokens) : "–"), " end-row"),
   ];
 }
 
@@ -440,54 +567,76 @@ function graderRows(runs, graders, skill, caseName, id) {
   });
 }
 
-// One block's table of a rate: a row per skill measured at its commit, every
-// case under it.
-function rateTable(kind, block, data, anchors) {
+// A case's row, its name the button that shows or hides its detail rows,
+// which follow it in the same table. Their ids name the block's commit: the
+// same case is at every commit.
+function caseRow(c, cells, rows) {
+  const ids = rows.map((r) => r.match(/ id="([^"]+)"/)[1]).join(" ");
+  return `<tr class="case"><th scope="row"><button type="button" class="case-toggle" aria-expanded="false" aria-controls="${ids}">` +
+    `${esc(c)}</button></th>${cells}</tr>${rows.join("")}`;
+}
+const detailId = (kind, block, skill, c) => `detail-${kind}-${String(block.commit).slice(0, 7)}-${slug(skill)}-${slug(c)}`;
+
+// The UTC day the runs shown started, the first ten characters of their
+// started_at, or the span of days when they started on different ones; ""
+// with none recorded.
+function daysOf(runs) {
+  const days = uniq(runs.map((r) => String(r.started_at ?? "").slice(0, 10)).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d))).sort();
+  if (!days.length) return "";
+  const [a, b] = [days[0], days[days.length - 1]].map((d) => d.split("-").map(Number));
+  return days.length === 1 ? t("date.day", a[0], a[1], a[2]) : t("date.range", a, b);
+}
+
+// What a rate section says under a skill it has no figures of: a skill with
+// no case with an outcome check has no complete rate.
+function notShownText(kind) {
+  return t(`notShown.${kind}`);
+}
+
+// A skill's place in a rate section: its heading, the skill's name, the day its
+// runs started and, for the complete rate, the summary line under them; then
+// its table: All cases, then each case and its detail. With no figures of the
+// skill among the runs shown, as a skill with no outcome check has in the
+// complete rate, the note that says so in place of the table. The heading
+// carries the id the skill's card links to. The section shows one skill at a
+// time: every other skill's place is hidden, `shown` the one shown until a
+// card is chosen.
+function skillBlock(kind, skill, block, data, shown) {
   const runs = block.runs;
-  const rs = kind === "complete" ? data.complete : data.follow;
-  const all = (kind === "complete" ? skillsOf(data.complete) : uniq([...skillsOf(data.follow), ...skillsOf(data.complete)]).sort())
-    .filter((skill) => block.skills.includes(skill));
-  const cell = kind === "complete" ? completeCell : followCell;
-  const mineOf = (run, skill, c) => rs.filter((r) => r.benchmark_run_id === run.id && r.skill === skill && (c === "" || r.case_name === c));
-  const shownRs = rs.filter((r) => runs.some((run) => run.id === r.benchmark_run_id));
-  const body = all.map((skill) => {
-    const id = `${kind}-${slug(skill)}`;
-    const idAttr = anchors.has(id) ? "" : ` id="${id}"`;
-    anchors.add(id);
-    const skillRow = `<tr class="skill"><th scope="row"${idAttr}>${esc(skill)} <span class="sub">${t("table.allCases")}</span></th>` +
-      `${runs.map((run) => cell(run, skill, "", mineOf(run, skill, ""))).join("")}</tr>`;
-    const caseRows = casesOf(shownRs, skill).map((c) => {
-      const caseRs = shownRs.filter((r) => r.skill === skill && r.case_name === c);
-      // The case's detail is rows of the same table under it, shown by the
-      // case's button: each grader's, under the run columns above, then its
-      // outcome for the complete rate, and last its tokens and time. Its ids
-      // name the block's commit: the same case is in every block.
-      const id = `detail-${kind}-${String(block.commit).slice(0, 7)}-${slug(skill)}-${slug(c)}`;
-      const rows = [...(kind === "follow" ? graderRows(runs, data.graders, skill, c, id) : []), ...statRows(kind, runs, caseRs, id)];
-      const ids = rows.map((r) => r.match(/ id="([^"]+)"/)[1]).join(" ");
-      return `<tr class="case"><th scope="row"><button type="button" class="case-toggle" aria-expanded="false" aria-controls="${ids}">` +
-        `${esc(c)}</button></th>${runs.map((run) => cell(run, skill, c, mineOf(run, skill, c))).join("")}</tr>${rows.join("")}`;
+  const rs = (kind === "complete" ? data.complete : data.follow).filter((r) => r.skill === skill && runs.some((run) => run.id === r.benchmark_run_id));
+  const mineOf = (run, c) => rs.filter((r) => r.benchmark_run_id === run.id && (c === "" || r.case_name === c));
+  const summary = kind === "complete" ? skillSummary(runs, rs) : { line: "", own: null };
+  const date = daysOf(runs);
+  const head = `<div class="skill-head"><h3 id="${kind}-${slug(skill)}"><span class="name">${esc(skill)}</span>` +
+    `${date ? ` <span class="date">${date}</span>` : ""}</h3>${summary.line ? `<p class="summary">${summary.line}</p>` : ""}</div>`;
+  let body;
+  if (!rs.length) body = `<p class="note">${notShownText(kind)}</p>`;
+  else {
+    const cellsOf = (c, own = null) => runs.map((run) => (kind === "complete"
+      ? completeCells(run, skill, c, mineOf(run, c), own) : followCell(run, skill, c, mineOf(run, c)))).join("");
+    const all = `<tr class="skill"><th scope="row">${t("table.allCases")}</th>${cellsOf("", summary.own)}</tr>`;
+    const cases = casesOf(rs, skill).map((c) => {
+      const id = detailId(kind, block, skill, c);
+      const caseRs = rs.filter((r) => r.case_name === c);
+      const rows = kind === "complete" ? completeStatRows(runs, caseRs, id)
+        : [...graderRows(runs, data.graders, skill, c, id), ...followStatRows(runs, caseRs, id)];
+      return caseRow(c, cellsOf(c), rows);
     });
-    return `<tbody data-skill="${esc(skill)}">${skillRow}${caseRows.join("")}</tbody>`;
-  });
-  if (!body.length) return `<p class="note">${t("table.none")}</p>`;
-  const head = `<tr><th scope="col">${t("table.skillAndCase")}</th>${runs.map(runHeader).join("")}</tr>`;
-  return `<table class="rates ${kind}"><thead>${head}</thead>${body.join("")}</table>`;
+    body = rateTable(kind, runs, `<tbody data-skill="${esc(skill)}">${all}${cases.join("")}</tbody>`);
+  }
+  return `<div class="skill-block" data-skill="${esc(skill)}"${skill === shown ? "" : " hidden"}>${head}${body}</div>`;
 }
 
 // A section's title, with the commit its figures are at.
 const titleAt = (title, commit) => t("section.at", title, `<code>${esc(String(commit).slice(0, 7))}</code>`);
 
-function rateSection(kind, data, block) {
+// A rate section: a place per skill measured at the block's commit, in either
+// rate, `shown` the one not hidden.
+function rateSection(kind, data, block, shown) {
   const title = titleAt(t(`rate.${kind}`), block.commit);
   const lede = t(`lede.${kind}`);
-  const anchors = new Set();
-  const inner = rateTable(kind, block, data, anchors);
-  // Filled in when a skill card is chosen: which skill the section shows, or
-  // that it has none of that skill's figures. The section shows one skill at a
-  // time: figures of different skills aren't comparable.
-  const filter = '<div class="filter" hidden><p class="filter-text"></p><p class="filter-note note" hidden></p></div>';
-  return `<section id="${kind}"><h2>${title}</h2><p class="note">${lede}</p>${filter}${inner}</section>`;
+  const places = block.skills.map((skill) => skillBlock(kind, skill, block, data, shown)).join("");
+  return `<section id="${kind}"><h2>${title}</h2><p class="note">${lede}</p>${places || `<p class="note">${t("table.none")}</p>`}</section>`;
 }
 
 // Each rate's marker on a skill card, the complete rate first: a triangle for
@@ -715,15 +864,17 @@ function commitPicker(data, commit) {
 
 // The whole page below the header, or "" with no benchmark run: the cards of
 // the skills measured at one commit, the newest unless `commit` names another,
-// each across every run, then the sections at that commit.
-function renderPage(data, commit) {
+// each across every run, then the sections at that commit, showing `skill`
+// when it has a card there, else the first card's.
+function renderPage(data, commit, skill) {
   if (!data || !data.runs || !data.runs.length) return "";
   const block = blockAt(data, commit);
+  const shown = block.skills.includes(skill) ? skill : block.skills[0];
   return [
     cardsSection(data, block),
     commitPicker(data, block.commit),
-    rateSection("complete", data, block),
-    rateSection("follow", data, block),
+    rateSection("complete", data, block, shown),
+    rateSection("follow", data, block, shown),
     partialSection(data, block),
     runsSection(data, block.commit),
     graderDialogHtml(),
@@ -748,13 +899,8 @@ async function load() {
   return new SQL.Database(new Uint8Array(buf));
 }
 
-// What a rate section says under a skill it has no figures of: a skill with
-// no case with an outcome check has no complete rate.
-function notShownText(kind) {
-  return t(`notShown.${kind}`);
-}
-
-// Shows only `skill` in both rate sections and marks its card chosen.
+// Shows only `skill` in both rate sections, its heading and its table or
+// note, and marks its card chosen.
 function select(skill) {
   for (const card of document.querySelectorAll(".card")) {
     card.classList.toggle("selected", card.dataset.skill === skill);
@@ -762,17 +908,7 @@ function select(skill) {
     else card.removeAttribute("aria-current");
   }
   for (const kind of ["complete", "follow"]) {
-    const section = document.getElementById(kind);
-    const bodies = [...section.querySelectorAll(".rates > tbody[data-skill]")];
-    for (const tb of bodies) tb.hidden = tb.dataset.skill !== skill;
-    const has = bodies.some((tb) => tb.dataset.skill === skill);
-    for (const t of section.querySelectorAll(".rates")) t.hidden = !has;
-    const bar = section.querySelector(".filter");
-    bar.hidden = false;
-    bar.querySelector(".filter-text").textContent = skill;
-    const note = bar.querySelector(".filter-note");
-    note.hidden = has;
-    note.textContent = has ? "" : notShownText(kind);
+    for (const place of document.getElementById(kind).querySelectorAll(".skill-block")) place.hidden = place.dataset.skill !== skill;
   }
 }
 
@@ -948,7 +1084,7 @@ async function main() {
 if (typeof document !== "undefined") main();
 else if (typeof module !== "undefined") {
   module.exports = {
-    setLang, t, notShownText, tokens, statusText, countRuns, loadData, rows, completeFigure, gapFigure, points, followFigure, latestRuns, compareBlocks, commitsOf, blockAt,
+    setLang, t, notShownText, tokens, tokensShort, statusText, countRuns, loadData, rows, completeFigure, gapFigure, points, followFigure, latestRuns, compareBlocks, commitsOf, blockAt,
     cardSeries, skillCard, partialReport, renderPage, skillShown, esc,
   };
 }
