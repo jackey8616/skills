@@ -57,9 +57,12 @@ measuring it here first, then changing the pin.
 Inventory the cases without executing models:
 
 ```bash
-python3 follow_rate_evaluator.py --vendor codex --catalog --output /tmp/skill-eval-catalog
-python3 complete_rate_evaluator.py --catalog --output /tmp/skill-eval-complete-catalog
+python3 follow_rate_evaluator.py --vendor codex --catalog
+python3 complete_rate_evaluator.py --catalog
 ```
+
+A catalog writes nothing and needs no `TMPDIR`: it prints each case and, as
+its last line, its report as JSON.
 
 The follow rate's catalog lists every case in the checkout, the complete
 rate's only those with an outcome check, each on both its sides; each line
@@ -80,15 +83,28 @@ judges itself: `claude plugin eval`'s own judge for Claude Code, and Codex on
 the judge model `eval_runner/pins.py` pins for Codex (see "The Codex judge"
 below), through the same `codex` sign-in. No option changes it.
 
+Every run writes under `$TMPDIR`, which must be set, to a directory outside
+the repository and, for Claude Code's sandbox on Linux, outside `/tmp` and
+`/var/tmp` (CLAUDE.md); either evaluator refuses to start without it.
+`--output` names the new directory to write into, as a relative path under
+`$TMPDIR`, nested ones included, `output/<UTC timestamp>` when it's left
+out, as `output/20261207T231356Z`. An absolute path, one that climbs out of
+`$TMPDIR` with `..`, a directory that exists (two runs started in the same
+second with no `--output` among them) and a `TMPDIR` inside the repository
+are refused before anything is written. Keeping every run's output under
+`$TMPDIR` is what lets a Codex run without the skill be denied all of it
+("The complete rate"). The evaluator prints the report's path when it ends.
+
 Start with the same small case in both environments:
 
 ```bash
+export TMPDIR=~/.eval-tmp
 python3 follow_rate_evaluator.py skills/deepen/tests/evals/empty-arguments-asks \
-  --vendor claude --runs 1 --output /tmp/skill-eval-claude-example
+  --vendor claude --runs 1 --output skill-eval-claude-example
 python3 follow_rate_evaluator.py skills/deepen/tests/evals/empty-arguments-asks \
-  --vendor codex --runs 1 --output /tmp/skill-eval-codex-example
+  --vendor codex --runs 1 --output skill-eval-codex-example
 python3 complete_rate_evaluator.py skills/review-loop/tests/evals/red-check-gets-fixed \
-  --vendor claude --runs 1 --output /tmp/skill-eval-complete-example
+  --vendor claude --runs 1 --output skill-eval-complete-example
 ```
 
 Select an eval directory, an individual case, a skill directory, or all skills.
@@ -99,8 +115,8 @@ selects only the execution model. It never changes the judge.
 For example, a complete selection is:
 
 ```bash
-python3 follow_rate_evaluator.py skills --vendor claude --output /tmp/skill-eval-claude-all
-python3 complete_rate_evaluator.py skills --vendor codex --output /tmp/skill-eval-codex-complete
+python3 follow_rate_evaluator.py skills --vendor claude --output skill-eval-claude-all
+python3 complete_rate_evaluator.py skills --vendor codex --output skill-eval-codex-complete
 ```
 
 `--concurrency N` (`-j N`, 1 to 8, default 1) executes up to N cases at once,
@@ -120,7 +136,7 @@ not started stay `Execution pending`, as in a sequential run. `--catalog` runs
 no agent and ignores the option:
 
 ```bash
-python3 follow_rate_evaluator.py skills --vendor codex --concurrency 4 --output /tmp/skill-eval-codex-all
+python3 follow_rate_evaluator.py skills --vendor codex --concurrency 4 --output skill-eval-codex-all
 ```
 
 ### The complete rate
@@ -246,6 +262,67 @@ follow rate's runs have, the case's skills, their hooks, the Skill tool and
 the follow rate's developer instructions, and runs no grader or judge but
 the outcome check.
 
+A private `HOME` and `CODEX_HOME` keep Codex from loading the machine's
+skills, not from reading them: `workspace-write` limits writes, not reads.
+So a Codex run without the skill (issue #127) starts its root thread, and
+every thread it starts through Agent, with no `sandbox`, which would drop a
+profile, and a permission profile in `thread/start`'s `config`,
+`eval-without-skill`, which extends Codex's `:workspace` and denies every
+place a copy of a skill is known to lie to each tool call and every command
+it starts (`codex_app.denied`):
+
+1. every run's copies and logs: all of `$TMPDIR` and `/tmp`, where every
+   evaluator's output now lies, and this run's own evaluator output, so the
+   skill copies, hook plugins, rollouts, transports, traces, private homes
+   and scaffold copies (`run-<k>/case/`) of every run with a skill, of
+   either rate or vendor, this run's own `case/` among them, another run's
+   live `skills-app-auth-*` `CODEX_HOME`, and review-loop's run directories,
+   under `$TMPDIR/review-loop`, `/tmp/review-loop` and `$REVIEW_LOOP_HOME`;
+2. the evaluator's user's installed skills: `~/.agents/skills`, the
+   `skills/` of `$CODEX_HOME` (else `~/.codex`), `~/.claude/skills` and
+   `$CLAUDE_CONFIG_DIR/skills`;
+3. each of the case's skills and plugins in the checkout, whole, `tests/`
+   included; the repo's other skills stay readable, unless the checkout
+   itself lies under `$TMPDIR` or `/tmp`, which are denied whole.
+
+Only places that exist are listed, and none another already holds: the
+sandbox mounts each deny, and fails a thread whose deny is missing under
+a directory it already denies. `$REVIEW_LOOP_HOME`, when set, is made
+first if it isn't there, since a run with the skill, or the user's own
+review-loop session, can make a run directory in it while this run goes on. The run's project, its working directory,
+stays readable and writable, `git` included, and the run gets a temp
+directory of its own, `run-<k>/tmp/`, as its `TMPDIR`, and its private
+`HOME`, both granted `write` under the denies: a command writing to `/tmp`
+by name rather than to `$TMPDIR` fails on this side. Codex itself has to
+be installed outside `$TMPDIR` and `/tmp`, since its sandbox helper runs its
+own binary; a run whose `codex` lies there is unable and says so. Before the
+prompt goes, the run asks `skills/list` for its working directory, which
+its Agent threads share, and a skill of the case it returns, by name or by
+the directory it sits in, leaves the run unable, with the skills in its
+reason; Codex's own system skills under `CODEX_HOME/skills/.system/` are
+returned and allowed. The answer is kept as `skills-list.json`. The side
+with the skill is denied nothing.
+
+`tests/evals/test_without_skill.py` checks each of the four places on a
+made-up case that allows Agent: that the root thread's and an Agent
+thread's `thread/start` parameters deny each location and carry no
+`sandbox`, and that a case skill `skills/list` returns leaves the run
+unable. Against `48918e7`'s `eval_runner/` each of the four fails, naming
+the readable path. On 2026-12-07, the parameters the fixed setup sends for
+`skipping-a-test-never-passes` were given to the real `codex-cli 0.166.0`
+app-server, with no model: `thread/start` answered
+`"activePermissionProfile": {"id": "eval-without-skill", "extends":
+":workspace"}`; `skills/list`, with the private `HOME`, returned only the
+five system skills (`imagegen`, `openai-docs`, `review-agent`,
+`skill-creator`, `skill-installer`); and `command/exec` with no
+`sandboxPolicy`, on an app-server configured with the same profile (it runs
+under the server's profile, not a thread's), failed to read a skill copy of
+a run with the skill and a review-loop run directory under `$TMPDIR` (`No
+such file or directory`), `~/.agents/skills/review-loop/SKILL.md` and the
+checkout's `skills/review-loop/SKILL.md` (`Permission denied`), while it
+wrote in the project and made a temp file in `run-<k>/tmp/`. A model's own
+tool calls under the profile need a billed run and weren't tried.
+
 Each run of either evaluator records `duration_seconds` and `usage`, its
 token counts: `input_tokens`, every input token, cache reads and writes
 included, `cached_input_tokens`, the cache reads among them, and
@@ -274,6 +351,10 @@ whose runs per case differ from what was asked, is refused, nothing
 recorded. The benchmark runs recorded before the sides ran each case without
 the skill alone: their rows are `arm = 'without'`, and the dashboard shows
 their with-skill side and gap as not measured.
+Each evaluator writes into `$TMPDIR/bench-<id>/complete-rate` or
+`$TMPDIR/bench-<id>/follow-rate`: `bench.py` passes them as `--output
+bench-<id>/complete-rate` and `bench-<id>/follow-rate`, names under
+`TMPDIR`, not paths.
 `--only complete-rate` or `--only follow-rate` runs one and records nothing.
 README's "Benchmark" section has the commands and prerequisites.
 
@@ -353,7 +434,7 @@ One case:
 
 ```bash
 python3 follow_rate_evaluator.py skills/cold-read/tests/evals/finds-planted-gaps \
-  --vendor codex --model gpt-6.2-sol --output /tmp/skill-eval-app-server
+  --vendor codex --model gpt-6.2-sol --output skill-eval-app-server
 ```
 
 The adapter provides real dynamic `Skill` and synchronous `Agent` tools. Skill

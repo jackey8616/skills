@@ -30,8 +30,10 @@ Codex (`--vendor codex`), bench.py:
      case, and FOLLOW_RUNS for every case, and asks once, yes or no;
   5. runs complete_rate_evaluator.py, then follow_rate_evaluator.py, each
      once, from the repo root, with `skills --vendor <vendor> --model <id>
-     --concurrency <n>` (default CONCURRENCY, 1 to 8) and its --output a
-     directory under TMPDIR; each runs its own number of runs a case. When
+     --concurrency <n>` (default CONCURRENCY, 1 to 8) and its --output
+     bench-<id>/complete-rate or bench-<id>/follow-rate, which each
+     evaluator takes as a directory under TMPDIR; each runs its own number
+     of runs a case. When
      the first fails as a whole (no report.json, an exit status other than
      0, 1 or 2) or is interrupted, the second never starts and nothing is
      recorded; likewise when the second does;
@@ -540,7 +542,8 @@ def run_evaluator(rate, args, out):
     """Run one evaluator to its end; its report.json, or die with nothing
     recorded when it failed as a whole or was interrupted."""
     output = out / rate
-    cmd = [sys.executable, str(ROOT / EVALUATORS[rate]), "skills", "--vendor", args.vendor, "--output", str(output),
+    # --output names a directory under TMPDIR, where out lies: bench-<id>/<rate>.
+    cmd = [sys.executable, str(ROOT / EVALUATORS[rate]), "skills", "--vendor", args.vendor, "--output", f"{out.name}/{rate}",
            "--concurrency", str(args.concurrency), "--model", args.model]
     print(f"bench: {EVALUATORS[rate]}, output in {output}", flush=True)
     child = subprocess.Popen(cmd, cwd=ROOT)

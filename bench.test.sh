@@ -182,7 +182,9 @@ if rate == "complete-rate":
 if rate == "follow-rate":
     report["judge"] = {"transport": fake("JUDGE") if fake("JUDGE") else ("claude plugin eval" if a.vendor == "claude" else "codex"),
                        "model": "gpt-6.2-sol" if a.vendor == "codex" else "claude-haiku-5-5"}
-out = Path(a.output); out.mkdir(parents=True)
+# --output is a directory under TMPDIR, as the evaluators take it: never a path.
+assert not Path(a.output).is_absolute() and ".." not in Path(a.output).parts, a.output
+out = Path(os.environ["TMPDIR"], a.output); out.mkdir(parents=True)
 (out / "report.json").write_text(json.dumps(report))
 if fake("INTERRUPT"):
     sys.exit(130)
@@ -314,8 +316,11 @@ check "exits 0" '[ $rc -eq 0 ]'
 check "one benchmark run" '[ "$(runs)" = 1 ]'
 check "the complete rate first, then the follow rate, each once, from the repo root" \
   '[ "$(cut -d" " -f1 "$CALLS" | tr "\n" " ")" = "complete-rate follow-rate " ] && [ "$(grep -c "cwd=$REPO args=skills --vendor claude " "$CALLS")" = 2 ]'
-check "each with --model and --concurrency, its --output under TMPDIR, and no --runs" \
-  'while read -r l; do for f in "--model claude-test-9" "--concurrency 4" "--output $TMPD/bench-"; do [[ "$l" == *"$f"* ]] || exit 1; done; [[ "$l" != *"--runs"* ]] || exit 1; done < "$CALLS"'
+check "each with --model and --concurrency, and no --runs" \
+  'while read -r l; do for f in "--model claude-test-9" "--concurrency 4"; do [[ "$l" == *"$f"* ]] || exit 1; done; [[ "$l" != *"--runs"* ]] || exit 1; done < "$CALLS"'
+check "its --output bench-<id>/complete-rate and bench-<id>/follow-rate, under TMPDIR, not a path" \
+  'while read -r rate l; do [[ "$l" =~ --output\ (bench-[^/ ]+)/$rate(\ |$) ]] && [ -f "$TMPD/${BASH_REMATCH[1]}/$rate/report.json" ] || exit 1; done < "$CALLS"'
+check "both in one bench-<id>" '[ "$(grep -o -e "--output bench-[^/ ]*" "$CALLS" | sort -u | wc -l)" = 1 ]'
 check "neither with a removed flag" '! grep -q -e --ablation -e --judge -e --outcome-runs -e --backend -e --regrade "$CALLS"'
 check "the benchmark run's fields" \
   '[ "$(q "$PDB" "select vendor, model, cli_version, commit_sha, partial, follow_runs_per_case, complete_runs_per_case, started_at from benchmark_runs")" = "claude|claude-test-9|2.1.314 (Claude Code)|$HEAD_SHA|0|3|10|2026-12-05T10:00:00.000000Z" ]'

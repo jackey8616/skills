@@ -16,6 +16,7 @@ import argparse
 import concurrent.futures
 import datetime
 import json
+import os
 import subprocess
 import threading
 import time
@@ -84,15 +85,38 @@ def brief(summary, sides=()):
             for k, v in summary.items() if not k.endswith('definition')}
 
 
+def output_dir(parser, repo, name):
+    """The directory --output names: `name`, a relative path, under $TMPDIR,
+    which must be set and lie outside the repository, else output/<UTC
+    timestamp>; never one that exists or climbs out of $TMPDIR."""
+    tmp = os.environ.get('TMPDIR')
+    if not tmp:
+        parser.error('TMPDIR is not set: every run writes under $TMPDIR (only --catalog, which writes nothing, runs without it)')
+    tmp = Path(tmp).resolve()
+    if tmp == repo or repo in tmp.parents:
+        parser.error(f'TMPDIR {tmp} lies inside the repository')
+    if name is None:
+        name = 'output/' + datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    if not name or Path(name).is_absolute():
+        parser.error(f'--output {name!r} must be a relative path under $TMPDIR, not an absolute one')
+    output = (tmp / name).resolve()
+    if tmp not in output.parents:
+        parser.error(f'--output {name!r} climbs out of $TMPDIR {tmp}')
+    if output.exists():
+        parser.error(f'--output {name!r} exists under $TMPDIR: {output}')
+    return output
+
+
 def main(rate, argv=None):
     parser = argparse.ArgumentParser(description=rate.description, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('selection', nargs='?', default='skills',
                         help='an existing case, a skill\'s eval directory, or skills/ (default)')
     parser.add_argument('--vendor', choices=VENDORS, default='claude',
                         help='claude runs Claude Code, codex runs Codex through its app-server (default claude)')
-    parser.add_argument('--output', type=Path, required=True, help='a new directory outside the repository')
+    parser.add_argument('--output', help=('the new directory to write into, a relative path under $TMPDIR, which must be '
+                                          'set and lie outside the repository (default output/<UTC timestamp>)'))
     parser.add_argument('--catalog', action='store_true',
-                        help='list the cases it would run and their runs, with no model call')
+                        help='list the cases it would run and their runs, with no model call; writes nothing')
     parser.add_argument('--runs', type=int, default=rate.runs,
                         help=f'runs of each case, 1 to 50 (default {rate.runs})')
     parser.add_argument('--concurrency', '-j', type=int, default=1,
@@ -103,9 +127,10 @@ def main(rate, argv=None):
     parser.add_argument('--model', help=rate.model_help)
     args = parser.parse_args(argv)
     repo = Path(__file__).resolve().parent.parent
-    output = args.output.resolve()
-    if output == repo or repo in output.parents or output.exists():
-        parser.error('--output must be a new directory outside repository')
+    # Every run's output lies under $TMPDIR, where a Codex run without the
+    # skill is denied every other run's (codex_app.denied); a catalog writes
+    # nothing, so needs none.
+    output = None if args.catalog else output_dir(parser, repo, args.output)
     if not 1 <= args.runs <= 50:
         parser.error('--runs must be between 1 and 50')
     if not 1 <= args.concurrency <= 8:
@@ -113,7 +138,8 @@ def main(rate, argv=None):
     if not discover(repo, args.selection):
         parser.error('selection contains no scoped case.yaml files')
     cases = rate.select(discover(repo, args.selection))
-    output.mkdir(parents=True)
+    if output:
+        output.mkdir(parents=True)
     before = {str(p.relative_to(repo)): manifest(p) for p in repo.glob('skills/*/tests/evals')}
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip()
     started = time.monotonic()
@@ -122,7 +148,8 @@ def main(rate, argv=None):
               'selection': args.selection, 'mode': 'catalog' if args.catalog else 'run', 'model': args.model,
               'started_at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%fZ'),
               **rate.header(args.vendor), 'interrupted': False, 'cases': []}
-    (output / 'source-before.json').write_text(json.dumps(before, indent=2) + '\n')
+    if output:
+        (output / 'source-before.json').write_text(json.dumps(before, indent=2) + '\n')
 
     def write():
         report['summary'] = rate.summarize(report['cases'])
@@ -130,7 +157,8 @@ def main(rate, argv=None):
         if comparison is not None:
             report['gap'] = comparison
         report['duration_seconds'] = round(time.monotonic() - started, 3)
-        (output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
+        if output:
+            (output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
 
     def runs_of(case, category, reason):
         return [rate.unable(case, category, reason) for _ in range(args.runs)]
@@ -275,12 +303,17 @@ def main(rate, argv=None):
         else:
             pool.shutdown(wait=True)
     after = {str(p.relative_to(repo)): manifest(p) for p in repo.glob('skills/*/tests/evals')}
-    (output / 'source-after.json').write_text(json.dumps(after, indent=2) + '\n')
+    if output:
+        (output / 'source-after.json').write_text(json.dumps(after, indent=2) + '\n')
     report['sources_unchanged'] = before == after
     report['interrupted'] = halted.is_set()
     write()
     print(json.dumps(brief(report['summary'], rate.sides)))
-    print(f"Report: {output / 'report.json'}")
+    if output:
+        print(f"Report: {output / 'report.json'}")
+    else:
+        # A catalog's report, which it writes nowhere: its last line.
+        print(json.dumps(report))
     if report['interrupted']:
         return INTERRUPTED
     if before != after:
