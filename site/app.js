@@ -16,15 +16,15 @@
 // The page, top to bottom: a card per skill charting the rates across every
 // benchmark run, a line per model, a triangle for the complete rate without
 // the skill, a downward triangle on a dashed line for it with the skill, and a
-// square for the follow rate; the menu of commits, which decides what the
+// square for the follow rate; the menu of skills versions, which decides what the
 // cards above it show as well as the sections below it: only the skills some
-// benchmark run at the commit chosen measured, in either rate, have a card or
+// benchmark run at the version chosen measured, in either rate, have a card or
 // a heading, each card still charting its skill's whole history; the complete rate
 // section and the follow rate section, which show the skill whose card is
 // chosen, else the first card's, one at a time, since
 // figures of different skills aren't comparable, each model's latest
 // benchmark run side by side, whatever its vendor, when they ran at the same
-// commit; and every benchmark run. Each section heads its runs alike: a column
+// skills version; and every benchmark run. Each section heads its runs alike: a column
 // group per run, its model, its vendor and the partial badge beside it, then a
 // band of each run's id and CLI version; and the skill shown alike: its name and
 // the day its runs started over its table, whose first row is All cases.
@@ -205,55 +205,55 @@ function latestRuns(runs) {
   return out.sort((a, b) => a.id - b.id);
 }
 
-// The shown runs in blocks of runs set side by side: the same commit, whatever
+// The shown runs in blocks of runs set side by side: the same version, whatever
 // the vendor or CLI version. Newest block first, its runs in id order.
 function compareBlocks(shown) {
   const blocks = new Map();
   for (const r of shown) {
-    const k = r.commit_sha;
-    if (!blocks.has(k)) blocks.set(k, { commit: r.commit_sha, runs: [] });
+    const k = versionKey(r);
+    if (!blocks.has(k)) blocks.set(k, { version: k, runs: [] });
     blocks.get(k).runs.push(r);
   }
   return [...blocks.values()].sort((a, b) => b.runs[b.runs.length - 1].id - a.runs[a.runs.length - 1].id);
 }
 
-// The commits benchmark runs were recorded at, newest first: each with every
+// The skills versions benchmark runs were recorded at, newest first: each with every
 // run at it, in id order.
-const commitsOf = (runs) => compareBlocks(runs);
+const versionsOf = (runs) => compareBlocks(runs);
 
 const uniq = (xs) => [...new Set(xs)];
 const skillsOf = (rs) => uniq(rs.map((r) => r.skill)).sort();
 
-// The runs the rate sections show at `commit`: each model's latest run at it,
+// The runs the rate sections show at `version`: each model's latest run at it,
 // and the skills the page shows there: those any run at it, not only the
-// latest, has rows of in either rate. With no commit given, or one no run is
-// at, the newest commit's.
-function blockAt(data, commit) {
-  const all = commitsOf(data.runs);
-  const at = all.find((b) => b.commit === commit) || all[0];
+// latest, has rows of in either rate. With no version given, or one no run is
+// at, the newest version's.
+function blockAt(data, version) {
+  const all = versionsOf(data.runs);
+  const at = all.find((b) => b.version === version) || all[0];
   const ids = new Set(at.runs.map((r) => r.id));
   const measured = (rs) => rs.filter((r) => ids.has(r.benchmark_run_id));
   const skills = uniq([...skillsOf(measured(data.follow)), ...skillsOf(measured(data.complete))]).sort();
-  return { commit: at.commit, runs: latestRuns(at.runs), skills };
+  return { version: at.version, runs: latestRuns(at.runs), skills };
 }
 const casesOf = (rs, skill) => uniq(rs.filter((r) => r.skill === skill).map((r) => r.case_name)).sort();
 
-// A skill card's chart: every commit runs were recorded at is a slot on the
+// A skill card's chart: every skills version runs were recorded at is a slot on the
 // x-axis, oldest first, and each model a line through its runs: at each
-// commit, its latest run there, as the sections below pick it. A model with no
-// run at a commit skips it; a run that didn't measure the skill, or whose rate
+// skills version, its latest run there, as the sections below pick it. A model with no
+// run at a skills version skips it; a run that didn't measure the skill, or whose rate
 // has nothing to divide by, has no point and breaks the line there. Returns
-// { slots: [{ commit, runs }], series: [{ model, label, points, segments }] },
-// points [{ run, commit, slot, value, partial }], segments arrays of points to join.
+// { slots: [{ version, runs }], series: [{ model, label, points, segments }] },
+// points [{ run, version, slot, value, partial }], segments arrays of points to join.
 function cardSeries(runs, resultRows, skill, figure) {
-  const slots = commitsOf(runs).reverse().map((b) => ({ commit: b.commit, runs: latestRuns(b.runs) }));
+  const slots = versionsOf(runs).reverse().map((b) => ({ version: b.version, runs: latestRuns(b.runs) }));
   const models = uniq([...runs].sort((a, b) => a.id - b.id).map(modelKey));
   const series = [];
   for (const m of models) {
     const points = [];
     const segments = [];
     let seg = [];
-    slots.forEach(({ commit, runs: at }, slot) => {
+    slots.forEach(({ version, runs: at }, slot) => {
       const run = at.find((r) => modelKey(r) === m);
       if (!run) return;
       const rs = resultRows.filter((r) => r.benchmark_run_id === run.id && r.skill === skill);
@@ -264,7 +264,7 @@ function cardSeries(runs, resultRows, skill, figure) {
         seg = [];
         return;
       }
-      const p = { run: run.id, commit, slot, value, partial: !!run.partial,
+      const p = { run: run.id, version, slot, value, partial: !!run.partial,
         count: f.reached != null ? f.reached : f.passes, of: f.runs - f.errors, errors: f.errors };
       points.push(p);
       seg.push(p);
@@ -568,14 +568,14 @@ function graderRows(runs, graders, skill, caseName, id) {
 }
 
 // A case's row, its name the button that shows or hides its detail rows,
-// which follow it in the same table. Their ids name the block's commit: the
-// same case is at every commit.
+// which follow it in the same table. Their ids name the block's skills version: the
+// same case may appear at every skills version.
 function caseRow(c, cells, rows) {
   const ids = rows.map((r) => r.match(/ id="([^"]+)"/)[1]).join(" ");
   return `<tr class="case"><th scope="row"><button type="button" class="case-toggle" aria-expanded="false" aria-controls="${ids}">` +
     `${esc(c)}</button></th>${cells}</tr>${rows.join("")}`;
 }
-const detailId = (kind, block, skill, c) => `detail-${kind}-${String(block.commit).slice(0, 7)}-${slug(skill)}-${slug(c)}`;
+const detailId = (kind, block, skill, c) => `detail-${kind}-${slug(block.version)}-${slug(skill)}-${slug(c)}`;
 
 // The UTC day the runs shown started, the first ten characters of their
 // started_at, or the span of days when they started on different ones; ""
@@ -627,13 +627,18 @@ function skillBlock(kind, skill, block, data, shown) {
   return `<div class="skill-block" data-skill="${esc(skill)}"${skill === shown ? "" : " hidden"}>${head}${body}</div>`;
 }
 
-// A section's title, with the commit its figures are at.
-const titleAt = (title, commit) => t("section.at", title, `<code>${esc(String(commit).slice(0, 7))}</code>`);
+// Full grouping keys distinguish content versions from legacy source commits.
+const versionKey = (run) => run.skills_hash ? `sk-${run.skills_hash}` : String(run.commit_sha);
+const versionLabel = (version, full = false) => String(version).startsWith("sk-")
+  ? (full ? String(version) : `sk-${String(version).slice(3, 10)}`)
+  : t("version.legacy", full ? String(version) : String(version).slice(0, 7));
+const titleAt = (title, version) => t("section.at", title,
+  `<code title="${esc(versionLabel(version, true))}">${esc(versionLabel(version))}</code>`);
 
-// A rate section: a place per skill measured at the block's commit, in either
+// A rate section: a place per skill measured at the block's skills version, in either
 // rate, `shown` the one not hidden.
 function rateSection(kind, data, block, shown) {
-  const title = titleAt(t(`rate.${kind}`), block.commit);
+  const title = titleAt(t(`rate.${kind}`), block.version);
   const lede = t(`lede.${kind}`);
   const places = block.skills.map((skill) => skillBlock(kind, skill, block, data, shown)).join("");
   return `<section id="${kind}"><h2>${title}</h2><p class="note">${lede}</p>${places || `<p class="note">${t("table.none")}</p>`}</section>`;
@@ -663,9 +668,9 @@ function marker(shape, cx, cy, attrs) {
   return `<rect x="${(cx - 4).toFixed(1)}" y="${(cy - 4).toFixed(1)}" width="8" height="8"${attrs}`;
 }
 
-// A skill card's chart: a slot per commit, and for each rate the card has, a
+// A skill card's chart: a slot per skills version, and for each rate the card has, a
 // line per model in the model's colour, its points in the rate's shape, hollow
-// for a partial run, the models at one commit set a little apart. layers: [{ rate, name, shape, series }], the
+// for a partial run, the models at one skills version set a little apart. layers: [{ rate, name, shape, series }], the
 // complete rate first; each series is cardSeries' result, all on the same slots.
 function chartSvg(layers, colors) {
   const W = 260, H = 120, L = 32, R = 10, T = 10, B = 18;
@@ -675,7 +680,7 @@ function chartSvg(layers, colors) {
   const x = (i) => (n <= 1 ? (L + W - R) / 2 : L2 + (i * (W - L2 - R2)) / (n - 1));
   const order = [...colors.keys()];
   const dodge = (m) => (order.indexOf(m) - (order.length - 1) / 2) * 9;
-  const short = (sha) => esc(String(sha).slice(0, 7));
+  const short = (version) => esc(versionLabel(version));
   const y = (v) => T + (1 - v) * (H - T - B);
   let s = "";
   for (const v of [0, 0.5, 1]) {
@@ -683,8 +688,8 @@ function chartSvg(layers, colors) {
     s += `<text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${pct(v)}</text>`;
   }
   if (n) {
-    s += `<text x="${n === 1 ? x(0) : L}" y="${H - 4}" text-anchor="${n === 1 ? "middle" : "start"}">${short(slots[0].commit)}</text>`;
-    if (n > 1) s += `<text x="${W - R}" y="${H - 4}" text-anchor="end">${short(slots[n - 1].commit)}</text>`;
+    s += `<text x="${n === 1 ? x(0) : L}" y="${H - 4}" text-anchor="${n === 1 ? "middle" : "start"}">${short(slots[0].version)}</text>`;
+    if (n > 1) s += `<text x="${W - R}" y="${H - 4}" text-anchor="end">${short(slots[n - 1].version)}</text>`;
   }
   const desc = [];
   // Drawn follow rate first, so the complete rate's triangles sit on top.
@@ -706,7 +711,7 @@ function chartSvg(layers, colors) {
   }
   for (const layer of layers) {
     for (const line of layer.series.series) {
-      desc.push(`${rateName(layer)}, ${line.label}: ${line.points.map((p) => `${short(p.commit)} #${p.run} ${pct(p.value)}${p.partial ? ` ${t("chart.partial")}` : ""}`).join(", ")}`);
+      desc.push(`${rateName(layer)}, ${line.label}: ${line.points.map((p) => `${short(p.version)} #${p.run} ${pct(p.value)}${p.partial ? ` ${t("chart.partial")}` : ""}`).join(", ")}`);
     }
   }
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t("chart.label", desc.join(". ")))}">${s}</svg>`;
@@ -716,8 +721,8 @@ function chartSvg(layers, colors) {
 // counts, as the rate sections write them.
 function pointTip(layer, line, p) {
   const what = t(layer.rate === "follow" ? "tip.passed" : "tip.reached");
-  return `${rateName(layer)} ${pct(p.value)}\n${line.label}, #${p.run} @ ${String(p.commit).slice(0, 7)}${p.partial ? `, ${t("chart.partial")}` : ""}\n` +
-    t("tip.counts", p.count, what, p.of, p.errors);
+  return `${rateName(layer)} ${pct(p.value)}\n${line.label}, #${p.run} @ ${versionLabel(p.version)}${p.partial ? `, ${t("chart.partial")}` : ""}\n` +
+    t("tip.counts", p.count, what, p.of, p.errors) + `\n${versionLabel(p.version, true)}`;
 }
 
 // The key above the cards: each model's colour, then each rate's shape, the
@@ -732,7 +737,7 @@ function cardKey(data, colors) {
   return `<div class="keys">${models.join("")}</div><div class="keys">${shapes.join("")}</div>`;
 }
 
-// A card per skill measured at the block's commit, each charting its whole
+// A card per skill measured at the block's skills version, each charting its whole
 // history.
 function cardsSection(data, block) {
   const colors = colorsOf(data.runs);
@@ -749,7 +754,7 @@ function cardsSection(data, block) {
 // The Partial report: for each partial run among those the rate sections
 // show, what the database says went short. A case of either rate whose runs
 // errored or fell short of the run's runs per case, and one that another run
-// at the same commit has and it lacks. Why a run errored isn't recorded
+// at the same skills version has and it lacks. Why a run errored isn't recorded
 // (bench.py keeps no run's output), nor that the cases changed while it ran:
 // a partial run none of its cases explains says so. Returns
 // [{ run, items: [{ kind, skill, case, arm, runs, of, errors, usage, missing }] }];
@@ -809,7 +814,7 @@ function partialSection(data, block) {
       `<tr class="detail" id="${id}" hidden><td colspan="3">${inner}</td></tr>`;
   });
   const head = ["#", t("runs.model"), t("partialReport.col.short")].map((h) => `<th scope="col">${h}</th>`).join("");
-  const title = titleAt(t("partialReport.title"), block.commit);
+  const title = titleAt(t("partialReport.title"), block.version);
   const tables = [`<div class="scroll"><table class="partial-runs"><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`];
   return `<section id="partial"><h2>${title}</h2><p class="note">${t("partialReport.note")}</p>${tables.join("")}</section>`;
 }
@@ -825,6 +830,8 @@ const RUN_COLUMNS = [
     // The partial mark beside the model and its vendor, centred on both lines.
     cell: (r) => `<div class="run-model"><div>${esc(r.model ?? "–")}` +
       `${r.vendor == null ? "" : `<span class="sub">${esc(vendorName(r.vendor))}</span>`}</div>${r.partial ? partialMark() : ""}</div>` },
+  { head: () => t("runs.commit"), fields: ["commit_sha"],
+    cell: (r) => `<a href="${REPO}/commit/${encodeURIComponent(r.commit_sha)}" title="${esc(r.commit_sha)}">${esc(String(r.commit_sha).slice(0, 7))}</a>` },
   { head: () => t("runs.cli"), fields: ["cli_version"], cell: (r) => esc(r.cli_version == null ? "–" : r.cli_version) },
   { head: () => t("runs.judge"), fields: ["judge_model", "judge_transport"],
     cell: (r) => (r.judge_model == null ? "–" : `${esc(r.judge_model)}${r.judge_transport ? `<span class="sub">${t("runs.through", esc(r.judge_transport))}</span>` : ""}`) },
@@ -836,47 +843,47 @@ const RUN_COLUMNS = [
   { head: () => t("runs.time"), fields: ["duration_seconds"], cell: (r) => duration(r.duration_seconds) },
 ];
 
-function runsSection(data, commit) {
+function runsSection(data, version) {
   const have = data.runs.length ? Object.keys(data.runs[0]) : [];
-  // The commit is the section's title: every run in it is at that one.
-  const named = new Set([...RUN_COLUMNS.flatMap((c) => c.fields), "commit_sha"]);
+  // The version is the section's title: every run in it is at that one.
+  const named = new Set([...RUN_COLUMNS.flatMap((c) => c.fields), "skills_hash"]);
   const columns = [
     ...RUN_COLUMNS.filter((c) => c.fields.some((f) => have.includes(f))),
     ...have.filter((f) => !named.has(f)).map((f) => ({ head: () => f, fields: [f], cell: (r) => esc(r[f] == null ? "–" : r[f]) })),
   ];
   const head = `<tr>${columns.map((c) => `<th scope="col" data-fields="${c.fields.join(" ")}">${esc(c.head())}</th>`).join("")}</tr>`;
-  const body = data.runs.filter((r) => r.commit_sha === commit).reverse().map((r) => `<tr data-run="${r.id}"${r.partial ? ' class="partial"' : ""}>` +
+  const body = data.runs.filter((r) => versionKey(r) === version).reverse().map((r) => `<tr data-run="${r.id}"${r.partial ? ' class="partial"' : ""}>` +
     columns.map((c) => `<td>${c.cell(r)}</td>`).join("") + "</tr>").join("");
-  return `<section id="runs"><h2>${titleAt(t("runs.title"), commit)}</h2><div class="scroll"><table class="runs"><thead>${head}</thead><tbody>${body}</tbody></table></div></section>`;
+  return `<section id="runs"><h2>${titleAt(t("runs.title"), version)}</h2><div class="scroll"><table class="runs"><thead>${head}</thead><tbody>${body}</tbody></table></div></section>`;
 }
 
-// The menu of commits the sections below it show, newest first: each with the
-// day of its latest run and how many runs are at it, and a link to it.
-function commitPicker(data, commit) {
-  const options = commitsOf(data.runs).map((b) => {
+// The menu of skills versions the sections below it show, newest first: each with the
+// day of its latest run and how many runs are at it, with the full ID available.
+function versionPicker(data, version) {
+  const options = versionsOf(data.runs).map((b) => {
     const last = b.runs[b.runs.length - 1];
-    return `<option value="${esc(b.commit)}"${b.commit === commit ? " selected" : ""}>` +
-      `${esc(t("commit.option", String(b.commit).slice(0, 7), String(last.started_at ?? "").slice(0, 10), b.runs.length))}</option>`;
+    return `<option value="${esc(b.version)}" title="${esc(versionLabel(b.version, true))}"${b.version === version ? " selected" : ""}>` +
+      `${esc(t("version.option", versionLabel(b.version), String(last.started_at ?? "").slice(0, 10), b.runs.length))}</option>`;
   }).join("");
-  return `<div class="commit-pick"><label>${t("commit.label")} <select id="commit">${options}</select></label>` +
-    ` <a href="${REPO}/commit/${esc(commit)}">${t("commit.link")}</a></div>`;
+  return `<div class="version-pick"><label>${t("version.label")} <select id="version">${options}</select></label>` +
+    `<details><summary>${t("version.full")}</summary><code>${esc(versionLabel(version, true))}</code></details></div>`;
 }
 
 // The whole page below the header, or "" with no benchmark run: the cards of
-// the skills measured at one commit, the newest unless `commit` names another,
-// each across every run, then the sections at that commit, showing `skill`
+// the skills measured at one version, the newest unless `version` names another,
+// each across every run, then the sections at that version, showing `skill`
 // when it has a card there, else the first card's.
-function renderPage(data, commit, skill) {
+function renderPage(data, version, skill) {
   if (!data || !data.runs || !data.runs.length) return "";
-  const block = blockAt(data, commit);
+  const block = blockAt(data, version);
   const shown = block.skills.includes(skill) ? skill : block.skills[0];
   return [
     cardsSection(data, block),
-    commitPicker(data, block.commit),
+    versionPicker(data, block.version),
     rateSection("complete", data, block, shown),
     rateSection("follow", data, block, shown),
     partialSection(data, block),
-    runsSection(data, block.commit),
+    runsSection(data, block.version),
     graderDialogHtml(),
   ].join("");
 }
@@ -914,7 +921,7 @@ function select(skill) {
 
 // Which skill the rate sections show, given the cards on the page, each
 // { skill, href }: the card the address `hash` names, else `before`, the skill
-// shown until now, else the first card's. A skill with no card at the commit
+// shown until now, else the first card's. A skill with no card at the version
 // chosen is passed over, so the page stays on something measured there. null
 // with no card.
 function skillShown(cards, hash, before) {
@@ -1028,19 +1035,19 @@ function header() {
     { value: l, textContent: I18N.STRINGS[l]["lang.name"], selected: l === LANG })));
 }
 
-// The commit the sections show; the newest until one is chosen.
-let COMMIT;
+// The skills version the sections show; the newest until one is chosen.
+let VERSION;
 
-// Fills the page in for `data` in the page's language at COMMIT. When the
-// language or the commit changes, the cases open stay, and so does the skill
-// shown, unless the commit chosen has no card of it: then the one the address
+// Fills the page in for `data` in the page's language at VERSION. When the
+// language or the skills version changes, the cases open stay, and so does the skill
+// shown, unless the version chosen has no card of it: then the one the address
 // names, else the first card's.
 function render(data) {
   const shown = document.querySelector(".card.selected");
   const open = [...document.querySelectorAll('.case-toggle[aria-expanded="true"]')].map((b) => b.getAttribute("aria-controls"));
   header();
   document.getElementById("status").textContent = statusText(data);
-  document.getElementById("page").innerHTML = renderPage(data, COMMIT);
+  document.getElementById("page").innerHTML = renderPage(data, VERSION);
   const skill = shown ? skillShown(cardsOnPage(), location.hash, shown.dataset.skill) : null;
   if (skill) select(skill);
   for (const b of document.querySelectorAll(".case-toggle")) {
@@ -1069,10 +1076,10 @@ async function main() {
       try { localStorage.setItem("lang", LANG); } catch (err) { /* not kept: chosen again next visit */ }
       again();
     });
-    // The commit menu is part of the page, made again on each render.
+    // The version menu is part of the page, made again on each render.
     page.addEventListener("change", (e) => {
-      if (e.target.id !== "commit") return;
-      COMMIT = e.target.value;
+      if (e.target.id !== "version") return;
+      VERSION = e.target.value;
       again();
     });
   } catch (e) {
@@ -1084,7 +1091,7 @@ async function main() {
 if (typeof document !== "undefined") main();
 else if (typeof module !== "undefined") {
   module.exports = {
-    setLang, t, notShownText, tokens, tokensShort, statusText, countRuns, loadData, rows, completeFigure, gapFigure, points, followFigure, latestRuns, compareBlocks, commitsOf, blockAt,
-    cardSeries, skillCard, partialReport, renderPage, skillShown, esc,
+    setLang, t, notShownText, tokens, tokensShort, statusText, countRuns, loadData, rows, completeFigure, gapFigure, points, followFigure, latestRuns, compareBlocks, versionsOf, blockAt,
+    cardSeries, skillCard, partialReport, renderPage, skillShown, versionKey, versionLabel, esc,
   };
 }

@@ -8,7 +8,7 @@ Each skill's own tests are listed in its `skills/<name>/tests/README.md`, beside
 
 - `bash evaluator/evals.test.sh` — `evaluator/`: both evaluators and their `eval_runner` package, their flags, adapters, isolation and reports, with stand-in `claude` and `codex`
 - `bash install.test.sh` — `install.sh`, and that it installs no outcome check or hidden test
-- `bash bench.test.sh` — `bench/bench.py` with fake evaluators and CLIs: its refusals, question, runs and database; `site/`'s sql.js pins and `node site/app.test.js`
+- `bash bench.test.sh` — `bench/bench.py` with fake evaluators and CLIs: its refusals, question, runs and database; skills content hashes and the independent offline `bench/migrate.py`, including historical backfill and unavailable sources; `site/`'s sql.js pins and `node site/app.test.js`
 - `bash check-evals.test.sh` — `check-evals.py`, the case check each skill's `evals.test.sh` runs, on a made-up skill and copies of it each check breaks
 - `bash lint-skills.test.sh` — `lint-skills.py`, one fixture per rule its docstring lists
 

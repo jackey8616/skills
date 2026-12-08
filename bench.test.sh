@@ -16,6 +16,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 BENCH="$ROOT/bench/bench.py"
 WORK="$(mktemp -d)"
+WORK="$(cd "$WORK" && pwd -P)"
 # bench.py needs a TMPDIR outside /tmp, /var/tmp and the repo; mktemp's is
 # usually under /tmp, so this one goes under $HOME.
 OUTSIDE="$(mktemp -d "$HOME/.bench-test.XXXXXX")"
@@ -59,12 +60,12 @@ check "its three runs recorded before the sides intact, 14 complete rate rows ea
 check "each run recorded since, every case with an outcome check on both sides" \
   '[ "$(q "$ROOT/site/bench.db" "select count(*) from (select benchmark_run_id, case_name from complete_results where benchmark_run_id > 3 group by 1, 2 having group_concat(distinct arm) not in (\"with,without\", \"without,with\"))")" = 0 ] && [ "$(q "$ROOT/site/bench.db" "select count(*) from benchmark_runs b where id > 3 and (select count(distinct case_name) from complete_results c where c.benchmark_run_id = b.id) != 14")" = 0 ]'
 check "the schema bench.py writes, column for column" \
-  '[ "$(q "$ROOT/site/bench.db" "select group_concat(sql, \";\") from (select sql from sqlite_master where type=\"table\" order by name)")" = "$(cd "$WORK" && python3 -c "import sys; sys.path.insert(0, \"$ROOT/bench\"); import bench; bench.connect(\"fresh.db\").close()" && q "$WORK/fresh.db" "select group_concat(sql, \";\") from (select sql from sqlite_master where type=\"table\" order by name)")" ]'
+  '[ "$(q "$ROOT/site/bench.db" "select group_concat(def) from (select m.name || \"|\" || c.name || \"|\" || c.type || \"|\" || c.\"notnull\" || \"|\" || c.pk def from sqlite_master m join pragma_table_info(m.name) c where m.type=\"table\" order by m.name,c.cid)")" = "$(cd "$WORK" && python3 -c "import sys; sys.path.insert(0, \"$ROOT/bench\"); import bench; bench.connect(\"fresh.db\").close()" && q "$WORK/fresh.db" "select group_concat(def) from (select m.name || \"|\" || c.name || \"|\" || c.type || \"|\" || c.\"notnull\" || \"|\" || c.pk def from sqlite_master m join pragma_table_info(m.name) c where m.type=\"table\" order by m.name,c.cid)")" ]'
 
 REPO="$WORK/repo"
 mkdir -p "$REPO/bench" "$REPO/site" "$REPO/evaluator/eval_runner" "$REPO/skills/alpha/tests/evals"/{one,two,results} \
   "$REPO/skills/beta/tests/evals"/{three,benchmarks,mocks} "$REPO/skills/gamma/tests"
-cp "$BENCH" "$REPO/bench/"
+cp "$BENCH" "$ROOT/bench/migrate.py" "$REPO/bench/"
 # The pins bench.py checks are the evaluators' own, imported from evaluator/eval_runner/pins.py.
 cp "$ROOT/evaluator/eval_runner/__init__.py" "$ROOT/evaluator/eval_runner/pins.py" "$REPO/evaluator/eval_runner/"
 cp "$ROOT/.gitignore" "$REPO/"  # __pycache__/ among it, as importing the pins writes one
@@ -320,7 +321,7 @@ check "each with --model and --concurrency, and no --runs" \
   'while read -r l; do for f in "--model claude-test-9" "--concurrency 4"; do [[ "$l" == *"$f"* ]] || exit 1; done; [[ "$l" != *"--runs"* ]] || exit 1; done < "$CALLS"'
 check "its --output bench-<id>/complete-rate and bench-<id>/follow-rate, under TMPDIR, not a path" \
   'while read -r rate l; do [[ "$l" =~ --output\ (bench-[^/ ]+)/$rate(\ |$) ]] && [ -f "$TMPD/${BASH_REMATCH[1]}/$rate/report.json" ] || exit 1; done < "$CALLS"'
-check "both in one bench-<id>" '[ "$(grep -o -e "--output bench-[^/ ]*" "$CALLS" | sort -u | wc -l)" = 1 ]'
+check "both in one bench-<id>" '[ "$(grep -o -e "--output bench-[^/ ]*" "$CALLS" | sort -u | wc -l)" -eq 1 ]'
 check "neither with a removed flag" '! grep -q -e --ablation -e --judge -e --outcome-runs -e --backend -e --regrade "$CALLS"'
 check "the benchmark run's fields" \
   '[ "$(q "$PDB" "select vendor, model, cli_version, commit_sha, partial, follow_runs_per_case, complete_runs_per_case, started_at from benchmark_runs")" = "claude|claude-test-9|2.1.314 (Claude Code)|$HEAD_SHA|0|3|10|2026-12-05T10:00:00.000000Z" ]'
@@ -340,6 +341,9 @@ check "no votes for a grader with no judge" '[ "$(q "$PDB" "select count(*) from
 check "no grader text, explanation, evidence, outcome log or unable reason in the database" '! grep -a -q -e SECRET "$PDB"'
 check "never a Claude or Codex CLI called by bench.py itself but for its version" '! grep -q "^fake " "$CALLS"'
 
+check "new runs record the full skills tree hash" \
+  '[ "$(q "$PDB" "select skills_hash from benchmark_runs")" = "$(git -C "$REPO" rev-parse HEAD:skills)" ]'
+
 echo "a full Codex benchmark run, the database uncommitted from the first"
 before="$(q "$PDB" "select * from benchmark_runs where id=1"; q "$PDB" "select * from follow_results where benchmark_run_id=1 order by skill, case_name")"
 : > "$CALLS"
@@ -350,6 +354,20 @@ check "both evaluators run for Codex" '[ "$(grep -c "args=skills --vendor codex 
 check "its vendor, model, codex --version and judge" '[ "$(q "$PDB" "select vendor, model, cli_version, judge_transport, judge_model, partial from benchmark_runs where id=$id")" = "codex|gpt-test-1|codex-cli 0.166.0|codex|gpt-6.2-sol|0" ]'
 after="$(q "$PDB" "select * from benchmark_runs where id=1"; q "$PDB" "select * from follow_results where benchmark_run_id=1 order by skill, case_name")"
 check "the first benchmark run's rows unchanged" '[ "$before" = "$after" ]'
+
+echo "an old schema is refused before billed work, without migration"
+cp "$PDB" "$WORK/current.db"
+python3 - "$PDB" <<'OLD_DB'
+import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as con:
+    con.execute('ALTER TABLE benchmark_runs DROP COLUMN skills_hash')
+OLD_DB
+cp "$PDB" "$WORK/old.db"
+: > "$CALLS"
+out="$(bench y --model m)"; rc=$?
+check "an old database is refused with a migration command before asking or launching evaluators" \
+  '[ $rc -ne 0 ] && [[ "$out" == *"bench/migrate.py --db"* ]] && [[ "$out" != *"Run them?"* ]] && [ ! -s "$CALLS" ] && cmp -s "$PDB" "$WORK/old.db"'
+cp "$WORK/current.db" "$PDB"
 
 echo "an evaluator that fails as a whole or is interrupted: nothing recorded"
 for rate in complete-rate follow-rate; do
@@ -460,6 +478,151 @@ for n in 0 9; do
   out="$(bench y --model m --concurrency $n)"; rc=$?
   check "--concurrency $n refused, nothing run or written" '[ $rc -ne 0 ] && [ ! -s "$CALLS" ] && [ "$(runs)" = "$before" ] && [[ "$out" == *"1 to 8"* ]]'
 done
+
+echo "skills identity and explicit offline migration"
+python3 - "$ROOT" "$WORK" <<'IDENTITY_TESTS'
+import importlib.util, os, shutil, sqlite3, subprocess, sys
+from pathlib import Path
+root, work = map(Path, sys.argv[1:])
+sys.path.insert(0, str(root / 'bench'))
+import bench, migrate
+repo = work / 'identity-repo'
+repo.mkdir()
+real_git = shutil.which('git')
+def git(*args):
+    return subprocess.check_output([real_git, '-C', str(repo), *args], stderr=subprocess.DEVNULL, text=True).strip()
+def commit():
+    git('add', '-A')
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'fixture')
+    return git('rev-parse', 'HEAD')
+git('init', '-q')
+git('config', 'core.filemode', 'true')
+(repo / 'skills/a/scripts').mkdir(parents=True)
+(repo / 'skills/a/tests').mkdir()
+(repo / 'skills/a/SKILL.md').write_text('skill\n')
+(repo / 'skills/a/scripts/run.sh').write_text('echo hello\n')
+(repo / 'skills/a/tests/grader.md').write_text('grade\n')
+(repo / 'skills/a/link').symlink_to('SKILL.md')
+(repo / 'README.md').write_text('readme\n')
+base = commit()
+bench.ROOT = repo
+first = bench.skills_hash(base)
+assert first == git('rev-parse', base + ':skills')
+assert bench.skills_hash(base) == first
+variants = {}
+for name in ('skill', 'grader', 'add', 'delete', 'rename', 'mode', 'symlink', 'outside'):
+    git('read-tree', '--reset', '-u', base)
+    if name == 'skill': (repo / 'skills/a/SKILL.md').write_text('changed\n')
+    if name == 'grader': (repo / 'skills/a/tests/grader.md').write_text('new grading\n')
+    if name == 'add': (repo / 'skills/a/tests/new\ncase').write_text('new\n')
+    if name == 'delete': (repo / 'skills/a/tests/grader.md').unlink()
+    if name == 'rename': (repo / 'skills/a/SKILL.md').rename(repo / 'skills/a/renamed.md')
+    if name == 'mode': (repo / 'skills/a/scripts/run.sh').chmod(0o755)
+    if name == 'symlink':
+        (repo / 'skills/a/link').unlink()
+        (repo / 'skills/a/link').symlink_to('tests/grader.md')
+    if name == 'outside':
+        (repo / 'README.md').write_text('different docs\n')
+        (repo / 'site').mkdir(exist_ok=True)
+        (repo / 'site/app.js').write_text('new website\n')
+        (repo / 'evaluator').mkdir(exist_ok=True)
+        (repo / 'evaluator/follow_rate_evaluator.py').write_text('new evaluator\n')
+    rev = commit()
+    variants[name] = rev
+    got = bench.skills_hash(rev)
+    assert (got == first) == (name == 'outside'), (name, got, first)
+git('read-tree', '--reset', '-u', base)
+restored = commit()
+assert restored != base and bench.skills_hash(restored) == first
+# Git replacement refs must not rewrite the meaning of a recorded commit.
+git('replace', base, variants['skill'])
+assert bench.skills_hash(base) == first
+git('replace', '-d', base)
+assert bench.skills_hash('f' * 40) is None
+assert bench.skills_hash('--help') is None
+print('  ok   whole-tree identity: paths, bytes, evals, mode, symlink, restore, outside files and replacements')
+# A genuine partial clone has commits but no trees. Identity lookup must not
+# lazily fetch its promised objects, even though its local remote is reachable.
+git('config', 'uploadpack.allowFilter', 'true')
+partial = work / 'partial-clone'
+subprocess.run([real_git, '-c', 'protocol.file.allow=always', 'clone', '--quiet',
+                '--filter=tree:0', '--no-checkout', repo.as_uri(), str(partial)], check=True)
+bench.ROOT = partial
+trace = work / 'lazy-fetch.trace'
+os.environ['GIT_TRACE'] = str(trace)
+try:
+    assert bench.skills_hash(restored) is None
+    assert 'fetch' not in trace.read_text(), trace.read_text()
+finally:
+    os.environ.pop('GIT_TRACE', None)
+    bench.ROOT = repo
+print('  ok   a real partial clone does not lazily fetch missing trees')
+
+
+# Keep every original row/column from a real database, but use local fixture revisions.
+old = work / 'legacy-custom.db'
+src = sqlite3.connect(root / 'site/bench.db')
+c = sqlite3.connect(old); src.backup(c); src.close()
+c.execute('ALTER TABLE benchmark_runs DROP COLUMN skills_hash')
+c.execute('UPDATE benchmark_runs SET commit_sha=?', ('f' * 40,))
+c.execute('UPDATE benchmark_runs SET commit_sha=? WHERE id=1', (base,))
+c.execute('UPDATE benchmark_runs SET commit_sha=? WHERE id=2', (variants['outside'],))
+c.execute('UPDATE benchmark_runs SET commit_sha=? WHERE id=3', (variants['skill'],))
+c.commit()
+columns = {name: [r[1] for r in c.execute(f'PRAGMA table_info({name})')]
+           for (name,) in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+def rows(conn):
+    return {name: conn.execute(f'SELECT {",".join(cols)} FROM {name} ORDER BY rowid').fetchall()
+            for name, cols in columns.items()}
+before = rows(c); c.close()
+original_bytes = old.read_bytes()
+for check in (bench.check_database, bench.connect):
+    try: check(old)
+    except ValueError as e: assert 'bench/migrate.py' in str(e)
+    else: raise AssertionError('opening an old database must refuse without migrating')
+    assert old.read_bytes() == original_bytes
+assert migrate.migrate(old) == (3, 5)
+c = sqlite3.connect(old)
+assert rows(c) == before
+hashes = dict(c.execute('SELECT id, skills_hash FROM benchmark_runs'))
+assert hashes[1] == hashes[2] == first
+assert hashes[3] == bench.skills_hash(variants['skill']) != first
+assert all(hashes[i] is None for i in range(4, 9))
+c.close()
+assert migrate.migrate(old) == (0, 5)
+assert bench.connect(old).execute('SELECT count(*) FROM benchmark_runs').fetchone()[0] == 8
+print('  ok   explicit backfill preserves all original fields and scores, missing sources, and repeat migration')
+
+# The standalone CLI runs with no evaluator/CLI installed and TMPDIR unset.
+(repo / 'bench').mkdir(); (repo / 'evaluator/eval_runner').mkdir(parents=True)
+for name in ('bench.py', 'migrate.py'): shutil.copyfile(root / 'bench' / name, repo / 'bench' / name)
+for name in ('__init__.py', 'pins.py'): shutil.copyfile(root / 'evaluator/eval_runner' / name, repo / 'evaluator/eval_runner' / name)
+(repo / 'site').mkdir(exist_ok=True)
+def legacy_at(target):
+    con = sqlite3.connect(target)
+    con.executescript(bench.SCHEMA.replace(',\n  skills_hash TEXT', ''))
+    # Minimal row with a real local skills tree; all result tables stay empty.
+    con.execute("INSERT INTO benchmark_runs VALUES (1,'date','claude','model','cli',?,0,'judge','model',3,10,1,1,1,1)", (base,))
+    con.commit(); con.close()
+def run_cli(*args):
+    env = {**os.environ, 'PATH': str(work / 'git-only')}
+    env.pop('TMPDIR', None)
+    return subprocess.run([sys.executable, str(repo / 'bench' / 'migrate.py'), *args], env=env, capture_output=True, text=True)
+(work / 'git-only').mkdir(); (work / 'git-only/git').symlink_to(real_git)
+default = repo / 'site/bench.db'; custom = work / 'a custom db.sqlite'
+for target in (default, custom): legacy_at(target)
+for args in ((), ('--db', str(custom))):
+    r = run_cli(*args)
+    assert r.returncode == 0 and '1 runs backfilled' in r.stdout, (r.stdout, r.stderr)
+for target in (default, custom):
+    with sqlite3.connect(target) as con:
+        assert con.execute('SELECT skills_hash FROM benchmark_runs').fetchone() == (first,)
+assert run_cli('--db', str(work/'does-not-exist')).returncode != 0
+assert not (work/'does-not-exist').exists()
+print('  ok   standalone migration updates default and custom databases, offline, with no evaluators')
+IDENTITY_TESTS
+rc=$?
+check "skills identity and migration tests pass" '[ $rc -eq 0 ]'
 
 echo "site: sql.js pinned, with SRI"
 check "index.html loads sql.js from a pinned version with an integrity hash" \

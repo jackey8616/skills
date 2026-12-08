@@ -77,9 +77,10 @@ const STRINGS = {
     "table.allCases": "All cases",
     "table.none": "None recorded.",
     "section.at": (title, commit) => `${title} @ ${commit}`,
-    "commit.label": "Commit",
-    "commit.option": (sha, day, n) => `${sha} · ${day} · ${n} benchmark run${n === 1 ? "" : "s"}`,
-    "commit.link": "View on GitHub",
+    "version.label": "Skills version",
+    "version.legacy": (sha) => `Legacy commit ${sha}`,
+    "version.full": "Full version ID",
+    "version.option": (sha, day, n) => `${sha} · ${day} · ${n} benchmark run${n === 1 ? "" : "s"}`,
     "notShown.complete": "Not applicable: none of this skill's cases has an outcome check.",
     "notShown.follow": "No follow rate is recorded for this skill.",
 
@@ -114,10 +115,10 @@ const STRINGS = {
     "dialog.close": "Close",
 
     "skills.title": "Skills",
-    "skills.note": "Each skill's rates by commit, oldest first, a line per model through its latest run at each; " +
-      "a hollow point is a partial run. A card shows only when a benchmark run at the commit chosen below measured its skill. " +
+    "skills.note": "Each skill's rates by skills version, oldest first, a line per model through its latest run at each; " +
+      "a hollow point is a partial run. A card shows only when a benchmark run at the skills version chosen below measured its skill. " +
       "Choose a card to show its cases below.",
-    "chart.label": (desc) => `By commit, a line per model. ${desc}`,
+    "chart.label": (desc) => `By skills version, a line per model. ${desc}`,
     "chart.partial": "partial",
     "tip.reached": "reached",
     "tip.passed": "passed every grader",
@@ -126,6 +127,7 @@ const STRINGS = {
     "runs.title": "Benchmark runs",
     "runs.started": "Started",
     "runs.model": "Model",
+    "runs.commit": "Source commit",
     "runs.cli": "CLI",
     "runs.judge": "Judge",
     "runs.through": (t) => `through ${t}`,
@@ -139,7 +141,7 @@ const STRINGS = {
 
     "partialReport.title": "Partial report",
     "partialReport.note": "What went short in each partial run shown above: the cases whose runs errored or fell short " +
-      "of its runs per case, and those another run at the same commit has and it lacks. Why a run errored isn't " +
+      "of its runs per case, and those another run at the same skills version has and it lacks. Why a run errored isn't " +
       "recorded: the database keeps no run's output.",
     "partialReport.unexplained": "None of its cases explains it: the reason isn't recorded. The cases may have " +
       "changed while it ran.",
@@ -213,9 +215,10 @@ const STRINGS = {
     "table.allCases": "所有 case",
     "table.none": "沒有紀錄。",
     "section.at": (title, commit) => `${title} @ ${commit}`,
-    "commit.label": "Commit",
-    "commit.option": (sha, day, n) => `${sha} · ${day} · ${n}\u00a0筆 benchmark run`,
-    "commit.link": "在 GitHub 上查看",
+    "version.label": "Skills 版本",
+    "version.legacy": (sha) => `舊版 commit ${sha}`,
+    "version.full": "完整版本識別碼",
+    "version.option": (sha, day, n) => `${sha} · ${day} · ${n}\u00a0筆 benchmark run`,
     "notShown.complete": "不適用：這個 skill 沒有任何 case 具備 outcome check。",
     "notShown.follow": "這個 skill 沒有記錄遵循率。",
 
@@ -250,8 +253,8 @@ const STRINGS = {
     "dialog.close": "關閉",
 
     "skills.title": "Skills",
-    "skills.note": "每個 skill 在各 commit 的比率，由舊到新，每個模型一條線，取它在每個 commit 最新的 run；空心點代表不完整的 run。只有在下方選定的 commit 有 benchmark run 測過的 skill 才會顯示卡片。選一張卡片，下方就會顯示它的 case。",
-    "chart.label": (desc) => `依 commit，每個模型一條線。${desc}`,
+    "skills.note": "每個 skill 在各 skills 版本 的比率，由舊到新，每個模型一條線，取它在每個 skills 版本 最新的 run；空心點代表不完整的 run。只有在下方選定的 skills 版本 有 benchmark run 測過的 skill 才會顯示卡片。選一張卡片，下方就會顯示它的 case。",
+    "chart.label": (desc) => `依 skills 版本，每個模型一條線。${desc}`,
     "chart.partial": "不完整",
     "tip.reached": "達成",
     "tip.passed": "通過所有 grader",
@@ -260,6 +263,7 @@ const STRINGS = {
     "runs.title": "Benchmark run 紀錄",
     "runs.started": "開始時間",
     "runs.model": "模型",
+    "runs.commit": "來源 commit",
     "runs.cli": "CLI",
     "runs.judge": "評審模型",
     "runs.through": (t) => `經由 ${t}`,
@@ -272,7 +276,7 @@ const STRINGS = {
     "runs.time": "時間",
 
     "partialReport.title": "不完整報告",
-    "partialReport.note": "上方顯示的每筆不完整 run 缺了什麼：run 出錯或少於每個 case 應跑次數的 case，以及同一個 commit " +
+    "partialReport.note": "上方顯示的每筆不完整 run 缺了什麼：run 出錯或少於每個 case 應跑次數的 case，以及同一個 skills 版本 " +
       "的其他 run 有、這筆卻沒有的 case。run 出錯的原因沒有記錄：資料庫不保存任何 run 的輸出。",
     "partialReport.unexplained": "沒有任何 case 能說明原因：原因沒有記錄，可能是執行期間 case 被改了。",
     "partialReport.missing": "這筆 run 沒有",
