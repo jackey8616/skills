@@ -125,17 +125,19 @@ class App:
         return turn
 
 
-def access(params, path):
+def access(params, path, ignore=()):
     """What a thread started with `params` may do with `path`: the
     permission profile's most specific filesystem entry that holds it, as
     Codex reads the profile, 'write' for anything under the thread's
     working directory, the workspace, or None for no entry; and 'unknown'
-    when `sandbox` is set, which drops the profile."""
+    when `sandbox` is set, which drops the profile. Entries for the
+    directories in `ignore` are left out."""
     if 'sandbox' in params:
         return 'unknown'
     config = params.get('config', {})
     profile = config.get('permissions', {}).get(config.get('default_permissions'), {})
-    entries = dict(profile.get('filesystem', {}))
+    ignored = {os.path.realpath(p) for p in ignore}
+    entries = {p: mode for p, mode in profile.get('filesystem', {}).items() if os.path.realpath(p) not in ignored}
     entries[params['cwd']] = 'write'
     target = os.path.realpath(path)
     holders = [p for p in entries if target == os.path.realpath(p) or Path(target).is_relative_to(os.path.realpath(p))]
@@ -146,9 +148,20 @@ def access(params, path):
 
 class IsolationTests(unittest.TestCase):
     def setUp(self):
-        temp = tempfile.TemporaryDirectory()
+        # Outside /tmp: a run without the skill denies /tmp whole, so a
+        # location planted under it would be denied whatever else the
+        # profile said, and its test would pass with its own deny gone.
+        temp = tempfile.TemporaryDirectory(prefix='skills-isolation-', dir=Path.home())
         self.addCleanup(temp.cleanup)
         self.temp = Path(temp.name).resolve()
+        for tmp in ('/tmp', '/private/tmp'):
+            self.assertFalse(self.temp.is_relative_to(os.path.realpath(tmp)),
+                             f'{self.temp} lies under {tmp}, which a run without the skill denies whole')
+        # Python's temp directory, which a run's private CODEX_HOME goes in,
+        # read from this test's $TMPDIR and forgotten after it.
+        tempdir = patch.object(tempfile, 'tempdir', None)
+        tempdir.start()
+        self.addCleanup(tempdir.stop)
         App.threads, App.requests, App.listed, App.turns = [], [], None, []
         # The evaluator's TMPDIR, its home and its Codex and Claude Code config.
         self.tmpdir = self.temp / 'tmpdir'
@@ -289,8 +302,11 @@ class IsolationTests(unittest.TestCase):
                     self.assertTrue(Path(location).is_file())
                     self.assertEqual(access(params, location), 'deny',
                                      f'{location} is readable from the {name} thread of a run without the skill')
-            # The repo's other skills aren't the case's.
-            self.assertIsNone(access(params, REPO / 'skills/deepen/SKILL.md'))
+            # The repo's other skills aren't the case's: no deny names them,
+            # past the whole of $TMPDIR and /tmp, which hold the checkout too
+            # when it was cloned there.
+            self.assertIsNone(access(params, REPO / 'skills/deepen/SKILL.md',
+                                     ignore=(self.tmpdir, '/tmp', '/private/tmp')))
 
     def test_4_codex_finds_none_of_the_cases_skills_or_the_run_is_unable(self):
         result, threads = self.run_without()

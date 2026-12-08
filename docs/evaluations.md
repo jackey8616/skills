@@ -282,7 +282,8 @@ it starts (`codex_app.denied`):
    `skills/` of `$CODEX_HOME` (else `~/.codex`), `~/.claude/skills` and
    `$CLAUDE_CONFIG_DIR/skills`;
 3. each of the case's skills and plugins in the checkout, whole, `tests/`
-   included; the repo's other skills stay readable.
+   included; the repo's other skills stay readable, unless the checkout
+   itself lies under `$TMPDIR` or `/tmp`, which are denied whole.
 
 Only places that exist are listed, and none another already holds: the
 sandbox mounts each deny, and fails a thread whose deny is missing under
