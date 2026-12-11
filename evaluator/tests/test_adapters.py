@@ -115,7 +115,7 @@ class AdapterTests(unittest.TestCase):
 
     def test_interruption_retains_all_selected_cases(self):
         with tempfile.TemporaryDirectory() as temp:
-            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=KeyboardInterrupt):
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.execute', side_effect=KeyboardInterrupt):
                 rc = follow(['skills/deepen', '--vendor', 'codex', '--model', 'requested-execution-model', '--output', 'run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
             selected = len(discover(REPO, 'skills/deepen'))
@@ -153,7 +153,7 @@ class AdapterTests(unittest.TestCase):
                              for _ in range(runs)]}
 
         with tempfile.TemporaryDirectory() as temp:
-            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.execute', side_effect=execute):
                 rc = follow(['skills/distill-loop', '--vendor', 'codex',
                                  '--concurrency', '3', '--output', 'run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
@@ -213,7 +213,7 @@ class AdapterTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp:
             started = time.monotonic()
-            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.execute', side_effect=execute):
                 rc = follow(['skills/distill-loop', '--vendor', 'codex',
                                  '--concurrency', '2', '--output', 'run'])
             self.assertLess(time.monotonic() - started, 30)
@@ -259,7 +259,7 @@ class AdapterTests(unittest.TestCase):
             return real_aggregate(cases)
 
         with tempfile.TemporaryDirectory() as temp:
-            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute), \
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.execute', side_effect=execute), \
                     patch('eval_runner.follow.aggregate', side_effect=aggregate):
                 rc = follow(['skills/distill-loop', '--vendor', 'codex',
                                  '--concurrency', '2', '--output', 'run'])
@@ -301,7 +301,7 @@ class AdapterTests(unittest.TestCase):
             Run.raised = False
             started_cases.clear()
             with self.subTest(concurrency=concurrency), tempfile.TemporaryDirectory() as temp:
-                with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
+                with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.execute', side_effect=execute):
                     rc = follow(['skills/distill-loop', '--vendor', 'codex',
                                      '--concurrency', concurrency, '--output', 'run'])
                 report = json.loads(Path(temp, 'run/report.json').read_text())
@@ -341,7 +341,7 @@ class AdapterTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             started = time.monotonic()
             threading.Thread(target=operator, daemon=True).start()
-            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), patch('eval_runner.codex_app.execute', side_effect=execute):
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.execute', side_effect=execute):
                 rc = follow(['skills/distill-loop', '--vendor', 'codex',
                                  '--concurrency', '2', '--output', 'run'])
             self.assertLess(time.monotonic() - started, 30)
@@ -355,9 +355,10 @@ class AdapterTests(unittest.TestCase):
 
     def test_adapter_error_and_unsupported_version_keep_configuration(self):
         for backend, backend_version, error in (
-            ('codex', 'codex-cli 0.166.0', OSError('could not start adapter')),
+            ('codex', 'codex-cli 0.177.1', OSError('could not start adapter')),
             ('claude', '2.1.314 (Claude Code)', OSError('could not start adapter')),
             ('codex', 'codex-cli unknown', None),
+            ('codex', 'codex-cli 0.166.0', None),
         ):
             with self.subTest(backend=backend, version=backend_version), tempfile.TemporaryDirectory() as temp:
                 with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value=backend_version), patch({'codex': 'eval_runner.codex_app.execute', 'claude': 'eval_runner.claude.execute'}[backend], side_effect=error) as execute:

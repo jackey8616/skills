@@ -241,8 +241,13 @@ def execute(case, repo, output, repetitions, model, complete=False, side=None):
             if script:
                 # From a copy of the case with no outcome check in it: the
                 # scaffold never sees a post-check* file.
-                source = root / 'case'
+                source = root / 'source' / 'evals' / case['path'].name
                 shutil.copytree(case['path'], source, ignore=outcome.hidden)
+                # Some cases source tests/fixture/build.sh via ../.. . Keep
+                # that layout, without copying other cases or outcome checks.
+                fixture = case['path'].parents[1] / 'fixture'
+                if fixture.is_dir():
+                    shutil.copytree(fixture, root / 'source' / 'fixture', ignore=outcome.hidden)
                 scaffold = run(['bash', str(source / script)], project, root / 'scaffold', 120)
                 if scaffold['returncode'] or scaffold['timeout']:
                     raise ValueError('Scaffold failed; see scaffold logs')

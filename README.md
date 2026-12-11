@@ -120,7 +120,7 @@ Record a run from the repo root, with a clean working tree:
 
 ```bash
 TMPDIR=~/.eval-tmp python3 bench/bench.py --model <model-id>                  # Claude Code
-TMPDIR=~/.eval-tmp python3 bench/bench.py --vendor codex --model <model-id>   # Codex
+TMPDIR=~/.eval-tmp python3 bench/bench.py --vendor codex --model gpt-6.3-astra   # Codex, GPT-6.3 Astra
 ```
 
 It prints how many billed runs it will make and asks once. Then commit `site/bench.db` and push to `main` to publish it.
@@ -130,7 +130,8 @@ It prints how many billed runs it will make and asks once. Then commit `site/ben
 
 - The CLI at the version [`evaluator/eval_runner/pins.py`](evaluator/eval_runner/pins.py) pins, signed in:
   - Claude Code: `claude` at `2.1.314 (Claude Code)`.
-  - Codex: `codex` at `codex-cli 0.166.0` (`codex login status`). It also judges its LLM graders.
+  - Codex: `codex` at `codex-cli 0.177.1` (`codex login status`). It also judges its LLM graders.
+  - Install the qualified Codex release with `npm install -g @openai/codex@0.177.1`, then confirm `codex --version` and `codex login status`.
   - Any other version is refused. To move to a new version, measure it with the evaluators first, then move the pin.
 - Claude Code: `bubblewrap` (`bwrap`) and `socat`, for its sandbox on Linux. Codex: `node`, which grades its regex and tool graders.
 - PyYAML.
@@ -258,7 +259,7 @@ On a model of your choice, say through Codex's app-server:
 
 ```bash
 python3 evaluator/follow_rate_evaluator.py skills/cold-read/tests/evals/finds-planted-gaps \
-  --vendor codex --model gpt-6.2-sol --output skill-eval-app-server
+  --vendor codex --model gpt-6.3-astra --output skill-eval-app-server
 ```
 
 | Option | Meaning |

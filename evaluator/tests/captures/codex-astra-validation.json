@@ -1,0 +1,244 @@
+{
+  "kind": "live validation excerpts, not a full benchmark",
+  "date": "2026-12-11",
+  "source_revision": "dca4076eedf3ca11fa8262e6b226461dd2f28de2",
+  "source_state": "uncommitted issue #155 changes; see each report source_state",
+  "reports": [
+    {
+      "evaluator": "follow-rate",
+      "vendor": "codex",
+      "vendor_version": "codex-cli 0.177.1",
+      "model": "gpt-6.3-astra",
+      "runs_per_case": 1,
+      "started_at": "2026-12-11T20:58:02.784103Z",
+      "summary": {
+        "coverage": {
+          "numerator": 1,
+          "denominator": 1,
+          "definition": "Cases with every required judgment evaluated in every requested repetition / all selected cases"
+        },
+        "passed": 1,
+        "failed": 0,
+        "unable": 0,
+        "score": 1.0,
+        "score_definition": "Mean of per-case mean weighted scores, fully evaluated cases only"
+      },
+      "report": "issue155-follow-2/report.json",
+      "sha256": "284b06793018f3a4ff5a9cf06835aa13f6e4f2defa43fa45c978500f2f50cbde",
+      "cases": [
+        {
+          "id": "distill-loop/everything-answered",
+          "identity": "1fa8f82acac72172021518dd66e0576d9248f39e65d418a44f2283f2da13d334",
+          "skills": {
+            "distill-loop": "d1475045446e28bba5a31cc119f797765125ca527edb4d7ab29beef15caca9bd",
+            "cold-read": "d63a4afec52124c150224f07eaffac8766b8d27734457ac7c7553dbb69f3aade"
+          },
+          "runs": [
+            {
+              "status": "passed",
+              "execution_model": "gpt-6.3-astra",
+              "judgments": [
+                {
+                  "name": "01-problem-has-evidence",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "02-looked-at-the-code",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "03-nothing-settled-left-open",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "04-ready-unless-the-read-raised-one",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "llm",
+                  "judge": {
+                    "reference": "Codex CLI 0.177.1 app-server, the native profile's prompt",
+                    "model": "gpt-6.2-sol",
+                    "reasoning_effort": "low",
+                    "system": [
+                      "You are a strict, terse evaluation judge for coding-agent traces."
+                    ],
+                    "tools": [],
+                    "sandbox": "read-only",
+                    "votes": 3,
+                    "decision": "strict majority",
+                    "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+                    "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+                    "trace_limit": "first 12 and last 12 messages when length > 24",
+                    "transport": "codex",
+                    "engine": "codex app-server",
+                    "cli_version": "codex-cli 0.177.1",
+                    "additional_context": "Codex adds its own base instructions and environment context; the criterion, prompt and vote rule are the native profile's."
+                  },
+                  "votes": [
+                    true,
+                    true,
+                    true
+                  ],
+                  "responses": [
+                    {
+                      "text": "PASS",
+                      "model": "gpt-6.2-sol"
+                    },
+                    {
+                      "text": "PASS",
+                      "model": "gpt-6.2-sol"
+                    },
+                    {
+                      "text": "PASS",
+                      "model": "gpt-6.2-sol"
+                    }
+                  ],
+                  "request_thread": {
+                    "model": "gpt-6.2-sol",
+                    "approvalPolicy": "never",
+                    "sandbox": "read-only",
+                    "dynamicTools": [],
+                    "developerInstructions": "You are a strict, terse evaluation judge for coding-agent traces.",
+                    "config": {
+                      "model_reasoning_effort": "low",
+                      "features.multi_agent": false,
+                      "features.apps": false,
+                      "features.hooks": false,
+                      "web_search": "disabled"
+                    }
+                  }
+                },
+                {
+                  "name": "05-check-ok",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "06-reader-started",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "07-read-came-back",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "08-names-no-process",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "09-ready-means-none",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "10-list-is-the-readers",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "11-read-as-pass-sh-printed",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                }
+              ],
+              "evidence": {
+                "complete": true,
+                "calls_complete": true,
+                "limitations": []
+              }
+            }
+          ]
+        }
+      ],
+      "source_state": "updated CLI pin; shared-scaffold fix included"
+    },
+    {
+      "evaluator": "complete-rate",
+      "vendor": "codex",
+      "vendor_version": "codex-cli 0.177.1",
+      "model": "gpt-6.3-astra",
+      "runs_per_case": 1,
+      "started_at": "2026-12-11T20:57:46.547202Z",
+      "summary": {
+        "without": {
+          "cases": 1,
+          "runs": 1,
+          "reached": 1,
+          "errors": 0,
+          "rate": 1.0,
+          "definition": "Runs whose post-check.sh exited 0 / runs checked; a run whose check could not run is an error and left out"
+        },
+        "with": {
+          "cases": 1,
+          "runs": 1,
+          "reached": 1,
+          "errors": 0,
+          "rate": 1.0,
+          "definition": "Runs whose post-check.sh exited 0 / runs checked; a run whose check could not run is an error and left out"
+        }
+      },
+      "report": "issue155-complete-2/report.json",
+      "sha256": "8249d0d2a718dbbea444ecf277c0e864a8ab0e500637402ac2350855b2197b84",
+      "cases": [
+        {
+          "id": "test-first-code-review/feature-with-tests-meets",
+          "identity": "3cd92615939e5653cf1d78c8321e12fc78dcedc6b061e7348ef1cc6934f4aee3",
+          "skills": {
+            "test-first-code-review": "89d04947ad9dfe88fc340b426076f01cdeda374048691abdce3d1a4619344f25"
+          },
+          "with": [
+            {
+              "status": "reached",
+              "execution_model": "gpt-6.3-astra",
+              "outcome": {
+                "status": "reached",
+                "returncode": 0,
+                "ok": 1,
+                "failed": 0
+              },
+              "evidence": {
+                "complete": true,
+                "calls_complete": true,
+                "limitations": []
+              }
+            }
+          ],
+          "without": [
+            {
+              "status": "reached",
+              "execution_model": "gpt-6.3-astra",
+              "outcome": {
+                "status": "reached",
+                "returncode": 0,
+                "ok": 1,
+                "failed": 0
+              },
+              "evidence": {
+                "complete": true,
+                "calls_complete": true,
+                "limitations": []
+              }
+            }
+          ]
+        }
+      ],
+      "source_state": "updated CLI pin; started before shared-scaffold fix"
+    }
+  ]
+}

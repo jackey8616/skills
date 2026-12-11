@@ -207,7 +207,7 @@ echo "fake claude: $*" >> "$FAKE_CALLS"; exit 1
 EOF
 cat > "$FAKE/codex" <<'EOF'
 #!/bin/sh
-if [ "$1" = "--version" ]; then echo "${FAKE_CODEX_VERSION:-codex-cli 0.166.0}"; exit 0; fi
+if [ "$1" = "--version" ]; then echo "${FAKE_CODEX_VERSION:-codex-cli 0.177.1}"; exit 0; fi
 if [ "$1" = "login" ] && [ "$2" = "status" ]; then exit "${FAKE_CODEX_LOGIN:-0}"; fi
 echo "fake codex: $*" >> "$FAKE_CALLS"; exit 1
 EOF
@@ -281,8 +281,9 @@ echo "the CLI versions pins.py pins, checked before any billed run"
 out="$(FAKE_CLAUDE_VERSION="2.1.337 (Claude Code)" bench y --model m)"; rc=$?
 check "Claude Code at another version, naming both versions and the pin" \
   '[ $rc -ne 0 ] && [[ "$out" == *"2.1.337 (Claude Code)"* ]] && [[ "$out" == *"not '"'"'2.1.314 (Claude Code)'"'"'"* ]] && [[ "$out" == *"evaluator/eval_runner/pins.py"* ]]'
-out="$(FAKE_CODEX_VERSION="codex-cli 0.167.0" bench y --vendor codex --model gpt-x)"; rc=$?
-check "Codex at another version" '[ $rc -ne 0 ] && [[ "$out" == *"codex-cli 0.167.0"* ]] && [[ "$out" == *"not '"'"'codex-cli 0.166.0'"'"'"* ]]'
+out="$(FAKE_CODEX_VERSION="codex-cli 0.166.0" bench y --vendor codex --model gpt-x)"; rc=$?
+check "Codex at another version" '[ $rc -ne 0 ] && [[ "$out" == *"codex-cli 0.166.0"* ]] && [[ "$out" == *"not '"'"'codex-cli 0.177.1'"'"'"* ]]'
+check "unsupported Codex launches no evaluator or billed CLI work" '[ ! -s "$CALLS" ] && [ "$(runs)" = 0 ]'
 out="$(FAKE_CLAUDE_VERSION="2.1.337 (Claude Code)" FAKE_CODEX_LOGIN=1 bench y --vendor codex --model gpt-x)"; rc=$?
 check "Codex not signed in" '[ $rc -ne 0 ] && [[ "$out" == *"codex is not signed in"* ]]'
 check "a Codex benchmark run never asks for claude: Codex judges its own llm graders" '[[ "$out" != *"2.1.337"* ]] && [[ "$out" != *"claude"* ]]'
@@ -347,11 +348,12 @@ check "new runs record the full skills tree hash" \
 echo "a full Codex benchmark run, the database uncommitted from the first"
 before="$(q "$PDB" "select * from benchmark_runs where id=1"; q "$PDB" "select * from follow_results where benchmark_run_id=1 order by skill, case_name")"
 : > "$CALLS"
-out="$(bench y --vendor codex --model gpt-test-1)"; rc=$?
+out="$(bench y --vendor codex --model gpt-6.3-astra)"; rc=$?
 id="$(last)"
-check "exits 0, asking about Codex" '[ $rc -eq 0 ] && [ "$id" = 2 ] && [[ "$out" == *"29 billed runs on Codex gpt-test-1"* ]]'
+check "exits 0, asking about Codex" '[ $rc -eq 0 ] && [ "$id" = 2 ] && [[ "$out" == *"29 billed runs on Codex gpt-6.3-astra"* ]]'
 check "both evaluators run for Codex" '[ "$(grep -c "args=skills --vendor codex " "$CALLS")" = 2 ]'
-check "its vendor, model, codex --version and judge" '[ "$(q "$PDB" "select vendor, model, cli_version, judge_transport, judge_model, partial from benchmark_runs where id=$id")" = "codex|gpt-test-1|codex-cli 0.166.0|codex|gpt-6.2-sol|0" ]'
+check "Astra reaches both evaluators unchanged" '[ "$(grep -c -- "--model gpt-6.3-astra" "$CALLS")" = 2 ]'
+check "its vendor, model, codex --version and judge" '[ "$(q "$PDB" "select vendor, model, cli_version, judge_transport, judge_model, partial from benchmark_runs where id=$id")" = "codex|gpt-6.3-astra|codex-cli 0.177.1|codex|gpt-6.2-sol|0" ]'
 after="$(q "$PDB" "select * from benchmark_runs where id=1"; q "$PDB" "select * from follow_results where benchmark_run_id=1 order by skill, case_name")"
 check "the first benchmark run's rows unchanged" '[ "$before" = "$after" ]'
 
