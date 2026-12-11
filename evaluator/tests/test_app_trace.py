@@ -29,6 +29,75 @@ class AppTraceTests(unittest.TestCase):
         stdout = [r['message'] for r in f['wire'] if r['direction'] == 'receive']
         return transform(f['wire'], f['root'], f['links'], f['process'], Path(f['cwd']), stdout)
 
+    def test_astra_live_captures_preserve_tools_models_and_final_answers(self):
+        for side, shells in (('without', 3), ('with', 10)):
+            with self.subTest(side=side):
+                f = json.loads((CAPTURES / f'codex-astra-{side}.json').read_text())
+                self.assertEqual(f['source']['cli'], 'codex-cli 0.177.1')
+                self.assertEqual(f['source']['execution_model'], 'gpt-6.3-astra')
+                for row in f['wire']:
+                    m = row['message']
+                    if m.get('method') == 'thread/start':
+                        self.assertEqual(m['params']['model'], 'gpt-6.3-astra')
+                        self.assertNotIn('model_reasoning_effort', m['params']['config'])
+                    if 'thread' in m.get('result', {}):
+                        self.assertEqual(m['result']['model'], 'gpt-6.3-astra')
+                ev = self.translate(f)
+                self.assertTrue(ev['complete'], ev['limitations'])
+                self.assertTrue(ev['calls_complete'])
+                self.assertEqual(ev['limitations'], [])
+                self.assertIn('Meets requirement' if side == 'with' else 'MEETS', ev['last_message'])
+                self.assertEqual(sum(c['name'] == 'Bash' for c in ev['calls']), shells)
+                self.assertEqual(sum(c['name'] == 'Skill' for c in ev['calls']), int(side == 'with'))
+
+    def test_astra_missing_contradictory_and_unsupported_evidence_cannot_score_absence(self):
+        for side in ('without', 'with'):
+            for defect in ('missing', 'contradictory', 'unsupported', 'stdout', 'process'):
+                with self.subTest(side=side, defect=defect):
+                    f = json.loads((CAPTURES / f'codex-astra-{side}.json').read_text())
+                    shell = next(r['message']['params']['item'] for r in f['wire']
+                                 if r['message'].get('method') == 'item/completed'
+                                 and r['message']['params']['item']['type'] == 'commandExecution')
+                    if defect == 'missing':
+                        f['wire'] = [r for r in f['wire'] if not (
+                            r['message'].get('method') == 'item/started'
+                            and r['message']['params']['item']['id'] == shell['id'])]
+                    elif defect == 'contradictory':
+                        shell['command'] = 'false'
+                    elif defect == 'unsupported':
+                        shell['type'] = 'unmeasuredOperation'
+                    elif defect == 'process':
+                        f['process']['failure'] = 'synthetic failed process'
+                    if defect == 'stdout':
+                        ev = transform(f['wire'], f['root'], f['links'], f['process'], Path(f['cwd']), [])
+                    else:
+                        ev = self.translate(f)
+                    self.assertFalse(ev['complete'])
+                    self.assertFalse(ev['calls_complete'])
+                    g = {'name': 'no-write', 'config': {'type': 'tool_used', 'tool': 'Write', 'min_calls': 0, 'max_calls': 0}}
+                    self.assertEqual(grade(g, ev, REPO)['status'], 'unable')
+
+    def test_astra_live_delegation_requires_the_actual_child_link_and_prompt(self):
+        f = json.loads((CAPTURES / 'codex-astra-follow.json').read_text())
+        ev = self.translate(f)
+        self.assertTrue(ev['complete'], ev['limitations'])
+        self.assertEqual(ev['model_calls'], 13)
+        self.assertEqual(len(f['links']), 1)
+        agents = [c for c in ev['calls'] if c['name'] == 'Agent']
+        self.assertEqual(len(agents), 1)
+        self.assertEqual(agents[0]['input']['prompt'], f['links'][0]['prompt'])
+        self.assertEqual(sum(c['name'] == 'Skill' for c in ev['calls']), 2)
+        for defect in ('missing link', 'wrong prompt'):
+            with self.subTest(defect=defect):
+                bad = copy.deepcopy(f)
+                if defect == 'missing link':
+                    bad['links'] = []
+                else:
+                    bad['links'][0]['prompt'] += ' synthetic contradiction'
+                ev = self.translate(bad)
+                self.assertFalse(ev['complete'])
+                self.assertFalse(ev['calls_complete'])
+
     def with_skills_list(self):
         f = copy.deepcopy(self.capture)
         index = next(i for i, r in enumerate(f['wire'])
@@ -428,6 +497,23 @@ class AppTraceTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'stop before model execution'):
                 codex_app.execute(case, REPO, output, 1, None)
         self.assertEqual(observed, [' M notes/store.py\n'])
+
+    def test_shared_scaffold_builds_the_actual_llm_grader_case(self):
+        case = discover(REPO, 'skills/distill-loop/tests/evals/everything-answered')[0]
+        observed = []
+        def server(argv, cwd, output, env, timeout, handler):
+            observed.append(subprocess.check_output(
+                ['python3', 'ledger.py', 'total'], cwd=cwd, text=True))
+            self.assertTrue((cwd / 'test_ledger.py').is_file())
+            self.assertEqual(subprocess.check_output(
+                ['git', 'status', '--porcelain'], cwd=cwd, text=True), '')
+            self.assertFalse(list(cwd.rglob('post-check*')))
+            raise RuntimeError('stop before model execution')
+        with tempfile.TemporaryDirectory() as temp, patch('eval_runner.codex_app.AppServer', server):
+            output = Path(temp) / 'case'; output.mkdir()
+            with self.assertRaisesRegex(RuntimeError, 'stop before model execution'):
+                codex_app.execute(case, REPO, output, 1, 'gpt-6.3-astra')
+        self.assertEqual(observed, ['0\n'])
 
     def test_delivered_async_questions_retain_actual_text_without_inventing_answers(self):
         capture = json.loads((Path(__file__).with_name('captures') / 'codex-app-questions.json').read_text())

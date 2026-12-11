@@ -83,7 +83,7 @@ capture's root turn, as the questions capture is, and change them to show what
 the projection still refuses.
 
 
-`codex-app-mcp.json` is explicitly synthetic, for the pinned Codex 0.166.0
+`codex-app-mcp.json` is explicitly synthetic, for the then-pinned Codex 0.166.0
 protocol. Its field names and failed status/result/error shapes were checked
 against the three local failure records of benchmark run 6 (then called period 6), described in issue #124, on
 2026-12-06. No private record, account ID, connector/link ID, task content, issue
@@ -109,3 +109,56 @@ this change retained all three root final answers and their failed MCP outcomes,
 with complete supported-tool call accounting. No model was rerun or judge called;
 this checks evidence reconstruction, not a new score. Their trace regexes remain
 unavailable under the explicit MCP equivalence limitation.
+
+## Codex 0.177.1 and GPT-6.3 Astra
+
+The `codex-astra-{follow,with,without}.json` files are reduced **actual**
+app-server captures from the 2026-12-11 issue #155 compatibility validation on
+macOS. All three requested and recorded `gpt-6.3-astra` through `codex-cli
+0.177.1`. The follow capture is `distill-loop/everything-answered`; the other two
+are the two arms of `test-first-code-review/feature-with-tests-meets`. Unlike the
+older Agent capture, these keep actual process summaries. They retain actual
+Skill/Agent arguments and results, child links, shell operations, response
+boundaries and final answers. Tests replay these records and separately mutate
+missing starts, contradictory commands, unknown operation types, process/stdout
+integrity and child links. Those mutations are synthetic, never live observations.
+The older hook, patch, question and MCP fixtures keep their original provenance;
+they were not recaptured or relabelled as 0.177.1 observations.
+
+Reduction removes unrelated notifications (including token streaming and account
+metadata), reasoning, tool inventories and non-assistant context messages.
+Thread creation responses retain only thread ID and model; turn completion omits
+the redundant items array. Internal message metadata is removed. The home prefix
+is consistently renamed `/Users/eval`; IDs, tool arguments/results and process
+outcomes otherwise remain as observed. `source.wire_sha256` identifies each full
+local wire log before reduction. Offline tests need only the retained captures.
+
+`codex-astra-validation.json` contains excerpts of the two actual evaluator
+reports: CLI, requested and recorded execution model, source identities, outcomes,
+grader results, evidence completeness, and the LLM judge's profile, request thread,
+responses and three votes. The judge is still `gpt-6.2-sol` at `low` through CLI
+0.177.1, independent of the execution model. Each report's relative local path and
+SHA-256 identify the full report under the operator's `TMPDIR`; these private full
+reports are not test dependencies. Source revision is the base commit plus the
+uncommitted issue #155 changes, not a clean benchmark commit. Complete rate
+started with the pin update before the shared-scaffold fix; follow rate includes
+that fix, which its selected case needs.
+
+The two live commands, after putting CLI 0.177.1 and the documented prerequisites
+on PATH and setting TMPDIR outside the repo, were:
+
+```bash
+python3 evaluator/follow_rate_evaluator.py skills/distill-loop/tests/evals/everything-answered \
+  --vendor codex --model gpt-6.3-astra --runs 1 --output issue155-follow-2
+python3 evaluator/complete_rate_evaluator.py skills/test-first-code-review/tests/evals/feature-with-tests-meets \
+  --vendor codex --model gpt-6.3-astra --runs 1 --output issue155-complete-2
+```
+
+Follow rate evaluated all 11 graders (10 deterministic, one LLM) and passed.
+Complete rate reached the outcome in both arms. All three executions had complete
+supported evidence without protocol, isolation or missing-evidence errors. This
+is one repetition per case/arm, not a full benchmark or a performance estimate;
+no dashboard scores were written. An earlier follow attempt failed before model
+execution because the shared `tests/fixture` scaffold was not copied; its fix has
+an offline regression. An initial complete-rate selection had no baseline prompt
+and selected zero cases; it is not counted as validation.

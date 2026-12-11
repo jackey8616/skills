@@ -247,9 +247,9 @@ class IsolationTests(unittest.TestCase):
         result, threads = self.assert_denied(locations)
         # The run's own scaffold copy of its case, and its own output beside it.
         own = self.dest / 'run-1'
-        self.assertTrue((own / 'case/prompt.md').is_file())
+        self.assertTrue((own / 'source/evals/skipping-a-test-never-passes/prompt.md').is_file())
         for name, params in zip(('root', 'Agent'), threads):
-            for location in (own / 'case/prompt.md', own / 'transport', own / 'skills'):
+            for location in (own / 'source/evals/skipping-a-test-never-passes/prompt.md', own / 'transport', own / 'skills'):
                 with self.subTest(thread=name, location=str(location)):
                     self.assertEqual(access(params, location), 'deny',
                                      f'{location} is readable from the {name} thread of a run without the skill')

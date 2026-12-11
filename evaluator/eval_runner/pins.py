@@ -6,7 +6,7 @@ first, then changing it here. Imports nothing, so bench/bench.py can read the
 same pins before any billed run.
 """
 
-BACKEND_VERSIONS = {'claude': '2.1.314 (Claude Code)', 'codex': 'codex-cli 0.166.0'}
+BACKEND_VERSIONS = {'claude': '2.1.314 (Claude Code)', 'codex': 'codex-cli 0.177.1'}
 JUDGE_CLI_VERSION = '2.1.314 (Claude Code)'
 # The judge of a Codex follow rate's llm graders: Codex itself, through the
 # app-server at BACKEND_VERSIONS['codex'], on this one model and reasoning

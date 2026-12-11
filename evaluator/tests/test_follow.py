@@ -180,7 +180,7 @@ class CodexFollowTests(unittest.TestCase):
                     'execution_model': ['gpt-test'] * runs}
 
         with tempfile.TemporaryDirectory() as temp:
-            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), \
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), \
                     patch('eval_runner.codex_app.execute', side_effect=execute):
                 rc = follow(['skills/deepen', '--vendor', 'codex', '--model', 'gpt-test', '--output', 'run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())

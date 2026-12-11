@@ -487,7 +487,7 @@ class CodexCompleteTests(unittest.TestCase):
         listed = lambda *a: [dict(c, plugins=[*c['plugins'], *plugins(temp.name)]) for c in real(*a)] if plugins else real(*a)
         with patch.dict(os.environ, {'CODEX_HOME': str(machine), 'TMPDIR': temp.name}), \
                 patch('eval_runner.runner.discover', side_effect=listed), \
-                patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), \
+                patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), \
                 patch('eval_runner.codex_app.AppServer', FakeApp), \
                 patch('eval_runner.codex_app.transform', lambda *a, **k: dict(evidence)), \
                 patch('eval_runner.codex_app.grade', side_effect=AssertionError('a grader ran')):

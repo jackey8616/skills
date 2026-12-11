@@ -247,7 +247,7 @@ class MCPTests(unittest.TestCase):
             selected = [discover(REPO, path)[0] for path in (
                 'skills/review-loop/tests/evals/red-check-gets-fixed',
                 'skills/cold-read/tests/evals/finds-planted-gaps')]
-            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.166.0'), \
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), \
                     patch('eval_runner.codex_app.AppServer', Server), patch('eval_runner.runner.discover', return_value=selected):
                 rc = runner.main(FollowRate(), ['skills', '--vendor', 'codex', '--runs', '1', '--output', 'run'])
             self.assertEqual(rc, 2)
