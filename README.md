@@ -123,18 +123,6 @@ TMPDIR=~/.eval-tmp python3 bench/bench.py --model <model-id>                  # 
 TMPDIR=~/.eval-tmp python3 bench/bench.py --vendor codex --model gpt-6.3-astra   # Codex, GPT-6.3 Astra
 ```
 
-Codex CLI `0.177.1` with execution model `gpt-6.3-astra` was validated on
-2026-12-11 with one follow-rate repetition of `distill-loop/everything-answered`
-(10 deterministic graders and one LLM grader), and one repetition per arm of
-`test-first-code-review/feature-with-tests-meets` for complete rate. All judgments
-were usable and both arms reached the outcome, with complete execution evidence.
-The LLM judge remained `gpt-6.2-sol` at `low` effort through CLI `0.177.1`;
-execution keeps the evaluator's existing reasoning defaults. These three sampled
-executions demonstrate compatibility, not statistical performance or a full
-benchmark. [Retained observations and report excerpts](evaluator/tests/captures/README.md#codex-01771-and-gpt-63-astra)
-distinguish live evidence from synthetic negative tests. Account/model access is
-still required; no full benchmark was run or added to `site/bench.db`.
-
 It prints how many billed runs it will make and asks once. Then commit `site/bench.db` and push to `main` to publish it.
 
 <details>
