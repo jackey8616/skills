@@ -650,17 +650,24 @@ test("with test-first-code-review chosen, its name is once above the complete ra
 test("a skill with no outcome check: no rows in the complete rate section, at any commit", () => {
   const none = query(COMMITTED, "SELECT DISTINCT skill FROM follow_results WHERE skill NOT IN (SELECT skill FROM complete_results)").map((r) => r[0]);
   assert.ok(none.includes("cold-read"));
-  for (const html of pages) {
-    for (const s of none) assert.doesNotMatch(placeOf(html, "complete", s), /<table|<tbody/, `${s} has no rows to show there`);
+  for (const sha of SHAS) {
+    const skills = query(COMMITTED, `SELECT DISTINCT f.skill FROM follow_results f JOIN benchmark_runs r ON r.id=f.benchmark_run_id WHERE r.commit_sha='${sha}'`).flat();
+    for (const s of none.filter((s) => skills.includes(s))) {
+      const html = renderPage(committed, sha, s);
+      assert.doesNotMatch(placeOf(html, "complete", s), /<table|<tbody/, `${s} has no rows to show there`);
+    }
   }
 });
 test("every skill in follow_results has a card, and each card leads to its skill in the rate sections", () => {
-  const skills = query(COMMITTED, "SELECT DISTINCT skill FROM follow_results").map((r) => r[0]);
-  for (const s of skills) {
-    const m = page.match(new RegExp(`<a class="card" href="#([^"]+)" data-skill="${s}"`));
-    assert.ok(m, `a card for ${s}`);
-    assert.ok(page.includes(` id="${m[1]}"`), `its target ${m[1]}`);
-    assert.ok(page.includes(` id="follow-${s}"`), `${s} in the follow rate`);
+  for (const sha of SHAS) {
+    const skills = query(COMMITTED, `SELECT DISTINCT f.skill FROM follow_results f JOIN benchmark_runs r ON r.id=f.benchmark_run_id WHERE r.commit_sha='${sha}'`).flat();
+    for (const s of skills) {
+      const html = renderPage(committed, sha, s);
+      const m = html.match(new RegExp(`<a class="card" href="#([^"]+)" data-skill="${s}"`));
+      assert.ok(m, `a card for ${s} at ${sha}`);
+      assert.ok(html.includes(` id="${m[1]}"`), `its target ${m[1]}`);
+      assert.ok(html.includes(` id="follow-${s}"`), `${s} in the follow rate`);
+    }
   }
 });
 
@@ -1281,37 +1288,35 @@ test("the fonts style.css names are in site/fonts, served from there, each famil
 // Content identity: the actual shipped database and cross-commit fixtures.
 test("the shipped database merges identical skills across commits, retaining all executions and selecting each model's representative", () => {
   const data = loadData(pyDb(STORED));
-  assert.equal(new Set(data.runs.map((r) => r.commit_sha)).size, 2);
-  const hashes = [...new Set(data.runs.map((r) => r.skills_hash))];
-  assert.equal(hashes.length, 1);
-  assert.match(hashes[0], /^[a-f0-9]{40}$/);
-  const key = `sk-${hashes[0]}`;
-  const html = renderPage(data);
-  assert.equal((html.match(/<option value=/g) || []).length, 1);
-  assert.match(html, new RegExp(`<option value="${key}" title="${key}" selected>sk-${hashes[0].slice(0, 7)} · .* · 8 benchmark runs`));
-  assert.ok(html.includes(`<code>${key}</code>`), "the full ID can be inspected");
-  const expected = query(STORED, `SELECT COALESCE(max(CASE WHEN partial=0 THEN id END),max(id)) FROM benchmark_runs GROUP BY vendor,model ORDER BY 1`).flat();
-  assert.deepEqual(app.blockAt(data).runs.map((r) => r.id), expected);
-  for (const kind of ["follow"]) {
-    const section = sectionOf(html, kind);
+  const groups = query(STORED, "SELECT skills_hash, count(*), count(DISTINCT commit_sha) FROM benchmark_runs GROUP BY skills_hash ORDER BY max(id)");
+  assert.ok(groups.some(([, , commits]) => commits > 1), "identical skills span source commits");
+  for (const [hash, count] of groups) {
+    assert.match(hash, /^[a-f0-9]{40}$/);
+    const key = `sk-${hash}`;
+    const html = renderPage(data, key);
+    assert.equal((html.match(/<option value=/g) || []).length, groups.length);
+    assert.match(html, new RegExp(`<option value="${key}" title="${key}" selected>sk-${hash.slice(0, 7)} · .* · ${count} benchmark run${count === 1 ? "" : "s"}</option>`));
+    assert.ok(html.includes(`<code>${key}</code>`), "the full ID can be inspected");
+    const expected = query(STORED, `SELECT COALESCE(max(CASE WHEN partial=0 THEN id END),max(id)) FROM benchmark_runs WHERE skills_hash='${hash}' GROUP BY vendor,model ORDER BY 1`).flat();
+    assert.deepEqual(app.blockAt(data, key).runs.map((r) => r.id), expected);
+    const section = sectionOf(html, "follow");
     assert.deepEqual(uniqOrder(cells(section).map((r) => Number(r.run))), expected);
-
-  }
-  const measured = renderPage(data, key, TFCR);
-  const figures = cells(measured);
-  for (const id of expected) {
-    assert.deepEqual(sidesOf(figures, { run: id, skill: TFCR, case: "" }), completeText(id, TFCR, ""));
-  }
-  const runs = sectionOf(html, "runs");
-  assert.deepEqual([...runs.matchAll(/<tr data-run="(\d+)"/g)].map((m) => Number(m[1])), data.runs.map((r) => r.id).reverse());
-  for (const r of data.runs) assert.ok(runs.includes(`/commit/${r.commit_sha}`));
-  for (const r of data.runs.filter((r) => expected.includes(r.id))) {
-    assert.ok(measured.includes(`/blob/${r.commit_sha}/skills/${TFCR}/`));
+    const measured = renderPage(data, key, TFCR);
+    const figures = cells(measured);
+    for (const id of expected) {
+      assert.deepEqual(sidesOf(figures, { run: id, skill: TFCR, case: "" }), completeText(id, TFCR, ""));
+    }
+    const runs = sectionOf(html, "runs");
+    const groupRuns = data.runs.filter((r) => r.skills_hash === hash);
+    assert.deepEqual([...runs.matchAll(/<tr data-run="(\d+)"/g)].map((m) => Number(m[1])), groupRuns.map((r) => r.id).reverse());
+    for (const r of groupRuns) assert.ok(runs.includes(`/commit/${r.commit_sha}`));
+    for (const r of groupRuns.filter((r) => expected.includes(r.id))) {
+      assert.ok(measured.includes(`/blob/${r.commit_sha}/skills/${TFCR}/`));
+    }
   }
   const chart = skillCard(data, TFCR);
   for (const series of [chart.complete, chart["complete-with"], chart.follow].filter(Boolean)) {
-    assert.equal(series.slots.length, 1);
-    assert.equal(series.slots[0].version, key);
+    assert.deepEqual(series.slots.map((slot) => slot.version), groups.map(([hash]) => `sk-${hash}`));
   }
 });
 

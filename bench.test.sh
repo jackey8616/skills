@@ -577,22 +577,24 @@ def rows(conn):
     return {name: conn.execute(f'SELECT {",".join(cols)} FROM {name} ORDER BY rowid').fetchall()
             for name, cols in columns.items()}
 before = rows(c); c.close()
+run_count = len(before['benchmark_runs'])
+missing_count = run_count - 3
 original_bytes = old.read_bytes()
 for check in (bench.check_database, bench.connect):
     try: check(old)
     except ValueError as e: assert 'bench/migrate.py' in str(e)
     else: raise AssertionError('opening an old database must refuse without migrating')
     assert old.read_bytes() == original_bytes
-assert migrate.migrate(old) == (3, 5)
+assert migrate.migrate(old) == (3, missing_count)
 c = sqlite3.connect(old)
 assert rows(c) == before
 hashes = dict(c.execute('SELECT id, skills_hash FROM benchmark_runs'))
 assert hashes[1] == hashes[2] == first
 assert hashes[3] == bench.skills_hash(variants['skill']) != first
-assert all(hashes[i] is None for i in range(4, 9))
+assert all(value is None for key, value in hashes.items() if key not in (1, 2, 3))
 c.close()
-assert migrate.migrate(old) == (0, 5)
-assert bench.connect(old).execute('SELECT count(*) FROM benchmark_runs').fetchone()[0] == 8
+assert migrate.migrate(old) == (0, missing_count)
+assert bench.connect(old).execute('SELECT count(*) FROM benchmark_runs').fetchone()[0] == run_count
 print('  ok   explicit backfill preserves all original fields and scores, missing sources, and repeat migration')
 
 # The standalone CLI runs with no evaluator/CLI installed and TMPDIR unset.
