@@ -187,6 +187,11 @@ thead th { font-weight: 600; }
 .rates tr.skill th, .rates tr.skill td { border-top: 2px solid var(--border); }
 /* All cases: its label in bold, a size above the case names. */
 .rates tr.skill > th { font-weight: 700; font-size: 1.07em; }
+/* Controls, under All cases: a row of the same summary, a size down, with no
+   rule between them; each control's own row its chip after the name. */
+.rates tr.skill.controls th, .rates tr.skill.controls td { border-top: 0; }
+.rates tr.skill.controls > th { font-weight: 600; font-size: 1em; }
+.rates tr.case .chip.control { font-size: 0.75em; }
 .rates tr.case th { padding-left: 24px; font-weight: normal; }
 .fig b { font-size: 1.05em; }
 .fig.none { color: var(--text-secondary); }

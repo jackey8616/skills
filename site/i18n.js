@@ -40,9 +40,12 @@ const STRINGS = {
       "sent the prompt a user of the skill types, and without it, sent the same request in plain words with no skill " +
       "loaded; and the gap, with minus without, in percentage points. A skill's gap is the mean of its cases' gaps, " +
       "each case weighted alike, over the cases with a run that didn't error on both sides, and says how many of its " +
-      "cases those were; with none, it has no gap. Only cases with an outcome check have one. A " +
-      "benchmark run recorded before the sides were measured ran without the skill alone: its with-skill side and gap " +
-      "are not measured.",
+      "cases those were; with none, it has no gap. Only cases with an outcome check have one. A control, a case whose " +
+      "right outcome needs no skill, such as a correct change a review must pass, is there so a skill that always finds " +
+      "fault can't pass every case: it measures false alarms, not what the skill adds, so it stays out of the gap and " +
+      "the All cases row. The Controls row pools a skill's controls: each side's rate and its false alarms, the runs " +
+      "that missed a control. A benchmark run recorded before the sides were measured ran without the skill alone: its " +
+      "with-skill side and gap are not measured.",
     "side.with": "With the skill",
     "side.without": "Without the skill",
     "column.with": "Skill",
@@ -58,8 +61,10 @@ const STRINGS = {
     "gap.shared": (s, n) => `over ${s} of ${n} cases`,
     "cell.runs": (n) => `${n} run${n === 1 ? "" : "s"}`,
     "cell.errors": (n) => `${n} error${n === 1 ? "" : "s"}`,
+    "cell.falseAlarms": (n, of) => `false alarms\u00a0${n}/${of}`,
     "summary.perModel": "Per model",
     "summary.comparable": (s, n) => `${s}/${n} comparable cases`,
+    "summary.controls": (n) => `${n} control${n === 1 ? "" : "s"} apart`,
     "summary.runs": (w, wo) => `${w} run${w === 1 ? "" : "s"} with skill, ${wo} without`,
     "summary.runsWith": (w) => `${w} run${w === 1 ? "" : "s"} with skill`,
     "summary.runsWithout": (wo) => `${wo} run${wo === 1 ? "" : "s"} without skill`,
@@ -75,6 +80,10 @@ const STRINGS = {
     "table.runIdCli": "Run ID · CLI version",
     "table.runId": (id, cli) => `#${id} · ${cli}`,
     "table.allCases": "All cases",
+    "table.allButControls": "All cases but controls",
+    "table.controls": "Controls",
+    "case.control": "control",
+    "case.controlTitle": "A control: its right outcome needs no skill, so it measures false alarms and stays out of the gap",
     "table.none": "None recorded.",
     "section.at": (title, commit) => `${title} @ ${commit}`,
     "version.label": "Skills version",
@@ -116,8 +125,8 @@ const STRINGS = {
 
     "skills.title": "Skills",
     "skills.note": "Each skill's rates by skills version, oldest first, a line per model through its latest run at each; " +
-      "a hollow point is a partial run. A card shows only when a benchmark run at the skills version chosen below measured its skill. " +
-      "Choose a card to show its cases below.",
+      "a hollow point is a partial run. The complete rate leaves out a skill's controls. A card shows only when a benchmark " +
+      "run at the skills version chosen below measured its skill. Choose a card to show its cases below.",
     "chart.label": (desc) => `By skills version, a line per model. ${desc}`,
     "chart.partial": "partial",
     "tip.reached": "reached",
@@ -182,7 +191,9 @@ const STRINGS = {
     "lede.complete": "兩側各自達成 case 結果的 run 占未出錯 run 的比例：載入 skill 時送出 skill 使用者會輸入的提示，" +
       "不載入 skill 時以白話送出同樣的要求；以及差距，載入減不載入，單位為百分點。一個 skill 的差距是其 case 差距的平均，" +
       "每個 case 權重相同，只計兩側都有未出錯 run 的 case，並註明是幾個 case 中的幾個；一個都沒有則不算差距。只有具備 outcome check 的 case " +
-      "才有完成率。分兩側量測之前記錄的 benchmark run 只跑了不載入 skill 的一側：其載入 skill 的一側與差距顯示為未量測。",
+      "才有完成率。對照組是不需要 skill 就該達成結果的 case，例如審查應判定通過的正確變更；它讓一個永遠挑毛病的 skill 無法通過所有 case，" +
+      "量的是誤判，而不是 skill 帶來的提升，所以不計入差距與「所有 case」那一列。「對照組」那一列合計一個 skill 的對照組：兩側的比率與誤判，" +
+      "也就是沒達成對照組的 run。分兩側量測之前記錄的 benchmark run 只跑了不載入 skill 的一側：其載入 skill 的一側與差距顯示為未量測。",
     "side.with": "載入 skill",
     "side.without": "不載入 skill",
     "column.with": "有 skill",
@@ -198,8 +209,10 @@ const STRINGS = {
     "gap.shared": (s, n) => `依 ${s}/${n} 個 case`,
     "cell.runs": (n) => `${n}\u00a0次 run`,
     "cell.errors": (n) => `出錯\u00a0${n}`,
+    "cell.falseAlarms": (n, of) => `誤判\u00a0${n}/${of}`,
     "summary.perModel": "每個模型",
     "summary.comparable": (s, n) => `可比較的 case ${s}/${n}`,
+    "summary.controls": (n) => `對照組 ${n}\u00a0個另列`,
     "summary.runs": (w, wo) => `有 skill ${w}\u00a0次 run、無 skill ${wo}\u00a0次`,
     "summary.runsWith": (w) => `有 skill ${w}\u00a0次 run`,
     "summary.runsWithout": (wo) => `無 skill ${wo}\u00a0次 run`,
@@ -213,6 +226,10 @@ const STRINGS = {
     "table.runIdCli": "Run 編號 · CLI 版本",
     "table.runId": (id, cli) => `#${id} · ${cli}`,
     "table.allCases": "所有 case",
+    "table.allButControls": "所有 case（不含對照組）",
+    "table.controls": "對照組",
+    "case.control": "對照組",
+    "case.controlTitle": "對照組：不需要 skill 就該達成結果，所以量的是誤判，不計入差距",
     "table.none": "沒有紀錄。",
     "section.at": (title, commit) => `${title} @ ${commit}`,
     "version.label": "Skills 版本",
@@ -253,7 +270,7 @@ const STRINGS = {
     "dialog.close": "關閉",
 
     "skills.title": "Skills",
-    "skills.note": "每個 skill 在各 skills 版本 的比率，由舊到新，每個模型一條線，取它在每個 skills 版本 最新的 run；空心點代表不完整的 run。只有在下方選定的 skills 版本 有 benchmark run 測過的 skill 才會顯示卡片。選一張卡片，下方就會顯示它的 case。",
+    "skills.note": "每個 skill 在各 skills 版本 的比率，由舊到新，每個模型一條線，取它在每個 skills 版本 最新的 run；空心點代表不完整的 run。完成率不含 skill 的對照組。只有在下方選定的 skills 版本 有 benchmark run 測過的 skill 才會顯示卡片。選一張卡片，下方就會顯示它的 case。",
     "chart.label": (desc) => `依 skills 版本，每個模型一條線。${desc}`,
     "chart.partial": "不完整",
     "tip.reached": "達成",

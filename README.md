@@ -82,6 +82,7 @@ Each skill's `SKILL.md` has the details.
 A benchmark run measures one model two ways:
 
 - **Complete rate**: does the model finish the task, with the skill and without it? The gap is what the skill adds.
+  A control case, one whose right outcome needs no skill, is shown apart as false alarms and kept out of the gap.
 - **Follow rate**: with the skill loaded, does the model follow its instructions?
 
 Results: **https://jackey8616.github.io/skills/**, read from [`site/bench.db`](site/bench.db).
@@ -107,7 +108,9 @@ python3 bench/migrate.py --db /path/to/bench.db  # a custom database
 ```
 
 Migration adds `skills_hash` and backfills missing values using local Git trees only;
-it never fetches history or changes existing scores. Runs whose sources are unavailable
+it never fetches history or changes existing scores. It also adds
+`complete_results.control` and marks each complete rate case at a known skills tree
+a control or not, from that tree's `post-check.sh`. Runs whose sources are unavailable
 stay in separate legacy commit groups. It is safe to repeat the operation, including
 after making missing history available locally. New databases already use this schema.
 The benchmark recorder refuses an old schema before any billed work and names the

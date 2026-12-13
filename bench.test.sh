@@ -59,6 +59,8 @@ check "its three runs recorded before the sides intact, 14 complete rate rows ea
   '[ "$(q "$ROOT/site/bench.db" "select group_concat(id || \":\" || n || \":\" || arms, \" \") from (select b.id, count(c.case_name) n, group_concat(distinct c.arm) arms from benchmark_runs b left join complete_results c on c.benchmark_run_id = b.id where b.id <= 3 group by b.id order by b.id)")" = "1:14:without 2:14:without 3:14:without" ]'
 check "each run recorded since, every case with an outcome check on both sides" \
   '[ "$(q "$ROOT/site/bench.db" "select count(*) from (select benchmark_run_id, case_name from complete_results where benchmark_run_id > 3 group by 1, 2 having group_concat(distinct arm) not in (\"with,without\", \"without,with\"))")" = 0 ] && [ "$(q "$ROOT/site/bench.db" "select count(*) from benchmark_runs b where id > 3 and (select count(distinct case_name) from complete_results c where c.benchmark_run_id = b.id) != 14")" = 0 ]'
+check "every complete rate row marked a control or not, the controls test-first-code-review's five" \
+  '[ "$(q "$ROOT/site/bench.db" "select count(*) from complete_results where control is null or control not in (0, 1)")" = 0 ] && [ "$(q "$ROOT/site/bench.db" "select count(distinct skill || \"/\" || case_name) || \" \" || min(skill) || \" \" || max(skill) from complete_results where control = 1")" = "5 test-first-code-review test-first-code-review" ]'
 check "the schema bench.py writes, column for column" \
   '[ "$(q "$ROOT/site/bench.db" "select group_concat(def) from (select m.name || \"|\" || c.name || \"|\" || c.type || \"|\" || c.\"notnull\" || \"|\" || c.pk def from sqlite_master m join pragma_table_info(m.name) c where m.type=\"table\" order by m.name,c.cid)")" = "$(cd "$WORK" && python3 -c "import sys; sys.path.insert(0, \"$ROOT/bench\"); import bench; bench.connect(\"fresh.db\").close()" && q "$WORK/fresh.db" "select group_concat(def) from (select m.name || \"|\" || c.name || \"|\" || c.type || \"|\" || c.\"notnull\" || \"|\" || c.pk def from sqlite_master m join pragma_table_info(m.name) c where m.type=\"table\" order by m.name,c.cid)")" ]'
 
@@ -344,6 +346,8 @@ check "never a Claude or Codex CLI called by bench.py itself but for its version
 
 check "new runs record the full skills tree hash" \
   '[ "$(q "$PDB" "select skills_hash from benchmark_runs")" = "$(git -C "$REPO" rev-parse HEAD:skills)" ]'
+check "a case whose outcome check doesn't say it is a control: control 0 on both sides" \
+  '[ "$(q "$PDB" "select group_concat(arm || \":\" || control, \" \") from (select * from complete_results order by arm desc)")" = "without:0 with:0" ]'
 
 echo "a full Codex benchmark run, the database uncommitted from the first"
 before="$(q "$PDB" "select * from benchmark_runs where id=1"; q "$PDB" "select * from follow_results where benchmark_run_id=1 order by skill, case_name")"
@@ -368,6 +372,17 @@ cp "$PDB" "$WORK/old.db"
 : > "$CALLS"
 out="$(bench y --model m)"; rc=$?
 check "an old database is refused with a migration command before asking or launching evaluators" \
+  '[ $rc -ne 0 ] && [[ "$out" == *"bench/migrate.py --db"* ]] && [[ "$out" != *"Run them?"* ]] && [ ! -s "$CALLS" ] && cmp -s "$PDB" "$WORK/old.db"'
+cp "$WORK/current.db" "$PDB"
+python3 - "$PDB" <<'OLD_DB'
+import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as con:
+    con.execute('ALTER TABLE complete_results DROP COLUMN control')
+OLD_DB
+cp "$PDB" "$WORK/old.db"
+: > "$CALLS"
+out="$(bench y --model m)"; rc=$?
+check "so is one with skills_hash but no complete_results.control" \
   '[ $rc -ne 0 ] && [[ "$out" == *"bench/migrate.py --db"* ]] && [[ "$out" != *"Run them?"* ]] && [ ! -s "$CALLS" ] && cmp -s "$PDB" "$WORK/old.db"'
 cp "$WORK/current.db" "$PDB"
 
@@ -481,6 +496,15 @@ for n in 0 9; do
   check "--concurrency $n refused, nothing run or written" '[ $rc -ne 0 ] && [ ! -s "$CALLS" ] && [ "$(runs)" = "$before" ] && [[ "$out" == *"1 to 8"* ]]'
 done
 
+echo "a control: its outcome check's opening comment says so, and each of its rows records it"
+before="$(q "$PDB" "select group_concat(control) from complete_results")"
+printf '#!/usr/bin/env bash\n# The outcome check of one,\n# a control case: the right review says it meets its requirement.\nexit 0\n' > "$REPO/skills/alpha/tests/evals/one/post-check.sh"
+git -C "$REPO" -c user.email=t@example.com -c user.name=t commit -qam "one is a control"
+out="$(bench y --model m)"; rc=$?
+check "recorded: control 1 on both sides" \
+  '[ $rc -eq 0 ] && [ "$(q "$PDB" "select group_concat(arm || \":\" || control, \" \") from (select * from complete_results where benchmark_run_id=$(last) order by arm desc)")" = "without:1 with:1" ]'
+check "the earlier runs' rows unchanged" '[ "$(q "$PDB" "select group_concat(control) from complete_results where benchmark_run_id < $(last)")" = "$before" ]'
+
 echo "skills identity and explicit offline migration"
 python3 - "$ROOT" "$WORK" <<'IDENTITY_TESTS'
 import importlib.util, os, shutil, sqlite3, subprocess, sys
@@ -585,7 +609,7 @@ for check in (bench.check_database, bench.connect):
     except ValueError as e: assert 'bench/migrate.py' in str(e)
     else: raise AssertionError('opening an old database must refuse without migrating')
     assert old.read_bytes() == original_bytes
-assert migrate.migrate(old) == (3, missing_count)
+assert migrate.migrate(old) == (3, missing_count, 0)
 c = sqlite3.connect(old)
 assert rows(c) == before
 hashes = dict(c.execute('SELECT id, skills_hash FROM benchmark_runs'))
@@ -593,7 +617,7 @@ assert hashes[1] == hashes[2] == first
 assert hashes[3] == bench.skills_hash(variants['skill']) != first
 assert all(value is None for key, value in hashes.items() if key not in (1, 2, 3))
 c.close()
-assert migrate.migrate(old) == (0, missing_count)
+assert migrate.migrate(old) == (0, missing_count, 0)
 assert bench.connect(old).execute('SELECT count(*) FROM benchmark_runs').fetchone()[0] == run_count
 print('  ok   explicit backfill preserves all original fields and scores, missing sources, and repeat migration')
 
@@ -624,6 +648,51 @@ for target in (default, custom):
 assert run_cli('--db', str(work/'does-not-exist')).returncode != 0
 assert not (work/'does-not-exist').exists()
 print('  ok   standalone migration updates default and custom databases, offline, with no evaluators')
+
+# A control: a line of its post-check.sh's opening comment that begins `# a control case`.
+for case, text in {
+    'k': '#!/usr/bin/env bash\n# The outcome check of k,\n\n# A control case: the review must say MEETS.\nexec true\n',
+    'f': '#!/usr/bin/env bash\n# The outcome check of f,\n# a fault case, not a control case.\nexec true\n# a control case after the code counts for nothing\n',
+    's': '#!/bin/sh a control case\nexit 0\n',
+    'n': 'exit 0\n',
+}.items():
+    (repo / 'skills/a/tests/evals' / case).mkdir(parents=True)
+    (repo / 'skills/a/tests/evals' / case / 'post-check.sh').write_text(text)
+git('add', 'skills')
+git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'cases')
+marked = git('rev-parse', 'HEAD'); tree = bench.skills_hash(marked)
+assert [bench.control_case(tree, 'a', c) for c in 'kfsn'] == [1, 0, 0, 0]
+assert bench.control_case(tree, 'a', 'missing') is None and bench.control_case(first, 'a', 'k') is None
+assert bench.control_case('f' * 40, 'a', 'k') is None and bench.control_case(None, 'a', 'k') is None
+assert bench.control_case('--help', 'a', 'k') is None
+print('  ok   a control is marked in its outcome check\'s opening comment, read from a local skills tree alone')
+
+# A database from before controls: refused until migrated, then each row backfilled from its run's skills tree.
+db = work / 'before-controls.db'
+con = sqlite3.connect(db); con.executescript(bench.SCHEMA)
+con.execute("INSERT INTO benchmark_runs VALUES (1,'date','claude','model','cli',?,0,'judge','model',3,10,1,1,1,1,?)", (marked, tree))
+con.execute("INSERT INTO benchmark_runs VALUES (2,'date','claude','model','cli',?,0,'judge','model',3,10,1,1,1,1,NULL)", ('f' * 40,))
+for run_id in (1, 2):
+    for case in 'kf':
+        for arm in ('without', 'with'):
+            con.execute("INSERT INTO complete_results (benchmark_run_id, skill, case_name, arm, runs, reached, errors, usage_runs,"
+                        " timed_runs) VALUES (?, 'a', ?, ?, 10, 5, 0, 10, 10)", (run_id, case, arm))
+con.execute('ALTER TABLE complete_results DROP COLUMN control'); con.commit()
+kept = con.execute('SELECT * FROM complete_results ORDER BY rowid').fetchall(); con.close()
+for check in (bench.check_database, bench.connect):
+    try: check(db)
+    except ValueError as e: assert 'bench/migrate.py' in str(e)
+    else: raise AssertionError('a database with no complete_results.control must be refused until migrated')
+assert migrate.migrate(db) == (0, 1, 4)
+con = sqlite3.connect(db)
+assert [r[:-1] for r in con.execute('SELECT * FROM complete_results ORDER BY rowid')] == kept, 'every other column kept'
+assert dict(((r, c, a), v) for r, c, a, v in con.execute('SELECT benchmark_run_id, case_name, arm, control FROM complete_results')) == {
+    (1, 'k', 'without'): 1, (1, 'k', 'with'): 1, (1, 'f', 'without'): 0, (1, 'f', 'with'): 0,
+    (2, 'k', 'without'): None, (2, 'k', 'with'): None, (2, 'f', 'without'): None, (2, 'f', 'with'): None}
+con.close()
+assert migrate.migrate(db) == (0, 1, 0)
+bench.check_database(db)
+print('  ok   migration adds complete_results.control and backfills it from local skills trees, NULL without one, and repeats')
 IDENTITY_TESTS
 rc=$?
 check "skills identity and migration tests pass" '[ $rc -eq 0 ]'

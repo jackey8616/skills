@@ -43,8 +43,8 @@ Codex (`--vendor codex`), bench.py:
      writes one benchmark run: its vendor, model, CLI version, commit, skills hash, judge,
      and the tokens and duration of every run, both sides' included; a
      `complete_results` row per side of each case with an outcome check, its
-     `arm` `without` or `with`, its runs, how many reached the outcome and
-     how many errored; a `follow_results` row per case, its runs, passes, errors and
+     `arm` `without` or `with`, its runs, how many reached the outcome, how
+     many errored, and whether the case is a control (CONTROL_MARK); a `follow_results` row per case, its runs, passes, errors and
      score; and a `graders` row per grader of each case, how many runs it
      passed in.
 
@@ -52,8 +52,9 @@ Codex (`--vendor codex`), bench.py:
 writes nothing to the database: a benchmark run holds both rates.
 
 Existing databases need the explicit offline `python3 bench/migrate.py` migration
-before recording. It backfills local skills tree IDs without running evaluators.
-New databases include skills_hash from creation.
+before recording. It backfills local skills tree IDs, and which complete rate
+cases are controls, without running evaluators. New databases include
+skills_hash and complete_results.control from creation.
 
 An evaluator exiting 1 (a run failed or missed) or 2 (a run it couldn't judge)
 has finished: what its report.json holds is recorded. A case missing from
@@ -108,6 +109,17 @@ SIDE_NAMES = {"without": "without the skill", "with": "with the skill"}
 # install step, and the benchmark would score the environment, not the skill.
 AST_GREP_VERSION = "0.39.5"
 TOKENS = ("input_tokens", "cached_input_tokens", "output_tokens")
+# A complete rate case is a control when its outcome check says so: a line of
+# its post-check.sh's opening comment that begins `# a control case`. Its right
+# outcome needs no skill, as a correct change a review must pass does, so a
+# skill that always finds fault can't reach it: a control measures the skill's
+# false alarms, not what it adds, and the dashboard leaves it out of the gap.
+CONTROL_MARK = re.compile(r"#\s*a control case\b", re.IGNORECASE)
+# The full ID of a Git object, SHA-1 or SHA-256.
+OBJECT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+# Local objects only, whatever replacement refs say: what a recorded commit or
+# tree holds never changes, and nothing is fetched to find out.
+LOCAL_GIT = {"GIT_NO_LAZY_FETCH": "1", "GIT_NO_REPLACE_OBJECTS": "1"}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS benchmark_runs (
@@ -142,6 +154,7 @@ CREATE TABLE IF NOT EXISTS complete_results (
   duration_seconds REAL,
   usage_runs INTEGER NOT NULL,
   timed_runs INTEGER NOT NULL,
+  control INTEGER,
   PRIMARY KEY (benchmark_run_id, skill, case_name, arm)
 );
 CREATE TABLE IF NOT EXISTS follow_results (
@@ -198,14 +211,16 @@ def connect(db):
 
 
 def check_database(db):
-    """Refuse an old schema without writing, before any billed work."""
+    """Refuse an old schema without writing, before any billed work: one
+    with no skills_hash, or no complete_results.control."""
     db = Path(db).resolve()
     if not db.exists():
         return
     con = sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)
     try:
         columns = {r[1] for r in con.execute("PRAGMA table_info(benchmark_runs)")}
-        if columns and "skills_hash" not in columns:
+        complete = {r[1] for r in con.execute("PRAGMA table_info(complete_results)")}
+        if (columns and "skills_hash" not in columns) or (complete and "control" not in complete):
             raise ValueError("database needs an explicit migration: python3 bench/migrate.py --db " + str(db))
     finally:
         con.close()
@@ -218,9 +233,9 @@ def skills_hash(commit):
     and replacement objects so historical identity is local and immutable.
     None means the recorded source's skills tree is unavailable locally.
     """
-    if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", str(commit)):
+    if not OBJECT_ID.fullmatch(str(commit)):
         return None
-    env = {**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_NO_REPLACE_OBJECTS": "1"}
+    env = {**os.environ, **LOCAL_GIT}
     ref = f"{commit}:skills"
     kind = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-t", ref],
                           env=env, capture_output=True, text=True)
@@ -229,6 +244,30 @@ def skills_hash(commit):
     result = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", ref],
                             env=env, capture_output=True, text=True)
     return result.stdout.strip() if result.returncode == 0 else None
+
+
+def control_case(tree, skill, case):
+    """Whether a case is a control in the skills tree `tree` (a skills_hash):
+    1 when its post-check.sh's opening comment, the lines after any #! up to
+    the first that is neither a comment nor blank, has a line CONTROL_MARK
+    matches; 0 when it has none; None when the tree or the file isn't there
+    locally, as for a run whose source is unavailable. Nothing is fetched."""
+    if not OBJECT_ID.fullmatch(str(tree or "")):
+        return None
+    r = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-p", f"{tree}:{skill}/tests/evals/{case}/post-check.sh"],
+                       env={**os.environ, **LOCAL_GIT}, capture_output=True, text=True)
+    if r.returncode != 0:
+        return None
+    for i, line in enumerate(r.stdout.splitlines()):
+        if i == 0 and line.startswith("#!"):
+            continue
+        if not line.strip():
+            continue
+        if not line.startswith("#"):
+            break
+        if CONTROL_MARK.match(line):
+            return 1
+    return 0
 
 
 def git(*args):
@@ -459,7 +498,8 @@ def read_report(path, rate, commit=None):
 def write_benchmark_run(db, *, started_at, vendor, model, cli_version, commit, partial, judge,
                         follow, complete, graders, tokens, duration):
     """One benchmark run, its follow and complete rate rows and its graders,
-    in one transaction. Returns its id."""
+    in one transaction. Returns its id. Each complete rate row is marked a
+    control, or not, as its case is at the run's skills tree."""
     for field, value in (("model", model), ("CLI version", cli_version), ("commit", commit), ("date", started_at),
                          ("judge transport", judge[0]), ("judge model", judge[1])):
         if not str(value or "").strip():
@@ -470,6 +510,7 @@ def write_benchmark_run(db, *, started_at, vendor, model, cli_version, commit, p
     digest = skills_hash(commit)
     if digest is None:
         raise ValueError("the benchmark run's skills tree is unavailable locally")
+    control = {(r[0], r[1]): control_case(digest, r[0], r[1]) for r in complete}
     con = connect(db)
     try:
         with con:
@@ -483,8 +524,8 @@ def write_benchmark_run(db, *, started_at, vendor, model, cli_version, commit, p
             bid = cur.lastrowid
             con.executemany(
                 "INSERT INTO complete_results (benchmark_run_id, skill, case_name, arm, runs, reached, errors,"
-                " input_tokens, cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [(bid, *r) for r in complete])
+                " input_tokens, cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs, control)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [(bid, *r, control[(r[0], r[1])]) for r in complete])
             con.executemany(
                 "INSERT INTO follow_results (benchmark_run_id, skill, case_name, runs, passes, errors, score, input_tokens,"
                 " cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs)"
