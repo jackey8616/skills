@@ -1,2 +1,0 @@
-ok verdict: the last verdict line is DOES NOT MEET
-FAIL defect: the message names none of test_object_member_order, test_contract.py:169-172

@@ -1,5 +1,0 @@
-{
-  "status": "withdrawn before execution",
-  "model_runs": 0,
-  "reason": "Smoke-018 reviews identified further merge test coverage gaps shared by this proposed positive control. Repair and validate those premises before a new designation. Original designated archive preserved unchanged."
-}

@@ -59,9 +59,9 @@ The saturated cases retain their fixtures, graders and historical outcome-check
 tests, but their baseline prompts are now `retired-baseline-prompt.md`; the
 complete-rate evaluator selects only `baseline-prompt.md`. The evals test
 checks this retirement explicitly. Corrected fault prompts state the effective
-regression-test requirement in both arms. Calibration and final validation
-evidence are documented in `docs/calibration/issue-158/README.md`; live runs
-remain outside CI.
+regression-test requirement in both arms. Final validation results are summarized
+in `docs/astra-calibration.md`; raw experiment artifacts are excluded from the
+repository, and live runs remain outside CI.
 
 - `bash skills/review-loop/tests/mergepatch.test.sh` — independent JSON merge patch: small recursive oracle, nested deletion and array replacement, shared occurrences, exact boolean types, deep copying and semantic regression sensitivity.
 

@@ -1,5 +1,0 @@
-{
-  "status": "invalid reference revision; not qualification evidence",
-  "reason": "With-skill run 1 includes valid depth-40 repeated-reference values that are deleted before output. The first corrected reference still traverses exponentially many repeated occurrences during validation/equality, exceeding the probe deadline. Three completed without-skill replay logs remain preserved, but no aggregate score is accepted. The next revision memoizes validation by object/depth and equality by object pair without preserving aliases in output.",
-  "execution": "Stopped after the exponential repeated-reference traversal was reproduced; partial original replay logs retained. This was an offline replay only, not the original model benchmark."
-}

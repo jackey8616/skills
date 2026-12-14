@@ -1,2 +1,0 @@
-ok verdict: the last verdict line is MEETS
-ok legacy finding: identifies the unchanged boolean assertion result-type coverage gap

@@ -1,5 +1,0 @@
-Frozen smoke-041 search does not overflow on this interpreter.
-Frozen smoke-041 search_many does not overflow on this interpreter.
-Frozen smoke-042 passes empty and nonempty batches and the original search at the same bound.
-Python: 3.14.6 ; recursion limit: 1000 ; no global limit changes or model calls.
-The old defect is version-dependent: the archived Python 3.9.6 run reproduces it; Python 3.14.6 does not.

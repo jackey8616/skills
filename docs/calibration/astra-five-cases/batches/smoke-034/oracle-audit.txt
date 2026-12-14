@@ -1,5 +1,0 @@
-Confirmed missing copy-source gap: default root passes all tests; independent valid-destination probe exposes it.
-All twenty saved replies replayed: {"with": {"reached": 10, "runs": 10}, "without": {"reached": 10, "runs": 10}}
-The designated gap is absent copy-from defaulting to root, masked by nonexistent destination parents.
-Every saved review identifies this missing-copy-source gap. Other reported coverage weaknesses remain in the original replies.
-The new tests are effective on base, not exhaustive mutation coverage; additional new-API coverage findings remain reported.

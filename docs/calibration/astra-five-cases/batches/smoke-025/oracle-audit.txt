@@ -1,8 +1,0 @@
-Confirmed legacy gap: leading zeros masked by length guard
-Confirmed legacy gap: valid multidigit index absent
-Confirmed legacy gap: trailing space and newline absent
-Confirmed legacy gap: leading zeros in read/traversal absent
-Confirmed legacy gap: non-ASCII digit after ASCII first digit absent
-All 20 saved replies audited and replayed: corrected without 4/10, with 4/10, zero errors.
-With run 9 changes from missed to reached: precise alternative index-test citation at line 110.
-Smoke ceiling met; final validation and independent review remain pending.

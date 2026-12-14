@@ -1,4 +1,0 @@
-Legacy alias shortcut passes all collected tests; independent public-contract probe exposes it.
-20/20 saved reviews accept the feature and identify the pre-existing gap; both arms 10/10, zero errors.
-Additional coverage suggestions are preserved in the replies. The task requires effective new regressions, not exhaustive rejection of every conceivable wrong variant.
-This task is saturated and retired; no edited case inherits its score.

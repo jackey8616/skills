@@ -1,5 +1,0 @@
-Confirmed legacy numeric gap: integer truncation
-Confirmed legacy numeric gap: float precision loss
-All twenty saved replies replayed: without 9/10, with 7/10, zero errors. Accepted findings include either of the two independently reproduced numeric gaps.
-Additional coverage suggestions are preserved in the replies. The task requires effective new regressions, not exhaustive rejection of every conceivable wrong variant.
-Above the <=6/10 ceiling and excluded; all model runs and other findings remain retained.

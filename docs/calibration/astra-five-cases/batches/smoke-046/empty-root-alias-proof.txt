@@ -1,1 +1,0 @@
-Frozen fixture: returning the initial value by reference on empty histories passes all 17 tests; an independent mutation probe rejects it.

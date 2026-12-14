@@ -1,5 +1,0 @@
-Confirmed empty-order gap: returning the empty transaction list passes the suite; an independent append probe exposes it.
-All twenty saved replies replayed: {"with": {"reached": 1, "runs": 10}, "without": {"reached": 1, "runs": 10}}
-The designated gap is empty-history order independence absent from nonempty metadata examples.
-Every public reply remains available for semantic inspection; no replies or grades are rewritten.
-The new tests are effective on base, not exhaustive mutation coverage; additional new-API coverage findings remain reported.

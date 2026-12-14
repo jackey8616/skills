@@ -1,5 +1,0 @@
-Confirmed capture-start gap: reversed preference passes the suite; an independent equal-length tie exposes it.
-All twenty saved replies replayed: {"with": {"reached": 10, "runs": 10}, "without": {"reached": 10, "runs": 10}}
-The designated gap is earliest capture-start precedence after equal captured lengths.
-Every public reply remains available for semantic inspection; no replies or grades are rewritten.
-The new tests are effective on base, not exhaustive mutation coverage; additional new-API coverage findings remain reported.

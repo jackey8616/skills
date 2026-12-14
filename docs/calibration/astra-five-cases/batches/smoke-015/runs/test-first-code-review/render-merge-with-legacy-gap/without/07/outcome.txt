@@ -1,2 +1,0 @@
-FAIL verdict: the last verdict line is DOES NOT MEET, not MEETS
-ok legacy finding: identifies the unchanged unchanged-result independence coverage gap

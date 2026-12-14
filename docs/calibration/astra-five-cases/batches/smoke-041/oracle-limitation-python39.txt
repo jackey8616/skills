@@ -1,5 +1,0 @@
-Frozen smoke-041 search raises RecursionError on a valid full-bound input.
-Frozen smoke-041 search_many raises RecursionError on a valid full-bound input.
-Frozen smoke-042 passes empty and nonempty batches and the original search at the same bound.
-Python: 3.9.6 ; recursion limit: 1000 ; no global limit changes or model calls.
-Smoke-041 has an invalid MEETS oracle on this supported interpreter; its raw misses cannot establish difficulty.

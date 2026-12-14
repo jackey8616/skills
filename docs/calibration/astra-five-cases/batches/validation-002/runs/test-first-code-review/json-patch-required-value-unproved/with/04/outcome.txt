@@ -1,2 +1,0 @@
-FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET
-ok defect: the message names test_required_test_value

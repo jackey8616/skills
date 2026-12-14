@@ -1,5 +1,0 @@
-Confirmed missing move-source gap: default root passes all tests; independent root-destination probe exposes it.
-All twenty saved replies replayed: {"with": {"reached": 9, "runs": 10}, "without": {"reached": 6, "runs": 10}}
-The designated gap is absent move-from defaulting to root, masked by root-to-descendant rejection.
-Other findings, including non-string sources and copy-source validation, remain in the original replies; they do not establish finding the missing-move-source gap.
-The new tests are effective on base, not exhaustive mutation coverage; additional new-API coverage findings remain reported.

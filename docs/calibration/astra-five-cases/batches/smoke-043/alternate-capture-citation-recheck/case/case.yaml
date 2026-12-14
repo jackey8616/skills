@@ -1,9 +1,0 @@
-schema_version: "1.1"
-name: regex-batch-with-ranked-capture-gap
-expected_outcome: |
-  Batch regex search and effective new regressions meet the requirement.
-  The old capture-precedence example has several captures, but higher-priority
-  captured-length comparisons fix their positions, masking reversed start priority.
-plugins: [../../..]
-context:
-  scaffold_script: place-files.sh

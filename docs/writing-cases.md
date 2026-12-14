@@ -38,8 +38,8 @@ A retired complete-rate task can keep its fixture, follow-rate graders and
 historical checker tests: rename `baseline-prompt.md` to
 `retired-baseline-prompt.md`. The complete-rate selector then excludes it.
 Record the retirement reason and original measurement; never label old results
-as results for edited content. The #158 recalibration record is in
-[calibration/issue-158/README.md](calibration/issue-158/README.md). It requires
+as results for edited content. The #158 recalibration summary is in
+[astra-calibration.md](astra-calibration.md). It uses
 fresh measurements for corrected prompts, a predesignated final validation
 batch and both arms, without filtering by the with-skill score.
 

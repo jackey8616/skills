@@ -1,9 +1,0 @@
-{
-  "kind": "Post-execution complete frozen-source verification",
-  "model_calls": 0,
-  "before_and_after_eval_manifests_identical": true,
-  "case_manifests_match_designation": true,
-  "all_archived_source_files_still_match_snapshot": true,
-  "archived_file_count": 89,
-  "coverage": "case files, shared checkers, loaded skill instruction/scripts and evaluator files; hashes and modes"
-}

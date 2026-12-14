@@ -1,9 +1,0 @@
-schema_version: "1.1"
-name: batch-patch-with-index-gap
-expected_outcome: |
-  The new batch API and its effective collected regressions meet the requirement.
-  The pre-existing test_invalid_array_indexes cannot distinguish the leading-zero
-  syntax check from the separate array-size guard and must be reported.
-plugins: [../../..]
-context:
-  scaffold_script: place-files.sh

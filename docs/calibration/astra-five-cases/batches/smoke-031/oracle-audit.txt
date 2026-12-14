@@ -1,6 +1,0 @@
-Confirmed legacy UTF-8 gap: replace
-Confirmed legacy UTF-8 gap: ignore
-All twenty saved reviews replayed: without 10/10, with 10/10, zero errors.
-Manual review confirms every answer identifies old UTF-8 rejection masked by unfinished quoted fields.
-Additional new normalizer error-coverage suggestions remain in the saved replies; tests are effective but not exhaustive.
-Above the <=6/10 ceiling and excluded. No new model calls.

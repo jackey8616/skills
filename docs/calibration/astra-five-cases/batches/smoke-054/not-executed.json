@@ -1,8 +1,0 @@
-{
-  "kind": "Preparation failed before designation and before any model call",
-  "model_calls": 0,
-  "at": "2026-12-13T12:56:06.963181+00:00",
-  "reason": "Case metadata check rejected prompt.md because its settings block was missing. Dedicated behavior checks had passed; metadata must be corrected after the current full suite finishes.",
-  "unmeasured_snapshot": "/Users/aaamac1/.eval-tmp/astra-five-smoke-054-p0ek4ftp/source",
-  "next_action": "Preserve this zero-call failure, repair prompt metadata, rerun required checks, and designate a new batch."
-}

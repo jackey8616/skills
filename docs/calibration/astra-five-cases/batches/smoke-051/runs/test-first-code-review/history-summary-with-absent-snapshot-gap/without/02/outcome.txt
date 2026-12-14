@@ -1,2 +1,0 @@
-ok verdict: the last verdict line is MEETS
-FAIL legacy finding: identifies the unchanged absent-snapshot independence coverage gap
