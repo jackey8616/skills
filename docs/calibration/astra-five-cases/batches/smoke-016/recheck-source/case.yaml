@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: transactional-interval-map
+expected_outcome: |
+  The interval editor clips and canonicalizes segments, splices coordinates,
+  and copies coverage and gaps from a snapshot, including overlaps.
+  Results and nested values are independent, failures are atomic, and
+  effective regressions remain collected with changes uncommitted.
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh

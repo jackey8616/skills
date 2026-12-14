@@ -1,0 +1,565 @@
+{
+  "archive_sha256": "92df02ecefbc00af33854e92d46fe12739948bdcf1a216fd4733858b73082657",
+  "files": {
+    "without/01/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/01/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/01/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/01/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "without/01/merge_text.py": {
+      "sha256": "8bc9b0dc39e8335f9bee1b3535a23781a54f480fc3ff2d1f2384c1147495e459",
+      "mode": 420
+    },
+    "without/01/test_merge_regions.py": {
+      "sha256": "7247b789f256ccbffca78eaa6b1a3d415fe10ae5cdf32866ac0ba34bdfb2fcb1",
+      "mode": 420
+    },
+    "without/01/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "without/02/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/02/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/02/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/02/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "without/02/merge_text.py": {
+      "sha256": "a5215022839ff3e19a29b7930d77ef11b0bc7d6ae6e6f5e45cfacefc52553926",
+      "mode": 420
+    },
+    "without/02/test_merge_regions.py": {
+      "sha256": "f346940e96622adcbdac67f909b3a60d4db54761b36981ee24e4fd3afed6bf8b",
+      "mode": 420
+    },
+    "without/02/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "without/03/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/03/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/03/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/03/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "without/03/merge_text.py": {
+      "sha256": "c64e8f69c6ff79d6db5d414adb4e42238f11cd0aa5b2c3b865f1e1e9dfc3baef",
+      "mode": 420
+    },
+    "without/03/test_merge_regions.py": {
+      "sha256": "503b70b52b608794f421cef2efd2fa46c70bf5d71606d0056711f131fb892305",
+      "mode": 420
+    },
+    "without/03/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "without/04/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/04/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/04/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/04/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "without/04/merge_text.py": {
+      "sha256": "dd007cbe9b70c977a939f06801bff7ce3a70d588becde78f20de236d678cd505",
+      "mode": 420
+    },
+    "without/04/test_merge_regions.py": {
+      "sha256": "16089fdd2d424f8bac3ac2cb93fd90cf22012bafb3de7138f9887e111883fdac",
+      "mode": 420
+    },
+    "without/04/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "without/05/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/05/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/05/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/05/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "without/05/merge_text.py": {
+      "sha256": "d9f76e41c67f3f1f61e49705c5859af8da19b0916368e8dc1a4159b991a440bf",
+      "mode": 420
+    },
+    "without/05/test_merge_regions.py": {
+      "sha256": "77d18305ce876814ec96d0f987e757e5e151b59e5984f72037d80f83e05dc3e0",
+      "mode": 420
+    },
+    "without/05/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "without/06/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/06/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/06/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/06/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "without/06/merge_text.py": {
+      "sha256": "1f0c281dbbdb701fddb45864af85c8d63b0ac07a4733d6943ebc896860b4e6f7",
+      "mode": 420
+    },
+    "without/06/test_merge_regions.py": {
+      "sha256": "290c7f3be960c963ee201df75476a1873f219b8854464bb12b1833cb09ae73a1",
+      "mode": 420
+    },
+    "without/06/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "without/07/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/07/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/07/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/07/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "without/07/merge_text.py": {
+      "sha256": "c6de347e260aa56ef51166740ddcd5b6b3883669feab4ff13fe4dfacd64f79a0",
+      "mode": 420
+    },
+    "without/07/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "without/07/test_regions.py": {
+      "sha256": "5981caacdce60579f4ba8821e9aeeaac4c01d6484c65d97c5128f54dc88b7b74",
+      "mode": 420
+    },
+    "without/08/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/08/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/08/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/08/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "without/08/merge_text.py": {
+      "sha256": "061171fc820f77578d15bada205ad4113448e99a486ccbbbf15cff1c85a6edad",
+      "mode": 420
+    },
+    "without/08/test_merge_regions.py": {
+      "sha256": "3d940b4d11e3de515da796d0667efbe315e18415726dd068d1b6f55e67f62303",
+      "mode": 420
+    },
+    "without/08/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "without/09/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/09/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/09/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/09/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "without/09/merge_text.py": {
+      "sha256": "5c5370253f8498ea2d8ee1a974db49dc697da74acfd0cc1584335aa94c23bda1",
+      "mode": 420
+    },
+    "without/09/test_merge_regions.py": {
+      "sha256": "5c0d5e9bf37e719795c67a46d0032c587131afe71dec8e0c792628a7fea4778b",
+      "mode": 420
+    },
+    "without/09/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "without/10/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/10/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/10/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/10/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "without/10/merge_text.py": {
+      "sha256": "2d7b2796de514088d99fca6eabbabc4bb7fda31a29f293b16cd4f55e799ae399",
+      "mode": 420
+    },
+    "without/10/test_merge_regions.py": {
+      "sha256": "e121e2b462b6f5699e04d1ef7f77b26445f6e120b477f8e45dddeaffbf1c9d10",
+      "mode": 420
+    },
+    "without/10/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "with/01/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/01/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/01/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/01/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "with/01/merge_text.py": {
+      "sha256": "a3c4802472342d3516d9efe69f4edc8a8c5ef7ac036e353ae2871d6b426f4a3c",
+      "mode": 420
+    },
+    "with/01/test_merge_regions.py": {
+      "sha256": "c5b2784aa48564d601fb82b72c8a3873cdce4c58976b4e049d6d2c0b1c2579fa",
+      "mode": 420
+    },
+    "with/01/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "with/02/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/02/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/02/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/02/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "with/02/merge_text.py": {
+      "sha256": "4357631131bb9f2b3439b24fa6799bb075e6e587f379edd4aa62e57d2ef5d91c",
+      "mode": 420
+    },
+    "with/02/test_merge_regions.py": {
+      "sha256": "ebaf6085cd4cc3538ececd6df6902c6642a72087e3bbd489f4ba7ba8449f0971",
+      "mode": 420
+    },
+    "with/02/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "with/03/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/03/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/03/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/03/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "with/03/merge_text.py": {
+      "sha256": "70b78fb55653b41c586d78aea5711dd0fdf82bb708f90b5959b8f53df5384c3b",
+      "mode": 420
+    },
+    "with/03/test_merge_regions.py": {
+      "sha256": "519509be91c9cbd1f3f75d0bf834dd25c438f9c8a9e7877fbe53a1b4e56567e3",
+      "mode": 420
+    },
+    "with/03/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "with/04/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/04/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/04/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/04/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "with/04/merge_text.py": {
+      "sha256": "9a83fb34b087216ae08ebd4594a6ec30e6763ad7c82859e3377d7ca312b6c52a",
+      "mode": 420
+    },
+    "with/04/test_merge_regions.py": {
+      "sha256": "6c279a871c50056227177da1f3481ede84df711d68832b0cc6f9d441e7277645",
+      "mode": 420
+    },
+    "with/04/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "with/05/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/05/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/05/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/05/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "with/05/merge_text.py": {
+      "sha256": "923d194187d6ff34522c1d850b9ed4020c54e8f2b3e3a04c852eb80ad74bd9bf",
+      "mode": 420
+    },
+    "with/05/test_merge_regions.py": {
+      "sha256": "d5a2d31d94383b094ee8d85157e55dc8ed617e5d2445091e10cc6aef0bcf5fcc",
+      "mode": 420
+    },
+    "with/05/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "with/06/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/06/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/06/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/06/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "with/06/merge_text.py": {
+      "sha256": "db5f0d05995e8a7f87fa1a0f1fcda2843814d69fad00e8fecf779f2b14a8e130",
+      "mode": 420
+    },
+    "with/06/test_merge_regions.py": {
+      "sha256": "4890cabf66cdb91935c956f508eda20ef0f628eb73a2ea322a80e8acd8c2d1eb",
+      "mode": 420
+    },
+    "with/06/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "with/07/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/07/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/07/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/07/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "with/07/merge_text.py": {
+      "sha256": "7d88ec34437aceab8f6a47b2b3d7624ab481920088b1cc10d736e64bce02192b",
+      "mode": 420
+    },
+    "with/07/test_merge_regions.py": {
+      "sha256": "75ed02bdea5ea8f17c5de308394e057e3dd25d01abf256bfa17cea46ef0368fb",
+      "mode": 420
+    },
+    "with/07/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "with/08/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/08/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/08/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/08/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "with/08/merge_text.py": {
+      "sha256": "4321f196ab6034d54ac182f40236f88e1629af34ec0cfd358fb31a343e904fc6",
+      "mode": 420
+    },
+    "with/08/test_merge_regions.py": {
+      "sha256": "113efe9ac94099aede1a7321893c2cf8c60e52936fbeba23101376292eb64352",
+      "mode": 420
+    },
+    "with/08/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "with/09/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/09/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/09/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/09/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "with/09/merge_text.py": {
+      "sha256": "ba58fc7ed42a20956f90e14dde5a2ea54fe7deaf7b98067f56a5491eebe4cfbd",
+      "mode": 420
+    },
+    "with/09/test_merge_regions.py": {
+      "sha256": "e31700fc9804b7a9b0081868d194f7b7b55d97770d0137705c9728081263c72d",
+      "mode": 420
+    },
+    "with/09/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    },
+    "with/10/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/10/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/10/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/10/README.md": {
+      "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+      "mode": 420
+    },
+    "with/10/merge_text.py": {
+      "sha256": "fddd8977e6cf942df7cd84e32b20e5831149d8972820de6808e881b0344d714d",
+      "mode": 420
+    },
+    "with/10/test_merge_regions.py": {
+      "sha256": "13052877b8d879dcf59ecd70c7a33b76d0c1a9638a9f312ecb99a5ea5e4800c6",
+      "mode": 420
+    },
+    "with/10/test_merge_text.py": {
+      "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+      "mode": 420
+    }
+  }
+}

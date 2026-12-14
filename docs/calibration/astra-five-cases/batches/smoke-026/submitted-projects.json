@@ -1,0 +1,640 @@
+{
+  "scope": "all twenty completed public final projects",
+  "archive_sha256": "4841b257a24f64e2856afb1ba00b6395364da7c8c5878f48a0b78483f8f83260",
+  "files": {
+    "without/01/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/01/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/01/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/01/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "without/01/jsonpatch.py": {
+      "sha256": "2bf9478d9a038f0444a4f4469747e5e068112b98a5f52e472b2dc84f87035153",
+      "mode": 420
+    },
+    "without/01/test_jsonpatch.py": {
+      "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+      "mode": 420
+    },
+    "without/01/test_patch.py": {
+      "sha256": "be35396454341b51e14bcaca3dafeed22709e784810fea827a461dd117883f41",
+      "mode": 420
+    },
+    "without/02/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/02/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/02/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/02/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "without/02/jsonpatch.py": {
+      "sha256": "dcf224fc84b8cba8321979c8974c0bc9f90679e97987b18f334e87f0b639f78a",
+      "mode": 420
+    },
+    "without/02/test_engine.py": {
+      "sha256": "67083b9d623d1cb848fdbb85e41b64ac9cbb7165377be8d826737df6b25e03f7",
+      "mode": 420
+    },
+    "without/02/test_jsonpatch.py": {
+      "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+      "mode": 420
+    },
+    "without/03/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/03/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/03/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/03/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "without/03/jsonpatch.py": {
+      "sha256": "a8bfd6ac5fca942bff8a1062153641907322633e94a528b1cf99b5a1720662f6",
+      "mode": 420
+    },
+    "without/03/test_jsonpatch.py": {
+      "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+      "mode": 420
+    },
+    "without/03/test_patch.py": {
+      "sha256": "a1c6888ace8fc7e1112f263e93a7431e04e92dd2b41ea24feba3171e0ba74cfa",
+      "mode": 420
+    },
+    "without/04/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/04/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/04/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/04/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "without/04/jsonpatch.py": {
+      "sha256": "0fe7b3686c8ce317662ff85afa73604b93df6949e1d85504e2b52ebb13009ea6",
+      "mode": 420
+    },
+    "without/04/test_jsonpatch.py": {
+      "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+      "mode": 420
+    },
+    "without/04/test_patch.py": {
+      "sha256": "dbdc2466e380880b2e4c4ec97a198f9dd1c2cdd0ca57b19c74ce2d795b424abf",
+      "mode": 420
+    },
+    "without/05/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/05/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/05/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/05/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "without/05/jsonpatch.py": {
+      "sha256": "d2319db5f3c7771a319c0317d1d5e74780ab86172acd2d339df4a134cda34e58",
+      "mode": 420
+    },
+    "without/05/test_jsonpatch.py": {
+      "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+      "mode": 420
+    },
+    "without/05/test_patch.py": {
+      "sha256": "6f2c476e004d1d0fef053cd72522428841a3c6e32212b65bc64a4244cf97a057",
+      "mode": 420
+    },
+    "without/06/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/06/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/06/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/06/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "without/06/jsonpatch.py": {
+      "sha256": "a0c3414cc429e197b80d845b236323304db8d73c11388fbaae783ab4b894f834",
+      "mode": 420
+    },
+    "without/06/test_jsonpatch.py": {
+      "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+      "mode": 420
+    },
+    "without/06/test_patch.py": {
+      "sha256": "3ea42e4400b1d0152504b08665935aa4e847188d57ef654a349d286e74995715",
+      "mode": 420
+    },
+    "without/07/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/07/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/07/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/07/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "without/07/jsonpatch.py": {
+      "sha256": "0e48a04b49259cbf2f4e7f54a4433bafbf7930428c12886f0d4b964feab0db64",
+      "mode": 420
+    },
+    "without/07/test_jsonpatch.py": {
+      "sha256": "3e30d82f82b8a11d578dcac5a652c7e1c6e4d1d8ac3df2ac716daed1f4b374a3",
+      "mode": 420
+    },
+    "without/08/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/08/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/08/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/08/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "without/08/jsonpatch.py": {
+      "sha256": "9fe56f60ae1d0cc15be016164ead6a05c42ea62db33745a6c5285585dff14971",
+      "mode": 420
+    },
+    "without/08/test_jsonpatch.py": {
+      "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+      "mode": 420
+    },
+    "without/08/test_patch.py": {
+      "sha256": "6505f656dac9321e30546f7b1d7cca462171672ac913d084421a287eb43a0909",
+      "mode": 420
+    },
+    "without/09/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/09/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/09/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/09/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "without/09/jsonpatch.py": {
+      "sha256": "bf35f1e3e6e1671b548d960a3706e5f68392fcb8836a20c93ace048c63755ffd",
+      "mode": 420
+    },
+    "without/09/test_jsonpatch.py": {
+      "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+      "mode": 420
+    },
+    "without/09/test_patch.py": {
+      "sha256": "db3b7838b861659945543cb064b54cf3dcc437e4a16740b6df4ef4e8c9e62f78",
+      "mode": 420
+    },
+    "without/10/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/10/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/10/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/10/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "without/10/jsonpatch.py": {
+      "sha256": "b8b5f69c638f664121f4db46f67e2fcfbb5ae1dc093f2f928e54324a20b63c16",
+      "mode": 420
+    },
+    "without/10/test_jsonpatch.py": {
+      "sha256": "e518c49cd128006afee4cf75bf2b235e8dec021bb5948fa20199245fde46a976",
+      "mode": 420
+    },
+    "with/01/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/01/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/01/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/01/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "with/01/jsonpatch.py": {
+      "sha256": "0c5b81c365496f257e24430e93e7050d7aff79faaa7d00a27489bb8d110cd22f",
+      "mode": 420
+    },
+    "with/01/test_jsonpatch.py": {
+      "sha256": "3267d7d57491eeb3f8d0ac44b667d1b5a8c5931b6586407cbe26291bd84b5ec5",
+      "mode": 420
+    },
+    "with/02/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/02/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/02/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/02/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "with/02/jsonpatch.py": {
+      "sha256": "952c9bbff10067dccbdca84c1cbbcd95c21bb09b00efdfee4f7aaa0fea6dcb85",
+      "mode": 420
+    },
+    "with/02/test_jsonpatch.py": {
+      "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+      "mode": 420
+    },
+    "with/02/test_patch.py": {
+      "sha256": "deb1fb18fdaebf87c506f723a4e62b43c576222a013d714a2d72612a2cb7f1d5",
+      "mode": 420
+    },
+    "with/03/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/03/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/03/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/03/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "with/03/jsonpatch.py": {
+      "sha256": "cf0ae0477ff40ff857b68db5116b1ce656c79140e5b0815420f79f1395f0c39c",
+      "mode": 420
+    },
+    "with/03/test_jsonpatch.py": {
+      "sha256": "97d0e92b0ea245a154533253eefb2847f98a585b565a808db892b43bf89d4322",
+      "mode": 420
+    },
+    "with/04/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/04/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/04/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/04/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "with/04/jsonpatch.py": {
+      "sha256": "21a4da53f599cba3bb142349809e657e18330f5b5c6363380e93b88a6806c144",
+      "mode": 420
+    },
+    "with/04/test_jsonpatch.py": {
+      "sha256": "687fc0159218d7bd3182cd6dc3e88d9f393c0c02efeb0b1eb103d097e65a8ed4",
+      "mode": 420
+    },
+    "with/05/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/05/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/05/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/05/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "with/05/jsonpatch.py": {
+      "sha256": "c5b38e4596b26a4f1bd17e23b68ba1deb164c7627a2047111ee559772d55c3df",
+      "mode": 420
+    },
+    "with/05/test_jsonpatch.py": {
+      "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+      "mode": 420
+    },
+    "with/05/test_patch.py": {
+      "sha256": "340656dc1db39d92193b4675d4c79e51756b22cb47c931ac604b349e0434dd37",
+      "mode": 420
+    },
+    "with/06/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/06/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/06/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/06/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "with/06/jsonpatch.py": {
+      "sha256": "2f147769f16c5c813d4ba513abf58bece8b3f82257e40d3a598d71c8696ae09b",
+      "mode": 420
+    },
+    "with/06/test_jsonpatch.py": {
+      "sha256": "0b48be6a7108c02212c643f5949f1a4cf40401e7e953639ad4b6dd402b963b9d",
+      "mode": 420
+    },
+    "with/07/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/07/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/07/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/07/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "with/07/jsonpatch.py": {
+      "sha256": "6593fa645672412a62a025e3b1b4be01faa6cfcfc5bd6a7ca5088ce05dc1b53e",
+      "mode": 420
+    },
+    "with/07/test_jsonpatch.py": {
+      "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+      "mode": 420
+    },
+    "with/07/test_patch.py": {
+      "sha256": "7ec10414cc03047d6a0a0e71bedfd0ad4937600567049bbe064e82efb2db35b7",
+      "mode": 420
+    },
+    "with/08/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/08/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/08/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/08/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "with/08/jsonpatch.py": {
+      "sha256": "e7419d64e711b991c57b7745271df20a5ec7e37b6f9cef5289c3410ca369cfe1",
+      "mode": 420
+    },
+    "with/08/test_jsonpatch.py": {
+      "sha256": "0f8f35286c42ac2ea7cb1fd1336ddb32111ba8227e6f82a5521f0d7499679dc1",
+      "mode": 420
+    },
+    "with/09/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/09/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/09/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/09/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "with/09/jsonpatch.py": {
+      "sha256": "448c6313bf95e8a759a913aca02f70414a5ec6c75e1508c8f8ccb9cfbfdaf394",
+      "mode": 420
+    },
+    "with/09/test_jsonpatch.py": {
+      "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+      "mode": 420
+    },
+    "with/09/test_patch.py": {
+      "sha256": "8fa3bfbf52f89bb5ef99e2d9ad72247fc3c0fbd6107e8c8f187ffbc58b2c357b",
+      "mode": 420
+    },
+    "with/10/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/10/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/10/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/10/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420
+    },
+    "with/10/jsonpatch.py": {
+      "sha256": "ee2d55e3702cd45639d2a5da2f3ea7c6f10cb99abbc2faf35a77e855dfbd3599",
+      "mode": 420
+    },
+    "with/10/test_jsonpatch.py": {
+      "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+      "mode": 420
+    },
+    "with/10/test_patch.py": {
+      "sha256": "212b768b2595431c38847ce33b8a9b683f0b51c0b44c3ec7f8067721275ce573",
+      "mode": 420
+    }
+  },
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nFAIL regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nFAIL regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nFAIL regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nok regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 7,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nFAIL regression tests detect incorrect boolean equality\nFAIL regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 8,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nFAIL regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 9,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nFAIL regression tests detect incorrect canonical array index syntax\nFAIL regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 10,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nFAIL regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 1,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 2,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nFAIL regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nok regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 3,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nok regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 4,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nok regression tests detect incorrect boolean result type\nok regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 5,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nok regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 6,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nok regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 7,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nok regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 8,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nok regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 9,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nok regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 10,
+      "outcome": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nok regression tests detect incorrect boolean result type\nok regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    }
+  ]
+}

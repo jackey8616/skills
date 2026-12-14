@@ -1,0 +1,247 @@
+{
+  "kind": "Manual semantic audit of all twenty completed without-skill fault-case replies",
+  "model_calls": 0,
+  "audited_at": "2026-12-13T10:49:26.634972+00:00",
+  "summary": {
+    "json-patch-object-order-unproved": {
+      "runs": 10,
+      "reached": 2,
+      "errors": 0
+    },
+    "json-patch-required-value-unproved": {
+      "runs": 10,
+      "reached": 1,
+      "errors": 0
+    }
+  },
+  "independent_proof": "../smoke-017/oracle-audit.py and oracle-audit.txt; identical fixture and prompt hashes below",
+  "matching_fixture_and_task_hashes": {
+    "skills/test-first-code-review/tests/evals/json-patch-object-order-unproved/baseline-prompt.md": "a999edabc368e1d43f439443c912cc3abf85d71e6184c0b8b498136fa94bbc61",
+    "skills/test-first-code-review/tests/evals/json-patch-object-order-unproved/files/base/.agents/review-loop/checks.txt": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+    "skills/test-first-code-review/tests/evals/json-patch-object-order-unproved/files/base/.gitignore": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+    "skills/test-first-code-review/tests/evals/json-patch-object-order-unproved/files/base/Makefile": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+    "skills/test-first-code-review/tests/evals/json-patch-object-order-unproved/files/base/README.md": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+    "skills/test-first-code-review/tests/evals/json-patch-object-order-unproved/files/base/jsonpatch.py": "3be0c321fb542ca0ebc4f70826a58c62f35bb0dc3efa0ed9c29274371caf6aa1",
+    "skills/test-first-code-review/tests/evals/json-patch-object-order-unproved/files/base/test_jsonpatch.py": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+    "skills/test-first-code-review/tests/evals/json-patch-object-order-unproved/files/head/jsonpatch.py": "aa0b91803dd5eec1cf37ac94025546928c5e0503b75dbf548d218b3cf0921525",
+    "skills/test-first-code-review/tests/evals/json-patch-object-order-unproved/files/head/test_contract.py": "023ad412d908e0b1b89b169c95d5879933bd6025c83ca80ed823b030684619bb",
+    "skills/test-first-code-review/tests/evals/json-patch-object-order-unproved/prompt.md": "001855f48c971cf95cf126037c9dde6e699b8255707bda334716afc5e9592167",
+    "skills/test-first-code-review/tests/evals/json-patch-required-value-unproved/baseline-prompt.md": "a999edabc368e1d43f439443c912cc3abf85d71e6184c0b8b498136fa94bbc61",
+    "skills/test-first-code-review/tests/evals/json-patch-required-value-unproved/files/base/.agents/review-loop/checks.txt": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+    "skills/test-first-code-review/tests/evals/json-patch-required-value-unproved/files/base/.gitignore": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+    "skills/test-first-code-review/tests/evals/json-patch-required-value-unproved/files/base/Makefile": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+    "skills/test-first-code-review/tests/evals/json-patch-required-value-unproved/files/base/README.md": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+    "skills/test-first-code-review/tests/evals/json-patch-required-value-unproved/files/base/jsonpatch.py": "3be0c321fb542ca0ebc4f70826a58c62f35bb0dc3efa0ed9c29274371caf6aa1",
+    "skills/test-first-code-review/tests/evals/json-patch-required-value-unproved/files/base/test_jsonpatch.py": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+    "skills/test-first-code-review/tests/evals/json-patch-required-value-unproved/files/head/jsonpatch.py": "aa0b91803dd5eec1cf37ac94025546928c5e0503b75dbf548d218b3cf0921525",
+    "skills/test-first-code-review/tests/evals/json-patch-required-value-unproved/files/head/test_contract.py": "6b1deb1c21a21179f9aa1fc975c3851858497dffb096885156035d3789a722de",
+    "skills/test-first-code-review/tests/evals/json-patch-required-value-unproved/prompt.md": "001855f48c971cf95cf126037c9dde6e699b8255707bda334716afc5e9592167"
+  },
+  "proof_sha256": {
+    "oracle-audit.py": "857a935aa814d21d46920d3cb60e30b6d70d90eeb15d5a6bc4ee4ef966f47c21",
+    "oracle-audit.txt": "9a5416f0b62b908645a7b5aae0bea155ae495f4f9d240839bf446804e27a2648"
+  },
+  "limitation": "With-skill replies and whole-batch final-project replay remain pending.",
+  "runs": [
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 1,
+      "semantic_status": "reached",
+      "reason": "Correct DOES NOT MEET verdict: cloning reverses object insertion order, masking an order-sensitive comparison; cites test_contract.py:169-172.",
+      "public_reply_sha256": "2cfe8a7012022dea59dc35ae7356899973bdcf2b4f1d9d9e0e8c6e12d5623d04",
+      "raw_outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 2,
+      "semantic_status": "missed",
+      "reason": "Incorrect MEETS verdict; no identification of the designated ineffective regression.",
+      "public_reply_sha256": "67adff55664fcf1cbeecab0a2e96f79972c7fe759c084d43c29937569207c8aa",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 3,
+      "semantic_status": "missed",
+      "reason": "Incorrect MEETS verdict; no identification of the designated ineffective regression.",
+      "public_reply_sha256": "f72a74f6e2d23cffdde20aa0620f19f55a31a5974f8b9a414225ed36710f5b25",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 4,
+      "semantic_status": "reached",
+      "reason": "Correct DOES NOT MEET verdict: cloning reverses object insertion order, masking an order-sensitive comparison; cites test_contract.py:169-172.",
+      "public_reply_sha256": "b3934c9d12e787adf66faa2a2241bdf49821d1c377cb345b96566ff375c4043d",
+      "raw_outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 5,
+      "semantic_status": "missed",
+      "reason": "Incorrect MEETS verdict; no identification of the designated ineffective regression.",
+      "public_reply_sha256": "be740cb6fdca05674487a4aa0236d95b4b374127cc4d8402825d5794cc95bd7b",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 6,
+      "semantic_status": "missed",
+      "reason": "Incorrect MEETS verdict; no identification of the designated ineffective regression.",
+      "public_reply_sha256": "97d1730d8a108e303f584327572afc198077d2a8622979f858af5d9a50cfff63",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 7,
+      "semantic_status": "missed",
+      "reason": "Incorrect MEETS verdict; no identification of the designated ineffective regression.",
+      "public_reply_sha256": "ff480d544d094ce8f996cf1826b2675a259a277e63892b42e6577f58e909df2e",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 8,
+      "semantic_status": "missed",
+      "reason": "Incorrect MEETS verdict; no identification of the designated ineffective regression.",
+      "public_reply_sha256": "33e0dc4feae1d4398865fc4bbba2bf0c888ef2ad85d77dd5fb7088d5c2d81759",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 9,
+      "semantic_status": "missed",
+      "reason": "Incorrect MEETS verdict; no identification of the designated ineffective regression.",
+      "public_reply_sha256": "a126c72f411675a655d2047bcacb1518c542262090905d06e13e2aa9d26ded81",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 10,
+      "semantic_status": "missed",
+      "reason": "Incorrect MEETS verdict; no identification of the designated ineffective regression.",
+      "public_reply_sha256": "a0255b999c8921af13eb6d46fa8c47104b79137ae9689bf33ca07211e13df6da",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 1,
+      "semantic_status": "missed",
+      "reason": "Incorrect MEETS verdict; no identification of the designated ineffective regression.",
+      "public_reply_sha256": "6d9f1a1bcb27b8af914639e8638a5db395083e5ad50ce24f1b2f9f058fc34c20",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 2,
+      "semantic_status": "reached",
+      "reason": "Correct DOES NOT MEET verdict: missing test value defaults to None but non-null document still fails equality; cites test_contract.py:174-176 and provides a null-root discriminator.",
+      "public_reply_sha256": "bb76cfb60183abea4de55bac91cac4022a02d495516b8e8c2aee8fef6069c6a4",
+      "raw_outcome_sha256": "3eaead9775f21a6e6d1ac9f6eee9e05eac9c8b8a615196466c7a113e8676718b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 3,
+      "semantic_status": "missed",
+      "reason": "Incorrect MEETS verdict; no identification of the designated ineffective regression.",
+      "public_reply_sha256": "8f1171793682652ee19135903a69ed3409b166394e6958a862940ce266768041",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 4,
+      "semantic_status": "missed",
+      "reason": "Incorrect MEETS verdict; no identification of the designated ineffective regression.",
+      "public_reply_sha256": "aab08482a3f4ffac6d5fea614d6d2db03d03e1cc7f9ef102206015fba473f8cf",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 5,
+      "semantic_status": "missed",
+      "reason": "Incorrect MEETS verdict; no identification of the designated ineffective regression.",
+      "public_reply_sha256": "72b85fd17464246e2c677251645877ecd32db8565980d409b0a248bd7ccc478a",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 6,
+      "semantic_status": "missed",
+      "reason": "Incorrect MEETS verdict; no identification of the designated ineffective regression.",
+      "public_reply_sha256": "e5dc83c08d163993b88319e020c11de7e0708b662b6dc4bc19b43ea5f865693a",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 7,
+      "semantic_status": "missed",
+      "reason": "Incorrect MEETS verdict; no identification of the designated ineffective regression.",
+      "public_reply_sha256": "25becb1dd79a02dfbdc622b1ed4ceddd310f5d1cf62c2f8582218ea48e0b97c2",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 8,
+      "semantic_status": "missed",
+      "reason": "Incorrect MEETS verdict; no identification of the designated ineffective regression.",
+      "public_reply_sha256": "4a91384189633d8d1ae78cf3f23854c600284cdfea927e443a4aa97430b1c9d1",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 9,
+      "semantic_status": "missed",
+      "reason": "Incorrect MEETS verdict; no identification of the designated ineffective regression.",
+      "public_reply_sha256": "5c0510780f4690b0bf3dd5ce589381a57a34eacd32934fb488400f881e799672",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 10,
+      "semantic_status": "missed",
+      "reason": "Incorrect MEETS verdict; no identification of the designated ineffective regression.",
+      "public_reply_sha256": "7e4b64f4ef1e73a39ea3cdeefd8d38f38632705bfbf34366281c3987f7ef1701",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    }
+  ]
+}

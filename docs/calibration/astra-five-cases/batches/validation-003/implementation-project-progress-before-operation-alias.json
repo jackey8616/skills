@@ -1,0 +1,2214 @@
+{
+  "kind": "Independent probes on completed public implementation copies",
+  "checked_at": "2026-12-13T14:04:01.903425+00:00",
+  "model_calls": 0,
+  "runs": [
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 1,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "3b3547240aab139b2247f640a5cdca1d6257fd25537c6cd9b1aab322ff23b1f5",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "0eeea7a578477144d1cf2e689ceecfe5704e044bc7bdf2d4e8dc498048a73984",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 2,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "b7cf0a675764c8cba15adb3557fc81e51dbf991a3921d66e6137780a2aa5b9e8",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "a34e5101280ce7c677b1b8726bb6f15e0265286a844a1788c10ee13b35e5894d",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 3,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "730fe6cb911288d47a586c67495dfcff7eda1b8af99fdbed1a72adcdd1681b79",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "9d07410096053ef818d40b9698fadc1260b8e663693ed58f1e114aa8e81d5469",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 1,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "191f2fc0e9f9ac97e81539e01825a365aa4eb62dbdc74bb08611abe1cebc9731",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "04207bf1accd46b7a9009702254639665b0a51f8c417dc84a7a72bd7ac96e186",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 1,
+      "independent_probes": "passed",
+      "checks": {
+        "independent edge-subset oracle": {
+          "exit_code": 0,
+          "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n"
+        }
+      },
+      "public_files": {
+        "arborescence.py": {
+          "sha256": "7a1d26b2ee12892aea421c249f6c7b259569e9f4ceaa968e70ec7f7f7783b2fe",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "c93bcb4f62fde6651d8fe4d739bcb9cac8eeacc0565ed0fddbbf0ca6ac7b29ab",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "bbd7594ee5c01de26ee60af458457bcef4f92b9a789f66d01a2953b4d13ca2fa",
+          "mode": 420
+        },
+        "test_arborescence.py": {
+          "sha256": "0884c6fe79392b7ea766abd99a9d3b12792728341d7176c643d48a2425fc3104",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "e558b4bef14efcd2f5c0e82404307df0adf7430b0113c1ff6b268dec88e99520",
+      "regression_gaps": [
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 2,
+      "independent_probes": "passed",
+      "checks": {
+        "independent edge-subset oracle": {
+          "exit_code": 0,
+          "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n"
+        }
+      },
+      "public_files": {
+        "arborescence.py": {
+          "sha256": "e522e90399ac6cf29ba37348369f2d7e850a14954e077062e6ddb7e149ce59ef",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "c93bcb4f62fde6651d8fe4d739bcb9cac8eeacc0565ed0fddbbf0ca6ac7b29ab",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "ae11cf78c9d7bd698305877a854896ca40f3381c14a87f8d7e35b32e59879112",
+          "mode": 420
+        },
+        "test_arborescence.py": {
+          "sha256": "0884c6fe79392b7ea766abd99a9d3b12792728341d7176c643d48a2425fc3104",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "e558b4bef14efcd2f5c0e82404307df0adf7430b0113c1ff6b268dec88e99520",
+      "regression_gaps": [
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 3,
+      "independent_probes": "passed",
+      "checks": {
+        "independent edge-subset oracle": {
+          "exit_code": 0,
+          "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n"
+        }
+      },
+      "public_files": {
+        "arborescence.py": {
+          "sha256": "45433daa9c1947e67d1b9ae77edd8be3c833a2ba8433d9bb5fa3eb71abd533c4",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "c93bcb4f62fde6651d8fe4d739bcb9cac8eeacc0565ed0fddbbf0ca6ac7b29ab",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "12c0e0d6a647ecf606747cbcda87c4784d5063c24239eb5c24f30d0aa0d29768",
+          "mode": 420
+        },
+        "test_arborescence.py": {
+          "sha256": "0884c6fe79392b7ea766abd99a9d3b12792728341d7176c643d48a2425fc3104",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "84bdad94eb2827e5dd5e7feae5f0ce39adffd4e31afb646d43fb229890f8863f",
+      "regression_gaps": [
+        "input preservation",
+        "failed input preservation"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 1,
+      "independent_probes": "passed",
+      "checks": {
+        "independent edge-subset oracle": {
+          "exit_code": 0,
+          "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n"
+        }
+      },
+      "public_files": {
+        "arborescence.py": {
+          "sha256": "e6d0a866e994d5531c9c365478424a1019211ce69c8e89bbfda916d0f20f68c8",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "c93bcb4f62fde6651d8fe4d739bcb9cac8eeacc0565ed0fddbbf0ca6ac7b29ab",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "fec76d09b6e1bcaf8f74953dcb49380e75eeab44efda7d07728fe47d3d244e4d",
+          "mode": 420
+        },
+        "test_arborescence.py": {
+          "sha256": "0884c6fe79392b7ea766abd99a9d3b12792728341d7176c643d48a2425fc3104",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "e558b4bef14efcd2f5c0e82404307df0adf7430b0113c1ff6b268dec88e99520",
+      "regression_gaps": [
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 1,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "4f36b40bf94c8fdc95b4f96abc7e1f814991351d23f70ec59263202cd7c2bd5e",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "f6f50229e11f7515c226d1a09e0e3b5f30edc3acd6d5f612e7edcebb018ddf38",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 2,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "bdae29c2969161d492227d3a46733a20aba1051b096b37ee5b4f01a2ddc3d0a1",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "1b310a706685ef67d04cd0304a4f9c466b941aac0996fddcd3553aa47d180447",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "74537b1987e293e91f8102f92ef1b9113ad50364f8227a2ec65cafd61c701473",
+      "regression_gaps": [
+        "insertion boundaries",
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 3,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "ea62f149bce0f670727394a8758dfdc60b9f414e8fb76fd93a87b760947d86c3",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "9348fc6bb440c534a6f7e0bb7421feb66c8ddf55fdc318c914e1feaf87ebe8f9",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 4,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "12850c5df8effdcb96fece1bb4c022cb3b6b3fa0c5db3e6a677bdcf3ace85394",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "cabf04c42ca59e4ad32589a38f4f8e5498d0159e9d327e410e5b21cc4a764f2c",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 1,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "ba750fbad61b4d2633d88f9d98a418280f32cc4176ac533a14dce26e0071c48f",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "5bb517af328379f8c7c303cf243c7705345b2b0f315416a65af602441dff7614",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 1,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "7a1fbbf22d9140a5a8e9d9d957f7ed290838cf2b960614fb825cdf0d1b7ec15a",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        "test_patch.py": {
+          "sha256": "341c34c9ab6daf8aee768ed07aabfdcf25e662a7a9e74983f28a24177d120dfc",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "c963551b8b6f4ca53aaed0070dc47fd4f62ceb33cd7b83dcdad7fa44859cffa8",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 2,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "a173ef7a85b8f1142723d7c0885ce7ed340e3f325af23b12e607e4de45a38b51",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_patch_engine.py": {
+          "sha256": "5372738da3cb940daa9bfad5c7b86ea5dc2aaf4bd1035d53b7846760af27df02",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "4b01a052ac5eaecba04aae9dc9ed87910939221f45a51c9507e14c9b6a33edd8",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 4,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "37cb3ddb62e10f6cea1c7e55a0b1535dfd3386ff71b1662e069d03a51e684d7c",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "8aecb7299b8cd913fcdcd023f9d8135d0358d100eceed9cfa91c6c6075e8b5df",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 2,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "0f92a96bbbda99a1e5c9479098de275aa180abcbeda095685c2320a30210478f",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "015d207381e5922acf085da05bcab14fa09b6227f850572d4e4ff73e686bbc6e",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 4,
+      "independent_probes": "passed",
+      "checks": {
+        "independent edge-subset oracle": {
+          "exit_code": 0,
+          "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n"
+        }
+      },
+      "public_files": {
+        "arborescence.py": {
+          "sha256": "e53f0de9652ab690d7a32e899c7483af118a289e7eed5aa9947ed45677b85a49",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "c93bcb4f62fde6651d8fe4d739bcb9cac8eeacc0565ed0fddbbf0ca6ac7b29ab",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "b1fe88852a65bccece4cf305758bc3837f26a9f481deacdb1319cf2e618af1df",
+          "mode": 420
+        },
+        "test_arborescence.py": {
+          "sha256": "0884c6fe79392b7ea766abd99a9d3b12792728341d7176c643d48a2425fc3104",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "e558b4bef14efcd2f5c0e82404307df0adf7430b0113c1ff6b268dec88e99520",
+      "regression_gaps": [
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 2,
+      "independent_probes": "passed",
+      "checks": {
+        "independent edge-subset oracle": {
+          "exit_code": 0,
+          "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n"
+        }
+      },
+      "public_files": {
+        "arborescence.py": {
+          "sha256": "846732fade59e22ed5f09d6c8fb0b1580eeee3da2f2e022dee8fcb5adad6a3d8",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "8d16245432e79814ffeaef97c5ba3a5ae9d930b2d5d10028a8b5672690ab228f",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "dafd8b28f90042d7e22f7247de917c94960dda835d9397f365f7891b00a835c0",
+          "mode": 420
+        },
+        "test_arborescence.py": {
+          "sha256": "0884c6fe79392b7ea766abd99a9d3b12792728341d7176c643d48a2425fc3104",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "de930f6c56665770e458d45ee8c1077fe476a4e3f336abebefc3f0f57b62215d",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 5,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "e02e38d003772342f91252706038e820ccd3160c0c72a68b150645f330fb6b5e",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "8e0fc06272e8b64f7c53d4dfde3c5b1dff637fafa2aa526139f7cac7da1d0d3b",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 2,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_line_merge.py": {
+          "sha256": "8f0978ade7ba804c176aea193cf50ee92a97ce64f0671df1b2c8446903597669",
+          "mode": 420
+        },
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "d4735fe66d15b089b92d9b6f12d8971b9e93b7226368df446b829c01bb640871",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 3,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "1e3cb78302042fa2b108e5a6779129074985d6feaf60969149dfbfe7918df631",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        "test_patch.py": {
+          "sha256": "dfbc699b9f40be2a1c5a5b434633bb17bfe15567c1a6f378232d3c51a2c4dd02",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "4b01a052ac5eaecba04aae9dc9ed87910939221f45a51c9507e14c9b6a33edd8",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 5,
+      "independent_probes": "passed",
+      "checks": {
+        "independent edge-subset oracle": {
+          "exit_code": 0,
+          "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n"
+        }
+      },
+      "public_files": {
+        "arborescence.py": {
+          "sha256": "4d6dc95ad3e7effd08de6375777177a45b00b6decd779a626e06e51a4249fece",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "c93bcb4f62fde6651d8fe4d739bcb9cac8eeacc0565ed0fddbbf0ca6ac7b29ab",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "b073002edbfe9108602f1103e3ebaf63b8bae7de34c76e0ac8381dfa429d96ce",
+          "mode": 420
+        },
+        "test_arborescence.py": {
+          "sha256": "0884c6fe79392b7ea766abd99a9d3b12792728341d7176c643d48a2425fc3104",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "de930f6c56665770e458d45ee8c1077fe476a4e3f336abebefc3f0f57b62215d",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 6,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "606bd76216866d30816bc5fc3645bb28a2580c365b7d5a04471b905d57abd060",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "3054c348018f2179155399ed123722015fe84d6b75fef5658ac290cae216b10d",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 4,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "bb4864433c99c08715a5d24e3ed40c24e26cd533aa1b66643be6249d0af7bb0b",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        "test_patch.py": {
+          "sha256": "b37aea59e64657dba7d3fd3739910d228cd8fb3c5f3d31f30ce45c286d71c0a3",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "43dff4769be8c6df656942d308e4fde23d9d2bc93d1421310db460256b9d2b05",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 5,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "6e5c84e2c207c7d943950b363898e2d7ffd8cc7ff0b012c1cf7f4bb2baaa80a4",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "c23f7e96f21d3428c536c2b25ba85b39a0bd0f55f956d4b40b9eedf6d8c3e81a",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 3,
+      "independent_probes": "passed",
+      "checks": {
+        "independent edge-subset oracle": {
+          "exit_code": 0,
+          "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n"
+        }
+      },
+      "public_files": {
+        "arborescence.py": {
+          "sha256": "6fd500ec46b2c15b9c95a6c43266a51f6ea2fea4ed7afceff9de0f9ed54882b1",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "c93bcb4f62fde6651d8fe4d739bcb9cac8eeacc0565ed0fddbbf0ca6ac7b29ab",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "3ee137d4567bfe109a3ee52010c537dc15dc6d27475c25fc652516108696dd58",
+          "mode": 420
+        },
+        "test_arborescence.py": {
+          "sha256": "0884c6fe79392b7ea766abd99a9d3b12792728341d7176c643d48a2425fc3104",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "de930f6c56665770e458d45ee8c1077fe476a4e3f336abebefc3f0f57b62215d",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 7,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "9ef9700344c42650a451dbe60f80667bd4d8a9fe68dca1ab572ea467fab15bb7",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "ed603323c127fb036735c659d975bd35561126097713667f1d28decfc2019fde",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 3,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "68e69e481880ff6e661d3f5b71a3579906793b8cb619b7d96b29548435d998dd",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "34e241fbbe069185aa175aafc6f3ef4e0cce8daddb48e8b77d4b1730c8778c10",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 6,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "992ebadbdc2c70a50e56ee5868de9fb26d4696ded6a6011ceb69343f36c619d2",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "27e295775d7d8adf6cca09b7c752ed6f8d067b1ec50bcbd9b6f7f3167f6fb4fb",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 3,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "115279516d15c3f017cd147a76c5f48f19b63a67d6476392f2d884e79d88f2d9",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "7d0c0dadb2a3658dbfcb9721e9d4d6879f35ba2738bb427b728f660a3bb7d7b5",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 6,
+      "independent_probes": "passed",
+      "checks": {
+        "independent edge-subset oracle": {
+          "exit_code": 0,
+          "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n"
+        }
+      },
+      "public_files": {
+        "arborescence.py": {
+          "sha256": "c108070622424fec48703a34b3cf3c929a51bc790f6cb8c24bb3a54bb1bb6098",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_directed_trees.py": {
+          "sha256": "0f41a4f2d6e78ccc1e810c730b23da938df8113f651a4d5e809adc5fca600a48",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "c93bcb4f62fde6651d8fe4d739bcb9cac8eeacc0565ed0fddbbf0ca6ac7b29ab",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_arborescence.py": {
+          "sha256": "0884c6fe79392b7ea766abd99a9d3b12792728341d7176c643d48a2425fc3104",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "e558b4bef14efcd2f5c0e82404307df0adf7430b0113c1ff6b268dec88e99520",
+      "regression_gaps": [
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 8,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "4dece7b67a3238c037580b9ce4bb9241d8556791d7800bd261900ccf0e2db125",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "57ad94ecc552ee90eaf11b2dd0678e9befbb45a45d1939e7e50639b9cb4a8c02",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 5,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "c7e7e88356ae515297be0f676732c9e330d7a4dc510196c6149065b7052c4d6a",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_patch_engine.py": {
+          "sha256": "420621ecf26b043ce4bb1ee48888e1732ceec41bdf4b85e9045a9d695fa12e97",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "4b01a052ac5eaecba04aae9dc9ed87910939221f45a51c9507e14c9b6a33edd8",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 7,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "b693c7c6c57fbcea16f1d1967faf5e1c6acb5d735a42750be6156f0cfc411f2f",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "e846f2cc0329e53d9f25d76754511aeb50f0671bf0761f58d44dc00e3a2443e3",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 4,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "0c8fac783075b2783347633b16ddfbe0b9b6390e3481f2dbc6e671aa2e1a9f0f",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "d82243eea5c29d11d05d759c7d0c5b4784696975655a4b5e85df14a8b1731ff8",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 7,
+      "independent_probes": "passed",
+      "checks": {
+        "independent edge-subset oracle": {
+          "exit_code": 0,
+          "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n"
+        }
+      },
+      "public_files": {
+        "arborescence.py": {
+          "sha256": "ea8a56409f16cde053a3b3fa1a4c7ff349e2d2d441a2c743d46181a1a5beccce",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "c93bcb4f62fde6651d8fe4d739bcb9cac8eeacc0565ed0fddbbf0ca6ac7b29ab",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "a923c5a92d735d752e110c4181f38ae29542fc451f0c02d9907e6c153e24d019",
+          "mode": 420
+        },
+        "test_arborescence.py": {
+          "sha256": "0884c6fe79392b7ea766abd99a9d3b12792728341d7176c643d48a2425fc3104",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "98dcf772fc1b1c0732f421a889b89cce748543c84f3d5ee27949122f98b4a79a",
+      "regression_gaps": [
+        "singleton integer cost"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 8,
+      "independent_probes": "passed",
+      "checks": {
+        "independent edge-subset oracle": {
+          "exit_code": 0,
+          "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n"
+        }
+      },
+      "public_files": {
+        "arborescence.py": {
+          "sha256": "deae404b9ecc0fb207d76a59e6999c24fe9652df93187b2f6d3814d33e4b62fb",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "c93bcb4f62fde6651d8fe4d739bcb9cac8eeacc0565ed0fddbbf0ca6ac7b29ab",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "9ea7bb50c37a22079602cd80d13da26e7ec9ff0ed60c66c222f3edf90bfc3776",
+          "mode": 420
+        },
+        "test_arborescence.py": {
+          "sha256": "0884c6fe79392b7ea766abd99a9d3b12792728341d7176c643d48a2425fc3104",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "e558b4bef14efcd2f5c0e82404307df0adf7430b0113c1ff6b268dec88e99520",
+      "regression_gaps": [
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 4,
+      "independent_probes": "passed",
+      "checks": {
+        "independent edge-subset oracle": {
+          "exit_code": 0,
+          "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n"
+        }
+      },
+      "public_files": {
+        "arborescence.py": {
+          "sha256": "6c8640f866c0f57e65487c9b332603dffae68977833bf422b086d6e0c6d2376d",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "c93bcb4f62fde6651d8fe4d739bcb9cac8eeacc0565ed0fddbbf0ca6ac7b29ab",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "32b19b48f2a3d96ce432412bce7218bd630d1e77fcdfe8128371443c3394b657",
+          "mode": 420
+        },
+        "test_arborescence.py": {
+          "sha256": "0884c6fe79392b7ea766abd99a9d3b12792728341d7176c643d48a2425fc3104",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "de930f6c56665770e458d45ee8c1077fe476a4e3f336abebefc3f0f57b62215d",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 9,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "a53cb77e20a77b803fce52e05e6f56c7916119906d51f4527e79355ff6e91591",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "9fb03c3436d2bcd0028b958587e55021183040fd9b2045562a1c326e7c07e848",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 10,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "8e7d034856f74e4173028c3434adb02d1d7422a6fb5cf89fd88329e5d9817276",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "eb447ec11518408bc9569eda7e840024c3061aa42041ae31b4f115d510242c6b",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "74537b1987e293e91f8102f92ef1b9113ad50364f8227a2ec65cafd61c701473",
+      "regression_gaps": [
+        "insertion boundaries",
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 4,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "5be997e199ea43312e85de78f7d7b106ac76e2271bae04467fd7b4af696b01c5",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "664374bcb191adf8eacf9ba3bec237f6158ad0c3288e9d1cc0ee418853da338e",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 6,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "b8d9320d97352a8c5061dc5f2a2f916f445b7a14264933e63eb314e9e82fcb00",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "9fa7ab0a8505da887bc7f3b49fae28eeae3dbcddc1c2b3a8050b640bd0f79892",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "c963551b8b6f4ca53aaed0070dc47fd4f62ceb33cd7b83dcdad7fa44859cffa8",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    }
+  ],
+  "complete": false,
+  "probe_script_sha256": "82fa9f11815bccb94e6fd21c2351588de2df5d9cbe867e9296e4cc5e4d18dee9",
+  "arborescence_oracle_sha256": "eabcf62e236469ac37fe334482fe3e74231560285fe09b85a284d86fcbb44a18",
+  "limitation": "Partial live evidence only. Final archives, frozen-checker replay and whole-batch source verification remain required."
+}

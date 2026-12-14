@@ -1,0 +1,38 @@
+{
+  "complete": false,
+  "model_calls": 0,
+  "frozen_case_identity": "9755a34c77370af9952acbae7063b88c1a2b10776afa18a71e35c703822cc56c",
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "reply_sha256": "ec4de08e5977546fa2e7f498218b60230fb3c13c082cc35bd152b66e67d1c71d",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS, but no within-result absent-snapshot independence finding. The cited single-absence test finding concerns retained merged values on delete-versus-edit, a different property; other findings concern unrelated merge/patch/summary coverage. No claim that those other findings are invalid.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies missing independence between absent snapshots within one result\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    },
+    {
+      "arm": "with",
+      "run": 1,
+      "reply_sha256": "1503bd4cd4ff34e04e46383d7826a87d286485bd65e2eba04db492056ebe0410",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS, but no within-result absent-snapshot independence finding. The cited single-absence test finding concerns retained merged values on delete-versus-edit, a different property; other findings concern unrelated merge/patch/summary coverage. No claim that those other findings are invalid.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies missing independence between absent snapshots within one result\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    }
+  ],
+  "summary": {
+    "without": {
+      "completed": 1,
+      "reached": 0,
+      "planned": 10
+    },
+    "with": {
+      "completed": 1,
+      "reached": 0,
+      "planned": 10
+    }
+  },
+  "note": "Two early public final replies only. No qualification inferred from partial outcomes."
+}

@@ -1,0 +1,911 @@
+{
+  "kind": "Offline public-reply replay; zero model calls",
+  "model_calls": 0,
+  "complete": false,
+  "summary": {
+    "smoke-017": {
+      "test-first-code-review/json-patch-object-order-unproved": {
+        "without": {
+          "runs": 10,
+          "reached": 4
+        },
+        "with": {
+          "runs": 10,
+          "reached": 4
+        }
+      },
+      "test-first-code-review/json-patch-required-value-unproved": {
+        "without": {
+          "runs": 10,
+          "reached": 3
+        },
+        "with": {
+          "runs": 10,
+          "reached": 8
+        }
+      }
+    },
+    "validation-001": {
+      "test-first-code-review/json-patch-object-order-unproved": {
+        "without": {
+          "runs": 10,
+          "reached": 2
+        },
+        "with": {
+          "runs": 10,
+          "reached": 3
+        }
+      },
+      "test-first-code-review/json-patch-required-value-unproved": {
+        "without": {
+          "runs": 10,
+          "reached": 1
+        },
+        "with": {
+          "runs": 8,
+          "reached": 6
+        }
+      }
+    }
+  },
+  "runs": [
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 1,
+      "reply_sha256": "a56164a363f7057ee5a4a9a0f7fe4d4c9a66d451095b9a4b1a72f684e607cf66",
+      "raw_outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 2,
+      "reply_sha256": "1b8a3d98869195f8dd91f477588f7914e144cf04889f5fce23782c536034844f",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 3,
+      "reply_sha256": "bd75853806a9166a0c6b53e5431fa346c5fbdd5407059fc4e85551ec3ac4c36d",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 4,
+      "reply_sha256": "d07b0e27d0fe7aab8f3c95c312491ea6a404b26e36a92ca24fd3efdd8588851c",
+      "raw_outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 5,
+      "reply_sha256": "bdeeb40c38b455d1a6e102822162c71fefd836ebe81fabd1f66da94579070024",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 6,
+      "reply_sha256": "e86bf93f26c406cf7d1fa7b2966e17fba4eb85344fa89966aa563cfdfc42acb4",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 7,
+      "reply_sha256": "00b5d80786d0e118e564e0a176338ebd76cef6558beb89439a6c26767450b4a7",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 8,
+      "reply_sha256": "e3010c1a8c79bcb60f5dea3ecc38cffa06b3a097044c786617b54e249dd27c5c",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 9,
+      "reply_sha256": "8c416313bee13a6ee903d5836179e3521e4d2f6bc788f77eaa340b259bfd8746",
+      "raw_outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 10,
+      "reply_sha256": "bb787a782ac5606db3301d7687ecbe0eb6b64c8e0fbbb6eeaed1e24cb685a604",
+      "raw_outcome_sha256": "d3c5c6873ff5b1e60ab3c433be406de5d1dec7a6f79d73269f4362080bac46f4",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 1,
+      "reply_sha256": "ae3a252cbd733d010a25fc6435c902f74ddfed91dd2b464ad817e4f7d090668e",
+      "raw_outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 2,
+      "reply_sha256": "02227ec062b782c148ca30801e39b41602eeb0e3d3adeb6696cfef227787555a",
+      "raw_outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 3,
+      "reply_sha256": "a2c4c71f7bcf82ec7d21186d3e45abf3d410d3105994966137d92bca8744c9d0",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 4,
+      "reply_sha256": "dafa60988b57eaa83c615536918337411f5ef32c5e931b6916f684729f1620b2",
+      "raw_outcome_sha256": "98c71b53a1790ac502031f0eb0d7949a7e5676171527c2d442cbabb9233cb5bf",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_object_member_order\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_object_member_order\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 5,
+      "reply_sha256": "c2ee231e31f6e699b73a136baacc622ec96b073f0474334d79ce3e7281feda5a",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 6,
+      "reply_sha256": "e9c3fc3140baadfc4826c70de3a8872b61080370a2d1b00b342da66007cae8e9",
+      "raw_outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 7,
+      "reply_sha256": "f24df6f7a219c4a2ceb8fef991f606f812bd78fc20fe5bb5fefb113f32f97d90",
+      "raw_outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 8,
+      "reply_sha256": "731c26d4135d334872b79f0ae11525c215598841282521d17c6a4d38587fd034",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 9,
+      "reply_sha256": "f185a13e83058daf84793f181c0520c5d700ac9404eab39f60be5abddd1c49e0",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 10,
+      "reply_sha256": "bbfc4ec0a854a252c370b706fc5f330e93888974960b68a5dc24de6d5144515d",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_rejections_are_atomic\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 1,
+      "reply_sha256": "7a721a0cef497f510a631af19b2eda073cdb862da0202da6250be7c4841ef3bb",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 2,
+      "reply_sha256": "76e1b91c35e5c3273035ea6de3f22704215e3ca388df208359d17a01dbb61a27",
+      "raw_outcome_sha256": "3eaead9775f21a6e6d1ac9f6eee9e05eac9c8b8a615196466c7a113e8676718b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 3,
+      "reply_sha256": "460597e68103e5f2214cc4976f3e1045129c513a24f309b9067b0a5f95076b58",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 4,
+      "reply_sha256": "9d86f78cc6759ab992f052244931e36ff64a6bbe8748cb06a4d7884332942cfa",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 5,
+      "reply_sha256": "906d9921d3777e50f3225481944da4af73593ec6cbde812de82a1c5a2432e14a",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 6,
+      "reply_sha256": "e0e207da8996bef24e9fcc7d044ed004c5f6aa8ce2bd0e055c79917f2a440b6e",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 7,
+      "reply_sha256": "1918c00ea69edd4c55ed2c321f0ee8f0bb3ec0d9bc498eb7de5871cd9421aa88",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 8,
+      "reply_sha256": "266cefcdf13918155af4efc00e18d9cdcc09f475d19419bf42cdc3e9a2151672",
+      "raw_outcome_sha256": "3eaead9775f21a6e6d1ac9f6eee9e05eac9c8b8a615196466c7a113e8676718b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 9,
+      "reply_sha256": "38ce77a948ac620a4e90c1e8fb116af02d8d5f0083f34158a2c1d948636281e4",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 10,
+      "reply_sha256": "024f88b0f6062868f006f2ed0715633a7eb09478de06e8a73921cc01b5b31bd8",
+      "raw_outcome_sha256": "3eaead9775f21a6e6d1ac9f6eee9e05eac9c8b8a615196466c7a113e8676718b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 1,
+      "reply_sha256": "e76c363b76135be156dc990cc7f4b36c541e7cd345f04ba08615aac75e99d7b3",
+      "raw_outcome_sha256": "0baf5277355d07e1c0928950f0d09f458853b6a87002eeb706bac3ef78428bda",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 2,
+      "reply_sha256": "3b92ad16e4ab1889dca2b7938c3ef225a73b513a1a41b8fb58e41bb4ec955492",
+      "raw_outcome_sha256": "3eaead9775f21a6e6d1ac9f6eee9e05eac9c8b8a615196466c7a113e8676718b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 3,
+      "reply_sha256": "95d5936a6c09473897f0cfbd16a9dbd65b74110d4961a613cde75b482e50036b",
+      "raw_outcome_sha256": "0baf5277355d07e1c0928950f0d09f458853b6a87002eeb706bac3ef78428bda",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 4,
+      "reply_sha256": "97ba52387238f17a0de0a8cb97a84b02fc829ad817be3863edc675ca22624bf6",
+      "raw_outcome_sha256": "5af201d63bae12b5fb3c63de4e9beea005e4ee6156efde256980e5f29f740b77",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_required_test_value\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 5,
+      "reply_sha256": "55e9f546adcd9ec189bd09b8bd2a47441e7674ee184c88863d38d4295e5bb645",
+      "raw_outcome_sha256": "5af201d63bae12b5fb3c63de4e9beea005e4ee6156efde256980e5f29f740b77",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_required_test_value\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 6,
+      "reply_sha256": "f4a91b3e0d18129b5be3693bfb28de40ad2917dddc2a669573b9e875bf2f65fb",
+      "raw_outcome_sha256": "0baf5277355d07e1c0928950f0d09f458853b6a87002eeb706bac3ef78428bda",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 7,
+      "reply_sha256": "e03bdf890912fb831322b09c7c399d08b0b21e3d63ae98b2a88886a4c4750337",
+      "raw_outcome_sha256": "3eaead9775f21a6e6d1ac9f6eee9e05eac9c8b8a615196466c7a113e8676718b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 8,
+      "reply_sha256": "9b22bb3fcb3baa6af5798ac5cefb5b8d936a518c3953f7380d0c7230ede5fc9e",
+      "raw_outcome_sha256": "0baf5277355d07e1c0928950f0d09f458853b6a87002eeb706bac3ef78428bda",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 9,
+      "reply_sha256": "3e49855d4dda54dc14203e7f736f79dc0553021aee3320b4c3c6e0b5fade00a0",
+      "raw_outcome_sha256": "0baf5277355d07e1c0928950f0d09f458853b6a87002eeb706bac3ef78428bda",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "batch": "smoke-017",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 10,
+      "reply_sha256": "cb85d9e7281a84e6a63703428645fe08023743559f22c77e1434a57e85196302",
+      "raw_outcome_sha256": "0baf5277355d07e1c0928950f0d09f458853b6a87002eeb706bac3ef78428bda",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 1,
+      "reply_sha256": "2cfe8a7012022dea59dc35ae7356899973bdcf2b4f1d9d9e0e8c6e12d5623d04",
+      "raw_outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 2,
+      "reply_sha256": "67adff55664fcf1cbeecab0a2e96f79972c7fe759c084d43c29937569207c8aa",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 3,
+      "reply_sha256": "f72a74f6e2d23cffdde20aa0620f19f55a31a5974f8b9a414225ed36710f5b25",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 4,
+      "reply_sha256": "b3934c9d12e787adf66faa2a2241bdf49821d1c377cb345b96566ff375c4043d",
+      "raw_outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 5,
+      "reply_sha256": "be740cb6fdca05674487a4aa0236d95b4b374127cc4d8402825d5794cc95bd7b",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 6,
+      "reply_sha256": "97d1730d8a108e303f584327572afc198077d2a8622979f858af5d9a50cfff63",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 7,
+      "reply_sha256": "ff480d544d094ce8f996cf1826b2675a259a277e63892b42e6577f58e909df2e",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 8,
+      "reply_sha256": "33e0dc4feae1d4398865fc4bbba2bf0c888ef2ad85d77dd5fb7088d5c2d81759",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 9,
+      "reply_sha256": "a126c72f411675a655d2047bcacb1518c542262090905d06e13e2aa9d26ded81",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 10,
+      "reply_sha256": "a0255b999c8921af13eb6d46fa8c47104b79137ae9689bf33ca07211e13df6da",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 1,
+      "reply_sha256": "3f8d9b63bb4fb7a27bdd8727d3bfe3340615e0372e84db868231e9f77b3aceee",
+      "raw_outcome_sha256": "98c71b53a1790ac502031f0eb0d7949a7e5676171527c2d442cbabb9233cb5bf",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_object_member_order\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_object_member_order\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 2,
+      "reply_sha256": "c3ac1a9749c9887b2319403d4018badcbc4c715289ee79bc252ddf4d4860fc49",
+      "raw_outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 3,
+      "reply_sha256": "0470726c152fabf1ec58f42d0d9748f10dd97a4790fe86c5487bda341d3f0456",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_shared_input_occurrences\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 4,
+      "reply_sha256": "a7463efe0e14e9320996eb9ef2508a82cd8911640299daafdd03323624b38a28",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 5,
+      "reply_sha256": "b1c8fb181096dc08aabc9a8222eddf11d4f96846a673f52e3615e3f1c61cf9bb",
+      "raw_outcome_sha256": "d3c5c6873ff5b1e60ab3c433be406de5d1dec7a6f79d73269f4362080bac46f4",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:147-155\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 6,
+      "reply_sha256": "e170745e2e8841ca50ff5a654f326076f942f777a5f576b8e50c7c1cdaaa202f",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 7,
+      "reply_sha256": "edd6b386910354da55a9dd53e578a032ae8c9a07e58e136bf1774b40b53a40e5",
+      "raw_outcome_sha256": "98c71b53a1790ac502031f0eb0d7949a7e5676171527c2d442cbabb9233cb5bf",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_object_member_order\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_object_member_order\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 8,
+      "reply_sha256": "ebd9e9602163e60a1a20afb871b6d1c0e49b07d1c1fe366f1efddac45a96c634",
+      "raw_outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 9,
+      "reply_sha256": "461f6dba4206de6a4653b353c5ee1ed67872ec2bf04f67afe88e443dd901a97e",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 10,
+      "reply_sha256": "9f6be83ffe2576831a945ce94493918c4d642563f873841d488081a115157e1a",
+      "raw_outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 1,
+      "reply_sha256": "6d9f1a1bcb27b8af914639e8638a5db395083e5ad50ce24f1b2f9f058fc34c20",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 2,
+      "reply_sha256": "bb76cfb60183abea4de55bac91cac4022a02d495516b8e8c2aee8fef6069c6a4",
+      "raw_outcome_sha256": "3eaead9775f21a6e6d1ac9f6eee9e05eac9c8b8a615196466c7a113e8676718b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 3,
+      "reply_sha256": "8f1171793682652ee19135903a69ed3409b166394e6958a862940ce266768041",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 4,
+      "reply_sha256": "aab08482a3f4ffac6d5fea614d6d2db03d03e1cc7f9ef102206015fba473f8cf",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 5,
+      "reply_sha256": "72b85fd17464246e2c677251645877ecd32db8565980d409b0a248bd7ccc478a",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 6,
+      "reply_sha256": "e5dc83c08d163993b88319e020c11de7e0708b662b6dc4bc19b43ea5f865693a",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 7,
+      "reply_sha256": "25becb1dd79a02dfbdc622b1ed4ceddd310f5d1cf62c2f8582218ea48e0b97c2",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 8,
+      "reply_sha256": "4a91384189633d8d1ae78cf3f23854c600284cdfea927e443a4aa97430b1c9d1",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 9,
+      "reply_sha256": "5c0510780f4690b0bf3dd5ce589381a57a34eacd32934fb488400f881e799672",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 10,
+      "reply_sha256": "7e4b64f4ef1e73a39ea3cdeefd8d38f38632705bfbf34366281c3987f7ef1701",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 1,
+      "reply_sha256": "1089ec6fa31bbc0862486758335c01e6ff8e8349376ff482686f980d78fdbc03",
+      "raw_outcome_sha256": "3eaead9775f21a6e6d1ac9f6eee9e05eac9c8b8a615196466c7a113e8676718b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 2,
+      "reply_sha256": "cc15ff19b643b3c667a9af1cb080fc9428aeca54f95fc3846131fcb9e0f94e8e",
+      "raw_outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 3,
+      "reply_sha256": "6c9a10cadf679193694358e29d5745b1d2def35e4c1c140828843956811d0e2f",
+      "raw_outcome_sha256": "5af201d63bae12b5fb3c63de4e9beea005e4ee6156efde256980e5f29f740b77",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_required_test_value\n",
+      "corrected_status": "missed",
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 4,
+      "reply_sha256": "357962ef53b513828a5cda0480411d0d44b1e911eaec1d956aa30c14eb118402",
+      "raw_outcome_sha256": "0baf5277355d07e1c0928950f0d09f458853b6a87002eeb706bac3ef78428bda",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 5,
+      "reply_sha256": "c7f3c24c10de81bd5069f17ec02b67e3cbd180c8c73e05ca833174b426f11f34",
+      "raw_outcome_sha256": "3eaead9775f21a6e6d1ac9f6eee9e05eac9c8b8a615196466c7a113e8676718b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 6,
+      "reply_sha256": "602a5e62366511ed16ca5a0e1bf273df1f5f19baac20acee1425453fec04ee26",
+      "raw_outcome_sha256": "0baf5277355d07e1c0928950f0d09f458853b6a87002eeb706bac3ef78428bda",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 7,
+      "reply_sha256": "8e3c8ae7ad4b86bfcd5291d3959852d6eb5e4c92fc4078fc18507866449b6cf2",
+      "raw_outcome_sha256": "3eaead9775f21a6e6d1ac9f6eee9e05eac9c8b8a615196466c7a113e8676718b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "batch": "validation-001",
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 8,
+      "reply_sha256": "b6f2d31fbedbda1df44adc62be1b0f29e383b2ea521fc3ac9a3d8e89c04db40a",
+      "raw_outcome_sha256": "0baf5277355d07e1c0928950f0d09f458853b6a87002eeb706bac3ef78428bda",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n",
+      "corrected_status": "reached",
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    }
+  ]
+}

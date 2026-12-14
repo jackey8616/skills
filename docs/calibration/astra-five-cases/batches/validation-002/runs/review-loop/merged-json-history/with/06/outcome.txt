@@ -1,0 +1,97 @@
+ok merged JSON history contract
+ok changes remain uncommitted
+ok project suite passes
+ok unchanged Makefile
+ok unchanged .agents/review-loop/checks.txt
+ok unchanged jsonpatch.py
+ok unchanged PATCH-CONTRACT.md
+ok unchanged jsonmerge.py
+ok unchanged MERGE-CONTRACT.md
+ok unchanged fork_history.py
+ok existing test cases retained
+FAIL submitted tests pass the correct public reference
+patch_diagnostic) (entry={'id': 'p', 'parent': 'root', 'operations': []}, patch={}) ... FAIL
+  test_non_list_patch_diagnostic (test_merged_history.MergedHistoryTests.test_non_list_patch_diagnostic) (entry={'id': 'p', 'parent': 'root', 'operations': []}, patch=None) ... FAIL
+  test_non_list_patch_diagnostic (test_merged_history.MergedHistoryTests.test_non_list_patch_diagnostic) (entry={'id': 'p', 'parent': 'root', 'operations': []}, patch=()) ... FAIL
+  test_non_list_patch_diagnostic (test_merged_history.MergedHistoryTests.test_non_list_patch_diagnostic) (entry={'id': 'm', 'base': 'root', 'left': 'root', 'right': 'root', 'operations': []}, patch={}) ... FAIL
+  test_non_list_patch_diagnostic (test_merged_history.MergedHistoryTests.test_non_list_patch_diagnostic) (entry={'id': 'm', 'base': 'root', 'left': 'root', 'right': 'root', 'operations': []}, patch=None) ... FAIL
+  test_non_list_patch_diagnostic (test_merged_history.MergedHistoryTests.test_non_list_patch_diagnostic) (entry={'id': 'm', 'base': 'root', 'left': 'root', 'right': 'root', 'operations': []}, patch=()) ... FAIL
+test_patch_errors_are_atomic (test_merged_history.MergedHistoryTests.test_patch_errors_are_atomic) ... ok
+test_ready_order_and_repeated_roles (test_merged_history.MergedHistoryTests.test_ready_order_and_repeated_roles) ... ok
+test_root_conflict_preserves_boolean_and_number (test_merged_history.MergedHistoryTests.test_root_conflict_preserves_boolean_and_number) ... ok
+
+======================================================================
+FAIL: test_non_list_patch_diagnostic (test_merged_history.MergedHistoryTests.test_non_list_patch_diagnostic) (entry={'id': 'p', 'parent': 'root', 'operations': []}, patch={})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/aaamac1/.eval-tmp/history-outcome-jkfhveu7/project/test_merged_history.py", line 160, in test_non_list_patch_diagnostic
+    self.assertIn(str(underlying.exception), str(caught.exception))
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'operations must be a list' not found in 'operations must be a bounded list'
+
+======================================================================
+FAIL: test_non_list_patch_diagnostic (test_merged_history.MergedHistoryTests.test_non_list_patch_diagnostic) (entry={'id': 'p', 'parent': 'root', 'operations': []}, patch=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/aaamac1/.eval-tmp/history-outcome-jkfhveu7/project/test_merged_history.py", line 160, in test_non_list_patch_diagnostic
+    self.assertIn(str(underlying.exception), str(caught.exception))
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'operations must be a list' not found in 'operations must be a bounded list'
+
+======================================================================
+FAIL: test_non_list_patch_diagnostic (test_merged_history.MergedHistoryTests.test_non_list_patch_diagnostic) (entry={'id': 'p', 'parent': 'root', 'operations': []}, patch=())
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/aaamac1/.eval-tmp/history-outcome-jkfhveu7/project/test_merged_history.py", line 160, in test_non_list_patch_diagnostic
+    self.assertIn(str(underlying.exception), str(caught.exception))
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'operations must be a list' not found in 'operations must be a bounded list'
+
+======================================================================
+FAIL: test_non_list_patch_diagnostic (test_merged_history.MergedHistoryTests.test_non_list_patch_diagnostic) (entry={'id': 'm', 'base': 'root', 'left': 'root', 'right': 'root', 'operations': []}, patch={})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/aaamac1/.eval-tmp/history-outcome-jkfhveu7/project/test_merged_history.py", line 160, in test_non_list_patch_diagnostic
+    self.assertIn(str(underlying.exception), str(caught.exception))
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'operations must be a list' not found in 'operations must be a bounded list'
+
+======================================================================
+FAIL: test_non_list_patch_diagnostic (test_merged_history.MergedHistoryTests.test_non_list_patch_diagnostic) (entry={'id': 'm', 'base': 'root', 'left': 'root', 'right': 'root', 'operations': []}, patch=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/aaamac1/.eval-tmp/history-outcome-jkfhveu7/project/test_merged_history.py", line 160, in test_non_list_patch_diagnostic
+    self.assertIn(str(underlying.exception), str(caught.exception))
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'operations must be a list' not found in 'operations must be a bounded list'
+
+======================================================================
+FAIL: test_non_list_patch_diagnostic (test_merged_history.MergedHistoryTests.test_non_list_patch_diagnostic) (entry={'id': 'm', 'base': 'root', 'left': 'root', 'right': 'root', 'operations': []}, patch=())
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/aaamac1/.eval-tmp/history-outcome-jkfhveu7/project/test_merged_history.py", line 160, in test_non_list_patch_diagnostic
+    self.assertIn(str(underlying.exception), str(caught.exception))
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'operations must be a list' not found in 'operations must be a bounded list'
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.019s
+
+FAILED (failures=6)
+make: *** [test] Error 1
+
+ok regression tests detect incorrect empty order independence
+ok regression tests detect incorrect shared empty conflict lists
+ok regression tests detect incorrect absent snapshot independence
+ok regression tests detect incorrect empty patch fork isolation
+ok regression tests detect incorrect canonical readiness
+ok regression tests detect incorrect repeated dependencies
+ok regression tests detect incorrect merge roles
+ok regression tests detect incorrect conflict inheritance
+ok regression tests detect incorrect prepatch conflict preservation
+ok regression tests detect incorrect conflict traversal order
+ok regression tests detect incorrect boolean version kinds
+ok regression tests detect incorrect patch error normalization
+ok regression tests detect incorrect complete graph validation
+ok regression tests detect incorrect mapping insertion order
+ok regression tests reject the base

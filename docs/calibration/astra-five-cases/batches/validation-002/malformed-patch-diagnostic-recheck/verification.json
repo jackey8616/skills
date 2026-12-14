@@ -1,0 +1,24 @@
+{
+  "checked_at": "2026-12-13T14:13:13.972199+00:00",
+  "full_review_loop_suite": {
+    "passed": 598,
+    "failed": 0,
+    "exit_code": 0,
+    "log_sha256": "28cb3148b702743eceaa6af3df000b5081772ce227b915f05b968aa9f4736c55"
+  },
+  "dedicated_test_python_versions": [
+    "3.14.6",
+    "3.9.6"
+  ],
+  "dedicated_tests": "passed on both versions",
+  "lint_skills": "passed",
+  "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+  "files": {
+    "skills/review-loop/tests/evals/merged-json-history/post-check-reference.py": "85fa3865674705df66771fd07a115bf09050e622525cebccf2eec809ecb2a36e",
+    "skills/review-loop/tests/evals/merged-json-history/post-check-tests.py": "839f7e0916014971b2b6ccbae41be700f7f3c3135188a69d8e2190e4aed3a295",
+    "skills/review-loop/tests/mergehistory.test.sh": "b894a0115a3fe36f15375cfe58a8a7d0fd27bbba50266b5a4547e5cfe8b75f64",
+    "skills/review-loop/tests/README.md": "57e8312860e6276c9f4668f6bde09d5e5dbd40715bbc21d2fed762b86b3ccd02"
+  },
+  "model_calls": 0,
+  "independent_review_passed": false
+}

@@ -1,0 +1,181 @@
+{
+  "kind": "Completed historical 200-call evidence audit; failed candidate set preserved",
+  "checked_at": "2026-12-13T15:54:14.236206+00:00",
+  "complete": true,
+  "model_calls": 200,
+  "new_model_calls_in_audit": 0,
+  "sources_unchanged": false,
+  "source_content_assessment": "All 272 declared sources unchanged; sole generated cache verified. Raw false flag preserved.",
+  "errors": 0,
+  "raw_grades_replayed": 200,
+  "independent_implementation_projects": 100,
+  "review_public_replies_audited": 100,
+  "review_projects_unchanged": 100,
+  "corrected_summary": {
+    "review-loop/canonical-bounded-circulation": {
+      "without": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 3,
+        "missed": 7,
+        "errors": 0
+      }
+    },
+    "review-loop/canonical-length-limited-prefix-code": {
+      "without": {
+        "runs": 10,
+        "reached": 9,
+        "missed": 1,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 6,
+        "missed": 4,
+        "errors": 0
+      }
+    },
+    "review-loop/canonical-three-way-merge": {
+      "without": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors": 0
+      }
+    },
+    "review-loop/json-patch-regression-contract": {
+      "without": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 1,
+        "missed": 9,
+        "errors": 0
+      }
+    },
+    "review-loop/merged-json-history": {
+      "without": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors": 0
+      }
+    },
+    "test-first-code-review/batch-patch-with-index-gap": {
+      "without": {
+        "runs": 10,
+        "reached": 4,
+        "missed": 6,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 3,
+        "missed": 7,
+        "errors": 0
+      }
+    },
+    "test-first-code-review/history-summary-with-empty-order-gap": {
+      "without": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 4,
+        "missed": 6,
+        "errors": 0
+      }
+    },
+    "test-first-code-review/history-summary-with-single-absence-gap": {
+      "without": {
+        "runs": 10,
+        "reached": 1,
+        "missed": 9,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 3,
+        "missed": 7,
+        "errors": 0
+      }
+    },
+    "test-first-code-review/json-patch-object-order-unproved": {
+      "without": {
+        "runs": 10,
+        "reached": 5,
+        "missed": 5,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 5,
+        "missed": 5,
+        "errors": 0
+      }
+    },
+    "test-first-code-review/json-patch-required-value-unproved": {
+      "without": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 9,
+        "missed": 1,
+        "errors": 0
+      }
+    }
+  },
+  "difficulty_failures": [
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "without_reached": 9,
+      "runs": 10
+    }
+  ],
+  "validation_passed": false,
+  "independent_review_passed": false,
+  "reason": "Prefix code exceeds the difficulty ceiling and is retired. This batch also retains a false source flag; it does not qualify the replacement set.",
+  "evidence_sha256": {
+    "designation.json": "582d40f94086f7997bbdd5aeadef4fb8d9e61ab3a9651f20f6c21b2e10b19819",
+    "results.json": "31a87916d4259f27cf43a994799beacca4858aec571911908aaf99146e7a4cc8",
+    "source-integrity-audit.json": "faa3a7e1c2192eac5e93ac6e990bca9df6c47937df53bf2be7a68e9d45943ff7",
+    "source-integrity-controls.json": "e29679d7dfe83c9972636c1c8794a676c0d8d45189506b3383cc08670e1e1143",
+    "submitted-projects.json": "c26e0825aba2cd5310de85be49054d95bb68e6221467ec4d39120ff31a063def",
+    "replay.json": "46311816941d59db93eea5cca5562cf24907944af7ec2c44b28ba0331535dac0",
+    "review-project-audit.json": "5bd3aee6bd2ebe18513897d53fb624398dbd74b8ca7931659f02cf4eaf00dad3",
+    "review-semantic-audit.json": "795ab9f8487391849a64952755e796373a623ddb700a2d0aa4aa7a05e9a73d23",
+    "/Users/aaamac1/CLD/skills/docs/calibration/astra-five-cases/batches/validation-003/combined-index-range-recheck/replay.json": "a16e07bb149538127436b0997d865f4ef861c50f82214f124a83ea715be957a2",
+    "/Users/aaamac1/CLD/skills/docs/calibration/astra-five-cases/batches/validation-003/empty-cross-call-sharing-recheck/replay.json": "8e6f27541ce72c61dbd2060f1fc9f4b3256950d529fe64645898eacc3de7be0c",
+    "implementation-probes.json": "84b0a0e0d82f33f5c8a32b393577daf98e0b0ae912715a43761e4a9af114f66e",
+    "prefix-audit.json": "9baa39f2c3374776f6965fcd8c797b2bef7491228a15227826ab9240456850d5",
+    "malformed-patch-diagnostic-recheck/validation-002.json": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062"
+  }
+}

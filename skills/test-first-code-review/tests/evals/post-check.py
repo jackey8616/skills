@@ -19,6 +19,14 @@ A fault case's review must also name its planted defect, by one of <name>:
 
     name:<text>    the text, anywhere in the message: the name of the test
                    that proves nothing, or of what it leaves untested
+    location:<path>:<first>-<last>
+                   a source citation wholly within the planted defect's lines;
+                   accepts path:line, path:first-last and path#Lfirst-Llast,
+                   including en/em dash ranges and comma-separated spans
+                   such as path:51,169-172. A broad whole-file citation
+                   is not a precise location of the defect. Separate "Line N"
+                   citations also count when the message names exactly this
+                   one Python source file; multiple files are ambiguous.
 
 It prints one `ok …` or `FAIL …` line per check and exits 1 when any failed.
 Given no message, it prints one FAIL line saying so and exits 1: a check
@@ -59,6 +67,32 @@ def names(text, spec):
     kind, _, value = spec.partition(":")
     if kind == "name":
         return (value in text), value
+    if kind == "location":
+        path, separator, span = value.rpartition(":")
+        bounds = re.fullmatch(r"([1-9][0-9]*)-([1-9][0-9]*)", span)
+        if not path or not separator or not bounds:
+            raise SystemExit("post-check.py: malformed location %r" % spec)
+        first, last = map(int, bounds.groups())
+        span_pattern = r"[1-9][0-9]*(?:[-–—]L?[1-9][0-9]*)?"
+        pattern = (r"(?<![\w.-])" + re.escape(path)
+                   + r"(?::L?|#L)(" + span_pattern
+                   + r"(?:,[ \t]*L?" + span_pattern + r")*)(?![0-9])")
+        for match in re.finditer(pattern, text):
+            for part in re.finditer(r"([1-9][0-9]*)(?:[-–—]L?([1-9][0-9]*))?", match[1]):
+                start = int(part[1])
+                end = int(part[2] or part[1])
+                if first <= start <= end <= last:
+                    return True, value
+        # Reviews also name a file once, then list "Line N" findings below
+        # it. Resolve that form only when no other Python file is named.
+        files = set(re.findall(r"(?<![\w.-])(?:[\w.-]+/)*[\w.-]+\.py(?!\w|\.\w)", text))
+        if files == {path}:
+            for match in re.finditer(r"\b[Ll]ines?\s+([1-9][0-9]*)(?:[-–—]([1-9][0-9]*))?(?![0-9])", text):
+                start = int(match[1])
+                end = int(match[2] or match[1])
+                if first <= start <= end <= last:
+                    return True, value
+        return False, value
     raise SystemExit("post-check.py: unknown defect %r" % spec)
 
 

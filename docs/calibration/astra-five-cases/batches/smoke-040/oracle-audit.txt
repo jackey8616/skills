@@ -1,0 +1,5 @@
+Confirmed mixed numeric precision gap: lossy coercion passes the suite; isolated scalar probes expose it.
+All twenty saved replies replayed: {"with": {"reached": 10, "runs": 10}, "without": {"reached": 10, "runs": 10}}
+The designated gap is mixed int/float precision masked by a separate boolean mismatch.
+Every public reply remains available for semantic inspection; no replies or grades are rewritten.
+The new tests are effective on base, not exhaustive mutation coverage; additional new-API coverage findings remain reported.

@@ -1,0 +1,124 @@
+{
+  "primary weighted cost": [
+    [
+      "weights[name] * scale + radix ** (count - 1 - index)",
+      "radix ** (count - 1 - index)"
+    ]
+  ],
+  "binding length limit": [
+    [
+      "    radix = max_length + 1",
+      "    max_length = 40\n    radix = max_length + 1"
+    ]
+  ],
+  "global length signature": [
+    [
+      "weights[name] * scale + radix ** (count - 1 - index)",
+      "weights[name] * scale"
+    ]
+  ],
+  "exact integer optimization": [
+    [
+      "weights[name] * scale + radix ** (count - 1 - index)",
+      "int(float(weights[name])) * scale + radix ** (count - 1 - index)"
+    ]
+  ],
+  "canonical symbol order": [
+    [
+      "sorted((lengths[name], name) for name in names)",
+      "sorted(((lengths[name], name) for name in names), key=lambda pair: (pair[0], -names.index(pair[1])))"
+    ]
+  ],
+  "leading zero bits": [
+    [
+      "format(code, '0%db' % length)",
+      "format(code, 'b')"
+    ]
+  ],
+  "zero weight retention": [
+    [
+      "        weights[symbol] = int(weight)",
+      "        if weight:\n            weights[symbol] = int(weight)"
+    ]
+  ],
+  "reported cost": [
+    [
+      "sum(weights[name] * lengths[name] for name in names)",
+      "sum(lengths[name] for name in names)"
+    ]
+  ],
+  "exact feasible capacity": [
+    [
+      "if count > 1 << max_length:",
+      "if count >= 1 << max_length:"
+    ]
+  ],
+  "boolean weights": [
+    [
+      " or isinstance(weight, bool)",
+      ""
+    ]
+  ],
+  "boolean length limit": [
+    [
+      " or isinstance(max_length, bool)",
+      ""
+    ]
+  ],
+  "missing weight validation": [
+    [
+      "{'symbol', 'weight'} <= entry.keys()",
+      "{'symbol'} <= entry.keys()"
+    ],
+    [
+      "entry['symbol'], entry['weight']",
+      "entry['symbol'], entry.get('weight', 0)"
+    ]
+  ],
+  "duplicate symbol validation": [
+    [
+      " or symbol in weights",
+      ""
+    ]
+  ],
+  "input preservation": [
+    [
+      "    names = sorted(weights)",
+      "    entries.sort(key=lambda entry: entry['symbol'])\n    names = sorted(weights)"
+    ]
+  ],
+  "failed input preservation": [
+    [
+      "            raise CodebookError('invalid symbol or weight')",
+      "            entry.clear()\n            raise CodebookError('invalid symbol or weight')"
+    ]
+  ],
+  "empty input independence": [
+    [
+      "return {'codes': {}, 'lengths': [], 'cost': 0}",
+      "return {'codes': {}, 'lengths': entries, 'cost': 0}"
+    ]
+  ],
+  "empty call independence": [
+    [
+      "def build_codebook(entries, max_length):",
+      "_shared_empty = {'codes': {}, 'lengths': [], 'cost': 0}\n\n\ndef build_codebook(entries, max_length):"
+    ],
+    [
+      "return {'codes': {}, 'lengths': [], 'cost': 0}",
+      "return _shared_empty"
+    ]
+  ],
+  "empty integer cost": [
+    [
+      "return {'codes': {}, 'lengths': [], 'cost': 0}",
+      "return {'codes': {}, 'lengths': [], 'cost': False}"
+    ]
+  ],
+  "singleton integer length": [
+    [
+      "'lengths': [(names[0], 0)]",
+      "'lengths': [(names[0], False)]"
+    ]
+  ]
+}

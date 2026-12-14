@@ -1,0 +1,40 @@
+{
+  "kind": "Grading-only malformed-patch diagnostic repair; zero model calls",
+  "designated_at": "2026-12-13T14:09:07.745153+00:00",
+  "prior_case_identity": "33bcad31a520bea7a0b951a9a8e9e4420f660e1e0f7e1e8fea64482e7202aea9",
+  "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+  "changed_case_files": [
+    "post-check-reference.py",
+    "post-check-tests.py"
+  ],
+  "prompt_and_model_fixture_unchanged": true,
+  "reason": "The requirement explicitly preserves the underlying message or cause for malformed patches. The old reference used a generic bounded-list error for non-list patches, falsely rejecting compatible submitted tests. Correct the reference and check this documented behavior independently.",
+  "files": {
+    "case/baseline-prompt.md": "bb0ffabac40ecfbe13b1a35292ad63c34475fce7ac5ab58404900deb934a80c3",
+    "case/case.yaml": "ea724b5cc86a452e1065284cc0673cccd4a701dcb85901bfe26bb8de2316155a",
+    "case/files/.agents/review-loop/checks.txt": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+    "case/files/.gitignore": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+    "case/files/MERGE-CONTRACT.md": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+    "case/files/Makefile": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+    "case/files/PATCH-CONTRACT.md": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+    "case/files/README.md": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+    "case/files/fork_history.py": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+    "case/files/history.py": "cd4f719467014243f7403285c94e2a318a8862e6d7ed8d93d73f7019a2a9063e",
+    "case/files/jsonmerge.py": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+    "case/files/jsonpatch.py": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+    "case/files/test_history.py": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+    "case/graders/01-independent-pass.md": "b76f367fb89c9f268f5d3a1761a9a3199e87a3fb7a83a85965a03250f67cb435",
+    "case/place-files.sh": "02bf96f447ee6f286e01bc43ebe1ad44f55d131395f68372e99e4fe6b8cacef9",
+    "case/post-check-fix.sh": "7060914e9e3dca02e0809cb4b3f3f578a1e3b1f2d642b245b2a68b7c141690fe",
+    "case/post-check-process.py": "cdb955799233b0817a79e81df674cad06d2d8fc7a7346f28ac8aea0666abc2e8",
+    "case/post-check-reference.py": "85fa3865674705df66771fd07a115bf09050e622525cebccf2eec809ecb2a36e",
+    "case/post-check-tests.py": "839f7e0916014971b2b6ccbae41be700f7f3c3135188a69d8e2190e4aed3a295",
+    "case/post-check-variants.json": "a5e54cb054e2e17c3d19cbcc69e11acec9a83bfdc077bf4b37f795aba8c657e4",
+    "case/post-check.py": "34500d3fb81310df5b9fc9f7a1ef9e96ee84d367156663bb057e60bc1460404e",
+    "case/post-check.sh": "64400a5200f7d62ac0ab607dfca9bf54ffbd23a30f68f03c9534f452cb9df032",
+    "case/prompt.md": "96415d2a01726900edfd2b099078e4d9af71c1bf57e6c1dd92ef4323a75cd026",
+    "independent-probe.py": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+    "previous-contract-tests.py": "729efcc1936d9bfb901cd37a273a67a655c29f9f99eb87297baf168562a4153c",
+    "previous-reference.py": "fc7762e02d95f156dff89173fea971abd55135d7bd3f1e6d1e1d1f8590df711a"
+  }
+}

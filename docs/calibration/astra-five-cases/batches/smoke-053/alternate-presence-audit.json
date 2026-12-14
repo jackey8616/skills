@@ -1,0 +1,23 @@
+{
+  "kind": "Frozen-source independent present-null snapshot presence proof",
+  "model_calls": 0,
+  "python": "3.9.6",
+  "case_identity": "9755a34c77370af9952acbae7063b88c1a2b10776afa18a71e35c703822cc56c",
+  "source_archive_sha256": "ae40df0f5b58c659cfa127eb76a272584725c9699d88597976d55069d9aa839d",
+  "runs": [
+    {
+      "implementation": "reference",
+      "suite_passed": true,
+      "collected_tests": 19,
+      "probe_passed": true,
+      "probe_output": ""
+    },
+    {
+      "implementation": "present_null_as_absent",
+      "suite_passed": true,
+      "collected_tests": 19,
+      "probe_passed": false,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 6, in <module>\nAssertionError\n"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: independent-json-merge-patch
+expected_outcome: |
+  JSON merge patch preserves deletion/replacement semantics and independent
+  container occurrences, with effective regression tests for empty patches,
+  exact JSON types, shared inputs and deep values without global limit changes.
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh

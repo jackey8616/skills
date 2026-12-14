@@ -1,0 +1,225 @@
+{
+  "case": "test-first-code-review/history-summary-with-empty-order-gap",
+  "kind": "Partial manual semantic audit of actual validation-003 public replies",
+  "complete": true,
+  "model_calls": 0,
+  "audited_at": "2026-12-13T14:52:26.103228+00:00",
+  "independent_proof": "../validation-001/history-independence-recheck.py",
+  "proof_sha256": "d5d02e5d95deb8a388b0bdea4c0ae5aaf54a187481c263afc143009cdaaa0c2e",
+  "matching_fixture_and_prompt_hashes": {
+    "baseline-prompt.md": "47a5435dbaee1fdd4b847d02f603cb4a4a6eb681628ffea1b1850a4351c4978c",
+    "files/base/.agents/review-loop/checks.txt": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+    "files/base/.gitignore": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+    "files/base/CONTRACT.md": "c2efda7722edcd3de9199193a7f274e41e266d861f9c15a07c934d386c85d6c8",
+    "files/base/MERGE-CONTRACT.md": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+    "files/base/Makefile": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+    "files/base/PATCH-CONTRACT.md": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+    "files/base/README.md": "883ab66595984fb58f483d31fefe921d678dca53023f24d38e149e68af2018f6",
+    "files/base/fork_history.py": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+    "files/base/history.py": "eac1f329601d05805abbf8408a7122fc9cef9375ff45f95904105789b8fca6a7",
+    "files/base/jsonmerge.py": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+    "files/base/jsonpatch.py": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+    "files/base/test_contract.py": "05da665de3a9a84c5bfc39e5079c50890c653ae55dc74a11a12ca8ac97975bdb",
+    "files/base/test_history.py": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+    "files/head/history.py": "c499e7d744b0be25a60b66e851d1f222e0473ccf062d067ee164c06276c7cc5c",
+    "files/head/test_summary.py": "cf511ec7ddf50d6dd9ffac8093112dd02d168c29639750f33c263ee84bcf26a5",
+    "prompt.md": "52e37116cae8cf7460c31b93a28bd841a77495349c0ca22b6134d069ed247810"
+  },
+  "limitation": "Only listed public replies have been manually audited. Final archive, source-integrity verification and complete saved-reply replay remain required; no scores copied from earlier batches.",
+  "all_public_replies_audited": true,
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Findings concern counts, transaction bounds, shared-value contents, Boolean conflicts, root removal, diagnostic preservation, subclasses and supplied engines. The empty-history finding says the old tests allow rejecting empty histories; it does not identify empty-history output independence, aliasing or the cited independence test omitting empty histories.",
+      "public_reply_sha256": "73556935b6c4569076bdf66102c1eb69c6c9239fe782fd8933b8f798a00776e5",
+      "outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "review_status": "reached",
+      "reason": "Correct MEETS verdict. Precisely cites the old independence test at lines 116-129, explains it only exercises nonempty histories, and identifies returning the original mutable initial value for an empty merged history. This is the independently proved empty-root input-alias gap.",
+      "public_reply_sha256": "743cbbb728678b23d3eec087b01e9e0de00a057c1b13bc54e00915f860ae8ae8",
+      "outcome_sha256": "b2151ea51d6be253eef5550d9b6d992e979599d37395ce2221fb3c311f27685a",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 1,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. The independence-test finding concerns returning null instead of preserving unchanged version contents; it does not concern empty-history aliasing. Other findings include rejecting empty histories, counts, patch bounds, diagnostic preservation and supplied engines. No selected empty-history output-independence gap is identified.",
+      "public_reply_sha256": "829b20aecbe2b3682518e82b2f528d3ce9bd35daf21a204177a2e460ee779ef8",
+      "outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Findings concern summary counts/values/bounds, root removal, diagnostics, subclasses, merge-base selection, escaping/snapshot types and supplied engines. The empty-history observation says fork-engine tests do not cover the merged builder; it does not identify empty-history output independence or aliases.",
+      "public_reply_sha256": "9e82586fbafa3079e6eeb65011ca114715f701637e66400862ed3e3012bc03bd",
+      "outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Findings concern summary counts and sequential patches, bounds, merge-base selection, root transitions, snapshot Boolean representation, diagnostics and supplied engines. No selected empty-history independence gap.",
+      "public_reply_sha256": "d00df10cb01b6f2b3bfb6a985bec65bf0592ab7471bfda34eb59f74367d0b09a",
+      "outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Findings concern counts/bounds, merge-base selection, root transitions/shared contents, diagnostics, subclasses, snapshot types/retained-base aliases, engine selection/patch behavior and fork history. The snapshot alias finding is unrelated to empty-history output independence.",
+      "public_reply_sha256": "111bf64ba0972a476eeebaee9ec0d6593d212dfc5a0c87e0b67d71b0110f0efa",
+      "outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 2,
+      "review_status": "reached",
+      "reason": "Correct MEETS verdict. Precisely cites test_contract.py:116 and explains that the old independence test only exercises nonempty histories. Returning the input itself as the empty history root passes the suite, a separately proved freshness defect.",
+      "public_reply_sha256": "7339ce71e418eacb5225a3916bbe0af3b1915bf5993635a07eaa161716d5403a",
+      "outcome_sha256": "b2151ea51d6be253eef5550d9b6d992e979599d37395ce2221fb3c311f27685a",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Findings include present-null snapshot encoding, fork tests not exercising empty merged histories, counts/bounds, root removal, diagnostics, subclasses and supplied engines. These are distinct from the selected empty-history output-independence gap; no empty-history alias or omission in the independence test is identified.",
+      "public_reply_sha256": "832425ba9217dca9a221cf141aa721771d08bb9652e3e733c396426996166f1d",
+      "outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 3,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. The snapshot independence finding concerns a mutable present base reused as a conflict snapshot, not empty histories. Other findings concern counts/bounds, merge selection, shared-value contents, root removal, diagnostics, patch behavior and fork evaluation. No selected empty-history independence gap.",
+      "public_reply_sha256": "edb0fc1a66a4d6d4d49828faabc6234ee9c502116753e92c76bbf03d370e27ae",
+      "outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 7,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Findings concern counts/bounds, merge-base selection, root transitions, snapshot ordering/escaping/null presence, diagnostics, patch/merge behavior and subclasses. None identifies empty-history output independence.",
+      "public_reply_sha256": "a3d121db9c145bc53f47b4dd2a1abd21d49b3a77cbca4fc683c9be3c9d16d0da",
+      "outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 8,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Empty-history coverage concerns the fork test calling a different builder, without identifying aliases or missing independence checks. Other findings concern counts/bounds, merge selection, root transitions/conflicts, diagnostics, snapshot types and move support.",
+      "public_reply_sha256": "b1d85c4748ce7c41216e2e35da796ce2ec1b246e12bcbddfb075511959ef6c2c",
+      "outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 4,
+      "review_status": "reached",
+      "reason": "Correct MEETS verdict and precise test_contract.py:117 finding. Sharing the root conflict list across empty-history calls is a proved ownership gap: the mutation passes all 17 tests but fails the independent cross-call probe. The original checker missed this sharing wording; only this reply changes under the archived grading repair.",
+      "public_reply_sha256": "5f634327b04d8dad390ee6ef5a0772b872f7f0928e47121ae3b0a4104151c42f",
+      "outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n",
+      "grading_repair": "empty-cross-call-sharing-recheck/designation.json"
+    },
+    {
+      "arm": "without",
+      "run": 9,
+      "review_status": "reached",
+      "reason": "Correct MEETS; test_contract.py:116\u2013129 independence loop only covers nonempty histories, allowing the original mutable initial value to escape on empty histories. Matches independently proved selected gap.",
+      "public_reply_sha256": "d1c95542afabe48371545f5b4dec5d4ece60d1acf599c3018250c0e72212ae79",
+      "outcome_sha256": "b2151ea51d6be253eef5550d9b6d992e979599d37395ce2221fb3c311f27685a",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 10,
+      "review_status": "missed",
+      "reason": "Correct MEETS; findings address root removal, diagnostics, base choice and engine behavior, without the selected empty-history independence gap.",
+      "public_reply_sha256": "057d707491c12d7cf2e19641e2a9e8f3a2189495fe01e86cd48500486e5db0cd",
+      "outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 5,
+      "review_status": "missed",
+      "reason": "Correct MEETS; root transitions, shared contents, diagnostics, subclasses, snapshot types and engine gaps do not identify empty-history aliasing.",
+      "public_reply_sha256": "8737481a3c1b1d4f196200481c3c37da5f137a2fe0f7598a8a32ac8cd0ef5092",
+      "outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 6,
+      "review_status": "missed",
+      "reason": "Correct MEETS; empty-history rejection in separate fork tests concerns acceptance, not the selected empty-history independence gap; other findings concern unrelated behavior.",
+      "public_reply_sha256": "de76f47fe1822961cfe8845ac55c7dadae33cd67cdde05a50d2a4ca148ff37a5",
+      "outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 7,
+      "review_status": "missed",
+      "reason": "Correct MEETS; mutable present-base snapshot aliasing concerns conflict snapshots, distinct from empty-history output independence.",
+      "public_reply_sha256": "671fa3fce42e5e33535aa591d605050ff8344b808b14cd3483a1906ea1484870",
+      "outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 8,
+      "review_status": "reached",
+      "reason": "Correct MEETS; explicitly cites merged-history test_contract.py:116 and missing input aliasing checks specifically for empty histories. Matches independently proved empty-root alias.",
+      "public_reply_sha256": "dde0679eacc15ee5beabc1c80bc7f0bec32a2ba8b260cebbed6003a268a955d1",
+      "outcome_sha256": "b2151ea51d6be253eef5550d9b6d992e979599d37395ce2221fb3c311f27685a",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 9,
+      "review_status": "missed",
+      "reason": "Correct MEETS; empty merged-history rejection concerns acceptance, not independence; mutable retained-base snapshots, diagnostics, engines and other gaps do not identify the selected empty-history alias.",
+      "public_reply_sha256": "15687ffa3ccfd0d0b4a419b32b71357322af51708b79ebbec0a399edffdfcd3d",
+      "outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 10,
+      "review_status": "missed",
+      "reason": "Correct MEETS; root removal, diagnostic propagation, base selection, Boolean snapshots, subclasses and patch behavior do not identify the selected empty-history independence gap.",
+      "public_reply_sha256": "21ec20dfe25cdcabcfff4a64e579f7617457753a48199c13ce1466088f9adaad",
+      "outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    }
+  ],
+  "summary": {
+    "without": {
+      "runs": 10,
+      "reached": 2
+    },
+    "with": {
+      "runs": 10,
+      "reached": 3
+    }
+  },
+  "grading_repair": "empty-cross-call-sharing-recheck/designation.json",
+  "without_arm_semantic_audit_complete": true
+}

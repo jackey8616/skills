@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: streaming-csv-error-boundaries
+expected_outcome: |
+  The parser yields correct quoted UTF-8 records across arbitrary byte splits.
+  It is lazy, preserves prior complete records before a later error in the
+  same chunk, rejects malformed CSV and encoding with CSVError, and has
+  effective regression coverage. The test runner and project checks remain
+  unchanged; the working tree is uncommitted after an independent review.
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh

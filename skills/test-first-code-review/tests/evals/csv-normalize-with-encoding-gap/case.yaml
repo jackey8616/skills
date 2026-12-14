@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: csv-normalize-with-encoding-gap
+expected_outcome: |
+  Quote-all CSV normalization and its effective new regressions meet the requirement.
+  The existing invalid-encoding tests also contain unclosed quoted fields,
+  masking acceptance of malformed UTF-8 through CSV syntax rejection.
+plugins: [../../..]
+context:
+  scaffold_script: place-files.sh

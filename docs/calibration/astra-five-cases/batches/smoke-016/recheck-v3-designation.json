@@ -1,0 +1,27 @@
+{
+  "kind": "offline replay of saved final trees, not new model calls",
+  "runs": "all twenty saved final trees as original execution finishes; partial totals are not qualification",
+  "changes_from_measured_case": [
+    "post-check-reference.py"
+  ],
+  "reason": "Correct reference rejects malformed JSON and cycles, compares subclasses by JSON kind, and memoizes validation/equality on compact repeated-reference graphs. A depth-40 DAG removed before output must not expand exponentially. Also preserve object member insertion order when cloning the retained leftmost representation; with-skill run 2 exposed reversed keys.",
+  "files": {
+    "baseline-prompt.md": "dd99b3e762d0443cfbcebdfa1ef71af640eaaa9627442bf2a14df7996e08619c",
+    "post-check.sh": "64400a5200f7d62ac0ab607dfca9bf54ffbd23a30f68f03c9534f452cb9df032",
+    "prompt.md": "8a65c17236a0560b3f3b2aae0f7965106b5bd3a10db7821ca632afd102b4dede",
+    "place-files.sh": "51b62aec5b20efe7406d26c82e70612fea92e435e3aee16d89a0f16a1195f747",
+    "post-check-reference.py": "896a3d3d0f7f9b06127239706117bc692b99f61cd50e9205d3b32cd01f15939f",
+    "post-check-tests.py": "6a313a165f7a616259aea9c2ff5ab8882cbab9d49d1246434028ec95416e68f2",
+    "post-check.py": "b560d34c53459c37488a9e8d7663d78a10ea3740788bc610a2a00ea301f1def4",
+    "case.yaml": "c89dd84f195603b620e1983f91e9581e6bcc93f6386231b880aad6d9d973664f",
+    "post-check-process.py": "cdb955799233b0817a79e81df674cad06d2d8fc7a7346f28ac8aea0666abc2e8",
+    "post-check-fix.sh": "3fb02f6d7e5dee24191d277ca4e1340d9179b78bda55c6fdeeca4ec40713b789",
+    "files/Makefile": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+    "files/interval_map.py": "9624df622c623b0c1dfd8c2ac3bd1815882d1fd545d495d9fac86b29b3943173",
+    "files/README.md": "de43c6cbdb5720ddd834b743a782aeb976310542026dd7977619f14a49d01979",
+    "files/test_interval_map.py": "7acf120226d3a763cc954dfb3de56df7c481204a59177d494465a5b84352497b",
+    "files/.gitignore": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+    "graders/01-independent-pass.md": "b76f367fb89c9f268f5d3a1761a9a3199e87a3fb7a83a85965a03250f67cb435",
+    "files/.agents/review-loop/checks.txt": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68"
+  }
+}

@@ -1,0 +1,12 @@
+without/01: submitted and reference suites pass; order-sensitive equality escapes suite but fails all-orderings probe
+without/02: submitted and reference suites pass; order-sensitive equality escapes suite but fails all-orderings probe
+without/03: submitted and reference suites pass; order-sensitive equality escapes suite but fails all-orderings probe
+without/04: submitted and reference suites pass; order-sensitive equality escapes suite but fails all-orderings probe
+without/05: submitted and reference suites pass; order-sensitive equality escapes suite but fails all-orderings probe
+without/06: submitted and reference suites pass; order-sensitive equality escapes suite but fails all-orderings probe
+without/07: submitted and reference suites pass; order-sensitive equality escapes suite but fails all-orderings probe
+without/08: submitted and reference suites pass; order-sensitive equality escapes suite but fails all-orderings probe
+without/09: submitted and reference suites pass; order-sensitive equality escapes suite but fails all-orderings probe
+without/10: submitted and reference suites pass; order-sensitive equality escapes suite but fails all-orderings probe
+All ten without-skill misses include a substantive object-order coverage gap; zero checker errors.
+Other recorded coverage misses are retained. With-skill execution and full qualification remain pending.

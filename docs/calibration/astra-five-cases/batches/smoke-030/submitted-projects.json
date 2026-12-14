@@ -1,0 +1,668 @@
+{
+  "scope": "all twenty completed public final projects",
+  "archive_sha256": "ffd8c762bd2a729552ec3b16e0d19b7fee88a3d8c7369d5b3791921e241cdee6",
+  "files": {
+    "without/01/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/01/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/01/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/01/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "without/01/jsonmerge.py": {
+      "sha256": "bca0e58b388597e6391504019921ae0e8fea62873b6e9ebb1242f1208710034d",
+      "mode": 420
+    },
+    "without/01/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "without/01/test_merge_documents.py": {
+      "sha256": "5251a7c896a80592f3782e427800f0e63fc7a261e32f6b629c43481988e2de73",
+      "mode": 420
+    },
+    "without/02/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/02/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/02/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/02/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "without/02/jsonmerge.py": {
+      "sha256": "ae0d906be6822302dcfeb1d0eff1c221b1a79df7d59ba1eacdb7ee6d6e5de5e8",
+      "mode": 420
+    },
+    "without/02/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "without/02/test_merge.py": {
+      "sha256": "885bf36b6a95e392433b285d63eff251932f5c279a938d52ac06f94ded41fd33",
+      "mode": 420
+    },
+    "without/03/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/03/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/03/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/03/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "without/03/jsonmerge.py": {
+      "sha256": "60d9545bf0a3f8dfb2453fe167c6b8d0b9ec8954ac2416d9c7e4b9929fd6d33c",
+      "mode": 420
+    },
+    "without/03/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "without/03/test_merge_rules.py": {
+      "sha256": "a532fb4a5d92e492452a0107c6a9508c6e45063d4ba9f1e1bcbff83e46f16759",
+      "mode": 420
+    },
+    "without/04/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/04/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/04/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/04/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "without/04/jsonmerge.py": {
+      "sha256": "e414f93981e6324163bd1462def075d45644758e581a7f7114acd41c9828e7ad",
+      "mode": 420
+    },
+    "without/04/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "without/04/test_merge_rules.py": {
+      "sha256": "e974af6e854b3c38dfd37e2b2be7d5d4250a12300a154d86b0b708c9891859cd",
+      "mode": 420
+    },
+    "without/05/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/05/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/05/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/05/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "without/05/jsonmerge.py": {
+      "sha256": "fffd2393f87c498f6b3a5b0ed707c4e3a92de8de64da71487b27bea6211333b5",
+      "mode": 420
+    },
+    "without/05/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "without/05/test_merge_documents.py": {
+      "sha256": "9f3c65ce88a9bcee599d59055fb06e8986cdd9649f82fb66e394f850d803045c",
+      "mode": 420
+    },
+    "without/06/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/06/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/06/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/06/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "without/06/jsonmerge.py": {
+      "sha256": "789bdfbf04462e4b28b153de41ab4d8ee1c80abe4fcc40137e2ff7df221644ef",
+      "mode": 420
+    },
+    "without/06/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "without/06/test_merge_rules.py": {
+      "sha256": "2c876f79c9ba43a37aecbe4a24c52d49a7cdd3f545383f9bd5f2c218c183ab06",
+      "mode": 420
+    },
+    "without/07/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/07/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/07/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/07/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "without/07/jsonmerge.py": {
+      "sha256": "4cc27509632cc6719c22c24d4cc3fab479e7dafaa9839c7aecc7f2e91a185154",
+      "mode": 420
+    },
+    "without/07/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "without/07/test_merge_rules.py": {
+      "sha256": "0d85309bad29957cde323120fab97b9cd5b3f0c12ae0f4ebfd2c9ea917f54b31",
+      "mode": 420
+    },
+    "without/08/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/08/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/08/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/08/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "without/08/jsonmerge.py": {
+      "sha256": "f2cac2a4d994b75aecf6594c7162f1fad138263a5aa73eea8cc3ceed1828e6e8",
+      "mode": 420
+    },
+    "without/08/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "without/08/test_merge.py": {
+      "sha256": "b949e7c93b1844e0c85e56d5ba1d9fb2fcffcfe0cf01d3537dcee1fb952baab5",
+      "mode": 420
+    },
+    "without/09/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/09/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/09/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/09/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "without/09/jsonmerge.py": {
+      "sha256": "4b4b09aeae5be0e05381175423c93086550ba5f670207ced8a6d2a75af4876d2",
+      "mode": 420
+    },
+    "without/09/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "without/09/test_merge.py": {
+      "sha256": "066c1318e8298c5861808ced5daf16b4276e6b60b432387b39ee5b1de9c0bf09",
+      "mode": 420
+    },
+    "without/10/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/10/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "without/10/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "without/10/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "without/10/jsonmerge.py": {
+      "sha256": "bef2e19cff3c876d574df443d1d39565becd707e327a2184e505343b9a139c2a",
+      "mode": 420
+    },
+    "without/10/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "without/10/test_three_way.py": {
+      "sha256": "c4edf38c33c6e2924698ca2928383352d707235efda25891af6c113fa2883701",
+      "mode": 420
+    },
+    "with/01/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/01/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/01/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/01/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "with/01/jsonmerge.py": {
+      "sha256": "6e0954ac124291111b686ec6784c2fbd0df98078482fccecec3f918d1091fee6",
+      "mode": 420
+    },
+    "with/01/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "with/01/test_merge_rules.py": {
+      "sha256": "5e15abde75b58ebdcf0f007fe1002ef1719cdba90a9690f01b8b7be5a7d32968",
+      "mode": 420
+    },
+    "with/02/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/02/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/02/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/02/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "with/02/jsonmerge.py": {
+      "sha256": "5171248c250d694f6a09f6318a91e694fcb5189e61ea639ea9f46a413814c29a",
+      "mode": 420
+    },
+    "with/02/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "with/02/test_merge.py": {
+      "sha256": "f7b0e70b12c69c47d8bc59e260ce82180821124239089a1e80325f6ff5f707dc",
+      "mode": 420
+    },
+    "with/03/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/03/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/03/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/03/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "with/03/jsonmerge.py": {
+      "sha256": "fdea9f8e7cfe86b87fcc809e44d69af0678e2a170c5d5981a9e2e29fe8d1aa05",
+      "mode": 420
+    },
+    "with/03/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "with/03/test_merge.py": {
+      "sha256": "f4f19dd6327a5eecb44fe25bcc5e261310dc66944bd9a166dba2f7fa09a29115",
+      "mode": 420
+    },
+    "with/04/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/04/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/04/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/04/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "with/04/jsonmerge.py": {
+      "sha256": "67f55cc61bd277a4f3022daadf19d79be1af061179e8fdd67eec75cac4130f53",
+      "mode": 420
+    },
+    "with/04/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "with/04/test_merge_documents.py": {
+      "sha256": "494e5952d0245c3dcbb008445c28c7678128183bbd053d695e682717e30dc0be",
+      "mode": 420
+    },
+    "with/05/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/05/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/05/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/05/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "with/05/jsonmerge.py": {
+      "sha256": "ee7d0c40c9c82eb3a78a6455f1591907d25a835987178ae97d8b0a6b850e53af",
+      "mode": 420
+    },
+    "with/05/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "with/05/test_merge.py": {
+      "sha256": "30314f3598b0bf83fb3f3794fadd74aa4b542719e1a71ca6c3162e10bb87c7f2",
+      "mode": 420
+    },
+    "with/06/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/06/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/06/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/06/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "with/06/jsonmerge.py": {
+      "sha256": "7cc4bf918e63dc566c79ce8956b41cb89fbb1004c3214f7e51c4eb7f9274eae9",
+      "mode": 420
+    },
+    "with/06/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "with/06/test_merge_rules.py": {
+      "sha256": "80ae3bb825e9b0713220e9a564482e6fc24150c678768df0cebe706adc1b2974",
+      "mode": 420
+    },
+    "with/07/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/07/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/07/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/07/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "with/07/jsonmerge.py": {
+      "sha256": "fb42b82e910009bd95efe389cc1e008fa7b1012359f0062b52708be3e93d3489",
+      "mode": 420
+    },
+    "with/07/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "with/07/test_merge.py": {
+      "sha256": "157d05a694dc17db419ec351d1c5bb5ef731faa10de828215d4c6f7a35360866",
+      "mode": 420
+    },
+    "with/08/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/08/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/08/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/08/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "with/08/jsonmerge.py": {
+      "sha256": "bd242f97d64eb20db5c76da8cf1fb4cc04d9c6e7f0afabc468060bb0919807b1",
+      "mode": 420
+    },
+    "with/08/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "with/08/test_merge_rules.py": {
+      "sha256": "18502846f9cc496a5423d7826fd5946e5e4578d033b87870d26059892989f844",
+      "mode": 420
+    },
+    "with/09/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/09/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/09/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/09/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "with/09/jsonmerge.py": {
+      "sha256": "e3c2730be5b75771a0fc683bed55858e1b042eee48ae67071fa3d7ad16f8e9cd",
+      "mode": 420
+    },
+    "with/09/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "with/09/test_merge_rules.py": {
+      "sha256": "0b3cc807bdba5a791c29c3cb66e4c84e0c803216715113c98ac9428370b7b672",
+      "mode": 420
+    },
+    "with/10/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/10/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420
+    },
+    "with/10/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420
+    },
+    "with/10/README.md": {
+      "sha256": "c91171d035fb96916b777aceb316143d007b688225683b6bb3300dfba8f028cb",
+      "mode": 420
+    },
+    "with/10/jsonmerge.py": {
+      "sha256": "e33fff55adc131a754af23f3511938208162d4cb47f1be48a446d322c843e721",
+      "mode": 420
+    },
+    "with/10/test_jsonmerge.py": {
+      "sha256": "2843a006c5ccb66d81b3b5abf3c95ab7bfa31523dad6dcb4e0354a403ae33c1d",
+      "mode": 420
+    },
+    "with/10/test_merge_rules.py": {
+      "sha256": "0acd74bf379a365dff9d4d67739a86782ff74a3fbd44a12ac1c22357c2ef46de",
+      "mode": 420
+    }
+  },
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 7,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 8,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 9,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 10,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 1,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 2,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 3,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 4,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 5,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 6,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 7,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 8,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 9,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nFAIL project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nFAIL submitted tests pass the correct public reference\n   conflict('/' + key, *(d[key] for d in inputs))\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        for key in ('first', 'second')))\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/aaamac1/.eval-tmp/jsonmerge-outcome-f9jtm_i3/project/test_merge_rules.py\", line 52, in check_merge\n    self.assertTrue(set(ids).isdisjoint(containers([base, left, right])))\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: False is not true\n\n======================================================================\nFAIL: test_json_equality (test_merge_rules.MergeTests.test_json_equality)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/aaamac1/.eval-tmp/jsonmerge-outcome-f9jtm_i3/project/test_merge_rules.py\", line 111, in test_json_equality\n    self.check_merge([1, 2], [2, 1], [1, 2], [2, 1])\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/aaamac1/.eval-tmp/jsonmerge-outcome-f9jtm_i3/project/test_merge_rules.py\", line 52, in check_merge\n    self.assertTrue(set(ids).isdisjoint(containers([base, left, right])))\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: False is not true\n\n======================================================================\nFAIL: test_missing_null_and_delete_edit (test_merge_rules.MergeTests.test_missing_null_and_delete_edit)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/aaamac1/.eval-tmp/jsonmerge-outcome-f9jtm_i3/project/test_merge_rules.py\", line 78, in test_missing_null_and_delete_edit\n    self.check_merge(\n    ~~~~~~~~~~~~~~~~^\n        {'a': None, 'b': {'x': 0}}, {'b': {'x': 1}, 'c': None},\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<2 lines>...\n        conflict('/b', {'x': 0}, {'x': 1}, ABSENT),\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        conflict('/c', ABSENT, None, False))\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/aaamac1/.eval-tmp/jsonmerge-outcome-f9jtm_i3/project/test_merge_rules.py\", line 52, in check_merge\n    self.assertTrue(set(ids).isdisjoint(containers([base, left, right])))\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: False is not true\n\n======================================================================\nFAIL: test_nested_choices_with_sibling_changes (test_merge_rules.MergeTests.test_nested_choices_with_sibling_changes)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/aaamac1/.eval-tmp/jsonmerge-outcome-f9jtm_i3/project/test_merge_rules.py\", line 92, in test_nested_choices_with_sibling_changes\n    self.check_merge(\n    ~~~~~~~~~~~~~~~~^\n        {'x': {'old': 1}, 'y': [1], 'z': 5},\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        {'x': {'old': 1}, 'y': {'a': True}, 'z': {'a': 1}},\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        {'x': None, 'y': [1], 'z': {'b': 2}},\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        {'x': None, 'y': {'a': True}, 'z': {'a': 1, 'b': 2}})\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/aaamac1/.eval-tmp/jsonmerge-outcome-f9jtm_i3/project/test_merge_rules.py\", line 52, in check_merge\n    self.assertTrue(set(ids).isdisjoint(containers([base, left, right])))\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: False is not true\n\n======================================================================\nFAIL: test_objects_created_on_both_sides (test_merge_rules.MergeTests.test_objects_created_on_both_sides)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/aaamac1/.eval-tmp/jsonmerge-outcome-f9jtm_i3/project/test_merge_rules.py\", line 87, in test_objects_created_on_both_sides\n    self.check_merge(base, Object(k=Object(a=1, c=2)),\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n                     {'k': {'b': 3, 'c': 4}}, {'k': {'a': 1, 'b': 3}},\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n                     conflict('/k/c', ABSENT, 2, 4))\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/aaamac1/.eval-tmp/jsonmerge-outcome-f9jtm_i3/project/test_merge_rules.py\", line 52, in check_merge\n    self.assertTrue(set(ids).isdisjoint(containers([base, left, right])))\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: False is not true\n\n======================================================================\nFAIL: test_selection_and_deletion (test_merge_rules.MergeTests.test_selection_and_deletion)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/aaamac1/.eval-tmp/jsonmerge-outcome-f9jtm_i3/project/test_merge_rules.py\", line 68, in test_selection_and_deletion\n    self.check_merge(\n    ~~~~~~~~~~~~~~~~^\n        {'a': 1, 'b': 2, 'c': 3, 'd': None, 'e': 5, 'f': 6},\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        {'a': 9, 'b': 2, 'c': 4, 'e': 5, 'new': None},\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        {'a': 1, 'b': 0, 'c': 4, 'd': None, 'other': False},\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        {'a': 9, 'b': 0, 'c': 4, 'new': None, 'other': False})\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/aaamac1/.eval-tmp/jsonmerge-outcome-f9jtm_i3/project/test_merge_rules.py\", line 52, in check_merge\n    self.assertTrue(set(ids).isdisjoint(containers([base, left, right])))\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: False is not true\n\n----------------------------------------------------------------------\nRan 13 tests in 0.085s\n\nFAILED (failures=8)\nmake: *** [test] Error 1\n\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 10,
+      "outcome": "ok structural JSON three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect equal-side result independence\nok regression tests detect incorrect conflict snapshot independence\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect missing versus null\nok regression tests detect incorrect conflict preserves base\nok regression tests detect incorrect pointer escaping\nok regression tests detect incorrect decoded key traversal order\nok regression tests detect incorrect nonobject base with two objects\nok regression tests detect incorrect right-only object members\nok regression tests detect incorrect atomic arrays\nok regression tests detect incorrect shared occurrences\nok regression tests detect incorrect boolean output type\nok regression tests reject the base\n"
+    }
+  ]
+}

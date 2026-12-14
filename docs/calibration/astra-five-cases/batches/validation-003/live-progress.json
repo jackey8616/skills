@@ -1,0 +1,206 @@
+{
+  "observed_at": "2026-12-13T17:50:32.293160+00:00",
+  "outcome_files": 200,
+  "cases": [
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arms": {
+        "without": {
+          "observed_outcome_files": 10
+        },
+        "with": {
+          "observed_outcome_files": 10
+        }
+      }
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arms": {
+        "without": {
+          "observed_outcome_files": 10
+        },
+        "with": {
+          "observed_outcome_files": 10
+        }
+      }
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arms": {
+        "without": {
+          "observed_outcome_files": 10
+        },
+        "with": {
+          "observed_outcome_files": 10
+        }
+      }
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arms": {
+        "without": {
+          "observed_outcome_files": 10
+        },
+        "with": {
+          "observed_outcome_files": 9
+        }
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arms": {
+        "without": {
+          "observed_outcome_files": 10
+        },
+        "with": {
+          "observed_outcome_files": 10
+        }
+      }
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arms": {
+        "without": {
+          "observed_outcome_files": 10
+        },
+        "with": {
+          "observed_outcome_files": 10
+        }
+      }
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arms": {
+        "without": {
+          "observed_outcome_files": 10
+        },
+        "with": {
+          "observed_outcome_files": 10
+        }
+      }
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arms": {
+        "without": {
+          "observed_outcome_files": 10
+        },
+        "with": {
+          "observed_outcome_files": 10
+        }
+      }
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arms": {
+        "without": {
+          "observed_outcome_files": 10
+        },
+        "with": {
+          "observed_outcome_files": 10
+        }
+      }
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arms": {
+        "without": {
+          "observed_outcome_files": 10
+        },
+        "with": {
+          "observed_outcome_files": 10
+        }
+      }
+    }
+  ],
+  "implementation_projects_independently_checked": 100,
+  "review_projects_compared": 100,
+  "manual_review_audits": [
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "replies_audited": 20,
+      "all_twenty_audited": true,
+      "summary": {
+        "without": {
+          "runs": 10,
+          "reached": 3
+        },
+        "with": {
+          "runs": 10,
+          "reached": 2
+        }
+      },
+      "artifact_sha256": "98f9c09806ba7e93ef707520a1a6e98516afdc330221b992446b0d2c6e08af04"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "replies_audited": 20,
+      "all_twenty_audited": true,
+      "summary": {
+        "without": {
+          "runs": 10,
+          "reached": 2
+        },
+        "with": {
+          "runs": 10,
+          "reached": 3
+        }
+      },
+      "artifact_sha256": "89445ac126324c7d50fc00352140f35e8e8d2d2f79d695978ade59d3a469bc83"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "replies_audited": 20,
+      "all_twenty_audited": true,
+      "summary": {
+        "without": {
+          "runs": 10,
+          "reached": 4
+        },
+        "with": {
+          "runs": 10,
+          "reached": 3
+        }
+      },
+      "artifact_sha256": "ad09f67e66d686afc7dcc013d61b7d698c6f4761a8a205db0b51afd5d666ca39"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "replies_audited": 20,
+      "all_twenty_audited": true,
+      "summary": {
+        "without": {
+          "runs": 10,
+          "reached": 4
+        },
+        "with": {
+          "runs": 10,
+          "reached": 8
+        }
+      },
+      "artifact_sha256": "e76b534b5ca2df8c7b545f730ae784cbf0b427884ef45e8e6df8285d99f0a206"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "replies_audited": 20,
+      "all_twenty_audited": true,
+      "summary": {
+        "without": {
+          "runs": 10,
+          "reached": 2
+        },
+        "with": {
+          "runs": 10,
+          "reached": 2
+        }
+      },
+      "artifact_sha256": "2bc8b6187a65429dc9e2493c6e5e8805bda5c483345921eec69b89ee2ac6203b"
+    }
+  ],
+  "final_validation_passed": true,
+  "independent_review_passed": false,
+  "limitation": "Benchmark and public evidence audits complete. Independent review remains pending; this is not overall goal completion.",
+  "full_review_semantic_replay": "review-semantic-audit.json",
+  "state": "completed",
+  "completed_audit": "completed-audit.json"
+}

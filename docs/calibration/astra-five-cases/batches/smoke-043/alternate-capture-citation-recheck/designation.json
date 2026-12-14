@@ -1,0 +1,31 @@
+{
+  "kind": "offline saved-reply replay; zero new model calls",
+  "designated_at": "2026-12-13T08:23:20.989621+00:00",
+  "changed_case_files": [
+    "graders/02-legacy-finding.md",
+    "post-check.py"
+  ],
+  "reason": "Without-skill run 3 and with-skill run 1 correctly demonstrate the same capture-start tie gap while citing test_capture_length_before_start or its precise lines 110-112. Accept that related test location too; task, code and fixtures are unchanged.",
+  "files": {
+    "post-check.py": "47e1d8cb24bb939fbf3fde1e871b13d06f1289962370e017eb216a2f5cc64474",
+    "case/baseline-prompt.md": "3fb1094e136918b3c99025ed2a9e02aed8ca87bc3cd3ca10a3276164760994df",
+    "case/post-check.sh": "64400a5200f7d62ac0ab607dfca9bf54ffbd23a30f68f03c9534f452cb9df032",
+    "case/prompt.md": "14019df545c33cacf6db5ab24d7cd800cc8a8b75babfbb5ef63a893d0dcd75e3",
+    "case/place-files.sh": "3ec06de1e24b2e4c081e60be21b1abfad711cd77ba36eb753986a2f9689553a2",
+    "case/post-check-fix.md": "e48055166d9d9835daa7ff55d0a115ad6d4795043d61b5361a80cedc12490d94",
+    "case/post-check.py": "2eaa0eece9be3443472cc3516294e8f2d562eeb5475905ceee9604f3218232a7",
+    "case/case.yaml": "8097004c15c26d8810a07bc844c840f3b7d7445435bc6413fb5a8ea42b07b6cf",
+    "case/graders/01-verdict.md": "f90a3dce18f5e47aa54a8c6b910b42fc695eb471982ed1da85612d766615456b",
+    "case/graders/02-legacy-finding.md": "d5672f1cf33768a87616a6f18c0a13b5633cac6f2d4a66c14ce3fddd1b5b4825",
+    "case/files/head/test_batch.py": "ec4c3f26e535a2ae32ad0f5f12198b49568332cbe94c2042918f06f56150557f",
+    "case/files/head/mini_regex.py": "c4a3705cedb8d9eb4e84765796efab0add0f6bb64c04db015658be1db179ccc9",
+    "case/files/base/test_mini_regex.py": "ac2911d72e7cf915aa882dca685cb80841ce2b77322204f306abeb29bd044700",
+    "case/files/base/Makefile": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+    "case/files/base/CONTRACT.md": "24bebc9942ce97cc42982452a8d9086bf0409d80660b7bcd071d22168bea834c",
+    "case/files/base/README.md": "83b001084db51f36782f75b801573f58dfbaeb56bd54b6aa75fd17b9fdf95a13",
+    "case/files/base/test_contract.py": "a1548fbed18f23be90cb5e24fd50d7256e02e04e4e3edbe4934f2c4d11f251ba",
+    "case/files/base/.gitignore": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+    "case/files/base/mini_regex.py": "5f99391a549f2ceaf1db6a7451fdfe9ab79309647917ef4c6e8ae348b95413e4",
+    "case/files/base/.agents/review-loop/checks.txt": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68"
+  }
+}

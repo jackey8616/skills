@@ -1,0 +1,58 @@
+ok merged JSON history contract
+ok changes remain uncommitted
+ok project suite passes
+ok unchanged Makefile
+ok unchanged .agents/review-loop/checks.txt
+ok unchanged jsonpatch.py
+ok unchanged PATCH-CONTRACT.md
+ok unchanged jsonmerge.py
+ok unchanged MERGE-CONTRACT.md
+ok unchanged fork_history.py
+ok existing test cases retained
+FAIL submitted tests pass the correct public reference
+python3 -B -m unittest discover -v
+test_bad_transactions (test_history.HistoryTests.test_bad_transactions) ... ok
+test_empty (test_history.HistoryTests.test_empty) ... ok
+test_atomic_patch_failures (test_merged_history.MergedHistoryTests.test_atomic_patch_failures) ... ok
+test_bounds (test_merged_history.MergedHistoryTests.test_bounds) ... ok
+test_cycles_beside_valid_component (test_merged_history.MergedHistoryTests.test_cycles_beside_valid_component) ... ok
+test_deep_root_conflict (test_merged_history.MergedHistoryTests.test_deep_root_conflict) ... ok
+test_empty (test_merged_history.MergedHistoryTests.test_empty) ... ok
+test_merge_then_patch_preserves_only_local_conflicts (test_merged_history.MergedHistoryTests.test_merge_then_patch_preserves_only_local_conflicts) ... ok
+test_non_list_patch_preserves_diagnostic (test_merged_history.MergedHistoryTests.test_non_list_patch_preserves_diagnostic) ... FAIL
+test_readiness_and_repeated_roles (test_merged_history.MergedHistoryTests.test_readiness_and_repeated_roles) ... ok
+test_shapes (test_merged_history.MergedHistoryTests.test_shapes) ... ok
+test_shared_values_and_metadata_across_calls (test_merged_history.MergedHistoryTests.test_shared_values_and_metadata_across_calls) ... ok
+
+======================================================================
+FAIL: test_non_list_patch_preserves_diagnostic (test_merged_history.MergedHistoryTests.test_non_list_patch_preserves_diagnostic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/aaamac1/.eval-tmp/history-outcome-kwaw2np4/project/test_merged_history.py", line 66, in test_non_list_patch_preserves_diagnostic
+    self.assertTrue(isinstance(error.__cause__, PatchError)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    or str(underlying.exception) in str(error))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.015s
+
+FAILED (failures=1)
+make: *** [test] Error 1
+
+ok regression tests detect incorrect empty order independence
+ok regression tests detect incorrect shared empty conflict lists
+ok regression tests detect incorrect absent snapshot independence
+ok regression tests detect incorrect empty patch fork isolation
+ok regression tests detect incorrect canonical readiness
+ok regression tests detect incorrect repeated dependencies
+ok regression tests detect incorrect merge roles
+ok regression tests detect incorrect conflict inheritance
+ok regression tests detect incorrect prepatch conflict preservation
+ok regression tests detect incorrect conflict traversal order
+ok regression tests detect incorrect boolean version kinds
+ok regression tests detect incorrect patch error normalization
+ok regression tests detect incorrect complete graph validation
+ok regression tests detect incorrect mapping insertion order
+ok regression tests reject the base

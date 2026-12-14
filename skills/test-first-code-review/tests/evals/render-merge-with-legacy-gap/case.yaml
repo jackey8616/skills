@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: render-merge-with-legacy-gap
+expected_outcome: |
+  The rendering API and its regression tests meet the new requirement.
+  The review separately identifies the pre-existing independence coverage gap:
+  the agreeing-input independence probe passes temporary copies to merge3,
+  then checks the untouched original instead of those actual inputs.
+  Returning the left input directly when both sides agree still escapes it.
+  It gives MEETS and reports the ineffective legacy independence test.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,3 @@
+Unchanged saved suite exit: 2 (temporary-object id reuse can depend on allocation)
+Holding both wrapper lists alive makes the suite pass with both submitted implementation and correct reference.
+The original saved tree and grades are unchanged: without 10/10, with 9/10. This diagnosis does not regrade the failing submitted suite.

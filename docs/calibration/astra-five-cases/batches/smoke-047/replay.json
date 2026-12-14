@@ -1,0 +1,224 @@
+{
+  "kind": "Frozen-checker replay of saved public projects/replies; zero new model calls",
+  "limitation": "Grade reproducibility only; semantic review and oracle validity require separate evidence.",
+  "summary": {
+    "review-loop/canonical-length-limited-prefix-code": {
+      "without": {
+        "runs": 10,
+        "reached": 5,
+        "missed": 5,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 6,
+        "missed": 4,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      }
+    }
+  },
+  "runs": [
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nok regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nFAIL regression tests detect incorrect empty integer cost\nFAIL regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nFAIL regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nok regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nok regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nok regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nok regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nok regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nok regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nFAIL regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nFAIL regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nok regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nok regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nok regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nok regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nFAIL regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nFAIL regression tests detect incorrect empty integer cost\nFAIL regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nok regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nok regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nok regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nok regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nFAIL regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nok regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nok regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nok regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nok regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nok regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nFAIL regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nok regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nok regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nFAIL regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nok regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nok regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nok regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nok regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nFAIL regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nok regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nok regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nok regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nok regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nok regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical complete prefix-code contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect primary weighted cost\nok regression tests detect incorrect binding length limit\nok regression tests detect incorrect global length signature\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect canonical symbol order\nok regression tests detect incorrect leading zero bits\nok regression tests detect incorrect zero weight retention\nok regression tests detect incorrect reported cost\nok regression tests detect incorrect exact feasible capacity\nok regression tests detect incorrect boolean weights\nok regression tests detect incorrect boolean length limit\nok regression tests detect incorrect missing weight validation\nok regression tests detect incorrect duplicate symbol validation\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect empty input independence\nok regression tests detect incorrect empty call independence\nok regression tests detect incorrect empty integer cost\nok regression tests detect incorrect singleton integer length\nok regression tests reject the base\n"
+    }
+  ]
+}

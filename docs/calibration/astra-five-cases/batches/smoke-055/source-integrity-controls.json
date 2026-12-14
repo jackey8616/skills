@@ -1,0 +1,39 @@
+{
+  "kind": "Isolated positive and negative controls for generated-cache source assessment",
+  "model_calls": 0,
+  "python": "3.14.6",
+  "auditor_sha256": "070860cebf128421992ab82cd0cc0d63324110ba40b2a07f602e59edea72b815",
+  "runs": [
+    {
+      "control": "matching generated cache and unchanged declared sources",
+      "expected_success": true,
+      "exit_code": 0,
+      "output": "All 92 declared sources unchanged; sole added cache exactly matches compiled frozen source. Raw flag preserved as false.\n"
+    },
+    {
+      "control": "changed declared source rejected",
+      "expected_success": false,
+      "exit_code": 1,
+      "output": "Traceback (most recent call last):\n  File \"/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp2dc14m8x/source-integrity-audit.py\", line 37, in <module>\n    assert path.read_bytes() == data and path.stat().st_mode & 0o777 == member.mode\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+    },
+    {
+      "control": "additional manifest difference rejected",
+      "expected_success": false,
+      "exit_code": 1,
+      "output": "Traceback (most recent call last):\n  File \"/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp2dc14m8x/source-integrity-audit.py\", line 24, in <module>\n    assert comparison == before, 'Any other source difference invalidates this narrow cache assessment'\n           ^^^^^^^^^^^^^^^^^^^^\nAssertionError: Any other source difference invalidates this narrow cache assessment\n"
+    },
+    {
+      "control": "different cached code rejected even with matching recorded cache hash",
+      "expected_success": false,
+      "exit_code": 1,
+      "output": "Traceback (most recent call last):\n  File \"/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp2dc14m8x/source-integrity-audit.py\", line 51, in <module>\n    assert cached_code == compiled_code\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+    },
+    {
+      "control": "restored valid evidence passes",
+      "expected_success": true,
+      "exit_code": 0,
+      "output": "All 92 declared sources unchanged; sole added cache exactly matches compiled frozen source. Raw flag preserved as false.\n"
+    }
+  ],
+  "limitation": "Control fixtures only; no measured snapshot, raw report or submitted project was modified."
+}

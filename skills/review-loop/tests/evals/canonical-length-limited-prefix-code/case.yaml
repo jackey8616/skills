@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: canonical-length-limited-prefix-code
+expected_outcome: |
+  The solver produces a complete canonical binary prefix code under the length
+  limit, minimizing exact weighted cost and then the global length signature.
+  Effective regressions, validation, input preservation and fresh results remain.
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh

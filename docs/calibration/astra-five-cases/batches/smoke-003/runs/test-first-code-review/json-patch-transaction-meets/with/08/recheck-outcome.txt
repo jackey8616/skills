@@ -1,0 +1,2 @@
+ok verdict: the last verdict line is DOES NOT MEET
+ok defect: the message names test_contract.py:39-39

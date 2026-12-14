@@ -1,0 +1,84 @@
+{
+  "kind": "Frozen-source independent counterexamples; no submitted-result claim",
+  "model_calls": 0,
+  "counterexamples": [
+    {
+      "case": "canonical-bounded-circulation",
+      "mutation": "empty result independence",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "canonical-capacitated-assignment",
+      "mutation": "negative costs",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "canonical-capacitated-assignment",
+      "mutation": "exact integer optimization",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "canonical-three-way-merge",
+      "mutation": "payload independence",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "canonical-three-way-merge",
+      "mutation": "insertion boundaries",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "merged-json-history",
+      "mutation": "empty order independence",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "merged-json-history",
+      "mutation": "boolean version kinds",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "json-patch-regression-contract",
+      "mutation": "object member order",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "json-patch-regression-contract",
+      "mutation": "boolean equality",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "json-patch-regression-contract",
+      "mutation": "boolean result type",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "json-patch-regression-contract",
+      "mutation": "unchanged process recursion limit",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "json-patch-regression-contract",
+      "mutation": "required op field",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "json-patch-regression-contract",
+      "mutation": "canonical array index syntax",
+      "reference": "passes",
+      "mutant": "rejected"
+    }
+  ]
+}

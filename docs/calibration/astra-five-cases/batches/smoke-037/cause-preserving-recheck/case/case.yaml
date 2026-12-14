@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: merged-json-history
+expected_outcome: |
+  The merged dependency graph preserves canonical order, per-merge conflict
+  provenance and independent values and metadata, with effective regressions.
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh

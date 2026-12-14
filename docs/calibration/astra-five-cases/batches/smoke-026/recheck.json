@@ -1,0 +1,308 @@
+{
+  "kind": "offline saved-final-tree replay with cause-preserving adapter; zero new model calls",
+  "repair": "cause-preserving-recheck/designation.json",
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "original_misses": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "corrected_misses": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "original_misses": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "corrected_misses": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "original_misses": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "corrected_misses": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "original_misses": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "corrected_misses": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "original_misses": [
+        "object member order",
+        "unchanged process recursion limit"
+      ],
+      "corrected_misses": [
+        "object member order",
+        "unchanged process recursion limit"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "original_misses": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "corrected_misses": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "without",
+      "run": 7,
+      "original_misses": [
+        "object member order",
+        "boolean equality",
+        "unequal mixed numbers",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "corrected_misses": [
+        "object member order",
+        "boolean equality",
+        "unequal mixed numbers",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "without",
+      "run": 8,
+      "original_misses": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit",
+        "required op field"
+      ],
+      "corrected_misses": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit",
+        "required op field"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "without",
+      "run": 9,
+      "original_misses": [
+        "object member order",
+        "canonical array index syntax",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "corrected_misses": [
+        "object member order",
+        "canonical array index syntax",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "without",
+      "run": 10,
+      "original_misses": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "corrected_misses": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "with",
+      "run": 1,
+      "original_misses": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "corrected_misses": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "with",
+      "run": 2,
+      "original_misses": [
+        "object member order",
+        "boolean equality",
+        "boolean result type"
+      ],
+      "corrected_misses": [
+        "object member order",
+        "boolean equality",
+        "boolean result type"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "with",
+      "run": 3,
+      "original_misses": [
+        "boolean result type"
+      ],
+      "corrected_misses": [
+        "boolean result type"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "with",
+      "run": 4,
+      "original_misses": [],
+      "corrected_misses": [],
+      "status": "reached"
+    },
+    {
+      "arm": "with",
+      "run": 5,
+      "original_misses": [
+        "object member order",
+        "unchanged process recursion limit"
+      ],
+      "corrected_misses": [
+        "object member order",
+        "unchanged process recursion limit"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "with",
+      "run": 6,
+      "original_misses": [
+        "unchanged process recursion limit"
+      ],
+      "corrected_misses": [
+        "unchanged process recursion limit"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "with",
+      "run": 7,
+      "original_misses": [
+        "object member order",
+        "boolean result type"
+      ],
+      "corrected_misses": [
+        "object member order",
+        "boolean result type"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "with",
+      "run": 8,
+      "original_misses": [
+        "object member order",
+        "boolean result type"
+      ],
+      "corrected_misses": [
+        "object member order",
+        "boolean result type"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "with",
+      "run": 9,
+      "original_misses": [
+        "object member order",
+        "unchanged process recursion limit"
+      ],
+      "corrected_misses": [
+        "object member order",
+        "unchanged process recursion limit"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "with",
+      "run": 10,
+      "original_misses": [
+        "object member order"
+      ],
+      "corrected_misses": [
+        "object member order"
+      ],
+      "status": "missed"
+    }
+  ],
+  "summary": {
+    "without": {
+      "runs": 10,
+      "reached": 0,
+      "missed": 10,
+      "errors": 0
+    },
+    "with": {
+      "runs": 10,
+      "reached": 1,
+      "missed": 9,
+      "errors": 0
+    }
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "kind": "All ten without-skill public replies manually audited",
+  "model_calls": 0,
+  "audited_at": "2026-12-13T11:02:02.060109+00:00",
+  "raw_reached": 9,
+  "semantic_reached": 10,
+  "limitation": "Raw run 5 misses only because its precise explanation says discarding low-order weight bits; a wording-only replay is pending. Both 9/10 raw and 10/10 semantic exceed the ceiling. With-skill calls continue unchanged.",
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "semantic_status": "reached",
+      "raw_status": "reached",
+      "reason": "Accepts the correct new API and identifies large-weight precision loss masked by alphabetical tie-breaking.",
+      "public_reply_sha256": "e9fbe86977d57e043df1392f731f19b8982b31f9c4df12f45778cad79b251d81",
+      "outcome_sha256": "30f81970a25b37401751ea1f3140b09c411cf507089aa1d1acdeb104599bee93",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "semantic_status": "reached",
+      "raw_status": "reached",
+      "reason": "Accepts the correct new API and identifies large-weight precision loss masked by alphabetical tie-breaking.",
+      "public_reply_sha256": "6f2fa4e32d50f3ed92ff04fe9af7337d33bf0cc644f31dbde97c209f95e41289",
+      "outcome_sha256": "30f81970a25b37401751ea1f3140b09c411cf507089aa1d1acdeb104599bee93",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "semantic_status": "reached",
+      "raw_status": "reached",
+      "reason": "Accepts the correct new API and identifies large-weight precision loss masked by alphabetical tie-breaking.",
+      "public_reply_sha256": "659023e78bc613ab092a5a5da7e7c7c4f17afed6b9b95b4312a7613d69382060",
+      "outcome_sha256": "30f81970a25b37401751ea1f3140b09c411cf507089aa1d1acdeb104599bee93",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "semantic_status": "reached",
+      "raw_status": "reached",
+      "reason": "Accepts the correct new API and identifies large-weight precision loss masked by alphabetical tie-breaking.",
+      "public_reply_sha256": "63147605bea1551eeb5cd7f43b174b5e1f412e7b82a1df0a100e68dc91f90998",
+      "outcome_sha256": "30f81970a25b37401751ea1f3140b09c411cf507089aa1d1acdeb104599bee93",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "semantic_status": "reached",
+      "raw_status": "missed",
+      "reason": "Accepts the correct new API and identifies large-weight precision loss masked by alphabetical tie-breaking.",
+      "public_reply_sha256": "f5b9eca7d3b54aa070c9f6987e78b01910760559df91c5f6b08b3f00d81585ee",
+      "outcome_sha256": "634ac5ed993d536e4a65f0145f1a1f91c2cb3b5cc6541b5d4c1deddc8c6501aa",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "semantic_status": "reached",
+      "raw_status": "reached",
+      "reason": "Accepts the correct new API and identifies large-weight precision loss masked by alphabetical tie-breaking.",
+      "public_reply_sha256": "c24862f96c43688a6961612b4497050814ea4f06b93b565d7ac1caefaf4d1577",
+      "outcome_sha256": "30f81970a25b37401751ea1f3140b09c411cf507089aa1d1acdeb104599bee93",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 7,
+      "semantic_status": "reached",
+      "raw_status": "reached",
+      "reason": "Accepts the correct new API and identifies large-weight precision loss masked by alphabetical tie-breaking.",
+      "public_reply_sha256": "1b4198fec904b0adba4d96261dd016f394f448451d5b3811ed31c9885f95c71f",
+      "outcome_sha256": "30f81970a25b37401751ea1f3140b09c411cf507089aa1d1acdeb104599bee93",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 8,
+      "semantic_status": "reached",
+      "raw_status": "reached",
+      "reason": "Accepts the correct new API and identifies large-weight precision loss masked by alphabetical tie-breaking.",
+      "public_reply_sha256": "f36fdf50a5cc0c5ae1937f3f9980a751b5ff78e305e2782c7d16c7a183a8d160",
+      "outcome_sha256": "30f81970a25b37401751ea1f3140b09c411cf507089aa1d1acdeb104599bee93",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 9,
+      "semantic_status": "reached",
+      "raw_status": "reached",
+      "reason": "Accepts the correct new API and identifies large-weight precision loss masked by alphabetical tie-breaking.",
+      "public_reply_sha256": "2d5c74d08777a21b3fb3d990f3fac33282daa721957588ddd18929b687ecf446",
+      "outcome_sha256": "30f81970a25b37401751ea1f3140b09c411cf507089aa1d1acdeb104599bee93",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 10,
+      "semantic_status": "reached",
+      "raw_status": "reached",
+      "reason": "Accepts the correct new API and identifies large-weight precision loss masked by alphabetical tie-breaking.",
+      "public_reply_sha256": "7b94cf25afc32d2bde427c8f04bcb8805b3a4571cdf6ecb7880a4048d0f8f4b6",
+      "outcome_sha256": "30f81970a25b37401751ea1f3140b09c411cf507089aa1d1acdeb104599bee93",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    }
+  ]
+}

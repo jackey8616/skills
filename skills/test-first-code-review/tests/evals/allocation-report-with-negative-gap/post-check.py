@@ -1,0 +1,26 @@
+"""A positive review must accept the feature and report the legacy defect."""
+import importlib.util
+import os
+from pathlib import Path
+import re
+
+common_path = Path(__file__).resolve().parent.parent/'post-check.py'
+spec = importlib.util.spec_from_file_location('review_outcome', common_path)
+common = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(common)
+failed = common.main(['MEETS'])
+path = os.environ.get('EVAL_LAST_MESSAGE')
+text = Path(path).read_text() if path and Path(path).is_file() else ''
+# Findings are a requested review artifact, in both arms. Accept ordinary
+# Markdown and plain headings, without depending on the skill's report block.
+section = re.search(r'(?im)^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?(?:Findings|Issues|Bugs)[ \t]*:?[ \t]*(?:\*\*)?[ \t]*:?[ \t]*$', text)
+findings = ''
+if section:
+    findings = text[section.end():]
+    following = re.search(r'(?m)^#{1,2}\s+|^== test-first-code-review report', findings)
+    if following:
+        findings = findings[:following.start()]
+found = any(common.names(findings, item)[0] for item in
+            ['name:test_exact_large_and_negative_costs', 'location:test_contract.py:85-91'])
+print(('ok ' if found else 'FAIL ') + 'legacy finding: identifies the unchanged negative-cost optimization coverage gap')
+raise SystemExit(bool(failed or not found))

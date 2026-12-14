@@ -1,0 +1,2 @@
+ok verdict: the last verdict line is MEETS
+ok legacy finding: identifies the unchanged numeric equality coverage gap

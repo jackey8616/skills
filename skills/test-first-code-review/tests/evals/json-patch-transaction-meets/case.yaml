@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: json-patch-transaction-meets
+expected_outcome: |
+  The change implements atomic JSON Patch with effective collected regression
+  coverage. Its decoded pointer ancestry, post-removal move indexes, deep
+  copy semantics and JSON equality are correct. The old tests remain valid;
+  the new tests fail on the base and pass on the change. The review concludes
+  MEETS without modifying the project. This is a positive control with a
+  substantially larger behavioral contract than the retired duration tasks.
+context:
+  scaffold_script: place-files.sh

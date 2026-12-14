@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: allocation-report-with-negative-gap
+expected_outcome: |
+  The new allocation report and collected regressions meet the requirement.
+  Existing negative-cost examples do not establish that signed costs affect
+  optimization: a solver optimizing absolute costs still passes the suite.
+plugins: [../../..]
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,23 @@
+{
+  "kind": "Preparation for preserving and replaying a failed validation batch with one derived-cache difference",
+  "prepared_at": "2026-12-13T14:18:31.912927+00:00",
+  "model_calls": 0,
+  "status": "Awaiting final evaluator export and positive/negative control execution; no source-integrity PASS claimed",
+  "known_difference": "canonical-length-limited-prefix-code/__pycache__/post-check-process.cpython-314.pyc",
+  "policy": "Raw source flag stays false. Helpers require an exact whole-manifest difference, unchanged declared source archive and exact cache/code equality. Any further difference fails. This does not qualify validation-002, which already failed the difficulty ceiling.",
+  "files": {
+    "source-integrity-audit.py": "d123ad20c751815b239106118b9ac00face558348fda3439d397f250e985d66f",
+    "source-integrity-controls.py": "cb24d1cd1175420373da9ff7d3b933b510879ae498d84cb0488ffb87c3e0087b",
+    "archive-projects.py": "32ee3a1126cb8fa32f35ebb138fc225ff011ed1d6516fa0a399322e6f14f1277",
+    "replay.py": "88c3578145379bfacd659af010960f6f83fac2413fd16a8e927bd298df8c98da",
+    "review-project-audit.py": "4ca3ba0752c64266210b80117d29c46ec414ffea8ad67ccb951547140383e6e4",
+    "prefix-audit.py": "360ed1cf33869764a557473c78bedd574b9c9a553a3d439e84cb1f2a64054c78"
+  },
+  "preserved_prior_helpers": {
+    "archive-projects-before-cache.py": "843eadf6329886bf88a0914eafbf25d4a3eb8def0d872fc298499eb5399f9b19",
+    "replay-before-cache.py": "1665c53f63c9eed3485e6878a783faf3cb0e326bf5da5c6ea75a763e23566811",
+    "review-project-audit-before-cache.py": "382101c98c5498a0f3680b08bae2a1fd1dc548310f0d0370efae68b2af90c399",
+    "prefix-audit-before-cache.py": "24d0703e47bd3bb3643501114f4f834b74bc9364f91c32239f699896687e5d27"
+  },
+  "final_validation_003_modified": false
+}

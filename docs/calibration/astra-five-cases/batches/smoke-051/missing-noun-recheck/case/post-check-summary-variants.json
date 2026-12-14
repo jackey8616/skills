@@ -1,0 +1,38 @@
+[
+  [
+    "for name in ['root', *history['order']]:",
+    "for name in history['order']:"
+  ],
+  [
+    "for name in ['root', *history['order']]:",
+    "for name in reversed(['root', *history['order']]):"
+  ],
+  [
+    "counts['objects'] += 1",
+    "counts['objects'] += bool(value)"
+  ],
+  [
+    "counts['scalars'] += 1",
+    "counts['scalars'] += int(not isinstance(value, bool))"
+  ],
+  [
+    "max(counts['max_depth'], depth)",
+    "min(counts['max_depth'], depth)"
+  ],
+  [
+    "for child in value.values()",
+    "for child in value"
+  ],
+  [
+    "len(history['conflicts'][name])",
+    "0"
+  ],
+  [
+    "result.append(counts)",
+    "result.append(result[0] if result else counts)"
+  ],
+  [
+    "return result",
+    "return [{k: (bool(v) if k != 'id' and v in (0, 1) else v) for k, v in row.items()} for row in result]"
+  ]
+]

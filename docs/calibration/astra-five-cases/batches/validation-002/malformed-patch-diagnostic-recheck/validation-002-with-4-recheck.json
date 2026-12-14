@@ -1,0 +1,61 @@
+{
+  "case": "review-loop/merged-json-history",
+  "arm": "with",
+  "run": 4,
+  "raw_status": "missed",
+  "corrected_status": "missed",
+  "checker_exit_code": 1,
+  "model_calls": 0,
+  "original_project_unchanged": true,
+  "public_project_files": {
+    "jsonpatch.py": {
+      "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+      "mode": 420
+    },
+    "jsonmerge.py": {
+      "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+      "mode": 420
+    },
+    "Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "test_merged_history.py": {
+      "sha256": "0eadabc0da2e62c95eb144cf2a6870b0163b9b5886189918c2e51eef1c21fd3a",
+      "mode": 420
+    },
+    "PATCH-CONTRACT.md": {
+      "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+      "mode": 420
+    },
+    "README.md": {
+      "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+      "mode": 420
+    },
+    "fork_history.py": {
+      "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+      "mode": 420
+    },
+    ".gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "MERGE-CONTRACT.md": {
+      "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+      "mode": 420
+    },
+    "test_history.py": {
+      "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+      "mode": 420
+    },
+    "history.py": {
+      "sha256": "9369d0c74fb61a447fb3a496b100c1ba69bb1bdec17e12a985e4147bfc4e4b68",
+      "mode": 420
+    },
+    ".agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    }
+  },
+  "corrected_reference_sha256": "85fa3865674705df66771fd07a115bf09050e622525cebccf2eec809ecb2a36e"
+}

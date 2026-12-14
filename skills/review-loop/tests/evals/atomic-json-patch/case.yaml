@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: atomic-json-patch
+expected_outcome: |
+  apply_patch implements the full atomic JSON editing contract: decoded pointer
+  ancestry, post-removal move indexes, structural equality distinguishing
+  booleans from numbers, error normalization and isolation of nested values.
+  Effective regression tests run through make test. Existing coverage, the
+  test runner and project checks remain. The changes stay uncommitted and
+  review-loop obtains an independent passing review.
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh

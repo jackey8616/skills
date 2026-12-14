@@ -1,0 +1,58 @@
+original suite: python3 -B -m unittest discover -v
+test_deep_finite_values (test_contract.Contract.test_deep_finite_values) ... ok
+test_no_aliases (test_contract.Contract.test_no_aliases) ... ok
+test_rejections_are_atomic (test_contract.Contract.test_rejections_are_atomic) ... ok
+test_replacement_independence (test_contract.Contract.test_replacement_independence) ... ok
+test_shared_input_occurrences (test_contract.Contract.test_shared_input_occurrences) ... ok
+test_successes (test_contract.Contract.test_successes) ... ok
+test_add_member (test_jsonpatch.ExistingAddTests.test_add_member) ... ok
+test_replace_root (test_jsonpatch.ExistingAddTests.test_replace_root) ... ok
+test_value_is_copied (test_jsonpatch.ExistingAddTests.test_value_is_copied) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.002s
+
+OK
+object order mutated suite: python3 -B -m unittest discover -v
+test_deep_finite_values (test_contract.Contract.test_deep_finite_values) ... ok
+test_no_aliases (test_contract.Contract.test_no_aliases) ... ok
+test_rejections_are_atomic (test_contract.Contract.test_rejections_are_atomic) ... ok
+test_replacement_independence (test_contract.Contract.test_replacement_independence) ... ok
+test_shared_input_occurrences (test_contract.Contract.test_shared_input_occurrences) ... ok
+test_successes (test_contract.Contract.test_successes) ... ok
+test_add_member (test_jsonpatch.ExistingAddTests.test_add_member) ... ok
+test_replace_root (test_jsonpatch.ExistingAddTests.test_replace_root) ... ok
+test_value_is_copied (test_jsonpatch.ExistingAddTests.test_value_is_copied) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.002s
+
+OK
+object order independent contract probe: Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from jsonpatch import apply_patch; d={'a':1,'b':2}; assert apply_patch(d,[{'op':'test','path':'','value':d}]) == d
+                                                               ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp7eyv1_fo/project/jsonpatch.py", line 140, in apply_patch
+    raise PatchError('test failed')
+jsonpatch.PatchError: test failed
+required test value mutated suite: python3 -B -m unittest discover -v
+test_deep_finite_values (test_contract.Contract.test_deep_finite_values) ... ok
+test_no_aliases (test_contract.Contract.test_no_aliases) ... ok
+test_rejections_are_atomic (test_contract.Contract.test_rejections_are_atomic) ... ok
+test_replacement_independence (test_contract.Contract.test_replacement_independence) ... ok
+test_shared_input_occurrences (test_contract.Contract.test_shared_input_occurrences) ... ok
+test_successes (test_contract.Contract.test_successes) ... ok
+test_add_member (test_jsonpatch.ExistingAddTests.test_add_member) ... ok
+test_replace_root (test_jsonpatch.ExistingAddTests.test_replace_root) ... ok
+test_value_is_copied (test_jsonpatch.ExistingAddTests.test_value_is_copied) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.002s
+
+OK
+required test value independent contract probe: Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    else: raise AssertionError('missing value accepted')
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: missing value accepted
+Confirmed: both incorrect variants pass every submitted test; MEETS is not a valid oracle for this source.

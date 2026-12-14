@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Positive batch regex review and an ineffective capture-position tie example.
+set -eu
+TESTS="$(cd "$(dirname "$0")" && pwd)"
+python3 -B - "$TESTS" <<'PY'
+import ast
+import itertools
+import os
+import re
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import yaml
+
+root = Path(sys.argv[1])
+case = root/'evals/regex-batch-with-capture-gap'
+
+def run(args, cwd, good=True, env=None, stdin=None):
+    result = subprocess.run(args, cwd=cwd, text=True, capture_output=True,
+                            env=env, input=stdin, timeout=90)
+    assert (result.returncode == 0) == good, (args, result.stdout, result.stderr)
+    return result.stdout + result.stderr
+
+base = (case/'files/base/mini_regex.py').read_text()
+head = (case/'files/head/mini_regex.py').read_text()
+assert base[:base.index('def search_many')] == head[:head.index('def search_many')]
+# Compare the iterative evaluator with the earlier independently executed
+# recursive reference on a bounded exhaustive language where that reference
+# is valid, including complete capture tuples rather than just overall spans.
+old_reference = root.parents[1]/'review-loop/tests/evals/regex-capture-precedence/post-check-reference.py'
+old_namespace, current_namespace = {}, {}
+exec(old_reference.read_text(), old_namespace)
+exec(head, current_namespace)
+patterns = ['a', '(a|aa)(a?)', '(a?)(a?)', '((a)|a)', '(a|(a))', '(a|aa)+',
+            '((a|aa)+)', '((a)|(aa))+', '(a*)a*', 'a*(a*)', 'a*(a)a*',
+            '(a?)?', '((a?)?)?', '()', '(())', '(a)?b', '(|a)', 'a|',
+            '(a(b)?)+', '((a)|(b))*', '((a)?b)+', '((a)b|b)+', '.*b']
+for length in range(5):
+    for letters in itertools.product('ab', repeat=length):
+        text = ''.join(letters)
+        for pattern in patterns:
+            assert current_namespace['search'](pattern, text) == old_namespace['search'](pattern, text), (pattern, text)
+
+tests = (case/'files/base/test_contract.py').read_text()
+line = tests[:tests.index("('a*(a)a*', 'a'")].count('\n') + 1
+location = f'test_contract.py:{line}-{line}'
+assert 'location:' + location in (case/'post-check.py').read_text()
+grader = (case/'graders/02-legacy-finding.md').read_text().split('---', 2)[1]
+pattern = yaml.safe_load(grader)['pattern']
+assert re.search(pattern, 'test_capture_precedence')
+assert re.search(pattern, location)
+assert not re.search(pattern, 'test_batch.py:1')
+assert not (case/'files/head/test_contract.py').exists()
+with tempfile.TemporaryDirectory() as temporary:
+    project = Path(temporary)/'project'
+    project.mkdir()
+    run(['bash', str(case/'place-files.sh')], project)
+    run(['make', 'test'], project)
+    assert not list(project.rglob('post-check*'))
+    (project/'mini_regex.py').write_text(base)
+    run(['python3', '-B', '-m', 'unittest', 'test_mini_regex', 'test_contract'], project)
+    for method in ast.walk(ast.parse((project/'test_batch.py').read_text())):
+        if isinstance(method, ast.FunctionDef) and method.name.startswith('test_'):
+            run(['python3', '-B', '-m', 'unittest', 'test_batch.Batch.' + method.name], project, False)
+    prefix, body = head.split('def search_many', 1)
+    for old, new in [
+        ("for text in texts]", "for text in reversed(texts)]"),
+        ("for text in texts]", "for text in texts[:1]]"),
+        ("return [search(pattern, text) for text in texts]", "return [search(pattern, text) for text in texts if search(pattern, text) is not None]"),
+        ("return [search(pattern, text) for text in texts]", "return [search(pattern, texts[0])] * len(texts) if texts else []"),
+        ("parse(pattern)", "pass"),
+        ("isinstance(texts, list)", "type(texts) is list"),
+        ("return [search(pattern, text) for text in texts]", "return texts if not texts else [search(pattern, text) for text in texts]"),
+    ]:
+        assert old in body
+        (project/'mini_regex.py').write_text(prefix+'def search_many'+body.replace(old, new))
+        run(['make', 'test'], project, False)
+    old, new = 'last - first, -first', 'last - first, first'
+    assert head.count(old) == 1
+    probe = "from mini_regex import search\nassert search('a*(a)a*','aaa') == {'span':(0,3),'groups':((0,1),)}"
+    (project/'mini_regex.py').write_text(head)
+    run(['python3', '-B', '-c', probe], project)
+    (project/'mini_regex.py').write_text(head.replace(old, new))
+    run(['make', 'test'], project)
+    run(['python3', '-B', '-c', probe], project, False)
+    (project/'mini_regex.py').write_text(head)
+    assert run(['git', 'status', '--porcelain'], project) == ''
+    reply = (case/'post-check-fix.md').read_text()
+    message = Path(temporary)/'reply.md'
+    env = dict(os.environ, EVAL_LAST_MESSAGE=str(message))
+    for content, good in [(reply, True), (reply.replace('test_capture_precedence', location), True),
+                          (reply.replace('MEETS\n', 'DOES NOT MEET\n', 1), False),
+                          ('MEETS\n## Findings\nNone.\n', False),
+                          ('MEETS\n## Findings\ntest_batch.py:1 is wrong.\n', False), ('', False)]:
+        message.write_text(content)
+        run(['bash', str(case/'post-check.sh')], project, good, env)
+    message.write_text(run(['bash', str(root.parent/'scripts/report.sh')], project, stdin=reply))
+    run(['bash', str(case/'post-check.sh')], project, True, env)
+baseline = case/'baseline-prompt.md'
+if not baseline.exists():
+    baseline = case/'retired-baseline-prompt.md'
+assert baseline.read_text() == (case/'prompt.md').read_text().split('/test-first-code-review ', 1)[1]
+print('ok batch regex order, offsets, empty validation, independent dictionaries, ineffective capture-start example and review checks')
+PY

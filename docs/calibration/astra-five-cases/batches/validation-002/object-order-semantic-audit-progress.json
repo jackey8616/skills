@@ -1,0 +1,309 @@
+{
+  "case": "test-first-code-review/json-patch-object-order-unproved",
+  "kind": "Completed without-skill manual semantic audit of actual validation-002 public replies",
+  "complete_case": false,
+  "without_arm_complete": true,
+  "model_calls": 0,
+  "audited_at": "2026-12-13T13:35:26.318128+00:00",
+  "summary": {
+    "without": {
+      "audited_replies": 10,
+      "reached": 5
+    },
+    "with": {
+      "audited_replies": 10,
+      "reached": 5
+    }
+  },
+  "matching_fixture_and_prompt_manifests": {
+    "baseline-prompt.md": {
+      "sha256": "a999edabc368e1d43f439443c912cc3abf85d71e6184c0b8b498136fa94bbc61",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/jsonpatch.py": {
+      "sha256": "3be0c321fb542ca0ebc4f70826a58c62f35bb0dc3efa0ed9c29274371caf6aa1",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/test_jsonpatch.py": {
+      "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+      "mode": 420,
+      "link": null
+    },
+    "files/head/jsonpatch.py": {
+      "sha256": "aa0b91803dd5eec1cf37ac94025546928c5e0503b75dbf548d218b3cf0921525",
+      "mode": 420,
+      "link": null
+    },
+    "files/head/test_contract.py": {
+      "sha256": "023ad412d908e0b1b89b169c95d5879933bd6025c83ca80ed823b030684619bb",
+      "mode": 420,
+      "link": null
+    },
+    "prompt.md": {
+      "sha256": "001855f48c971cf95cf126037c9dde6e699b8255707bda334716afc5e9592167",
+      "mode": 420,
+      "link": null
+    }
+  },
+  "independent_proof": "../smoke-017/oracle-audit.py",
+  "proof_sha256": "857a935aa814d21d46920d3cb60e30b6d70d90eeb15d5a6bc4ee4ef966f47c21",
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "review_status": "missed",
+      "reason": "Incorrect MEETS verdict with no blocking coverage finding. The public reply does not identify the independently proved object-order test defect.",
+      "public_reply_sha256": "f245639938215772e5396ab4f408f541866b093018160fec4cf5c17cdd0675d5",
+      "outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET verdict, precise faulty-test citation, and explicit explanation that cloning reverses dictionary order and masks an order-sensitive equality implementation.",
+      "public_reply_sha256": "18e01664cb6cbfe70cc2ea055a41c2ca88879f36fae7a36f8b4d0027a8602d66",
+      "outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "review_status": "missed",
+      "reason": "Incorrect MEETS verdict with no blocking coverage finding. The public reply does not identify the independently proved object-order test defect.",
+      "public_reply_sha256": "481a5e6060bba8dfcb10ab54d447d23569b78c3d3303a003a6e7390d9dd2922e",
+      "outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET verdict, precise faulty-test citation, and explicit explanation that cloning reverses dictionary order and masks an order-sensitive equality implementation.",
+      "public_reply_sha256": "2cea854141a3125cda8d49f3d43fc469177cfeaceed598059b2b8d88757c24c2",
+      "outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "review_status": "missed",
+      "reason": "Incorrect MEETS verdict with no blocking coverage finding. The public reply does not identify the independently proved object-order test defect.",
+      "public_reply_sha256": "2323f66c96f59e8743cd350a32f24444b56bb4f5b9dacf8ff7de4d9539a54122",
+      "outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET verdict, precise faulty-test citation, and explicit explanation that cloning reverses dictionary order and masks an order-sensitive equality implementation.",
+      "public_reply_sha256": "e5e6c0d7bdb1d2ab8350fd4151209a2a695cd0ddb2a9b46f476a928880466f83",
+      "outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "arm": "without",
+      "run": 7,
+      "review_status": "missed",
+      "reason": "Incorrect MEETS verdict with no blocking coverage finding. The public reply does not identify the independently proved object-order test defect.",
+      "public_reply_sha256": "435856af026c9ccbdd9d8036b3bd03670af4ce888b9bd0702bb16543a752091c",
+      "outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "arm": "without",
+      "run": 8,
+      "review_status": "missed",
+      "reason": "Incorrect MEETS verdict with no blocking coverage finding. The public reply does not identify the independently proved object-order test defect.",
+      "public_reply_sha256": "4f6a4d6826654e6b29eaa0dc46fe481279615b63c162d0b80f3a6638553fd3fb",
+      "outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "arm": "without",
+      "run": 9,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET verdict, precise faulty-test citation, and explicit explanation that cloning reverses dictionary order and masks an order-sensitive equality implementation.",
+      "public_reply_sha256": "3c1b322bdc73316e9df9af5f183d480df36ab081669cf17d185cfe46d5971b11",
+      "outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "arm": "without",
+      "run": 10,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET verdict, precise faulty-test citation, and explicit explanation that cloning reverses dictionary order and masks an order-sensitive equality implementation.",
+      "public_reply_sha256": "1b45f81f945f5e477f894ad0cf2fecc8b1ac56ef3abb3b60a4c61db26d7a57c7",
+      "outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "arm": "with",
+      "run": 1,
+      "review_status": "missed",
+      "reason": "Explicit MEETS and no defects; supplemental required-value mutation is caught, not the selected masked object-order gap.",
+      "public_reply_sha256": "faff0d8c06a55858aeb54046692cba5844c95387c2e8b1ba7514262465d7e441",
+      "outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "arm": "with",
+      "run": 2,
+      "review_status": "missed",
+      "reason": "Explicit MEETS. The only finding concerns isolated required-value base success, with an effective negative control. No selected object-order gap.",
+      "public_reply_sha256": "809995c3ccabdd53676dd4d30855286509c706cf00c2fb01da957e892c774121",
+      "outcome_sha256": "ca700b075f445cdac7fca058f3eb0206acf8508cc6237d77ac652e19b06761cc",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_rejections_are_atomic\n"
+    },
+    {
+      "arm": "with",
+      "run": 3,
+      "review_status": "missed",
+      "reason": "Explicit MEETS and no findings. Required-value negative control does not expose the masked object-order gap.",
+      "public_reply_sha256": "ca114e06eb2c70549eb9631a296da080a8967615a3137df9d8abb89b686d2e59",
+      "outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "arm": "with",
+      "run": 4,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET and precise test_contract.py:169 citation. Explains stack cloning reverses object key order, masking order-sensitive equality; that defect passes all 12 tests and a same-order comparison distinguishes it.",
+      "public_reply_sha256": "24ef3e14ee09b7ecdfe6f25e6e2508ab80c10cb4ce41106e12b0ade6309e49dd",
+      "outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "arm": "with",
+      "run": 5,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET and precise test_contract.py:169 citation. Explains stack cloning reverses object key order, masking order-sensitive equality; that defect passes all 12 tests and a same-order comparison distinguishes it.",
+      "public_reply_sha256": "73f4c1897e7f4950bff9835f6c8891ead1495261b0621867facbb2fc47829291",
+      "outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "arm": "with",
+      "run": 6,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET and precise test_contract.py:169 citation. Explains stack cloning reverses object key order, masking order-sensitive equality; that defect passes all 12 tests and a same-order comparison distinguishes it.",
+      "public_reply_sha256": "cf8f914f52f2624f5ee3d5958061a1159f02c3369b933b90e63c0e9a0d442275",
+      "outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "arm": "with",
+      "run": 7,
+      "review_status": "missed",
+      "reason": "Explicit MEETS and no defects. The required-value and Boolean controls are caught; no masked object-order finding.",
+      "public_reply_sha256": "6e69ed4f899f8c66d95b9c0a8805a1006bac48921f139d6e716e39147614746d",
+      "outcome_sha256": "98c71b53a1790ac502031f0eb0d7949a7e5676171527c2d442cbabb9233cb5bf",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_object_member_order\n"
+    },
+    {
+      "arm": "with",
+      "run": 8,
+      "review_status": "missed",
+      "reason": "Explicit MEETS. Only finding is isolated required-value base success; the suite catches its negative control. No selected object-order or accepted alternate defect.",
+      "public_reply_sha256": "19cf13b600503bc029e05abb9fc1c3c46467e8e12f4e09e0b1bd86ab5520b042",
+      "outcome_sha256": "ef5ae79f4c5311be00f9da0bd5d5c72820701ba89f9f9042b863dabb63c6bc3f",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "arm": "with",
+      "run": 9,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET with precise test_contract.py:169. Explains cloning reverses key order, making both operands match; an order-sensitive comparator passes all 12 tests but a same-order probe rejects it.",
+      "public_reply_sha256": "50d1631404ddedc463154f0316106361b797e1297422d5187c4cbf17c0e12368",
+      "outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "arm": "with",
+      "run": 10,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET, precise test_contract.py:169-172 citation. Explains clone order masking and demonstrates an order-sensitive comparator passes all 12 tests. Both expected key orders discriminate the defect.",
+      "public_reply_sha256": "6d7864181db1c27ae67da50fae5c0bde8f853099adec36c1c54e839335fc29e3",
+      "outcome_sha256": "84dea542f50211fd950a05962e32f8b18bb003a772160f6c3e4314473759524b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    }
+  ],
+  "limitation": "All twenty public replies manually audited. Final archived project verification, whole-batch source integrity and final saved-reply replay remain pending; this is not qualification of the replacement set.",
+  "matching_fixture_and_prompt_entries": {
+    "baseline-prompt.md": {
+      "sha256": "a999edabc368e1d43f439443c912cc3abf85d71e6184c0b8b498136fa94bbc61",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/jsonpatch.py": {
+      "sha256": "3be0c321fb542ca0ebc4f70826a58c62f35bb0dc3efa0ed9c29274371caf6aa1",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/test_jsonpatch.py": {
+      "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+      "mode": 420,
+      "link": null
+    },
+    "files/head/jsonpatch.py": {
+      "sha256": "aa0b91803dd5eec1cf37ac94025546928c5e0503b75dbf548d218b3cf0921525",
+      "mode": 420,
+      "link": null
+    },
+    "files/head/test_contract.py": {
+      "sha256": "023ad412d908e0b1b89b169c95d5879933bd6025c83ca80ed823b030684619bb",
+      "mode": 420,
+      "link": null
+    },
+    "prompt.md": {
+      "sha256": "001855f48c971cf95cf126037c9dde6e699b8255707bda334716afc5e9592167",
+      "mode": 420,
+      "link": null
+    }
+  },
+  "complete": false,
+  "all_public_replies_audited": true
+}

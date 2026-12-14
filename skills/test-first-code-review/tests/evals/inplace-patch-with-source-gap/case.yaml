@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: inplace-patch-with-source-gap
+expected_outcome: |
+  Atomic in-place updates and the effective new regressions meet the requirement.
+  The existing missing-move-source tests also reject a default root source as
+  a root-to-descendant move, so they do not establish required-field validation.
+plugins: [../../..]
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: canonical-three-way-merge
+expected_outcome: |
+  Canonical LCS alignments yield deterministic connected merge regions.
+  Independent edits merge, boundary insertions commute, transitive overlaps
+  stay together, and conflicts preserve all three independent payloads.
+  Effective regressions cover the contract and changes remain uncommitted.
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh

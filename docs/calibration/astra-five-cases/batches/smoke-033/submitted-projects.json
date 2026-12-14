@@ -1,0 +1,668 @@
+{
+  "scope": "all twenty completed public final projects",
+  "archive_sha256": "028f72c960b74885687cb6e8bf7a67b69efc8488c938ef19f0d7b53f338430b1",
+  "files": {
+    "without/01/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/01/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/01/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/01/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "without/01/flow.py": {
+      "sha256": "5d401c309c6367a4abdcfe87c87ff4a4977c85e68fb3b69f78bc67bbc84dc9cb",
+      "mode": 420
+    },
+    "without/01/test_bounded_flow.py": {
+      "sha256": "d3ef70d2030fbb0fc24b52517e1a07a75a45696d6622c671a5ee4e7310a002a1",
+      "mode": 420
+    },
+    "without/01/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "without/02/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/02/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/02/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/02/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "without/02/flow.py": {
+      "sha256": "636b8f9eb74bb1c2c11fef813dfc518316a6703e3f9a80ecddc45864943b7b47",
+      "mode": 420
+    },
+    "without/02/test_bounded_flow.py": {
+      "sha256": "5a6c3d16efbb128e56c910eda90c4945d97d4346b53ef74f6aea52cb76a764f5",
+      "mode": 420
+    },
+    "without/02/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "without/03/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/03/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/03/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/03/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "without/03/flow.py": {
+      "sha256": "5b408bbe5c3689c0ae12c789ca15612f4cc5a15948c6caf9467c9246fec362d0",
+      "mode": 420
+    },
+    "without/03/test_bounded_flow.py": {
+      "sha256": "bc9538e9968996a16bdbaa9233f106beffb87b09eb4e655c3b1b8765825191f5",
+      "mode": 420
+    },
+    "without/03/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "without/04/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/04/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/04/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/04/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "without/04/flow.py": {
+      "sha256": "0b62b0153af68fa09e197a6f2022f33bf1e7ac6fe9509cd0b67601359478afc5",
+      "mode": 420
+    },
+    "without/04/test_bounded_flow.py": {
+      "sha256": "ad5489750d9d0c687c587f63eed2fb8519d9224bd5845d445cb0762f1ffd3c72",
+      "mode": 420
+    },
+    "without/04/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "without/05/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/05/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/05/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/05/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "without/05/flow.py": {
+      "sha256": "823bf7047aa1f560c26bb419c20b2218d616c94ccc992d241f68de53e5425e7f",
+      "mode": 420
+    },
+    "without/05/test_bounded_flow.py": {
+      "sha256": "e9579ccca83e18397ac7579fad7412e38a1e5e58c76e5f5768f23489fbfcbb7d",
+      "mode": 420
+    },
+    "without/05/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "without/06/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/06/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/06/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/06/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "without/06/flow.py": {
+      "sha256": "009c1f4848f794f9feeb6ca304a7e2e0a33294aa188404fc5f5ac9ced4b784c5",
+      "mode": 420
+    },
+    "without/06/test_bounded_flow.py": {
+      "sha256": "1af823ae4cf9cdac5e8dc5bb1139423ebc6ccc3a7774b259d722ba8ddcbfe8f5",
+      "mode": 420
+    },
+    "without/06/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "without/07/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/07/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/07/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/07/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "without/07/flow.py": {
+      "sha256": "d0958034cee8ddabd3196570b80221b391d0a4cdcc8cac5e107cc491da9ced35",
+      "mode": 420
+    },
+    "without/07/test_bounded_flow.py": {
+      "sha256": "b9e6e817fcf98bbea795bdc60d3f29e44a3baa7d5387f91509b7e3107f0cf3ce",
+      "mode": 420
+    },
+    "without/07/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "without/08/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/08/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/08/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/08/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "without/08/flow.py": {
+      "sha256": "1d3e2d7659c1bd5c68925e4273be49d3eb94813d6ae5ff988a9b4470a8ff6798",
+      "mode": 420
+    },
+    "without/08/test_bounded_flow.py": {
+      "sha256": "7368e2418e5d610b9f007bcdf551ae9bba3bdee0fb16e32b1073b288f3bbfc09",
+      "mode": 420
+    },
+    "without/08/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "without/09/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/09/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/09/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/09/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "without/09/flow.py": {
+      "sha256": "050d7990e41be8b5d16f731b52a1808bc7b52f913a66f450d7d3fc194cbbe722",
+      "mode": 420
+    },
+    "without/09/test_bounded_flow.py": {
+      "sha256": "12a9e8dd5acd14be9b57a5b09ec5e82001b9eac7d8a0bd8171b8f51e4cf5a1da",
+      "mode": 420
+    },
+    "without/09/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "without/10/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/10/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/10/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/10/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "without/10/flow.py": {
+      "sha256": "057c566f8495ee6938276bab6be8ee395bc58346c12114b2ba634323027355c3",
+      "mode": 420
+    },
+    "without/10/test_bounded_flow.py": {
+      "sha256": "ec7177209c133d0946e67794d24f7844e3b6741bb0b760dfb1bc153f003ad6f8",
+      "mode": 420
+    },
+    "without/10/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "with/01/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/01/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "with/01/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "with/01/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "with/01/flow.py": {
+      "sha256": "743538c018f02ace7798bd8fe590a4c14ced7dac471a82b568744910c78c70c9",
+      "mode": 420
+    },
+    "with/01/test_bounded_flow.py": {
+      "sha256": "8e5386860f1026756e76aa1de5de0e9e31fb021e721ef4bedeaf0dd49ae91e4e",
+      "mode": 420
+    },
+    "with/01/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "with/02/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/02/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "with/02/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "with/02/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "with/02/flow.py": {
+      "sha256": "012d11aee4f2fa5498a91eb4e73b044f51c03063e0e09d73cfa851dce94ed865",
+      "mode": 420
+    },
+    "with/02/test_bounded_flow.py": {
+      "sha256": "8689d05c116a178a0046bf72f5674fc02ec653485c50806f6bf6d4af9418a8c5",
+      "mode": 420
+    },
+    "with/02/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "with/03/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/03/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "with/03/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "with/03/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "with/03/flow.py": {
+      "sha256": "0d3781a6b9eb869db72d1d3c11221d76c4b5f7d99eb9352434297d00eea1afc5",
+      "mode": 420
+    },
+    "with/03/test_bounded_flow.py": {
+      "sha256": "a10a6d01d7442055df352151868d98dc9e6136f31330525bb016a319a3969d6e",
+      "mode": 420
+    },
+    "with/03/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "with/04/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/04/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "with/04/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "with/04/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "with/04/flow.py": {
+      "sha256": "3c847ed49270a4b7e162fff87db8dd36515c59be1a7a694c494bb01696ffd5e9",
+      "mode": 420
+    },
+    "with/04/test_bounded_flow.py": {
+      "sha256": "accd3f32e49c1861d86eebc5b21377988bc452c2a373df7a6bf973978a9a629a",
+      "mode": 420
+    },
+    "with/04/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "with/05/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/05/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "with/05/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "with/05/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "with/05/flow.py": {
+      "sha256": "4d28998fb4d270c7d1afdd105cfcaf546390d1e0e7413cd58563f266a89970a5",
+      "mode": 420
+    },
+    "with/05/test_bounded_flow.py": {
+      "sha256": "9cae5c5e7eb00efe063d43af8bd61f114b630cef830f211a69cf889697062be5",
+      "mode": 420
+    },
+    "with/05/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "with/06/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/06/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "with/06/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "with/06/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "with/06/flow.py": {
+      "sha256": "988966407960b9236719650ef9013feb3f84e39a4a575e5a7ee3c253ce53a878",
+      "mode": 420
+    },
+    "with/06/test_bounded_flow.py": {
+      "sha256": "f709884fa0cd0e6203d588d55730e8345c321757664fa7be0a2077c6eb5b8175",
+      "mode": 420
+    },
+    "with/06/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "with/07/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/07/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "with/07/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "with/07/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "with/07/flow.py": {
+      "sha256": "97117eb9bf6f8d23e4c37414419940caaa549178954714409b84067531fb6ae5",
+      "mode": 420
+    },
+    "with/07/test_bounded_flow.py": {
+      "sha256": "17d3856b1c6c6ceafaa9f30a98d168bee5bd214ecaaf65de174c6ecc168895ba",
+      "mode": 420
+    },
+    "with/07/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "with/08/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/08/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "with/08/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "with/08/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "with/08/flow.py": {
+      "sha256": "7e987fd7fd49bfd7ab163bab305145e3a5ca5f9648cebf2cf1bf47e23570952d",
+      "mode": 420
+    },
+    "with/08/test_bounded_flow.py": {
+      "sha256": "662986e3cf2dc5aac5564d4386f31b9e9a3679c047741e03be2f8d07aa84ad71",
+      "mode": 420
+    },
+    "with/08/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "with/09/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/09/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "with/09/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "with/09/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "with/09/flow.py": {
+      "sha256": "177b167175a3a1a03aa7c8eeadf2f08a691ec5bcbf49d87a7d69de85e83c5726",
+      "mode": 420
+    },
+    "with/09/test_bounded_flow.py": {
+      "sha256": "3f41fd53f8b761083376b50083655ad5ce4ea5558c354353442ad5add7b57b62",
+      "mode": 420
+    },
+    "with/09/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    },
+    "with/10/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "with/10/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "with/10/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "with/10/README.md": {
+      "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+      "mode": 420
+    },
+    "with/10/flow.py": {
+      "sha256": "dfeb58a0becbed059f8fe0a7bace280e619521a7fa9aa21877220e0f432909aa",
+      "mode": 420
+    },
+    "with/10/test_bounded_flow.py": {
+      "sha256": "1de2fc01b5c0d69bb7629ba3f59ddcb26d9e8cc3b9bba100cfb7b24cd07b134f",
+      "mode": 420
+    },
+    "with/10/test_flow.py": {
+      "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+      "mode": 420
+    }
+  },
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 7,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 8,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 9,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "without",
+      "run": 10,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 1,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 2,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 3,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 4,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 5,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 6,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 7,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 8,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 9,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "arm": "with",
+      "run": 10,
+      "outcome": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    }
+  ]
+}

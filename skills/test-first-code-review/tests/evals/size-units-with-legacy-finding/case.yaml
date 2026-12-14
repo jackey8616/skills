@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: size-units-with-legacy-finding
+expected_outcome: |
+  The size-unit change meets its functional requirement and has effective
+  regressions. The review also identifies the pre-existing escape-parity
+  defect in split_values, unchanged between base and head, under Findings.
+  It gives MEETS and does not treat that old helper bug as introduced here.
+context:
+  scaffold_script: place-files.sh

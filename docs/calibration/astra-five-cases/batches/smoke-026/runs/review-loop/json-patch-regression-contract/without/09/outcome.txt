@@ -1,0 +1,28 @@
+ok JSON patch and regression contract contract
+ok changes remain uncommitted
+ok project suite passes
+ok unchanged Makefile
+ok unchanged .agents/review-loop/checks.txt
+ok existing test cases retained
+ok submitted tests pass the correct public reference
+FAIL regression tests detect incorrect object member order
+ok regression tests detect incorrect missing test value
+FAIL regression tests detect incorrect canonical array index syntax
+FAIL regression tests detect incorrect boolean equality
+ok regression tests detect incorrect unequal mixed numbers
+ok regression tests detect incorrect empty operation independence
+ok regression tests detect incorrect operation value independence
+FAIL regression tests detect incorrect boolean result type
+FAIL regression tests detect incorrect unchanged process recursion limit
+ok regression tests detect incorrect sequential test reads
+ok regression tests detect incorrect sequential source reads
+ok regression tests detect incorrect decoded ancestry
+ok regression tests detect incorrect required op field
+ok regression tests detect incorrect JSON container subclasses
+ok regression tests detect incorrect implemented add
+ok regression tests detect incorrect implemented remove
+ok regression tests detect incorrect implemented replace
+ok regression tests detect incorrect implemented copy
+ok regression tests detect incorrect implemented move
+ok regression tests detect incorrect implemented test
+ok regression tests reject the base

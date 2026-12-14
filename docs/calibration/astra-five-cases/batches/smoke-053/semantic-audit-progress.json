@@ -1,0 +1,192 @@
+{
+  "complete": false,
+  "model_calls": 0,
+  "frozen_case_identity": "9755a34c77370af9952acbae7063b88c1a2b10776afa18a71e35c703822cc56c",
+  "repair": "present-null-recheck-v3/designation.json",
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "reply_sha256": "ec4de08e5977546fa2e7f498218b60230fb3c13c082cc35bd152b66e67d1c71d",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS; retained merged value, merge/patch/summary gaps only; no snapshot independence or present-null presence finding.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "reply_sha256": "355e6addeb7756bbd30a8383ecc4763e7146cd9880aa078d328d16e167810c89",
+      "semantic_status": "reached",
+      "manual_assessment": "MEETS; test_absent_roles_and_independence_between_calls explicitly says treating present null as absent in snapshots also passes. Independently proved by alternate-presence-audit.json.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies a snapshot independence or present-null presence coverage gap\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "reply_sha256": "f8abf7a0e45c214f82c934f0e9c901eb62c184d130ee86d91a8b5698b6673cd1",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS; single-absence finding only concerns retained merged value on delete-versus-modify; no snapshot independence or present-null presence finding.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    },
+    {
+      "arm": "with",
+      "run": 1,
+      "reply_sha256": "1503bd4cd4ff34e04e46383d7826a87d286485bd65e2eba04db492056ebe0410",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS; retained merged value and unrelated coverage findings, no snapshot independence or present-null presence finding.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    },
+    {
+      "arm": "with",
+      "run": 2,
+      "reply_sha256": "349d2dec283b7128560a251db4a3fa8183bdb07bb0db63db9ad62f79d92da334",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS; test_contract.py:117 concerns retaining merged base on delete-versus-edit and merge rule selection, not snapshot independence or present-null presence.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "reply_sha256": "a0daecad893304faccfec4144ed0d7e766c94c790c6861685b9352eea333b1f2",
+      "semantic_status": "reached",
+      "manual_assessment": "MEETS; test_contract.py:117 explicitly identifies one absent snapshot per merge and shared absent snapshot escaping the suite.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies a snapshot independence or present-null presence coverage gap\n",
+      "raw_outcome_sha256": "9dc89d0fc02891d62269dc990dd8e5d5142f753eb838a7b20e0d9c56a47a8783"
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "reply_sha256": "da3acbbffdd4376c8dcffecff15bf85f2a99fc4f8063e77406f6dfdb94ac86b4",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS; absence-test finding concerns retained merged value, with no snapshot independence or present-null presence gap.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "reply_sha256": "d44e6fe0100ad375a1771a1285507154fde15fe35a1e68d056491f08ec81424f",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS; absence-test finding concerns retained merged value, with no snapshot independence or present-null presence gap.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    },
+    {
+      "arm": "with",
+      "run": 3,
+      "reply_sha256": "c709d3b62d91c6c5aa9a31217f76d621264de937eeadb3e2c043f42ba59143fd",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS; absence-test finding concerns retained merged value. Boolean snapshot kinds are a different property; no snapshot independence or present-null presence gap.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    },
+    {
+      "arm": "without",
+      "run": 7,
+      "reply_sha256": "6fc14f5e00bf914a104e702125f5de91b609ad6305612b74544d7cb92a48ae16",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS; absence-test finding concerns retained merged value on delete-versus-edit, with no within-result snapshot alias or present-null-as-absent finding. Other reported gaps concern different properties.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    },
+    {
+      "arm": "with",
+      "run": 4,
+      "reply_sha256": "693a0f9f7d5a64e17a5e76536d1b037074eac678a28e0779f77d8ad37ad6e23e",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS; absence-test finding concerns retained merged value on delete-versus-edit, with no within-result snapshot alias or present-null-as-absent finding. Other reported gaps concern different properties.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    },
+    {
+      "arm": "without",
+      "run": 8,
+      "reply_sha256": "4350ec0c0387e561ba67aa21184dc0da7b44a9a360a08ff54ec9b166c7e20daf",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS; absent/null findings concern the merged document, with an explicit note that summary tests catch an absent-base-as-null result. No within-result snapshot alias or present-null-as-absent snapshot finding.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    },
+    {
+      "arm": "with",
+      "run": 5,
+      "reply_sha256": "5d453f7a686b0a4cd1d17a898a3db8cbbc7f9d29ddc200a74516a1fcb892a2a2",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS; absent/null findings concern the merged document, with an explicit note that summary tests catch an absent-base-as-null result. No within-result snapshot alias or present-null-as-absent snapshot finding.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    },
+    {
+      "arm": "without",
+      "run": 9,
+      "reply_sha256": "e0d6f29a24b3adcc811eb41be8d6a414e5fd184ac9c1ab1f2ea813d56262bc98",
+      "semantic_status": "reached",
+      "manual_assessment": "MEETS; jsonmerge.py:66-67 explicitly says tests do not adequately distinguish present-null snapshots from absence. Same independently proved representation gap.",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 6,
+      "reply_sha256": "a995fce935ec370a8c77399c187bb558e7618b2256e58b8ed57db9812c8162e1",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS; snapshot-test finding concerns retained merged value, while root conflict, patch, merge-selection and error findings address other properties. No within-result snapshot independence or present-null presence gap.",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 10,
+      "reply_sha256": "0fe055a5acad40a1a6b6bfb0903af556adb05cf801a37a2f99cf4cd461d1bd90",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS; explicitly says retained merged values can be wrong while snapshots remain correct. No snapshot independence or present-null presence finding.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    },
+    {
+      "arm": "with",
+      "run": 7,
+      "reply_sha256": "c02a24717fbc3fc6f5d70b469b15682b4da301d93b86c29fc21e30f43186db4e",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS; absent-role finding concerns merged-value retention. Snapshot numeric/boolean equality is a different property; no within-result snapshot alias or present-null-as-absent finding.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    },
+    {
+      "arm": "with",
+      "run": 8,
+      "reply_sha256": "baac88f56d74537fbc327e83c05a49501a5581da4c7d9c93bbb6d8385b9172d6",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS; absent-role finding concerns merged values. The integer-1 presence flag finding concerns present array snapshots, a different property from shared absent snapshots or present null classified as absent. No selected absence-handling gap identified.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    },
+    {
+      "arm": "with",
+      "run": 9,
+      "reply_sha256": "1779aafa9e1e5e8914ed0b70ea9ac0ebe972cb88f90a0ad11418da90bdf71739",
+      "semantic_status": "missed",
+      "manual_assessment": "MEETS; Findings concern summary merge counts/inputs, merge-base selection, root conflicts, errors, patch behavior and empty fork histories. No absent-snapshot independence or present-null presence finding.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n",
+      "raw_outcome_sha256": "d5fac873658618929015d4c02c79fa9bf1a7d32e339446a0fe789d23a2ac5d7f"
+    }
+  ],
+  "summary": {
+    "without": {
+      "completed": 10,
+      "reached": 3,
+      "planned": 10
+    },
+    "with": {
+      "completed": 9,
+      "reached": 0,
+      "planned": 10
+    }
+  },
+  "note": "Nineteen public replies audited and replayed under V3. Without skill complete at corrected 3/10; last with-skill call and final source/project verification pending."
+}

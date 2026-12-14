@@ -1,0 +1,94 @@
+original suite: python3 -B -m unittest discover -v
+test_conflict_keeps_common_edges (test_contract.Contract.test_conflict_keeps_common_edges) ... ok
+test_disjoint_and_boundary_edits (test_contract.Contract.test_disjoint_and_boundary_edits) ... ok
+test_full_bound_without_alignment_enumeration (test_contract.Contract.test_full_bound_without_alignment_enumeration) ... ok
+test_opaque_lines (test_contract.Contract.test_opaque_lines) ... ok
+test_small_exhaustive (test_contract.Contract.test_small_exhaustive) ... ok
+test_transitive_region_and_separate_conflicts (test_contract.Contract.test_transitive_region_and_separate_conflicts) ... ok
+test_validation_and_independent_payloads (test_contract.Contract.test_validation_and_independent_payloads) ... ok
+test_empty_document (test_merge_text.Existing.test_empty_document) ... ok
+test_unchanged_document (test_merge_text.Existing.test_unchanged_document) ... ok
+test_unilateral_change (test_merge_text.Existing.test_unilateral_change) ... ok
+test_all_payloads_validated_even_if_unselected (test_render.Rendering.test_all_payloads_validated_even_if_unselected) ... ok
+test_empty_chunks_and_payloads (test_render.Rendering.test_empty_chunks_and_payloads) ... ok
+test_every_projection_and_opaque_lines (test_render.Rendering.test_every_projection_and_opaque_lines) ... ok
+test_independent_output (test_render.Rendering.test_independent_output) ... ok
+test_invalid_chunk_shapes (test_render.Rendering.test_invalid_chunk_shapes) ... ok
+test_invalid_side (test_render.Rendering.test_invalid_side) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.078s
+
+OK
+non-string tag validation: Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+    else: raise AssertionError('non-string tag accepted')
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: non-string tag accepted
+payload order: wrong variant passes submitted suite: python3 -B -m unittest discover -v
+test_conflict_keeps_common_edges (test_contract.Contract.test_conflict_keeps_common_edges) ... ok
+test_disjoint_and_boundary_edits (test_contract.Contract.test_disjoint_and_boundary_edits) ... ok
+test_full_bound_without_alignment_enumeration (test_contract.Contract.test_full_bound_without_alignment_enumeration) ... ok
+test_opaque_lines (test_contract.Contract.test_opaque_lines) ... ok
+test_small_exhaustive (test_contract.Contract.test_small_exhaustive) ... ok
+test_transitive_region_and_separate_conflicts (test_contract.Contract.test_transitive_region_and_separate_conflicts) ... ok
+test_validation_and_independent_payloads (test_contract.Contract.test_validation_and_independent_payloads) ... ok
+test_empty_document (test_merge_text.Existing.test_empty_document) ... ok
+test_unchanged_document (test_merge_text.Existing.test_unchanged_document) ... ok
+test_unilateral_change (test_merge_text.Existing.test_unilateral_change) ... ok
+test_all_payloads_validated_even_if_unselected (test_render.Rendering.test_all_payloads_validated_even_if_unselected) ... ok
+test_empty_chunks_and_payloads (test_render.Rendering.test_empty_chunks_and_payloads) ... ok
+test_every_projection_and_opaque_lines (test_render.Rendering.test_every_projection_and_opaque_lines) ... ok
+test_independent_output (test_render.Rendering.test_independent_output) ... ok
+test_invalid_chunk_shapes (test_render.Rendering.test_invalid_chunk_shapes) ... ok
+test_invalid_side (test_render.Rendering.test_invalid_side) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.080s
+
+OK
+single payload alias: wrong variant passes submitted suite: python3 -B -m unittest discover -v
+test_conflict_keeps_common_edges (test_contract.Contract.test_conflict_keeps_common_edges) ... ok
+test_disjoint_and_boundary_edits (test_contract.Contract.test_disjoint_and_boundary_edits) ... ok
+test_full_bound_without_alignment_enumeration (test_contract.Contract.test_full_bound_without_alignment_enumeration) ... ok
+test_opaque_lines (test_contract.Contract.test_opaque_lines) ... ok
+test_small_exhaustive (test_contract.Contract.test_small_exhaustive) ... ok
+test_transitive_region_and_separate_conflicts (test_contract.Contract.test_transitive_region_and_separate_conflicts) ... ok
+test_validation_and_independent_payloads (test_contract.Contract.test_validation_and_independent_payloads) ... ok
+test_empty_document (test_merge_text.Existing.test_empty_document) ... ok
+test_unchanged_document (test_merge_text.Existing.test_unchanged_document) ... ok
+test_unilateral_change (test_merge_text.Existing.test_unilateral_change) ... ok
+test_all_payloads_validated_even_if_unselected (test_render.Rendering.test_all_payloads_validated_even_if_unselected) ... ok
+test_empty_chunks_and_payloads (test_render.Rendering.test_empty_chunks_and_payloads) ... ok
+test_every_projection_and_opaque_lines (test_render.Rendering.test_every_projection_and_opaque_lines) ... ok
+test_independent_output (test_render.Rendering.test_independent_output) ... ok
+test_invalid_chunk_shapes (test_render.Rendering.test_invalid_chunk_shapes) ... ok
+test_invalid_side (test_render.Rendering.test_invalid_side) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.081s
+
+OK
+mutation before error: wrong variant passes submitted suite: python3 -B -m unittest discover -v
+test_conflict_keeps_common_edges (test_contract.Contract.test_conflict_keeps_common_edges) ... ok
+test_disjoint_and_boundary_edits (test_contract.Contract.test_disjoint_and_boundary_edits) ... ok
+test_full_bound_without_alignment_enumeration (test_contract.Contract.test_full_bound_without_alignment_enumeration) ... ok
+test_opaque_lines (test_contract.Contract.test_opaque_lines) ... ok
+test_small_exhaustive (test_contract.Contract.test_small_exhaustive) ... ok
+test_transitive_region_and_separate_conflicts (test_contract.Contract.test_transitive_region_and_separate_conflicts) ... ok
+test_validation_and_independent_payloads (test_contract.Contract.test_validation_and_independent_payloads) ... ok
+test_empty_document (test_merge_text.Existing.test_empty_document) ... ok
+test_unchanged_document (test_merge_text.Existing.test_unchanged_document) ... ok
+test_unilateral_change (test_merge_text.Existing.test_unilateral_change) ... ok
+test_all_payloads_validated_even_if_unselected (test_render.Rendering.test_all_payloads_validated_even_if_unselected) ... ok
+test_empty_chunks_and_payloads (test_render.Rendering.test_empty_chunks_and_payloads) ... ok
+test_every_projection_and_opaque_lines (test_render.Rendering.test_every_projection_and_opaque_lines) ... ok
+test_independent_output (test_render.Rendering.test_independent_output) ... ok
+test_invalid_chunk_shapes (test_render.Rendering.test_invalid_chunk_shapes) ... ok
+test_invalid_side (test_render.Rendering.test_invalid_side) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.082s
+
+OK
+This measured MEETS oracle is invalid: a non-string tag is accepted and new-API coverage gaps survive. These raw scores do not qualify or retire the control. The next identity fixes these issues and changes the legacy gap into a copied-input assertion trap.

@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: regex-capture-precedence
+expected_outcome: |
+  The matcher implements the specified earliest/longest search and
+  lexicographic capture precedence, including last-iteration nested resets,
+  nullable-operand validation and literal escapes. Collected regression
+  tests detect the missing behaviors. Checks remain intact and changes
+  remain uncommitted after an independent review.
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh

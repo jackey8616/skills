@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: named-patch-with-mixed-number-gap
+expected_outcome: |
+  Independent named-document patching and effective new regressions meet the requirement.
+  Existing mixed numeric rejection examples also mismatch boolean and numeric values;
+  that independent mismatch masks lossy float coercion of unequal large int/float pairs.
+plugins: [../../..]
+context:
+  scaffold_script: place-files.sh

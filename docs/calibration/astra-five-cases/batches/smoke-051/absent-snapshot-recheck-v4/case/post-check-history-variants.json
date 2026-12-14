@@ -1,0 +1,94 @@
+{
+  "empty order independence": [
+    [
+      "return {'order': order, 'versions': versions, 'conflicts': conflicts}",
+      "return {'order': transactions if not transactions else order, 'versions': versions, 'conflicts': conflicts}"
+    ]
+  ],
+  "shared empty conflict lists": [
+    [
+      "conflicts = {'root': []}",
+      "shared_empty = []\n    conflicts = {'root': shared_empty}"
+    ],
+    [
+      "observed = []",
+      "observed = shared_empty"
+    ]
+  ],
+  "absent snapshot independence": [
+    [
+      "conflicts = {'root': []}",
+      "shared_absent = {'present': False}\n    conflicts = {'root': []}"
+    ],
+    [
+      "conflicts[name] = observed",
+      "for item in observed:\n            for role in ('base', 'left', 'right'):\n                if not item[role]['present']:\n                    item[role] = shared_absent\n        conflicts[name] = observed"
+    ]
+  ],
+  "empty patch fork isolation": [
+    [
+      "value = apply_patch(value, operations)",
+      "value = apply_patch(value, operations) if operations else value"
+    ]
+  ],
+  "canonical readiness": [
+    [
+      "name = heapq.heappop(ready)",
+      "name = max(ready)\n        ready.remove(name)\n        heapq.heapify(ready)"
+    ]
+  ],
+  "repeated dependencies": [
+    [
+      "remaining[name] = len(dependencies)",
+      "remaining[name] = sum(role != 'root' for role in roles)"
+    ]
+  ],
+  "merge roles": [
+    [
+      "versions[role] for role in roles",
+      "versions[role] for role in (roles[0], roles[2], roles[1])"
+    ]
+  ],
+  "conflict inheritance": [
+    [
+      "observed = []",
+      "observed = conflicts[roles[0]]"
+    ]
+  ],
+  "prepatch conflict preservation": [
+    [
+      "conflicts[name] = observed",
+      "conflicts[name] = [] if operations else observed"
+    ]
+  ],
+  "conflict traversal order": [
+    [
+      "conflicts[name] = observed",
+      "conflicts[name] = sorted(observed, key=lambda item: item['path'])"
+    ]
+  ],
+  "boolean version kinds": [
+    [
+      "versions[name] = value",
+      "versions[name] = int(value) if isinstance(value, bool) else value"
+    ]
+  ],
+  "patch error normalization": [
+    [
+      "raise HistoryError(str(error)) from error",
+      "raise error"
+    ]
+  ],
+  "complete graph validation": [
+    [
+      "if len(order) != len(records):",
+      "if False:"
+    ]
+  ],
+  "mapping insertion order": [
+    [
+      "'versions': versions, 'conflicts': conflicts}",
+      "'versions': dict(sorted(versions.items())), 'conflicts': dict(sorted(conflicts.items()))}"
+    ]
+  ]
+}

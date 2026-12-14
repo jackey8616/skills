@@ -1,0 +1,708 @@
+{
+  "kind": "Exact archived review-project file/mode/hash comparison with frozen branch fixtures",
+  "model_calls": 0,
+  "runs": [
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 1,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 2,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 3,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 4,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 5,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 6,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 7,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 8,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 9,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 10,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 1,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 2,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 3,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 4,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 5,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 6,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 7,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 8,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 9,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 10,
+      "files_checked": 9,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 1,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 2,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 3,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 4,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 5,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 6,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 7,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 8,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 9,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 10,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 1,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 2,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 3,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 4,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 5,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 6,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 7,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 8,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 9,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 10,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 1,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 2,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 3,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 4,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 5,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 6,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 7,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 8,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 9,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 10,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 1,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 2,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 3,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 4,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 5,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 6,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 7,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 8,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 9,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 10,
+      "files_checked": 14,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 1,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 2,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 3,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 4,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 5,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 6,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 7,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 8,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 9,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 10,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 1,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 2,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 3,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 4,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 5,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 6,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 7,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 8,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 9,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 10,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 1,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 2,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 3,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 4,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 5,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 6,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 7,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 8,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 9,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 10,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 1,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 2,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 3,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 4,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 5,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 6,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 7,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 8,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 9,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 10,
+      "files_checked": 7,
+      "project_regular_files_unchanged": true
+    }
+  ],
+  "complete": true,
+  "scope": "All archived regular files, excluding git metadata, bytecode and symlinks; no model traces inspected."
+}

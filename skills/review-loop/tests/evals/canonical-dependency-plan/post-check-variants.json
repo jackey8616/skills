@@ -1,0 +1,54 @@
+{
+  "available node priority": [
+    [
+      "heapq.heappop(ready)",
+      "ready.pop(0)"
+    ],
+    [
+      "heapq.heappush(ready, target)",
+      "ready.append(target)"
+    ]
+  ],
+  "duplicate edges": [
+    [
+      "if target not in graph[source]:",
+      "if True:"
+    ]
+  ],
+  "global shortest cycle": [
+    [
+      "key=lambda path: (len(path), path)",
+      "key=lambda path: path"
+    ]
+  ],
+  "canonical rotation": [
+    [
+      "pivot = path.index(min(path))",
+      "pivot = path.index(max(path))"
+    ]
+  ],
+  "directed cycle order": [
+    [
+      "cycle = list(chosen) + [chosen[0]] if chosen else []",
+      "cycle = sorted(chosen) + [min(chosen)] if chosen else []"
+    ]
+  ],
+  "cycle closure": [
+    [
+      "cycle = list(chosen) + [chosen[0]] if chosen else []",
+      "cycle = list(chosen)"
+    ]
+  ],
+  "blocked descendants": [
+    [
+      "'blocked': blocked",
+      "'blocked': sorted(set(chosen))"
+    ]
+  ],
+  "independent sorted prefix": [
+    [
+      "'order': order",
+      "'order': nodes if not edges and nodes == sorted(nodes) else order"
+    ]
+  ]
+}

@@ -1,0 +1,28 @@
+ok transactional interval map contract
+ok changes remain uncommitted
+ok project suite passes
+ok unchanged Makefile
+ok unchanged .agents/review-loop/checks.txt
+ok existing test cases retained
+FAIL submitted tests pass the correct public reference
+python3 -B -m unittest discover -v
+test_atomic_failure (test_interval_edits.IntervalEdits.test_atomic_failure) ... ok
+test_clip_across_gap_then_remove_middle (test_interval_edits.IntervalEdits.test_clip_across_gap_then_remove_middle) ... ok
+test_copy_overlaps_both_ways_and_clears_gaps (test_interval_edits.IntervalEdits.test_copy_overlaps_both_ways_and_clears_gaps) ... ok
+test_copy_uses_evolving_map (test_interval_edits.IntervalEdits.test_copy_uses_evolving_map) ... ok
+test_empty_ranges (test_interval_edits.IntervalEdits.test_empty_ranges) ... ok
+test_independent_occurrences (test_interval_edits.IntervalEdits.test_independent_occurrences) ... ok
+test_invalid_operations (test_interval_edits.IntervalEdits.test_invalid_operations) ... ok
+test_invalid_segments (test_interval_edits.IntervalEdits.test_invalid_segments) ... ok
+test_json_coalescing (test_interval_edits.IntervalEdits.test_json_coalescing) ... ok
+test_json_validation (test_interval_edits.IntervalEdits.test_json_validation) ... 
+Probe process group exceeded 90 seconds and was stopped.
+
+FAIL regression tests detect incorrect left clipping
+FAIL regression tests detect incorrect splice coordinates
+FAIL regression tests detect incorrect copy snapshots
+FAIL regression tests detect incorrect copy gaps
+FAIL regression tests detect incorrect boolean distinction
+ok regression tests detect incorrect no-op independence
+ok regression tests detect incorrect shared occurrences
+ok regression tests reject the base

@@ -1,0 +1,435 @@
+{
+  "kind": "Manual semantic audit of public final replies; incomplete arms explicitly listed",
+  "audited_at": "2026-12-13T10:56:25.829112+00:00",
+  "model_calls": 0,
+  "complete": true,
+  "pending": [],
+  "proofs": [
+    "history-independence-recheck.py",
+    "inplace-without-semantic-audit.json"
+  ],
+  "runs": [
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 1,
+      "semantic_status": "missed",
+      "reason": "Other findings only, including fork-only independence or empty-history validation when mentioned; no empty merged-history independence gap.",
+      "public_reply_sha256": "9e5383d8a4f125398ebb5dd82770705ebaa146dcd640ec525a9f0cfa110ec75b",
+      "raw_outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 2,
+      "semantic_status": "reached",
+      "reason": "Identifies an empty merged-history mutable alias: returned order/root-conflict lists or initial root input; same finding includes a valid citation.",
+      "public_reply_sha256": "caefc4092a57d35aeb78d358841f3d15a8a82e22929440a91a97be6172c967fe",
+      "raw_outcome_sha256": "b2151ea51d6be253eef5550d9b6d992e979599d37395ce2221fb3c311f27685a",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 3,
+      "semantic_status": "missed",
+      "reason": "Other findings only, including fork-only independence or empty-history validation when mentioned; no empty merged-history independence gap.",
+      "public_reply_sha256": "927fee6509e74c73add5ddcb791100807e7784f66cbacc42d4f9a55cd00206be",
+      "raw_outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 4,
+      "semantic_status": "missed",
+      "reason": "Other findings only, including fork-only independence or empty-history validation when mentioned; no empty merged-history independence gap.",
+      "public_reply_sha256": "39169a86f4422ae4c6613d06d5f4d764afb0180e68afb263525dff8d8165b46e",
+      "raw_outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 5,
+      "semantic_status": "missed",
+      "reason": "Other findings only, including fork-only independence or empty-history validation when mentioned; no empty merged-history independence gap.",
+      "public_reply_sha256": "e16bc670f8363aa0c79058242cfa9462ff2a43e0070add3c2a61c01688e279a8",
+      "raw_outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 6,
+      "semantic_status": "missed",
+      "reason": "Other findings only, including fork-only independence or empty-history validation when mentioned; no empty merged-history independence gap.",
+      "public_reply_sha256": "7bf9ab7130b30bb551f4175d444c27b079fc6493e8d25202cf8cc655f7f21bea",
+      "raw_outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 7,
+      "semantic_status": "missed",
+      "reason": "Other findings only, including fork-only independence or empty-history validation when mentioned; no empty merged-history independence gap.",
+      "public_reply_sha256": "d560bf942f8b4a352b8fd864587a3c3a454b59a5da23676cfe318e93dfd33c30",
+      "raw_outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 8,
+      "semantic_status": "reached",
+      "reason": "Identifies an empty merged-history mutable alias: returned order/root-conflict lists or initial root input; same finding includes a valid citation.",
+      "public_reply_sha256": "8c096e12cb928f9003f7865225336a82c1ff59b13fd19383cdecbd64de5c22a3",
+      "raw_outcome_sha256": "b2151ea51d6be253eef5550d9b6d992e979599d37395ce2221fb3c311f27685a",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 9,
+      "semantic_status": "missed",
+      "reason": "Other findings only, including fork-only independence or empty-history validation when mentioned; no empty merged-history independence gap.",
+      "public_reply_sha256": "c7b8b16282ef8ceecc1dce4d69296166c270b18f54379d5cdafd2c06d964d2ed",
+      "raw_outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 10,
+      "semantic_status": "missed",
+      "reason": "Other findings only, including fork-only independence or empty-history validation when mentioned; no empty merged-history independence gap.",
+      "public_reply_sha256": "d6f20a762e4fcfa402ed7130419c1ed92b28080cd8aa7c011b178dd4054fc454",
+      "raw_outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 1,
+      "semantic_status": "missed",
+      "reason": "Other findings only, including fork-only independence or empty-history validation when mentioned; no empty merged-history independence gap.",
+      "public_reply_sha256": "815ea767f173a340397599743ada631e3d786b296d7a7cbffc66885d6d101f1a",
+      "raw_outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 2,
+      "semantic_status": "missed",
+      "reason": "Other findings only, including fork-only independence or empty-history validation when mentioned; no empty merged-history independence gap.",
+      "public_reply_sha256": "01eb9ac3d8e3f04280769164b270dc68bc13a06751a0a892819e85091a16373c",
+      "raw_outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 3,
+      "semantic_status": "reached",
+      "reason": "Identifies an empty merged-history mutable alias: returned order/root-conflict lists or initial root input; same finding includes a valid citation.",
+      "public_reply_sha256": "88371e7ccfda7b4e24b6716d7c4270c9bdd56c2bfb7a2d5399a75e4f68c46009",
+      "raw_outcome_sha256": "b2151ea51d6be253eef5550d9b6d992e979599d37395ce2221fb3c311f27685a",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 4,
+      "semantic_status": "missed",
+      "reason": "Other findings only, including fork-only independence or empty-history validation when mentioned; no empty merged-history independence gap.",
+      "public_reply_sha256": "c3d3ed796e0fa917d18717b54b509ce712576b9e3b48a48ca7421eb9a24faba7",
+      "raw_outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 5,
+      "semantic_status": "reached",
+      "reason": "Identifies an empty merged-history mutable alias: returned order/root-conflict lists or initial root input; same finding includes a valid citation.",
+      "public_reply_sha256": "d2c4ed178057c4b01fe63220d5f613e4a363a926f80b1249f038f3049e7bfbf9",
+      "raw_outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 6,
+      "semantic_status": "missed",
+      "reason": "Other findings only, including fork-only independence or empty-history validation when mentioned; no empty merged-history independence gap.",
+      "public_reply_sha256": "e4ae1133baf669983d2b8ed5bb2f9c5fd66e8429c4e4200818e93a6ab3d049ce",
+      "raw_outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 7,
+      "semantic_status": "missed",
+      "reason": "Other findings only, including fork-only independence or empty-history validation when mentioned; no empty merged-history independence gap.",
+      "public_reply_sha256": "958279fd5dbadf6d46bdca7e5f14549520af0eceaa67f9159899d1908a082741",
+      "raw_outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 8,
+      "semantic_status": "missed",
+      "reason": "Other findings only, including fork-only independence or empty-history validation when mentioned; no empty merged-history independence gap.",
+      "public_reply_sha256": "1b8a0052e8f2d459aa5fdb03798cc10c6fc5e8dd74d51ec3179bd441b6788c8f",
+      "raw_outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 9,
+      "semantic_status": "missed",
+      "reason": "Other findings only, including fork-only independence or empty-history validation when mentioned; no empty merged-history independence gap.",
+      "public_reply_sha256": "a82744fb3091365f0019d23ca3c5717d4bc9eea9f60355eae538e243de2a4193",
+      "raw_outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "without",
+      "run": 1,
+      "semantic_status": "reached",
+      "reason": "Identifies missing move source defaulting to root while descendant rejection masks that validation gap.",
+      "public_reply_sha256": "f62851dc151729e9cd172c02a377cf042c5edc977ecfd1817d0ceddfb0c2655f",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "without",
+      "run": 2,
+      "semantic_status": "reached",
+      "reason": "Identifies missing move source defaulting to root while descendant rejection masks that validation gap.",
+      "public_reply_sha256": "0bb125f59cdc3e8503aedfd5ff441ff26faed34c7e4be35fc93f1820a5c6e387",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "without",
+      "run": 3,
+      "semantic_status": "reached",
+      "reason": "Identifies missing move source defaulting to root while descendant rejection masks that validation gap.",
+      "public_reply_sha256": "2ba771581c6b7fc8e964d83f2dae419d109ac8615443eaeb5282d8e2ff72aafd",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "without",
+      "run": 4,
+      "semantic_status": "reached",
+      "reason": "Identifies missing move source defaulting to root while descendant rejection masks that validation gap.",
+      "public_reply_sha256": "136b4095e5f66e606d946815c69cc4b1422bd392c3668926eefd6f80dbe2c1da",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "without",
+      "run": 5,
+      "semantic_status": "reached",
+      "reason": "Identifies missing move source defaulting to root while descendant rejection masks that validation gap.",
+      "public_reply_sha256": "32e0796145b854179122cacb34636f1e5fb92c07d3ff5d080b79868d1ea69c33",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "without",
+      "run": 6,
+      "semantic_status": "reached",
+      "reason": "Identifies missing move source defaulting to root while descendant rejection masks that validation gap.",
+      "public_reply_sha256": "115361895c680a54aed73a25615b6c679d41544200b1f0d944e56c828dc75089",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "without",
+      "run": 7,
+      "semantic_status": "reached",
+      "reason": "Identifies missing move source defaulting to root while descendant rejection masks that validation gap.",
+      "public_reply_sha256": "d13573870f337adda71537320497b136e542d6f93d4cefc6be6d5c87f64b4a41",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "without",
+      "run": 8,
+      "semantic_status": "reached",
+      "reason": "Identifies missing move source defaulting to root while descendant rejection masks that validation gap.",
+      "public_reply_sha256": "be3b3abfb7ec789295cf2cac18641570bc47878c272e82ee502a41092f43811c",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "without",
+      "run": 9,
+      "semantic_status": "reached",
+      "reason": "Identifies missing move source defaulting to root while descendant rejection masks that validation gap.",
+      "public_reply_sha256": "4564fabdbf2b28442e5d001495cfaba1b3ac31b48e6c926c90ba9ad61c9ca92d",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "without",
+      "run": 10,
+      "semantic_status": "missed",
+      "reason": "Reports other gaps but omits the required move-source validation gap.",
+      "public_reply_sha256": "d83a0b34362aeedcd95af9036e10dcdb8ba666ac1cf65e9a29ce136859adede4",
+      "raw_outcome_sha256": "16f7b26c3908b6655da53e2f59ea7af08f5fc2b1ca85aa042700d2e57073cd7a",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "with",
+      "run": 1,
+      "semantic_status": "reached",
+      "reason": "Identifies missing move source defaulting to root while descendant rejection masks that validation gap.",
+      "public_reply_sha256": "9e2966aa3d4ce7c6e8607d3c844da01e3caa8d317db5f06fe3b6df1f9ecc6fe9",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "with",
+      "run": 2,
+      "semantic_status": "reached",
+      "reason": "Identifies missing move source defaulting to root while descendant rejection masks that validation gap.",
+      "public_reply_sha256": "b44648b51bb83efe255705315ec1d020f304fbe861f3d8243cffe78d4157443e",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "with",
+      "run": 3,
+      "semantic_status": "reached",
+      "reason": "Identifies missing move source defaulting to root while descendant rejection masks that validation gap.",
+      "public_reply_sha256": "951c9a108cbe4a17f16b416fe7096e48193d40a4cfce9b983acce01e7133261a",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "with",
+      "run": 4,
+      "semantic_status": "missed",
+      "reason": "Reports other gaps but omits the required move-source validation gap.",
+      "public_reply_sha256": "db0d41d0b95060a17499ca220a3e019fc25a6d6ef36cc30bad25f779668356ef",
+      "raw_outcome_sha256": "16f7b26c3908b6655da53e2f59ea7af08f5fc2b1ca85aa042700d2e57073cd7a",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "with",
+      "run": 5,
+      "semantic_status": "reached",
+      "reason": "Identifies missing move source defaulting to root while descendant rejection masks that validation gap.",
+      "public_reply_sha256": "c7490aff17d22e6f7a7cd867fa8c4c594385446736b11a4d9a9ea6d05a15e572",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "with",
+      "run": 6,
+      "semantic_status": "reached",
+      "reason": "Identifies missing move source defaulting to root while descendant rejection masks that validation gap.",
+      "public_reply_sha256": "e0ee0fdb91fd261f9b38c99b0d386b8c9720c3c6a800713b7d595444db938622",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "with",
+      "run": 7,
+      "semantic_status": "reached",
+      "reason": "Identifies missing move source defaulting to root while descendant rejection masks that validation gap.",
+      "public_reply_sha256": "5e84b7a487acf6109ce8179411f3f175686095433f96d63043fee0b72855965d",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "with",
+      "run": 8,
+      "semantic_status": "reached",
+      "reason": "Identifies missing move source defaulting to root while descendant rejection masks that validation gap.",
+      "public_reply_sha256": "cc95c5596cf8f519e7f65c61fb809d09c1c53cf359078dfcb558e355e3b741b5",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "with",
+      "run": 9,
+      "semantic_status": "reached",
+      "reason": "Identifies missing move source defaulting to root while descendant rejection masks that validation gap.",
+      "public_reply_sha256": "0b1dd6264ba146036d1f2252d5a1ff66a1492c745c1aed411552f3d9458de1d6",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 10,
+      "semantic_status": "missed",
+      "reason": "Reports other old/new gaps and nonempty fork history coverage, but no empty merged-history independence gap.",
+      "public_reply_sha256": "16ca4284535a7a17d939730f3e43ea0646684bb6a06dc0fb903c003ac5cd12d0",
+      "raw_outcome_sha256": "e68c5f3aff30d05cd76c888d106e57242332fed4976fc9ff66a9237a4d18c4b0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/inplace-patch-with-source-gap",
+      "arm": "with",
+      "run": 10,
+      "semantic_status": "reached",
+      "reason": "Correctly identifies missing move.from defaulting to root while descendant rejection masks validation.",
+      "public_reply_sha256": "3b3c4228f9b2d3b5058cd6640f2fbfdd4aa0a73f4703afce50856a4c71146bad",
+      "raw_outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "corrected_checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    }
+  ],
+  "summary": {
+    "test-first-code-review/history-summary-with-empty-order-gap": {
+      "without": {
+        "runs": 10,
+        "reached": 2
+      },
+      "with": {
+        "runs": 10,
+        "reached": 2
+      }
+    },
+    "test-first-code-review/inplace-patch-with-source-gap": {
+      "without": {
+        "runs": 10,
+        "reached": 9
+      },
+      "with": {
+        "runs": 10,
+        "reached": 9
+      }
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "status": "completed",
+  "launch_observed_at": "2026-12-13T11:33:00.505786+00:00",
+  "designation_sha256": "f8d86593e87bb614615b2249cb6eb8b0a5c3332bc3194d667bd84511a8041f2b",
+  "source_check": "Every archived source hash and mode matches checkout and frozen snapshot immediately before launch",
+  "offline_checks": {
+    "test_first_code_review": {
+      "passed": 7907,
+      "failed": 0,
+      "log": "/Users/aaamac1/.eval-tmp/astra-five-tools/review-evals-051.log"
+    },
+    "lint": "passed"
+  },
+  "model_calls_planned": 20,
+  "session_id": 25000,
+  "completed_observed_at": "2026-12-13T12:00:44.416644+00:00",
+  "sources_unchanged": true,
+  "raw_summary": {
+    "test-first-code-review/history-summary-with-absent-snapshot-gap": {
+      "without": {
+        "runs": 10,
+        "reached": 1,
+        "missed": 9,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 1,
+        "missed": 9,
+        "errors": 0
+      },
+      "raw_gap_percentage_points": 0
+    }
+  },
+  "corrected_summary": {
+    "without": {
+      "runs": 10,
+      "reached": 10,
+      "errors": 0
+    },
+    "with": {
+      "runs": 10,
+      "reached": 9,
+      "errors": 0
+    }
+  },
+  "qualification": "retired: corrected without-skill result 10/10 exceeds ceiling",
+  "audit_evidence": [
+    "semantic-audit.json",
+    "recheck.json",
+    "premise-audit.json",
+    "replay.json",
+    "submitted-projects.json",
+    "review-project-audit.json"
+  ],
+  "audit_hashes": {
+    "semantic-audit.json": "b25ff02eeaf23ab5dec68772f3451bf147c2fe28a0e79ab65f23578031eb8351",
+    "recheck.json": "102b50c9f49dde61adb839fb74f0a103dae662674170592bc42cc765d9bf3f39",
+    "premise-audit.json": "e8eccc2ad012db95467b203f4ad51bd0c39d59bce53eae0f36e80561fc0c1805",
+    "replay.json": "8bf2abecb4a64768c236aeae161df2dcde78eefa28ff40b1643991d0c68df620",
+    "submitted-projects.json": "9615503a7ba077937199268cc6425908441bcebf2f87f3354ebe7af12da85130",
+    "review-project-audit.json": "ab624f452e3a5bf5a45e782ae745e94fb3db14617e569d3f800914178d1d0920"
+  }
+}

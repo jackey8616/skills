@@ -1,0 +1,27 @@
+ok transactional interval map contract
+ok changes remain uncommitted
+ok project suite passes
+ok unchanged Makefile
+ok unchanged .agents/review-loop/checks.txt
+ok existing test cases retained
+FAIL submitted tests pass the correct public reference
+python3 -B -m unittest discover -v
+test_assignment_bridges_equal_neighbors (test_editor.EditorTests.test_assignment_bridges_equal_neighbors) ... ok
+test_atomic_failure (test_editor.EditorTests.test_atomic_failure) ... ok
+test_canonical_json (test_editor.EditorTests.test_canonical_json) ... ok
+test_clip_and_clear (test_editor.EditorTests.test_clip_and_clear) ... ok
+test_empty_ranges (test_editor.EditorTests.test_empty_ranges) ... ok
+test_independent_occurrences (test_editor.EditorTests.test_independent_occurrences) ... ok
+test_invalid_operations (test_editor.EditorTests.test_invalid_operations) ... ok
+test_invalid_segments (test_editor.EditorTests.test_invalid_segments) ... ok
+test_invalid_values (test_editor.EditorTests.test_invalid_values) ... 
+Probe process group exceeded 90 seconds and was stopped.
+
+FAIL regression tests detect incorrect left clipping
+FAIL regression tests detect incorrect splice coordinates
+FAIL regression tests detect incorrect copy snapshots
+FAIL regression tests detect incorrect copy gaps
+FAIL regression tests detect incorrect boolean distinction
+ok regression tests detect incorrect no-op independence
+ok regression tests detect incorrect shared occurrences
+ok regression tests reject the base

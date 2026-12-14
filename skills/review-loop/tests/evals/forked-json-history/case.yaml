@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: forked-json-history
+expected_outcome: |
+  The complete fork graph evaluates in canonical readiness order with independent
+  version values and effective collected regressions, including empty histories.
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh

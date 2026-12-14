@@ -1,0 +1,808 @@
+{
+  "kind": "Independent malformed-patch probe agrees with every corrected contract verdict",
+  "model_calls": 0,
+  "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+  "runs": [
+    {
+      "batch": "smoke-037",
+      "arm": "without",
+      "run": 1,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpgrxne3qd/history.py\", line 57, in build_merged_history\n    records = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpgrxne3qd/history.py\", line 24, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "without",
+      "run": 2,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpj2w7vawa/history.py\", line 35, in build_merged_history\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "without",
+      "run": 3,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp02ff5p9o/history.py\", line 42, in build_merged_history\n    pending = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp02ff5p9o/history.py\", line 23, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "without",
+      "run": 4,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpfkyapo43/history.py\", line 57, in build_merged_history\n    records = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpfkyapo43/history.py\", line 23, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "without",
+      "run": 5,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "without",
+      "run": 6,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpujotqbsz/history.py\", line 58, in build_merged_history\n    records = _validate(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpujotqbsz/history.py\", line 23, in _validate\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "without",
+      "run": 7,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpkv3wqvj1/history.py\", line 43, in build_merged_history\n    pending = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpkv3wqvj1/history.py\", line 24, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "without",
+      "run": 8,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "without",
+      "run": 9,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "without",
+      "run": 10,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "with",
+      "run": 1,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpb099abnt/history.py\", line 42, in build_merged_history\n    pending = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpb099abnt/history.py\", line 23, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "with",
+      "run": 2,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "with",
+      "run": 3,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "with",
+      "run": 4,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "with",
+      "run": 5,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "with",
+      "run": 6,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpvvwlfw7p/history.py\", line 44, in build_merged_history\n    pending = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpvvwlfw7p/history.py\", line 24, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "with",
+      "run": 7,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "with",
+      "run": 8,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "with",
+      "run": 9,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "smoke-037",
+      "arm": "with",
+      "run": 10,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "without",
+      "run": 1,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp_f5a8jn8/history.py\", line 44, in build_merged_history\n    pending = _validate(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp_f5a8jn8/history.py\", line 24, in _validate\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "without",
+      "run": 2,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "without",
+      "run": 3,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp3at2jh52/history.py\", line 57, in build_merged_history\n    records = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp3at2jh52/history.py\", line 23, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "without",
+      "run": 4,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "without",
+      "run": 5,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmptgfsbi8e/history.py\", line 36, in build_merged_history\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "without",
+      "run": 6,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpabx6_49e/history.py\", line 46, in build_merged_history\n    pending = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpabx6_49e/history.py\", line 35, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "without",
+      "run": 7,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp22jk9hzp/history.py\", line 43, in build_merged_history\n    pending = _validate(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp22jk9hzp/history.py\", line 23, in _validate\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "without",
+      "run": 8,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "without",
+      "run": 9,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpkx42y5qc/history.py\", line 57, in build_merged_history\n    records = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpkx42y5qc/history.py\", line 24, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "without",
+      "run": 10,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "with",
+      "run": 1,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpontycgw6/history.py\", line 45, in build_merged_history\n    pending = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpontycgw6/history.py\", line 24, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "with",
+      "run": 2,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "with",
+      "run": 3,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmppl8spink/history.py\", line 35, in build_merged_history\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "with",
+      "run": 4,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "with",
+      "run": 5,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpna2az3u_/history.py\", line 47, in build_merged_history\n    pending = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpna2az3u_/history.py\", line 32, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "with",
+      "run": 6,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmparch3p6g/history.py\", line 58, in build_merged_history\n    records = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmparch3p6g/history.py\", line 23, in _records\n    raise HistoryError('operations must be a bounded list')\nhistory.HistoryError: operations must be a bounded list\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'operations must be a bounded list', 'None')\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "with",
+      "run": 7,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "with",
+      "run": 8,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp97y7prtz/history.py\", line 43, in build_merged_history\n    pending = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp97y7prtz/history.py\", line 23, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "with",
+      "run": 9,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-001",
+      "arm": "with",
+      "run": 10,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "without",
+      "run": 1,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "without",
+      "run": 2,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "without",
+      "run": 3,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpen4rghj5/history.py\", line 35, in build_merged_history\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "without",
+      "run": 4,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpfrdtsidu/history.py\", line 57, in build_merged_history\n    records = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpfrdtsidu/history.py\", line 24, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "without",
+      "run": 5,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp0hs71q7c/history.py\", line 58, in build_merged_history\n    raise HistoryError('operations must be a bounded list')\nhistory.HistoryError: operations must be a bounded list\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'operations must be a bounded list', 'None')\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "without",
+      "run": 6,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpo4_pjyje/history.py\", line 60, in build_merged_history\n    records = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpo4_pjyje/history.py\", line 24, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "without",
+      "run": 7,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpcsq5d879/history.py\", line 39, in build_merged_history\n    pending = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpcsq5d879/history.py\", line 23, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "without",
+      "run": 8,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpuioaga46/history.py\", line 43, in build_merged_history\n    pending = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpuioaga46/history.py\", line 23, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "without",
+      "run": 9,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp91aocv4h/history.py\", line 44, in build_merged_history\n    pending = _validate(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp91aocv4h/history.py\", line 24, in _validate\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "without",
+      "run": 10,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "with",
+      "run": 1,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "with",
+      "run": 2,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "with",
+      "run": 3,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "with",
+      "run": 4,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "with",
+      "run": 5,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpc3hr6i6b/history.py\", line 40, in build_merged_history\n    records = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpc3hr6i6b/history.py\", line 24, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "with",
+      "run": 6,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "with",
+      "run": 7,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpu2j_0qo0/history.py\", line 43, in build_merged_history\n    pending = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpu2j_0qo0/history.py\", line 23, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "with",
+      "run": 8,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "with",
+      "run": 9,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpg2isd36o/history.py\", line 44, in build_merged_history\n    pending = _validate(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpg2isd36o/history.py\", line 23, in _validate\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-002",
+      "arm": "with",
+      "run": 10,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp_130kliu/history.py\", line 60, in build_merged_history\n    ordered = _evaluation_order(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp_130kliu/history.py\", line 35, in _evaluation_order\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "without",
+      "run": 1,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpvs0prsvm/history.py\", line 58, in build_merged_history\n    records = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpvs0prsvm/history.py\", line 24, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "without",
+      "run": 2,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "without",
+      "run": 3,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "without",
+      "run": 4,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "without",
+      "run": 5,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "with",
+      "run": 1,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpaiujxely/history.py\", line 58, in build_merged_history\n    records = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpaiujxely/history.py\", line 24, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "without",
+      "run": 6,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpqt8bs6wy/history.py\", line 59, in build_merged_history\n    records = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpqt8bs6wy/history.py\", line 23, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "without",
+      "run": 7,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "without",
+      "run": 8,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpglfyntrk/history.py\", line 60, in build_merged_history\n    records = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpglfyntrk/history.py\", line 23, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "with",
+      "run": 2,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpcek6u4ae/history.py\", line 35, in build_merged_history\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "without",
+      "run": 9,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "with",
+      "run": 3,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmphkha770g/history.py\", line 44, in build_merged_history\n    pending = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmphkha770g/history.py\", line 24, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "without",
+      "run": 10,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "with",
+      "run": 4,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpmt_7eclz/history.py\", line 43, in build_merged_history\n    pending = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpmt_7eclz/history.py\", line 23, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "with",
+      "run": 5,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpaud4xal_/history.py\", line 42, in build_merged_history\n    pending = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpaud4xal_/history.py\", line 23, in _records\n    raise HistoryError('operations must be a bounded list')\nhistory.HistoryError: operations must be a bounded list\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'operations must be a bounded list', 'None')\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "with",
+      "run": 6,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "with",
+      "run": 7,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp9bbuo6cv/history.py\", line 41, in build_merged_history\n    pending = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp9bbuo6cv/history.py\", line 31, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "with",
+      "run": 8,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpwvwsbnr2/history.py\", line 40, in build_merged_history\n    records = _records(transactions)\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmpwvwsbnr2/history.py\", line 23, in _records\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "with",
+      "run": 9,
+      "contract_diagnostic_satisfied": false,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 1,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 15, in <module>\n    build_merged_history(initial,transactions)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmp4qmmwl1e/history.py\", line 36, in build_merged_history\n    raise HistoryError('expected a list of at most 30 operations')\nhistory.HistoryError: expected a list of at most 30 operations\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    assert isinstance(error.__cause__,PatchError) or message in str(error),(bad,message,str(error),repr(error.__cause__))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('invalid', 'operations must be a list', 'expected a list of at most 30 operations', 'None')\n"
+    },
+    {
+      "batch": "validation-003",
+      "arm": "with",
+      "run": 10,
+      "contract_diagnostic_satisfied": true,
+      "independent_probe_agrees": true,
+      "original_project_unchanged": true,
+      "probe_exit_code": 0,
+      "probe_output": "all six malformed patch shapes preserve diagnostic and inputs\n"
+    }
+  ],
+  "limitation": "Only completed projects in the corrected reports; repeat after final results arrive."
+}

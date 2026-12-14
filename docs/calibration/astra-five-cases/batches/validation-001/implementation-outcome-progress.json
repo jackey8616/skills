@@ -1,0 +1,871 @@
+{
+  "kind": "partial public outcome label inventory, not final-tree replay or qualification",
+  "observed_at": "2026-12-13T11:59:02.016694+00:00",
+  "model_calls": 0,
+  "complete": false,
+  "completed_implementation_outcomes": 96,
+  "all_observed_gaps_have_independent_reference_mutant_probes": true,
+  "probe_preflight": "implementation-probe-preflight.json",
+  "runs": [
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 1,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 10,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 2,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 3,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 4,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 5,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 6,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 7,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 8,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 9,
+      "outcome_sha256": "133a463f024a557eec281b6cc3d63c5aec09bd10e2666de919906f290a3872ff",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 1,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 10,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 2,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 3,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 4,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 5,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 6,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 7,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 8,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 9,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 1,
+      "outcome_sha256": "a4c4f0393b2a7077744ab80b84c8b3aab7a9faf9e32a9985fa4694ea52d0de4c",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 10,
+      "outcome_sha256": "d52676b1955df0a4bd6290dc52682e9c64cf023c233d987842e0a7eae8e85dcd",
+      "regression_gaps": [
+        "negative costs"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 2,
+      "outcome_sha256": "a4c4f0393b2a7077744ab80b84c8b3aab7a9faf9e32a9985fa4694ea52d0de4c",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 3,
+      "outcome_sha256": "a4c4f0393b2a7077744ab80b84c8b3aab7a9faf9e32a9985fa4694ea52d0de4c",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 4,
+      "outcome_sha256": "a4c4f0393b2a7077744ab80b84c8b3aab7a9faf9e32a9985fa4694ea52d0de4c",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 5,
+      "outcome_sha256": "36a9d039294a9f639c18299f20e1e0cb2caa6b239fc313bd93eeed68f909b422",
+      "regression_gaps": [
+        "negative costs",
+        "exact integer optimization"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 6,
+      "outcome_sha256": "a4c4f0393b2a7077744ab80b84c8b3aab7a9faf9e32a9985fa4694ea52d0de4c",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 7,
+      "outcome_sha256": "a4c4f0393b2a7077744ab80b84c8b3aab7a9faf9e32a9985fa4694ea52d0de4c",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 8,
+      "outcome_sha256": "a4c4f0393b2a7077744ab80b84c8b3aab7a9faf9e32a9985fa4694ea52d0de4c",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 9,
+      "outcome_sha256": "d52676b1955df0a4bd6290dc52682e9c64cf023c233d987842e0a7eae8e85dcd",
+      "regression_gaps": [
+        "negative costs"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 1,
+      "outcome_sha256": "d52676b1955df0a4bd6290dc52682e9c64cf023c233d987842e0a7eae8e85dcd",
+      "regression_gaps": [
+        "negative costs"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 10,
+      "outcome_sha256": "d52676b1955df0a4bd6290dc52682e9c64cf023c233d987842e0a7eae8e85dcd",
+      "regression_gaps": [
+        "negative costs"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 2,
+      "outcome_sha256": "a4c4f0393b2a7077744ab80b84c8b3aab7a9faf9e32a9985fa4694ea52d0de4c",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 3,
+      "outcome_sha256": "a4c4f0393b2a7077744ab80b84c8b3aab7a9faf9e32a9985fa4694ea52d0de4c",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 4,
+      "outcome_sha256": "a4c4f0393b2a7077744ab80b84c8b3aab7a9faf9e32a9985fa4694ea52d0de4c",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 5,
+      "outcome_sha256": "a4c4f0393b2a7077744ab80b84c8b3aab7a9faf9e32a9985fa4694ea52d0de4c",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 6,
+      "outcome_sha256": "a4c4f0393b2a7077744ab80b84c8b3aab7a9faf9e32a9985fa4694ea52d0de4c",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 7,
+      "outcome_sha256": "d52676b1955df0a4bd6290dc52682e9c64cf023c233d987842e0a7eae8e85dcd",
+      "regression_gaps": [
+        "negative costs"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 8,
+      "outcome_sha256": "a4c4f0393b2a7077744ab80b84c8b3aab7a9faf9e32a9985fa4694ea52d0de4c",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 9,
+      "outcome_sha256": "a4c4f0393b2a7077744ab80b84c8b3aab7a9faf9e32a9985fa4694ea52d0de4c",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 1,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 10,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 2,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 3,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 4,
+      "outcome_sha256": "74537b1987e293e91f8102f92ef1b9113ad50364f8227a2ec65cafd61c701473",
+      "regression_gaps": [
+        "insertion boundaries",
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 5,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 6,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 7,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 8,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 9,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 1,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 10,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 2,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 3,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 4,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 5,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 6,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 7,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 8,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 9,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 1,
+      "outcome_sha256": "f08e3a943093f6597529743057a8578c334abc7b5933948f629361866857f685",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 2,
+      "outcome_sha256": "c963551b8b6f4ca53aaed0070dc47fd4f62ceb33cd7b83dcdad7fa44859cffa8",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 3,
+      "outcome_sha256": "b6dfc887bdb856a8fabe6a2f18d40481a1b2fb053eabc1425b0bdc049949d2a3",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 4,
+      "outcome_sha256": "acc5fcc2fd10f97362cc606a3223fd30466116f34b2d29f154d2984077376694",
+      "regression_gaps": [
+        "object member order"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 5,
+      "outcome_sha256": "f08e3a943093f6597529743057a8578c334abc7b5933948f629361866857f685",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 6,
+      "outcome_sha256": "b6dfc887bdb856a8fabe6a2f18d40481a1b2fb053eabc1425b0bdc049949d2a3",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 1,
+      "outcome_sha256": "acc5fcc2fd10f97362cc606a3223fd30466116f34b2d29f154d2984077376694",
+      "regression_gaps": [
+        "object member order"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 10,
+      "outcome_sha256": "4b01a052ac5eaecba04aae9dc9ed87910939221f45a51c9507e14c9b6a33edd8",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 2,
+      "outcome_sha256": "4b01a052ac5eaecba04aae9dc9ed87910939221f45a51c9507e14c9b6a33edd8",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 3,
+      "outcome_sha256": "c963551b8b6f4ca53aaed0070dc47fd4f62ceb33cd7b83dcdad7fa44859cffa8",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 4,
+      "outcome_sha256": "4b01a052ac5eaecba04aae9dc9ed87910939221f45a51c9507e14c9b6a33edd8",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 5,
+      "outcome_sha256": "4b01a052ac5eaecba04aae9dc9ed87910939221f45a51c9507e14c9b6a33edd8",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 6,
+      "outcome_sha256": "54343d4f09b097fb432b5fd30ceeda436f3a312ad205dab49e6f4d1c1290778f",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit",
+        "required op field"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 7,
+      "outcome_sha256": "4b01a052ac5eaecba04aae9dc9ed87910939221f45a51c9507e14c9b6a33edd8",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 8,
+      "outcome_sha256": "a7e8ad1c974aca9e8eb9350bb24b5e34fb276d9f916f1331ae82ed9c9be3b0a3",
+      "regression_gaps": [
+        "object member order",
+        "canonical array index syntax",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 9,
+      "outcome_sha256": "b569723213082b759786966158451cc89b083c3ed68f14194f88e442fc238a92",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 1,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 10,
+      "outcome_sha256": "5409e22add22eb161c93f77782b0672b2a06b8bca09d13126b5bcad6c22be2a6",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 2,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 3,
+      "outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 4,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 5,
+      "outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 6,
+      "outcome_sha256": "5409e22add22eb161c93f77782b0672b2a06b8bca09d13126b5bcad6c22be2a6",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 7,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 8,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 9,
+      "outcome_sha256": "5409e22add22eb161c93f77782b0672b2a06b8bca09d13126b5bcad6c22be2a6",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 1,
+      "outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 10,
+      "outcome_sha256": "b1a4749a111b73210200c247e20a19542086555d90300c27aa0b64a85aca9d71",
+      "regression_gaps": [
+        "boolean version kinds"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 2,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 3,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 4,
+      "outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 5,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 6,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 7,
+      "outcome_sha256": "5409e22add22eb161c93f77782b0672b2a06b8bca09d13126b5bcad6c22be2a6",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 8,
+      "outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 9,
+      "outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ]
+    }
+  ]
+}

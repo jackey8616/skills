@@ -1,0 +1,513 @@
+{
+  "schema_version": 2,
+  "evaluator": "complete-rate",
+  "vendor": "codex",
+  "vendor_version": "codex-cli 0.177.1",
+  "revision": "757198248c23d75ec41c831e8a8c26c184dd9b83",
+  "runs_per_case": 10,
+  "selection": "skills/test-first-code-review/tests/evals",
+  "mode": "run",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-13T08:31:27.117512Z",
+  "interrupted": false,
+  "cases": [
+    {
+      "id": "test-first-code-review/regex-batch-with-descendant-gap",
+      "identity": "58ba4dd5061466963e2eb1f2d8158e865902873f99b6b2afef166d689a8a8945",
+      "skills": {
+        "test-first-code-review": "89d04947ad9dfe88fc340b426076f01cdeda374048691abdce3d1a4619344f25"
+      },
+      "vendor": "codex",
+      "vendor_version": "codex-cli 0.177.1",
+      "revision": "757198248c23d75ec41c831e8a8c26c184dd9b83",
+      "runs_per_case": 10,
+      "settings": {
+        "tags": [
+          "test-first-code-review"
+        ],
+        "max_turns": 80,
+        "timeout_seconds": 1800,
+        "allowed_tools": [
+          "Read",
+          "Glob",
+          "Grep",
+          "Skill",
+          "Bash",
+          "Write",
+          "Edit"
+        ]
+      },
+      "model": "gpt-6.3-astra",
+      "without": {
+        "runs": [
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-1/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-1/evidence.json",
+            "duration_seconds": 46.947,
+            "usage": {
+              "input_tokens": 107207,
+              "cached_input_tokens": 97152,
+              "output_tokens": 1389
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-1/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-2/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-2/evidence.json",
+            "duration_seconds": 63.116,
+            "usage": {
+              "input_tokens": 126035,
+              "cached_input_tokens": 105472,
+              "output_tokens": 1692
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-2/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-3/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-3/evidence.json",
+            "duration_seconds": 49.056,
+            "usage": {
+              "input_tokens": 105509,
+              "cached_input_tokens": 86784,
+              "output_tokens": 1186
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-3/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-4/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-4/evidence.json",
+            "duration_seconds": 52.01,
+            "usage": {
+              "input_tokens": 106291,
+              "cached_input_tokens": 87424,
+              "output_tokens": 1575
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-4/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-5/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-5/evidence.json",
+            "duration_seconds": 59.879,
+            "usage": {
+              "input_tokens": 109538,
+              "cached_input_tokens": 96640,
+              "output_tokens": 1558
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-5/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-6/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-6/evidence.json",
+            "duration_seconds": 47.32,
+            "usage": {
+              "input_tokens": 106326,
+              "cached_input_tokens": 86272,
+              "output_tokens": 1323
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-6/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-7/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-7/evidence.json",
+            "duration_seconds": 49.743,
+            "usage": {
+              "input_tokens": 110257,
+              "cached_input_tokens": 100096,
+              "output_tokens": 1214
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-7/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-8/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-8/evidence.json",
+            "duration_seconds": 45.923,
+            "usage": {
+              "input_tokens": 111562,
+              "cached_input_tokens": 90624,
+              "output_tokens": 1317
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-8/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-9/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-9/evidence.json",
+            "duration_seconds": 66.213,
+            "usage": {
+              "input_tokens": 144435,
+              "cached_input_tokens": 123136,
+              "output_tokens": 2001
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-9/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-10/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-10/evidence.json",
+            "duration_seconds": 53.642,
+            "usage": {
+              "input_tokens": 125027,
+              "cached_input_tokens": 104448,
+              "output_tokens": 1409
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-without/run-10/transport",
+            "runtime": "app-server"
+          }
+        ],
+        "execution_model": [
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.3-astra"
+        ],
+        "judge": null,
+        "runtime": "app-server"
+      },
+      "with": {
+        "runs": [
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-1/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-1/evidence.json",
+            "duration_seconds": 109.073,
+            "usage": {
+              "input_tokens": 257845,
+              "cached_input_tokens": 216320,
+              "output_tokens": 3724
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-1/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-2/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-2/evidence.json",
+            "duration_seconds": 101.376,
+            "usage": {
+              "input_tokens": 297534,
+              "cached_input_tokens": 276224,
+              "output_tokens": 3174
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-2/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-3/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-3/evidence.json",
+            "duration_seconds": 93.447,
+            "usage": {
+              "input_tokens": 297705,
+              "cached_input_tokens": 276736,
+              "output_tokens": 2864
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-3/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-4/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-4/evidence.json",
+            "duration_seconds": 149.528,
+            "usage": {
+              "input_tokens": 283990,
+              "cached_input_tokens": 258688,
+              "output_tokens": 5112
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-4/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-5/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-5/evidence.json",
+            "duration_seconds": 99.991,
+            "usage": {
+              "input_tokens": 220787,
+              "cached_input_tokens": 180352,
+              "output_tokens": 3235
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-5/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-6/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-6/evidence.json",
+            "duration_seconds": 112.137,
+            "usage": {
+              "input_tokens": 300785,
+              "cached_input_tokens": 278784,
+              "output_tokens": 3694
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-6/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-7/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-7/evidence.json",
+            "duration_seconds": 147.755,
+            "usage": {
+              "input_tokens": 345297,
+              "cached_input_tokens": 325632,
+              "output_tokens": 4749
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-7/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-8/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-8/evidence.json",
+            "duration_seconds": 101.734,
+            "usage": {
+              "input_tokens": 277183,
+              "cached_input_tokens": 256256,
+              "output_tokens": 3373
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-8/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-9/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-9/evidence.json",
+            "duration_seconds": 89.673,
+            "usage": {
+              "input_tokens": 275250,
+              "cached_input_tokens": 253952,
+              "output_tokens": 2884
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-9/transport",
+            "runtime": "app-server"
+          },
+          {
+            "status": "reached",
+            "outcome": {
+              "status": "reached",
+              "returncode": 0,
+              "ok": 2,
+              "failed": 0,
+              "log": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-10/outcome/outcome.txt"
+            },
+            "execution_model": "gpt-6.3-astra",
+            "evidence_path": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-10/evidence.json",
+            "duration_seconds": 107.818,
+            "usage": {
+              "input_tokens": 299003,
+              "cached_input_tokens": 277632,
+              "output_tokens": 3668
+            },
+            "transport": "/Users/aaamac1/.eval-tmp/astra-five-smoke-044-ak49754d/results/case-000-with/run-10/transport",
+            "runtime": "app-server"
+          }
+        ],
+        "execution_model": [
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.3-astra",
+          "gpt-6.3-astra"
+        ],
+        "judge": null,
+        "runtime": "app-server"
+      },
+      "gap": {
+        "value": 0.0,
+        "cases": 1,
+        "shared": 1,
+        "errors": false,
+        "definition": "The mean over the shared cases, those with a run that did not error on both sides, each case weighted alike, of the rate with the skill minus the rate without it, each over its own runs that did not error; null when no case is shared"
+      }
+    }
+  ],
+  "summary": {
+    "without": {
+      "cases": 1,
+      "runs": 10,
+      "reached": 10,
+      "errors": 0,
+      "rate": 1.0,
+      "definition": "Runs whose post-check.sh exited 0 / runs checked; a run whose check could not run is an error and left out"
+    },
+    "with": {
+      "cases": 1,
+      "runs": 10,
+      "reached": 10,
+      "errors": 0,
+      "rate": 1.0,
+      "definition": "Runs whose post-check.sh exited 0 / runs checked; a run whose check could not run is an error and left out"
+    }
+  },
+  "gap": {
+    "value": 0.0,
+    "cases": 1,
+    "shared": 1,
+    "errors": false,
+    "definition": "The mean over the shared cases, those with a run that did not error on both sides, each case weighted alike, of the rate with the skill minus the rate without it, each over its own runs that did not error; null when no case is shared"
+  },
+  "duration_seconds": 1112.672,
+  "sources_unchanged": true
+}

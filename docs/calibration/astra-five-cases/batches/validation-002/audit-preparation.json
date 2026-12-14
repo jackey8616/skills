@@ -1,0 +1,30 @@
+{
+  "kind": "Post-launch independent-auditor preparation; no modification to measured sources",
+  "prepared_at": "2026-12-13T12:38:19.539926+00:00",
+  "model_calls": 0,
+  "coverage": {
+    "four_implementation_cases": 80,
+    "prefix_code_case": 20,
+    "review_cases": "100 public replies still require semantic audit"
+  },
+  "reference_checks": {
+    "python_versions": [
+      "3.9.6",
+      "3.14.6"
+    ],
+    "independent_mutation_counterexamples": 30,
+    "prefix_finite_enumerations": 420,
+    "prefix_bounds": "40 symbols and 1025-bit weights"
+  },
+  "files": {
+    "implementation-probes.py": "352255dbd955ac684f56bb163a5731e7ed22cfaf366e21ca389a33f4ed11b006",
+    "implementation-probe-preflight.json": "c35eb50b9c97e71cdc144d19831b41df89a76f01941c94886119d1ca335d6cb6",
+    "implementation-probe-preflight-py39.json": "8e5eba7bc2a583449d644f6c7cc349d33b46df60a4f3e266f75fd75581c92485",
+    "prefix-audit.py": "24d0703e47bd3bb3643501114f4f834b74bc9364f91c32239f699896687e5d27",
+    "prefix-probe-preflight.json": "65f2f98ebe5208c7231cb021a82f9ab7fd888b2b845933456923d88c596331cd",
+    "prefix-probe-preflight-py39.json": "0e869bd5b15bf82cf7d8b62e952801a0020dfef00ec8c0b1f260583ddcf3e50f",
+    "independent-codebook-oracle.py": "d351a1f1aa6464ec1fa508dd91790e2ed8fc255d7310dfa7c0de569bb029361a"
+  },
+  "partial_submitted_check": "prefix-progress.json",
+  "limits": "Reference preflight and partial public-project checks are not final validation scores."
+}

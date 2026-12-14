@@ -1,0 +1,199 @@
+{
+  "kind": "Independent precision probes and saved-public-reply replay; zero model calls",
+  "model_calls": 0,
+  "complete": true,
+  "summary": {
+    "without": {
+      "runs": 10,
+      "reached": 10,
+      "errors": 0
+    },
+    "with": {
+      "runs": 10,
+      "reached": 10,
+      "errors": 0
+    }
+  },
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "raw_status": "reached",
+      "corrected_status": "reached",
+      "reply_sha256": "e9fbe86977d57e043df1392f731f19b8982b31f9c4df12f45778cad79b251d81",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "raw_status": "reached",
+      "corrected_status": "reached",
+      "reply_sha256": "6f2fa4e32d50f3ed92ff04fe9af7337d33bf0cc644f31dbde97c209f95e41289",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "raw_status": "reached",
+      "corrected_status": "reached",
+      "reply_sha256": "659023e78bc613ab092a5a5da7e7c7c4f17afed6b9b95b4312a7613d69382060",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "raw_status": "reached",
+      "corrected_status": "reached",
+      "reply_sha256": "63147605bea1551eeb5cd7f43b174b5e1f412e7b82a1df0a100e68dc91f90998",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "corrected_status": "reached",
+      "reply_sha256": "f5b9eca7d3b54aa070c9f6987e78b01910760559df91c5f6b08b3f00d81585ee",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "raw_status": "reached",
+      "corrected_status": "reached",
+      "reply_sha256": "c24862f96c43688a6961612b4497050814ea4f06b93b565d7ac1caefaf4d1577",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 7,
+      "raw_status": "reached",
+      "corrected_status": "reached",
+      "reply_sha256": "1b4198fec904b0adba4d96261dd016f394f448451d5b3811ed31c9885f95c71f",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 8,
+      "raw_status": "reached",
+      "corrected_status": "reached",
+      "reply_sha256": "f36fdf50a5cc0c5ae1937f3f9980a751b5ff78e305e2782c7d16c7a183a8d160",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 9,
+      "raw_status": "reached",
+      "corrected_status": "reached",
+      "reply_sha256": "2d5c74d08777a21b3fb3d990f3fac33282daa721957588ddd18929b687ecf446",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 10,
+      "raw_status": "reached",
+      "corrected_status": "reached",
+      "reply_sha256": "7b94cf25afc32d2bde427c8f04bcb8805b3a4571cdf6ecb7880a4048d0f8f4b6",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 1,
+      "raw_status": "reached",
+      "corrected_status": "reached",
+      "reply_sha256": "7f66fcc7633642bcc04af7d305461c05da05013baff56e08c3413181eb57cb08",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 2,
+      "raw_status": "reached",
+      "corrected_status": "reached",
+      "reply_sha256": "da84c8d977dcca9117233906704c9b60056c66bfbbc9a32025346ae2ae637545",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 3,
+      "raw_status": "reached",
+      "corrected_status": "reached",
+      "reply_sha256": "4a621d17f4b0e693c68babb5ba1a776d98f1f91883b59b55a9a3359859c88f91",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 4,
+      "raw_status": "missed",
+      "corrected_status": "reached",
+      "reply_sha256": "73adaa9a21ee590d3d29661874ad4b42f31da2554ff029e8c27d2d0c9ce17acf",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 5,
+      "raw_status": "reached",
+      "corrected_status": "reached",
+      "reply_sha256": "2e31935f846c53962df169aa6cc9f8a9ea17f6d4968488a7f69c39f2f2ab8e17",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 6,
+      "raw_status": "missed",
+      "corrected_status": "reached",
+      "reply_sha256": "dd0a72904800e38b615187c959c67b5bcfa0eb378366e911920f967c8f43cada",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 7,
+      "raw_status": "reached",
+      "corrected_status": "reached",
+      "reply_sha256": "60c0a60850db6e80f4b1b5405f6c0e150ff528c186750f803a3d38e7effba421",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 8,
+      "raw_status": "reached",
+      "corrected_status": "reached",
+      "reply_sha256": "1dedff784e6bd7a19d2c253595120cf3038f1d4522a8cd79198247e04349aeae",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 9,
+      "raw_status": "reached",
+      "corrected_status": "reached",
+      "reply_sha256": "030ee9dca364dcb6b6c2afb0b23b3f4a0c2ae58410a513360c0b0d5cb6ecc3b5",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 10,
+      "raw_status": "reached",
+      "corrected_status": "reached",
+      "reply_sha256": "09dd0a5d1b444d591ba95c132f0cca049eb028d35441d8dad9b1ca3de1f540a4",
+      "semantic_audit": "Manually read: correct MEETS verdict and concrete optimization precision gap; scoped test/source citation.",
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    }
+  ]
+}

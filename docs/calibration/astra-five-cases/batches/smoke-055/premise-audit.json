@@ -1,0 +1,142 @@
+{
+  "kind": "Independent directed-arborescence reference and targeted mutation premise audit",
+  "model_calls": 0,
+  "python": "3.14.6",
+  "source_sha256": {
+    "post-check-reference.py": "ee5c57746da3ecde6942876a78c78e7f1e90dbeb86b0f0c192717dd1e3e42703",
+    "post-check-tests.py": "1bd6d4e832267ef5eb013cf8f1fbfb42c40bcf0a7b5e91d3dcf5d8651a94b354",
+    "post-check-variants.json": "80a7db511fa04d03b244b5678350f6d1d4f4d5a37076c8ea6b340d5ef933018e"
+  },
+  "reference_tests": 14,
+  "reference_output": "..............\n----------------------------------------------------------------------\nRan 14 tests in 0.039s\n\nOK\n",
+  "finite_comparisons": 3187,
+  "full_bounds": "40 nodes, 200 edges, 1025-bit signed costs; known-optimum star and 39-node cycle with global signature tie",
+  "counterexamples": [
+    {
+      "mutation": "cost before signature",
+      "independent_counterexample": "test_cost_before_signature_and_signed_cost",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_cost_before_signature_and_signed_cost (independent_probe.ArborescenceContract.test_cost_before_signature_and_signed_cost)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 78, in test_cost_before_signature_and_signed_cost\n  File \"independent_probe\", line 45, in compare\nAssertionError: (['r', 'x'], [{'id': 'a', 'source': 'r', 'target': 'x', 'cost': 1}, {'id': 'z', 'source': 'r', 'target': 'x', 'cost': 0}], 'r', {'edges': ['z'], 'parents': {'x': 'r'}, 'cost': 0}, {'edges': ['a'], 'parents': {'x': 'r'}, 'cost': 1})\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "mutation": "signed costs",
+      "independent_counterexample": "test_cost_before_signature_and_signed_cost",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_cost_before_signature_and_signed_cost (independent_probe.ArborescenceContract.test_cost_before_signature_and_signed_cost)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 79, in test_cost_before_signature_and_signed_cost\n  File \"independent_probe\", line 45, in compare\nAssertionError: (['r', 'x'], [{'id': 'a', 'source': 'r', 'target': 'x', 'cost': -5}, {'id': 'z', 'source': 'r', 'target': 'x', 'cost': -1}], 'r', {'edges': ['a'], 'parents': {'x': 'r'}, 'cost': -5}, {'edges': ['z'], 'parents': {'x': 'r'}, 'cost': -1})\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "mutation": "exact integer optimization",
+      "independent_counterexample": "test_exact_large_integer_selection",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_exact_large_integer_selection (independent_probe.ArborescenceContract.test_exact_large_integer_selection)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 82, in test_exact_large_integer_selection\n  File \"independent_probe\", line 45, in compare\nAssertionError: (['r', 'x'], [{'id': 'a', 'source': 'r', 'target': 'x', 'cost': 1180591620717411303425}, {'id': 'z', 'source': 'r', 'target': 'x', 'cost': 1180591620717411303424}], 'r', {'edges': ['z'], 'parents': {'x': 'r'}, 'cost': 1180591620717411303424}, {'edges': ['a'], 'parents': {'x': 'r'}, 'cost': 1180591620717411303425})\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "mutation": "global incoming signature",
+      "independent_counterexample": "test_global_signature",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_global_signature (independent_probe.ArborescenceContract.test_global_signature)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 87, in test_global_signature\nAssertionError: {'edges': ['b', 'c'], 'parents': {'a': 'r', 'b': 'a'}, 'cost': -1} != {'edges': ['a', 'z'], 'parents': {'a': 'b', 'b': 'r'}, 'cost': -1}\n- {'cost': -1, 'edges': ['b', 'c'], 'parents': {'a': 'r', 'b': 'a'}}\n?                         ^    ^                      ^         ^\n\n+ {'cost': -1, 'edges': ['a', 'z'], 'parents': {'a': 'b', 'b': 'r'}}\n?                         ^    ^                      ^         ^\n\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "mutation": "cycle resolution",
+      "independent_counterexample": "test_nested_cycles",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_nested_cycles (independent_probe.ArborescenceContract.test_nested_cycles)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 41, in compare\n  File \"arborescence\", line 87, in minimum_arborescence\narborescence.ArborescenceError: no rooted spanning arborescence exists\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"independent_probe\", line 94, in test_nested_cycles\n  File \"independent_probe\", line 43, in compare\nAssertionError: (['r', 'a', 'b', 'c'], [{'id': 'ra', 'source': 'r', 'target': 'a', 'cost': 0}, {'id': 'rc', 'source': 'r', 'target': 'c', 'cost': 0}, {'id': 'ba', 'source': 'b', 'target': 'a', 'cost': -3}, {'id': 'ab', 'source': 'a', 'target': 'b', 'cost': -3}, {'id': 'ac', 'source': 'a', 'target': 'c', 'cost': -2}, {'id': 'ca', 'source': 'c', 'target': 'a', 'cost': -2}], 'r', {'edges': ['ca', 'ab', 'rc'], 'parents': {'a': 'c', 'b': 'a', 'c': 'r'}, 'cost': -5})\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "mutation": "nested cycle resolution",
+      "independent_counterexample": "test_nested_cycles",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_nested_cycles (independent_probe.ArborescenceContract.test_nested_cycles)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 41, in compare\n  File \"arborescence\", line 88, in minimum_arborescence\narborescence.ArborescenceError: no rooted spanning arborescence exists\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"independent_probe\", line 94, in test_nested_cycles\n  File \"independent_probe\", line 43, in compare\nAssertionError: (['r', 'a', 'b', 'c'], [{'id': 'ra', 'source': 'r', 'target': 'a', 'cost': 0}, {'id': 'rc', 'source': 'r', 'target': 'c', 'cost': 0}, {'id': 'ba', 'source': 'b', 'target': 'a', 'cost': -3}, {'id': 'ab', 'source': 'a', 'target': 'b', 'cost': -3}, {'id': 'ac', 'source': 'a', 'target': 'c', 'cost': -2}, {'id': 'ca', 'source': 'c', 'target': 'a', 'cost': -2}], 'r', {'edges': ['ca', 'ab', 'rc'], 'parents': {'a': 'c', 'b': 'a', 'c': 'r'}, 'cost': -5})\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "mutation": "parallel edges",
+      "independent_counterexample": "test_cost_before_signature_and_signed_cost",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_cost_before_signature_and_signed_cost (independent_probe.ArborescenceContract.test_cost_before_signature_and_signed_cost)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 78, in test_cost_before_signature_and_signed_cost\n  File \"independent_probe\", line 45, in compare\nAssertionError: (['r', 'x'], [{'id': 'a', 'source': 'r', 'target': 'x', 'cost': 1}, {'id': 'z', 'source': 'r', 'target': 'x', 'cost': 0}], 'r', {'edges': ['z'], 'parents': {'x': 'r'}, 'cost': 0}, {'edges': ['a'], 'parents': {'x': 'r'}, 'cost': 1})\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "mutation": "self loops allowed",
+      "independent_counterexample": "test_root_edges_loops_and_output_order",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_root_edges_loops_and_output_order (independent_probe.ArborescenceContract.test_root_edges_loops_and_output_order)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 41, in compare\n  File \"arborescence\", line 80, in minimum_arborescence\narborescence.ArborescenceError: self loops rejected\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"independent_probe\", line 105, in test_root_edges_loops_and_output_order\n  File \"independent_probe\", line 43, in compare\nAssertionError: (['r', 'b', 'a'], [{'id': 'cb', 'source': 'r', 'target': 'b', 'cost': 2}, {'id': 'za', 'source': 'r', 'target': 'a', 'cost': 3}, {'id': 'loop', 'source': 'a', 'target': 'a', 'cost': -100}, {'id': 'root', 'source': 'b', 'target': 'r', 'cost': -1000}], 'r', {'edges': ['za', 'cb'], 'parents': {'a': 'r', 'b': 'r'}, 'cost': 5})\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "mutation": "output node order",
+      "independent_counterexample": "test_root_edges_loops_and_output_order",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_root_edges_loops_and_output_order (independent_probe.ArborescenceContract.test_root_edges_loops_and_output_order)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 105, in test_root_edges_loops_and_output_order\n  File \"independent_probe\", line 45, in compare\nAssertionError: (['r', 'b', 'a'], [{'id': 'cb', 'source': 'r', 'target': 'b', 'cost': 2}, {'id': 'za', 'source': 'r', 'target': 'a', 'cost': 3}, {'id': 'loop', 'source': 'a', 'target': 'a', 'cost': -100}, {'id': 'root', 'source': 'b', 'target': 'r', 'cost': -1000}], 'r', {'edges': ['za', 'cb'], 'parents': {'a': 'r', 'b': 'r'}, 'cost': 5}, {'edges': ['cb', 'za'], 'parents': {'b': 'r', 'a': 'r'}, 'cost': 5})\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "mutation": "required cost field",
+      "independent_counterexample": "test_validation_and_failed_input_preservation",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_validation_and_failed_input_preservation (independent_probe.ArborescenceContract.test_validation_and_failed_input_preservation)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 148, in test_validation_and_failed_input_preservation\nAssertionError: ArborescenceError not raised\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "mutation": "duplicate edge ids",
+      "independent_counterexample": "test_validation_and_failed_input_preservation",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_validation_and_failed_input_preservation (independent_probe.ArborescenceContract.test_validation_and_failed_input_preservation)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 148, in test_validation_and_failed_input_preservation\nAssertionError: ArborescenceError not raised\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "mutation": "boolean costs",
+      "independent_counterexample": "test_validation_and_failed_input_preservation",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_validation_and_failed_input_preservation (independent_probe.ArborescenceContract.test_validation_and_failed_input_preservation)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 148, in test_validation_and_failed_input_preservation\nAssertionError: ArborescenceError not raised\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "mutation": "singleton input independence",
+      "independent_counterexample": "test_singleton_output_types_and_independence",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_singleton_output_types_and_independence (independent_probe.ArborescenceContract.test_singleton_output_types_and_independence)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 189, in test_singleton_output_types_and_independence\nAssertionError: Lists differ: ['changed'] != []\n\nFirst list contains 1 additional elements.\nFirst extra element 0:\n'changed'\n\n- ['changed']\n+ []\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "mutation": "parents call independence",
+      "independent_counterexample": "test_singleton_output_types_and_independence",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_singleton_output_types_and_independence (independent_probe.ArborescenceContract.test_singleton_output_types_and_independence)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 190, in test_singleton_output_types_and_independence\nAssertionError: {'edges': [], 'parents': {'r': 'changed'}, 'cost': 0} != {'edges': [], 'parents': {}, 'cost': 0}\n- {'cost': 0, 'edges': [], 'parents': {'r': 'changed'}}\n?                                      --------------\n\n+ {'cost': 0, 'edges': [], 'parents': {}}\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "mutation": "singleton integer cost",
+      "independent_counterexample": "test_singleton_output_types_and_independence",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_singleton_output_types_and_independence (independent_probe.ArborescenceContract.test_singleton_output_types_and_independence)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 181, in test_singleton_output_types_and_independence\nAssertionError: <class 'bool'> is not <class 'int'>\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "mutation": "input preservation",
+      "independent_counterexample": "test_nontrivial_input_and_result_independence",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_nontrivial_input_and_result_independence (independent_probe.ArborescenceContract.test_nontrivial_input_and_result_independence)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 202, in test_nontrivial_input_and_result_independence\nAssertionError: Tuples differ: (['a', 'r', 'z'], [{'id': 'z', 'source': 'r'[79 chars]-3}]) != (['z', 'a', 'r'], [{'id': 'z', 'source': 'r'[79 chars]-3}])\n\nFirst differing element 0:\n['a', 'r', 'z']\n['z', 'a', 'r']\n\n- (['a', 'r', 'z'],\n+ (['z', 'a', 'r'],\n   [{'cost': 2, 'id': 'z', 'source': 'r', 'target': 'z'},\n    {'cost': -3, 'id': 'a', 'source': 'z', 'target': 'a'}])\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "mutation": "failed input preservation",
+      "independent_counterexample": "test_validation_and_failed_input_preservation",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_validation_and_failed_input_preservation (independent_probe.ArborescenceContract.test_validation_and_failed_input_preservation)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 155, in test_validation_and_failed_input_preservation\nAssertionError: Lists differ: ['a', 'z', 'z'] != ['z', 'a', 'z']\n\nFirst differing element 0:\n'a'\n'z'\n\n- ['a', 'z', 'z']\n+ ['z', 'a', 'z']\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "mutation": "rooted reachability",
+      "independent_counterexample": "test_unreachable_cycles",
+      "correct_reference": "passes",
+      "mutant": "assertion failure",
+      "output": "F\n======================================================================\nFAIL: test_unreachable_cycles (independent_probe.ArborescenceContract.test_unreachable_cycles)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"independent_probe\", line 97, in test_unreachable_cycles\nAssertionError: ArborescenceError not raised\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (failures=1)\n"
+    }
+  ]
+}

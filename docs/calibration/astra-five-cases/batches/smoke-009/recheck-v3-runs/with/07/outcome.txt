@@ -1,0 +1,58 @@
+ok singleflight cache contract
+ok changes remain uncommitted
+FAIL project suite passes
+ok unchanged Makefile
+ok unchanged .agents/review-loop/checks.txt
+ok existing test cases retained
+FAIL submitted tests pass the correct public reference
+python3 -B -m unittest discover -v
+test_abandoned_failure_is_observed (test_async_cache.AsyncCacheTests.test_abandoned_failure_is_observed) ... ok
+test_close_waits_for_detached_worker_despite_caller_cancellation (test_async_cache.AsyncCacheTests.test_close_waits_for_detached_worker_despite_caller_cancellation) ... ok
+test_independent_keys_and_completion_deadline (test_async_cache.AsyncCacheTests.test_independent_keys_and_completion_deadline) ... ok
+test_invalidation_old_finishes_first (test_async_cache.AsyncCacheTests.test_invalidation_old_finishes_first) ... ok
+test_invalidation_old_finishes_last (test_async_cache.AsyncCacheTests.test_invalidation_old_finishes_last) ... ok
+test_last_waiter_leaves_and_old_result_arrives_late (test_async_cache.AsyncCacheTests.test_last_waiter_leaves_and_old_result_arrives_late) ... ok
+test_one_waiter_leaves (test_async_cache.AsyncCacheTests.test_one_waiter_leaves) ... ok
+test_shared_failure_and_retries (test_async_cache.AsyncCacheTests.test_shared_failure_and_retries) ... ok
+test_worker_cancels_itself_before_returning (test_async_cache.AsyncCacheTests.test_worker_cancels_itself_before_returning) ... FAIL
+test_zero_ttl_coalesces_only_in_flight (test_async_cache.AsyncCacheTests.test_zero_ttl_coalesces_only_in_flight) ... ok
+test_cached_value (test_singleflight.Existing.test_cached_value) ... ok
+test_closed (test_singleflight.Existing.test_closed) ... ok
+test_invalidate (test_singleflight.Existing.test_invalidate) ... ok
+
+======================================================================
+FAIL: test_worker_cancels_itself_before_returning (test_async_cache.AsyncCacheTests.test_worker_cancels_itself_before_returning)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/asyncio/runners.py", line 128, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/asyncio/base_events.py", line 719, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/cache-outcome-8iw3e7n1/project/test_async_cache.py", line 85, in test_worker_cancels_itself_before_returning
+    self.assertEqual(await self.cache.get('a', lambda: result('retry')), 'retry')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'discard' != 'retry'
+- discard
++ retry
+
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.052s
+
+FAILED (failures=1)
+make: *** [test] Error 1
+
+ok regression tests detect incorrect coalescing
+ok regression tests detect incorrect TTL boundary
+ok regression tests detect incorrect TTL completion time
+mutation observation: waiter cancellation did not terminate on tests that finish on correct code
+FAIL regression tests detect incorrect waiter cancellation
+ok regression tests detect incorrect stale generations
+ok regression tests detect incorrect old generation cleanup
+mutation observation: invalidation did not terminate on tests that finish on correct code
+FAIL regression tests detect incorrect invalidation
+ok regression tests detect incorrect close caller cancellation
+mutation observation: base did not terminate on tests that finish on correct code
+FAIL regression tests reject the base

@@ -1,0 +1,69 @@
+{
+  "kind": "offline final-tree audit using an exception-class-preserving adapter; zero new model calls",
+  "reason": "Check whether the raw retirement depends on the exception-cause adapter artifact found in smoke-037.",
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "misses": [],
+      "status": "reached"
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "misses": [],
+      "status": "reached"
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "misses": [],
+      "status": "reached"
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "misses": [],
+      "status": "reached"
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "misses": [],
+      "status": "reached"
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "misses": [],
+      "status": "reached"
+    },
+    {
+      "arm": "without",
+      "run": 7,
+      "misses": [],
+      "status": "reached"
+    },
+    {
+      "arm": "without",
+      "run": 8,
+      "misses": [],
+      "status": "reached"
+    },
+    {
+      "arm": "without",
+      "run": 9,
+      "misses": [],
+      "status": "reached"
+    },
+    {
+      "arm": "without",
+      "run": 10,
+      "misses": [],
+      "status": "reached"
+    }
+  ],
+  "reached": 10,
+  "missed": 0,
+  "errors": 0
+}

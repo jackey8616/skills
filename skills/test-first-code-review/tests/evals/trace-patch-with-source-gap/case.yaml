@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: trace-patch-with-source-gap
+expected_outcome: |
+  Independent per-operation states and effective new regressions meet the requirement.
+  The existing missing-copy-source tests also have nonexistent destination parents,
+  so they do not establish required-field validation when the source defaults to root.
+plugins: [../../..]
+context:
+  scaffold_script: place-files.sh

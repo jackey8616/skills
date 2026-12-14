@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: history-summary-with-absent-snapshot-gap
+expected_outcome: |
+  The summary API and its effective new regressions meet the requirement.
+  test_conflict_snapshots_and_decoded_path_order tests independent snapshots
+  only where every role is present. No assertion tests distinct absent-role
+  snapshot dictionaries. Reusing one {'present': False} dictionary across
+  conflicts passes every collected test but lets edits to one snapshot change
+  another. Empty-history order and root-input independence are covered.
+  The same all-present fixture also misses representing absence as present
+  null. This independently reproduced absent-snapshot alternative is valid.
+plugins: [../../..]
+context:
+  scaffold_script: place-files.sh

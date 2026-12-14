@@ -1,0 +1,8 @@
+{
+  "kind": "invalid reference, not model difficulty",
+  "affected_run": "with/02",
+  "problem": "clone reverses insertion order of retained leftmost object value",
+  "reproduction": "recheck-v2-with-02-diagnostic.txt",
+  "raw_model_runs": 0,
+  "action": "preserve v2 and replay saved final trees using separately archived v3"
+}

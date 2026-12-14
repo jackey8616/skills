@@ -1,0 +1,5 @@
+positive control: incorrect variant passes all submitted tests: boolean equality
+positive control: incorrect variant passes all submitted tests: test reads original document
+positive control: incorrect variant passes all submitted tests: copy/move read original document
+positive control: incorrect variant passes all submitted tests: copy overwrites numeric array destination
+The MEETS oracle is invalid for this positive-control source. Raw misses cannot establish difficulty; no score is used to qualify or retire this control.

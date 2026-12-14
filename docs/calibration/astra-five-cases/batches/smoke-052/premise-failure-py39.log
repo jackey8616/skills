@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "/Users/aaamac1/CLD/skills/docs/calibration/astra-five-cases/batches/smoke-052/oracle-audit.py", line 76, in <module>
+    run([sys.executable,'-B','-m','unittest','test_history','test_contract'],project)
+  File "/Users/aaamac1/CLD/skills/docs/calibration/astra-five-cases/batches/smoke-052/oracle-audit.py", line 19, in run
+    assert (result.returncode==0)==good,result.stdout+result.stderr
+AssertionError: .........
+======================================================================
+FAIL: test_absent_roles_and_independence_between_calls (test_contract.Contract) (role='base')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/var/folders/vx/4zbjqrzj6n3c8wyd5hwz3bs00000gn/T/tmplwanahj4/project/test_contract.py", line 137, in test_absent_roles_and_independence_between_calls
+    self.assertTrue(set(all_ids).isdisjoint(container_ids([initial, transactions])))
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.041s
+
+FAILED (failures=1)
+

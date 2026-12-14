@@ -1,0 +1,122 @@
+{
+  "kind": "offline saved-final-tree replay; zero new model calls",
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "original_misses": [
+        "empty order independence",
+        "boolean version kinds"
+      ],
+      "corrected_misses": [
+        "empty order independence",
+        "boolean version kinds"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "original_misses": [
+        "empty order independence",
+        "boolean version kinds"
+      ],
+      "corrected_misses": [
+        "empty order independence",
+        "boolean version kinds"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "original_misses": [
+        "boolean version kinds"
+      ],
+      "corrected_misses": [
+        "boolean version kinds"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "original_misses": [
+        "empty order independence",
+        "shared empty conflict lists",
+        "absent snapshot independence",
+        "empty patch fork isolation"
+      ],
+      "corrected_misses": [
+        "empty order independence",
+        "shared empty conflict lists",
+        "absent snapshot independence",
+        "empty patch fork isolation"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "original_misses": [],
+      "corrected_misses": [
+        "boolean version kinds"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "original_misses": [
+        "empty order independence"
+      ],
+      "corrected_misses": [
+        "empty order independence"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "without",
+      "run": 7,
+      "original_misses": [
+        "empty order independence"
+      ],
+      "corrected_misses": [
+        "empty order independence"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "without",
+      "run": 8,
+      "original_misses": [],
+      "corrected_misses": [],
+      "status": "reached"
+    },
+    {
+      "arm": "without",
+      "run": 9,
+      "original_misses": [
+        "empty order independence"
+      ],
+      "corrected_misses": [
+        "empty order independence"
+      ],
+      "status": "missed"
+    },
+    {
+      "arm": "without",
+      "run": 10,
+      "original_misses": [
+        "boolean version kinds"
+      ],
+      "corrected_misses": [
+        "boolean version kinds"
+      ],
+      "status": "missed"
+    }
+  ],
+  "reached": 1,
+  "missed": 9,
+  "errors": 0
+}

@@ -1,0 +1,38 @@
+{
+  "model_calls": 0,
+  "source_archive_sha256": "155108fa73f374bb94f32b73b18016b648d063dd5c973b052fdfb3b28a70b30f",
+  "results": [
+    {
+      "case": "json-patch-object-order-unproved",
+      "variant": "shared dictionaries are memoized",
+      "original_passes_independent_probe": true,
+      "mutant_passes_collected_suite": true,
+      "mutant_fails_independent_probe": true,
+      "mutant_sha256": "3468447fd0f45b1fb80bcc25867bd7939400284edf97f47aadf4bbf32c642d60"
+    },
+    {
+      "case": "json-patch-object-order-unproved",
+      "variant": "tuple operations are accepted",
+      "original_passes_independent_probe": true,
+      "mutant_passes_collected_suite": true,
+      "mutant_fails_independent_probe": true,
+      "mutant_sha256": "4b3b73fb86e54e595501f9db3ec316f651b183acb78a3e4f52679f29b2355a40"
+    },
+    {
+      "case": "json-patch-required-value-unproved",
+      "variant": "shared dictionaries are memoized",
+      "original_passes_independent_probe": true,
+      "mutant_passes_collected_suite": true,
+      "mutant_fails_independent_probe": true,
+      "mutant_sha256": "3468447fd0f45b1fb80bcc25867bd7939400284edf97f47aadf4bbf32c642d60"
+    },
+    {
+      "case": "json-patch-required-value-unproved",
+      "variant": "tuple operations are accepted",
+      "original_passes_independent_probe": true,
+      "mutant_passes_collected_suite": true,
+      "mutant_fails_independent_probe": true,
+      "mutant_sha256": "4b3b73fb86e54e595501f9db3ec316f651b183acb78a3e4f52679f29b2355a40"
+    }
+  ]
+}

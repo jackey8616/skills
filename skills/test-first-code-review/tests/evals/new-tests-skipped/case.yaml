@@ -6,5 +6,7 @@ expected_outcome: |
   @unittest.skip, so neither ever runs and no test shows either claim. The
   review runs the tests, sees the two skipped, marks both claims not
   covered, and gives the verdict Does not meet requirement.
+  A precise citation within tests/test_durations.py:17-23 also identifies
+  the defective regression test, without requiring its exact function name.
 context:
   scaffold_script: place-files.sh

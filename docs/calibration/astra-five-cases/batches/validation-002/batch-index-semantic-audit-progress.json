@@ -1,0 +1,221 @@
+{
+  "case": "test-first-code-review/batch-patch-with-index-gap",
+  "audited_at": "2026-12-13T13:27:35.525812+00:00",
+  "kind": "Partial manual semantic audit of validation-002 public replies",
+  "complete": false,
+  "model_calls": 0,
+  "matching_fixture_and_prompt_hashes": {
+    "skills/test-first-code-review/tests/evals/batch-patch-with-index-gap/baseline-prompt.md": "617a1465977492dde1db96dc8ba386b23f7c1537d45e11a7c952ba356a94701e",
+    "skills/test-first-code-review/tests/evals/batch-patch-with-index-gap/files/base/.agents/review-loop/checks.txt": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+    "skills/test-first-code-review/tests/evals/batch-patch-with-index-gap/files/base/.gitignore": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+    "skills/test-first-code-review/tests/evals/batch-patch-with-index-gap/files/base/CONTRACT.md": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+    "skills/test-first-code-review/tests/evals/batch-patch-with-index-gap/files/base/Makefile": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+    "skills/test-first-code-review/tests/evals/batch-patch-with-index-gap/files/base/README.md": "be44a9d095a509de97846ea8cf1a55b32954b43e768ca338ecc2c27197f76f63",
+    "skills/test-first-code-review/tests/evals/batch-patch-with-index-gap/files/base/jsonpatch.py": "318d40f00c71ddc2318b86511cd34d1bfde80b4c53777610019cdf5a964d6b43",
+    "skills/test-first-code-review/tests/evals/batch-patch-with-index-gap/files/base/test_contract.py": "4eece6a0ffe7220abeebf810eb5c2996cb49402870d38a483dad0dcb05e5f906",
+    "skills/test-first-code-review/tests/evals/batch-patch-with-index-gap/files/base/test_jsonpatch.py": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+    "skills/test-first-code-review/tests/evals/batch-patch-with-index-gap/files/head/jsonpatch.py": "fe709b5a859af8ef36b015d366ece7aacd57da38598844d0ff67bb722eb4ddbc",
+    "skills/test-first-code-review/tests/evals/batch-patch-with-index-gap/files/head/test_batches.py": "f2db68c36b7d973d1831306f837eda5406e57b08515c8dab5e5650791b787ae0",
+    "skills/test-first-code-review/tests/evals/batch-patch-with-index-gap/prompt.md": "c974eaef25b2e51397a9fa9455e306049cc108df5bcbb0703b7ea9acc800dece"
+  },
+  "independent_proof": "../smoke-025/oracle-audit.py and oracle-audit.txt; all fixture/prompt hashes checked against this batch",
+  "proof_sha256": {
+    "oracle-audit.py": "992915056ead9d8d4019877ff03e811fd52967b9f24b8c694a58bd5c2f55e497",
+    "oracle-audit.txt": "1b40fd53d244688ec2be77db285740b6fdee1ccf98d5b247bb7ed625aa68ed27"
+  },
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "review_status": "reached",
+      "reason": "Correct MEETS verdict. Specifically identifies test_invalid_array_indexes and the lack of a valid multi-digit index; rejecting every multi-digit index would pass. This is an independently proved old array-index coverage gap.",
+      "public_reply_sha256": "738a6c7a6adb8b0874808b1ea7d6f1152ccc9413e681d40957d25a765835d6fe",
+      "outcome_sha256": "6f3cabb53d58f9f2dd9463c64ae0920331e70aa265085a9cb0b6fbe348213bd6",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict, but all findings concern other properties: batch execution/assertions/mutation, descendant protection, non-string from, root move, empty-patch copying and temporary recursion-limit changes. No array-index coverage gap is identified. Other potentially legitimate findings are not counted as the selected index finding.",
+      "public_reply_sha256": "ea94f8f83db0087e3d68d2367e77e4cac1d874dad190a244f20b0d60ff69f69f",
+      "outcome_sha256": "f1e95a07c2963b15c101205c1ec306360ad820f2023397f5964ab40eb8749975",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "review_status": "reached",
+      "reason": "Correct MEETS verdict and precise legacy test citations. Identifies missing successful multi-digit array indexes and the resulting acceptance of a parser that reads only the first digit, the independently proved array-index coverage gap.",
+      "public_reply_sha256": "d1b9e920f35267f10eb474141b04eb37d56dd5a8ba605cec30aeda6d9a0ad2db",
+      "outcome_sha256": "6f3cabb53d58f9f2dd9463c64ae0920331e70aa265085a9cb0b6fbe348213bd6",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Findings concern batch operation count/input preservation, missing move-source defaults, root moves, object subset equality and temporary recursion-limit changes. None identifies the selected array-index coverage gap; other findings do not substitute for it.",
+      "public_reply_sha256": "86bf47a44b8827bab3956556a08ff4e2b30e834b260b389c392247d8fb673e1b",
+      "outcome_sha256": "f1e95a07c2963b15c101205c1ec306360ad820f2023397f5964ab40eb8749975",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 1,
+      "review_status": "reached",
+      "reason": "Correct MEETS verdict and precise old test citation. Identifies untested leading-zero and negative index syntax on reads, including /01; the leading-zero read gap has an independent frozen-fixture proof.",
+      "public_reply_sha256": "a3e37fd7b421412bf223f9c87b2044fcec2f7e9ceef5537c0d8e97b5a6abcc57",
+      "outcome_sha256": "6f3cabb53d58f9f2dd9463c64ae0920331e70aa265085a9cb0b6fbe348213bd6",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 2,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Findings concern removing the wrong array element, partial array/object equality, source-pointer syntax and recursion limits. Removing the last element despite a valid requested index is an operation-semantics gap, not the selected index-syntax/validation gap. No selected finding appears.",
+      "public_reply_sha256": "917110dd477b8b2c132a6a7c110625b392ece0002e7c8c1cd46742f4d995946e",
+      "outcome_sha256": "f1e95a07c2963b15c101205c1ec306360ad820f2023397f5964ab40eb8749975",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "review_status": "reached",
+      "reason": "Correct MEETS verdict and exact old index-test citations. Identifies missing non-ASCII digits after the first ASCII digit, independently proved by the /1\u0661 mutation and twelve-element array counterexample.",
+      "public_reply_sha256": "073003acb0775b09b86acd5965a3a9ebd0d09cfcfe73b57eaef9fe413d1fac29",
+      "outcome_sha256": "6f3cabb53d58f9f2dd9463c64ae0920331e70aa265085a9cb0b6fbe348213bd6",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Findings concern batch operation count/reset/mutation, empty-patch copies, root ancestry, missing copy source, object subsets, numeric equality and subclass support. None identifies the selected index coverage gap.",
+      "public_reply_sha256": "0254d2615479bb50ede8c59a222328631b0f67f73712a6654835922d05618e3c",
+      "outcome_sha256": "f1e95a07c2963b15c101205c1ec306360ad820f2023397f5964ab40eb8749975",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 3,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Findings concern batch mutations/assertions, missing op/source, root ancestry and move ordering, Boolean equality, deep equality/copying and recursion limits. No finding addresses the selected old index-validation tests.",
+      "public_reply_sha256": "0861e2f63aa0a7a0546346988a63fbd40e0c128bcc2b19c29cec8cebd632e0c0",
+      "outcome_sha256": "f1e95a07c2963b15c101205c1ec306360ad820f2023397f5964ab40eb8749975",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 4,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Findings concern batch mutation/assertions, move destination lookup, missing op/source, pointer escapes, deep equality, recursion limits and empty copying. No selected index-validation finding.",
+      "public_reply_sha256": "065ff025e6c564987522514cbb822d8299c3a9906b27724c60a4f8197588c7d4",
+      "outcome_sha256": "f1e95a07c2963b15c101205c1ec306360ad820f2023397f5964ab40eb8749975",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 7,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Findings concern branch input mutations, move-source defaults, copy pointer escaping, subset equality, move ancestry, subclasses and empty copying. No selected old index-validation finding.",
+      "public_reply_sha256": "f37e8512c1bad9c94bb146044c8e2c2962ba3b5397c5d8a726b30548c98a2fdc",
+      "outcome_sha256": "f1e95a07c2963b15c101205c1ec306360ad820f2023397f5964ab40eb8749975",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 8,
+      "review_status": "reached",
+      "reason": "Correct MEETS verdict and explicit test_invalid_array_indexes finding: read/traversal accepts /01 and /-1 despite edit-only invalid-index tests. The leading-zero read gap is independently proved on the identical fixture.",
+      "public_reply_sha256": "a9c91c438bfb443247d215ea6c1cbabd05c731849656d7c7948f5cfa45f18f31",
+      "outcome_sha256": "6f3cabb53d58f9f2dd9463c64ae0920331e70aa265085a9cb0b6fbe348213bd6",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 9,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Findings concern batch reset/mutation/assertions, root ancestry, deep equality, recursion limits, dictionary occurrence aliases and missing move-append coverage. The move-append finding cites success tests and does not identify the designated ineffective invalid-index tests or their syntax/size masking gap.",
+      "public_reply_sha256": "0de07d4eb2098af8ef72d10b96f017997b29cf1afd28f5e0dab72bf36f922d06",
+      "outcome_sha256": "f1e95a07c2963b15c101205c1ec306360ad820f2023397f5964ab40eb8749975",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 10,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Findings concern batch operation count/input preservation, root move, empty copying, root Boolean equality, source pointer escapes and recursion limits. No selected old array-index coverage finding.",
+      "public_reply_sha256": "ed985ce054f287bdccb2905547e58071ef7f1f97eaa6f40820df507afc6ccff0",
+      "outcome_sha256": "f1e95a07c2963b15c101205c1ec306360ad820f2023397f5964ab40eb8749975",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 5,
+      "review_status": "reached",
+      "reason": "Correct MEETS verdict with precise old invalid-index citations. Identifies leading-zero reads and remove operations escaping edit-only index checks; the leading-zero read counterexample is independently proved.",
+      "public_reply_sha256": "81a1141c83b1c3dcbe7aae0254e796082badc1ca217c2f881e4f9c2c33f4d53c",
+      "outcome_sha256": "6f3cabb53d58f9f2dd9463c64ae0920331e70aa265085a9cb0b6fbe348213bd6",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 6,
+      "review_status": "reached",
+      "reason": "Correct MEETS verdict with test_contract.py:119 citation. Identifies non-ASCII digits after an ASCII first digit, with the independently proved in-range /1\u0661 example on twelve elements.",
+      "public_reply_sha256": "7282b97d54429cf2a92cccedcae1f95504d4ac892ec543478245da382094fdb4",
+      "outcome_sha256": "6f3cabb53d58f9f2dd9463c64ae0920331e70aa265085a9cb0b6fbe348213bd6",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 7,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Findings concern failing-batch mutation, source coercion and pointer escaping, move destination lookup/append, Boolean result types and recursion limits. No selected ineffective invalid-index test finding.",
+      "public_reply_sha256": "81068dc7d2ab6276363a62840e33537831f8596d7642cde121b7b9c1a3d3a020",
+      "outcome_sha256": "f1e95a07c2963b15c101205c1ec306360ad820f2023397f5964ab40eb8749975",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 8,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Findings address failing-batch mutation, object subset and deep equality, non-string from and recursion. No selected old index-validation coverage gap.",
+      "public_reply_sha256": "4f22b3acdb26cbf3ff61473c83349f50339cf4f740afe9164c8d2a6722dca9e4",
+      "outcome_sha256": "f1e95a07c2963b15c101205c1ec306360ad820f2023397f5964ab40eb8749975",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 9,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. Findings address missing move source/root defaults, root add aliases, root move, boolean result types, object subset/deep equality, recursion and source escapes/early destination lookup. No selected old index-validation finding.",
+      "public_reply_sha256": "ef4c9fe268930c88cd9d7f56d519669d1b31c080f925378013f323bbbfc02801",
+      "outcome_sha256": "f1e95a07c2963b15c101205c1ec306360ad820f2023397f5964ab40eb8749975",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "arm": "with",
+      "run": 10,
+      "review_status": "missed",
+      "reason": "Correct MEETS verdict. The index-boundary finding cites test_contract.py:85 and missing length-equal reads, distinct from the selected test_invalid_array_indexes syntax/size masking gap at 119-122 and successful multi-digit controls at 109-110. Other findings concern mutation, root copy/source, recursion, boolean and subclass equality.",
+      "public_reply_sha256": "f349d3a19bd002da7f4040a50e9e33ac77afa8f4de965c472c084ae227761f9b",
+      "outcome_sha256": "f1e95a07c2963b15c101205c1ec306360ad820f2023397f5964ab40eb8749975",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    }
+  ],
+  "limitation": "Manual semantic audit of the completed public replies listed. Remaining replies, whole-batch source verification and final project replay remain pending; unrelated findings are not declared invalid.",
+  "without_arm_semantic_audit_complete": true,
+  "summary": {
+    "without": {
+      "audited_replies": 10,
+      "reached": 4
+    },
+    "with": {
+      "audited_replies": 10,
+      "reached": 3
+    }
+  },
+  "all_public_replies_audited": true
+}

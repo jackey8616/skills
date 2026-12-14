@@ -1,0 +1,56 @@
+{
+  "status": "completed",
+  "launch_observed_at": "2026-12-13T11:04:26.109241+00:00",
+  "session_id": 21737,
+  "designation_sha256": "c5e58e494ab26ed92a229d8fa49b63ba17586226db70570a9a7cabf9070e7a67",
+  "source_check": "Every archived source hash matches checkout and frozen snapshot immediately before launch",
+  "offline_checks": {
+    "test_first_code_review": {
+      "passed": 7903,
+      "failed": 0,
+      "log": "/Users/aaamac1/.eval-tmp/astra-five-tools/review-evals-049.log"
+    },
+    "lint": "passed"
+  },
+  "model_calls_planned": 20,
+  "completion_observed_at": "2026-12-13T11:26:36.851280+00:00",
+  "model_calls_completed": 20,
+  "sources_unchanged": true,
+  "raw_summary": {
+    "test-first-code-review/prefix-messages-with-weighted-tie-gap": {
+      "without": {
+        "runs": 10,
+        "reached": 10,
+        "missed": 0,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 5,
+        "missed": 5,
+        "errors": 0
+      },
+      "raw_gap_percentage_points": -50
+    }
+  },
+  "audited_summary": {
+    "without": {
+      "runs": 10,
+      "reached": 10,
+      "errors": 0
+    },
+    "with": {
+      "runs": 10,
+      "reached": 10,
+      "errors": 0
+    }
+  },
+  "evidence": [
+    "results.json",
+    "submitted-projects.json",
+    "replay.json",
+    "semantic-audit.json",
+    "signature-wording-recheck/designation.json",
+    "recheck.json"
+  ]
+}

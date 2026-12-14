@@ -1,0 +1,129 @@
+{
+  "state": "completed_passed_benchmark_pending_independent_review",
+  "planned_model_calls": 200,
+  "concurrency": 8,
+  "prepared_at": "2026-12-13T13:46:52.777458+00:00",
+  "designation_sha256": "cb36832a2f6b7dc5aac1771f476761150d1b7ca0351bef979876fc02b590afad",
+  "source_files_checked": 272,
+  "full_offline_checks": {
+    "review_loop": {
+      "passed": 598,
+      "failed": 0,
+      "log": "../smoke-055/full-suite.log"
+    },
+    "test_first_code_review": {
+      "passed": 7909,
+      "failed": 0,
+      "log": "../validation-002/final-wording-full-suite.log"
+    },
+    "lint": "passed",
+    "all_frozen_case_metadata": "passed"
+  },
+  "final_validation_passed": true,
+  "independent_review_passed": false,
+  "session_id": 45336,
+  "launch_observed_at": "2026-12-13T13:47:24.552737+00:00",
+  "post_launch_independent_auditors": {
+    "model_calls": 0,
+    "modified_measured_sources": false,
+    "files": {
+      "archive-projects.py": "843eadf6329886bf88a0914eafbf25d4a3eb8def0d872fc298499eb5399f9b19",
+      "replay.py": "1665c53f63c9eed3485e6878a783faf3cb0e326bf5da5c6ea75a763e23566811",
+      "review-project-audit.py": "382101c98c5498a0f3680b08bae2a1fd1dc548310f0d0370efae68b2af90c399",
+      "implementation-probes.py": "7b980f1b34754e6c360d0f025e015b65796fc7c3a8855a6e50268e347cb66212",
+      "arborescence-audit.py": "44289b9fdd90ce19a71d0adc2eab31e6919959b6704ec912738ea4900f901443",
+      "independent-arborescence-oracle.py": "eabcf62e236469ac37fe334482fe3e74231560285fe09b85a284d86fcbb44a18",
+      "implementation-probe-preflight-py314.json": "1d19635ea384a704d1fa9a123f394e9e43bfffafc2e0dd970217add547f61eb9",
+      "implementation-probe-preflight-py39.json": "755ad898e9d0cffd43ea9787df8c9f6848125d2168446749dd7993f82002478b",
+      "subset-oracle-preflight-py314.json": "aa25ddc1084ecccae12253119c2fbb26dc692a8629debda9e180e29e6b96b675",
+      "subset-oracle-preflight-py39.json": "35af9e413897fbe646f41a0c0eae340b0202b67b71adc521cec7724adac60ef6",
+      "implementation-project-progress.py": "5d07809dcbd12960339a00b3c3607722eb922e63e7833fff4f8e81340d202591"
+    },
+    "implementation_scope": "80 projects across four original implementation cases plus 20 arborescence projects",
+    "preflight": "12 existing-case and 14 arborescence independent counterexamples pass under Python 3.14.6 and 3.9.6; arborescence oracle also covers 3592 finite comparisons and full bounds",
+    "final_source_guard": "All final archive/replay auditors require results.sources_unchanged=true; no calibration cache exception is copied into this batch.",
+    "live_project_progress": "implementation-project-progress.json",
+    "extensions": [
+      "operation-value-independence-audit-extension.json"
+    ]
+  },
+  "source_spot_check": {
+    "checked_at": "2026-12-13T14:55:27.797261+00:00",
+    "declared_sources_unchanged": true,
+    "source_files_checked": 272,
+    "active_case_file_sets_unchanged": true,
+    "added_case_files": {},
+    "limitation": "Interim spot check only; final evaluator sources_unchanged=true remains required."
+  },
+  "separate_grading_repair": {
+    "evidence": "../validation-002/malformed-patch-diagnostic-recheck/designation.json",
+    "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+    "measured_snapshot_unchanged": true,
+    "model_calls": 0,
+    "final_corrected_replay_complete": true
+  },
+  "implementation_diagnostic_integration": "implementation-diagnostic-integration.json",
+  "review_audit_preparation": {
+    "model_calls": 0,
+    "files": {
+      "review-project-progress.py": "a2a9f804b4b67e0c8b73a5035fdee32c790903b2a925023c49200c2d54f63899",
+      "review-semantic-recheck.py": "6df050e844c3e5ab61aeb2f4bbbee65f98d60696fbce51a84ea5f4548309bd2f",
+      "index-newline-proof.py": "796eb58f2783e4cd824c1b2a8416d359f6939674f56198d6f3965c0db3030562",
+      "index-newline-proof.json": "947bd9c8aa0cb043107ccd2e016a3fcf47b492bd4d4405dda30c783cc580c9c7",
+      "index-whitespace-proof.py": "c8fd34bfe11c835eddeae6eecdb407775e6049acf05b022132c284c2946d267f",
+      "index-whitespace-proof.json": "e43526ee772d5841d02ed0904b747cc5fd7e2e565565cdc73d864fe70f9bf032"
+    },
+    "status": "All 100 public project comparisons and manual semantic audits complete; final archived comparisons and evidence bindings passed.",
+    "baseline_grading": "Original grades retained. Separate verified repairs recognize empty-history cross-call sharing and a precise combined index-test range; all available saved replies replayed without model calls."
+  },
+  "review_grading_repair": {
+    "evidence": "empty-cross-call-sharing-recheck/designation.json",
+    "corrected_case_identity": "95a24326b847c367aef83856312cad9c7460b77b094734913a354138e7af2fa7",
+    "model_calls": 0,
+    "measured_snapshot_unchanged": true,
+    "full_suite": "7909 passed, 0 failed",
+    "final_all_twenty_replay_complete": true
+  },
+  "index_grading_repair": {
+    "evidence": "combined-index-range-recheck/designation.json",
+    "corrected_case_identity": "f871e121983fcc88f53a8c68fa25fb3d09feb3242947c98135d51335c685af8c",
+    "model_calls": 0,
+    "measured_snapshot_unchanged": true,
+    "all_eighty_replies_replayed": true,
+    "only_changed_reply": "validation-003/with/10",
+    "full_suite": "7909 passed, 0 failed"
+  },
+  "review_semantic_audit": {
+    "complete": true,
+    "public_replies": 100,
+    "unchanged_public_projects": 100,
+    "model_calls": 0,
+    "evidence": "review-semantic-audit.json",
+    "sha256": "5d00e402f3b8fa9c26091fa256e04c098e01dbc9084e133b364eda18a6b3fc90",
+    "final_archived_recheck_pending": false
+  },
+  "completion_auditor_preparation": {
+    "prepared_at": "2026-12-13T15:02:04.079314+00:00",
+    "file": "complete-audit.py",
+    "sha256": "ad5d198d30cadc4abbbb74cdec3de1c46f3fdb215da4b39169afcf560e596f12",
+    "syntax": "parsed",
+    "executed_on_completed_batch": true,
+    "model_calls": 0,
+    "purpose": "Integrate all 200 raw replays, exact archives, independent implementation probes, all 100 review judgments, explicit grading repairs, current case/source identities, original skill scope and 3/2 review control mix. Does not assert independent review PASS.",
+    "source_binding_spot_check": {
+      "checked_at": "2026-12-13T15:03:03.951542+00:00",
+      "current_case_snapshots_matched": 10,
+      "other_archived_sources_unchanged": 74,
+      "limitation": "Source binding only. Full integration awaits all final reports and archives."
+    }
+  },
+  "completed_calls": 200,
+  "execution_errors": 0,
+  "sources_unchanged": true,
+  "completion_observed_at": "2026-12-13T17:49:16.055853+00:00",
+  "process_exit_code": null,
+  "process_exit_note": "Original process handle no longer exists; terminal evaluator report supplies all 200 outcomes and final source flag. Exit code was not recovered.",
+  "completed_audit": "completed-audit.json",
+  "completed_audit_sha256": "9fefbaaa605e594c290b97fa1891ddd71aa6dbb38a5b2261485711d5815bd6f7",
+  "final_audit_observed_at": "2026-12-13T17:50:32.292900+00:00"
+}

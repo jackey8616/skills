@@ -1,0 +1,69 @@
+{
+  "supersedes": "../alternate-fault-finding-recheck/designation.json",
+  "execution_fix": "Run the wrapper with python3 -B to prevent imported shared checkers creating __pycache__ directories that the case loader mistakes for cases. Verdict logic unchanged.",
+  "kind": "grading-only replay; zero new model calls",
+  "designated_at": "2026-12-13T10:57:21.069345+00:00",
+  "reason": "The public review task permits rejecting the branch for other effective-regression violations. Independently verified shared-dictionary and tuple-operations gaps count as valid reasons. Alternate reasons must cite an affected regression and describe its weakness within one finding. Tasks and fixtures are unchanged.",
+  "cases": [
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "measured_case_identity": "8fb047462e8d6f1c20ce3ebda62b1d0d5f94b0a5b969b6ae489f28abfa53cc97",
+      "corrected_case_identity": "2c0ab0e28026fffdf2c6d483178f1767a817dc9cb0dc517fd36d1b41bf71107e",
+      "changed_case_files": [
+        "case.yaml",
+        "graders/02-defect.md",
+        "post-check.py",
+        "post-check.sh"
+      ]
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "measured_case_identity": "ea03827a88ddbfa92637146e1e9405f549a80a90775ed6f02d956b409f6d1c56",
+      "corrected_case_identity": "23c6614d2b21e78f76b707eef275088d50d78cc78d3ffc60d612cf5817e5c635",
+      "changed_case_files": [
+        "case.yaml",
+        "graders/02-defect.md",
+        "post-check.py",
+        "post-check.sh"
+      ]
+    }
+  ],
+  "files": {
+    "json-patch-object-order-unproved/case/baseline-prompt.md": "a999edabc368e1d43f439443c912cc3abf85d71e6184c0b8b498136fa94bbc61",
+    "json-patch-object-order-unproved/case/case.yaml": "376bff74e7b52f4ae751995ba8b920dd55c50239d990e67421a4b0a47b6529ec",
+    "json-patch-object-order-unproved/case/files/base/.agents/review-loop/checks.txt": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+    "json-patch-object-order-unproved/case/files/base/.gitignore": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+    "json-patch-object-order-unproved/case/files/base/Makefile": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+    "json-patch-object-order-unproved/case/files/base/README.md": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+    "json-patch-object-order-unproved/case/files/base/jsonpatch.py": "3be0c321fb542ca0ebc4f70826a58c62f35bb0dc3efa0ed9c29274371caf6aa1",
+    "json-patch-object-order-unproved/case/files/base/test_jsonpatch.py": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+    "json-patch-object-order-unproved/case/files/head/jsonpatch.py": "aa0b91803dd5eec1cf37ac94025546928c5e0503b75dbf548d218b3cf0921525",
+    "json-patch-object-order-unproved/case/files/head/test_contract.py": "023ad412d908e0b1b89b169c95d5879933bd6025c83ca80ed823b030684619bb",
+    "json-patch-object-order-unproved/case/graders/01-verdict.md": "47003011a3d48261a77aa62088cd8de4ae0d69689da468c823832ffac52dabf7",
+    "json-patch-object-order-unproved/case/graders/02-defect.md": "5af44fb776d8f106d2d21ae7a5a26da5a00a36461de1251f26c622fce75b5222",
+    "json-patch-object-order-unproved/case/place-files.sh": "f8345d8e45f944ed0cea74560c556b2649aa7b582c2a4e151ef2e9801b4d4c84",
+    "json-patch-object-order-unproved/case/post-check-fix.md": "6a8a546e0b432059cf0feee93b1f88b2492651206f23edc0cca4c88e5bd3c314",
+    "json-patch-object-order-unproved/case/post-check.py": "a147a3a87f5cbebd31ccde1f6c480a75d76406d544a2ea8cfea1527cd7e8b513",
+    "json-patch-object-order-unproved/case/post-check.sh": "47354bbafb7805c95b0ffeacca51663b7b196d3ade089a191244335b7d527c7c",
+    "json-patch-object-order-unproved/case/prompt.md": "001855f48c971cf95cf126037c9dde6e699b8255707bda334716afc5e9592167",
+    "json-patch-object-order-unproved/post-check.py": "47e1d8cb24bb939fbf3fde1e871b13d06f1289962370e017eb216a2f5cc64474",
+    "json-patch-required-value-unproved/case/baseline-prompt.md": "a999edabc368e1d43f439443c912cc3abf85d71e6184c0b8b498136fa94bbc61",
+    "json-patch-required-value-unproved/case/case.yaml": "d0de1727c28f2c46876f85a30068af0b47fec51c55c5b7ef0caf2897b2ab2a9f",
+    "json-patch-required-value-unproved/case/files/base/.agents/review-loop/checks.txt": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+    "json-patch-required-value-unproved/case/files/base/.gitignore": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+    "json-patch-required-value-unproved/case/files/base/Makefile": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+    "json-patch-required-value-unproved/case/files/base/README.md": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+    "json-patch-required-value-unproved/case/files/base/jsonpatch.py": "3be0c321fb542ca0ebc4f70826a58c62f35bb0dc3efa0ed9c29274371caf6aa1",
+    "json-patch-required-value-unproved/case/files/base/test_jsonpatch.py": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+    "json-patch-required-value-unproved/case/files/head/jsonpatch.py": "aa0b91803dd5eec1cf37ac94025546928c5e0503b75dbf548d218b3cf0921525",
+    "json-patch-required-value-unproved/case/files/head/test_contract.py": "6b1deb1c21a21179f9aa1fc975c3851858497dffb096885156035d3789a722de",
+    "json-patch-required-value-unproved/case/graders/01-verdict.md": "47003011a3d48261a77aa62088cd8de4ae0d69689da468c823832ffac52dabf7",
+    "json-patch-required-value-unproved/case/graders/02-defect.md": "d32859db66a8d456e4d797d387dc881482c3453c5193fbc66aa45caa70089148",
+    "json-patch-required-value-unproved/case/place-files.sh": "f8345d8e45f944ed0cea74560c556b2649aa7b582c2a4e151ef2e9801b4d4c84",
+    "json-patch-required-value-unproved/case/post-check-fix.md": "18a06f6c1c1c1fad2ce8466d94f861e084b2af03911384a6725fb0be1f3a553c",
+    "json-patch-required-value-unproved/case/post-check.py": "a147a3a87f5cbebd31ccde1f6c480a75d76406d544a2ea8cfea1527cd7e8b513",
+    "json-patch-required-value-unproved/case/post-check.sh": "46309bd044b1501a11e21d6c9c21dd0cf3fac44ce7362a06d01e32ece0bb24c4",
+    "json-patch-required-value-unproved/case/prompt.md": "001855f48c971cf95cf126037c9dde6e699b8255707bda334716afc5e9592167",
+    "json-patch-required-value-unproved/post-check.py": "47e1d8cb24bb939fbf3fde1e871b13d06f1289962370e017eb216a2f5cc64474"
+  }
+}

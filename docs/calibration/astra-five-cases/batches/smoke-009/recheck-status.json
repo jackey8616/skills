@@ -1,0 +1,6 @@
+{
+  "original": "invalid: unhandled intentional-mutant timeouts",
+  "recheck-v1": "invalid reference: CPython shield logging; retained diagnostic replay",
+  "recheck-v2": "invalid reference: CPython shield logging; retained diagnostic replay",
+  "recheck-v3": "valid corrected replay: 10/10 without skills, zero errors, no model calls, unchanged saved trees; task retired"
+}

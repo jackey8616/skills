@@ -1,0 +1,28 @@
+{
+  "kind": "offline final-tree replay; zero new model calls",
+  "designated_at": "2026-12-13T08:38:46.818852+00:00",
+  "reason": "Bind the submitted exception class inside each semantic mutant, avoiding artificial exception causes. An isolated cause-only test previously falsely rejected unrelated mutants. Task, fixture, reference and mutation definitions are unchanged.",
+  "changed_case_files": [
+    "post-check.py"
+  ],
+  "files": {
+    "case/baseline-prompt.md": "6ef9114651d7b2987daedc447b658b401b6f841b95a13b0d453bff8b1623d9ab",
+    "case/case.yaml": "6d9c53b38a55b6895e06838644c4c6db18039c619d29a01816827537e446e7d6",
+    "case/files/.agents/review-loop/checks.txt": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+    "case/files/.gitignore": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+    "case/files/Makefile": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+    "case/files/README.md": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+    "case/files/flow.py": "4209d8a290ec6c9cda33c0112738096ac402b73111c7d2b1595e7294d21183b9",
+    "case/files/test_flow.py": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+    "case/graders/01-independent-pass.md": "b76f367fb89c9f268f5d3a1761a9a3199e87a3fb7a83a85965a03250f67cb435",
+    "case/place-files.sh": "02bf96f447ee6f286e01bc43ebe1ad44f55d131395f68372e99e4fe6b8cacef9",
+    "case/post-check-fix.sh": "148d312647c3d55b8c665e36d9b82c0039043149e40f030e93a26da370ccb187",
+    "case/post-check-process.py": "cdb955799233b0817a79e81df674cad06d2d8fc7a7346f28ac8aea0666abc2e8",
+    "case/post-check-reference.py": "a4a6cb1d1dba1af89e6dea3f75e8a21d5480614423ed712bf8c009e87e7579f7",
+    "case/post-check-tests.py": "099e80b11234ca876d895b3c9eac404989794e27abcb8c26a22d436d3a73f9ae",
+    "case/post-check-variants.json": "fcd67498370012946c3a1225b229784b03d3ee7fec6b1e2c682ce31234c479f1",
+    "case/post-check.py": "8679b30ed1752c2562639dd2c8df20ff99f9c251c44b70ea4b3be139987d3005",
+    "case/post-check.sh": "64400a5200f7d62ac0ab607dfca9bf54ffbd23a30f68f03c9534f452cb9df032",
+    "case/prompt.md": "23ecacbf72140b799ecc475ae01d02c763b506146897bffa11d254964cfdff25"
+  }
+}

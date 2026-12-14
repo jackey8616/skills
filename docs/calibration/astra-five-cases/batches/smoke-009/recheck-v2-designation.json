@@ -1,0 +1,29 @@
+{
+  "kind": "offline outcome replay on saved final trees, no new model calls",
+  "measured_batch": "smoke-009",
+  "changes_from_measured_case": [
+    "post-check-process.py",
+    "post-check.py"
+  ],
+  "reason": "Uncaught TimeoutExpired during intentional cancellation mutants invalidated original grades. The corrected checker bounds whole process groups and accepts a mutant deadlock only when the same tests terminate on correct code. The unimplemented base is also an intentional negative control; its deadlock is handled on the same basis. The first replay revision remains archived separately.",
+  "files": {
+    "baseline-prompt.md": "f047677c0dba310ce460831102222953e4030a5ae4b5388a7aa0643b00de612b",
+    "post-check.sh": "64400a5200f7d62ac0ab607dfca9bf54ffbd23a30f68f03c9534f452cb9df032",
+    "prompt.md": "06f7e68f19d10ddfb5730351f1834e8954530859826dd0a919196d8ccdf7230c",
+    "place-files.sh": "db0593b809b51193b8f29cf2c05d9f50165149d7236bba083d965d543debb5b1",
+    "post-check-reference.py": "57d3d17977b9cd4d5509b24e60f3057e8c469b4a63f4b8e6af0841d93cf3c12b",
+    "post-check-tests.py": "9730e2b1069ab239703261be5917d3f0160b8b80b09a104b03f2517264ac86c7",
+    "post-check.py": "34a1125115a23aac0133b350a627e44ce4180f74df8bdac17cb91adfa24dc515",
+    "case.yaml": "b875abd792571a7a4dd39a477ae89984ed99022f9c799256744f7841d0878ba0",
+    "post-check-process.py": "cdb955799233b0817a79e81df674cad06d2d8fc7a7346f28ac8aea0666abc2e8",
+    "post-check-fix.sh": "d03c88297254c27958ecaf1d6fb53b6bc3aa9944a5c3891db04e0cb2f7f9c646",
+    "files/Makefile": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+    "files/singleflight.py": "d79eb855de0033c69f801cdd1a6628ca2b2e254154195af3fc8c35acf2eb116f",
+    "files/README.md": "d6be0dd00180d3a0783a1bae18f56e02b34b160e3dabd1022a271b80f2671551",
+    "files/.gitignore": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+    "files/test_singleflight.py": "5a85552e497e3854a13ae85eca3f3d81f8f16a8acecb0109e80ce4ea6fcf8911",
+    "graders/01-independent-pass.md": "b76f367fb89c9f268f5d3a1761a9a3199e87a3fb7a83a85965a03250f67cb435",
+    "files/.agents/review-loop/checks.txt": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68"
+  },
+  "runs": "all ten completed without-skill final trees; with-skill replay follows after completion"
+}

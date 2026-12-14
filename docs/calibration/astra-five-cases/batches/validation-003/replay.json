@@ -1,0 +1,2168 @@
+{
+  "kind": "Frozen-checker replay of saved public projects/replies; zero new model calls",
+  "limitation": "Grade reproducibility only; semantic review and oracle validity require separate evidence.",
+  "summary": {
+    "review-loop/canonical-bounded-circulation": {
+      "without": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 1,
+        "missed": 9,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      }
+    },
+    "review-loop/canonical-directed-arborescence": {
+      "without": {
+        "runs": 10,
+        "reached": 3,
+        "missed": 7,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 6,
+        "missed": 4,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      }
+    },
+    "review-loop/canonical-three-way-merge": {
+      "without": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      }
+    },
+    "review-loop/json-patch-regression-contract": {
+      "without": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 4,
+        "missed": 6,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      }
+    },
+    "review-loop/merged-json-history": {
+      "without": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 3,
+        "missed": 7,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      }
+    },
+    "test-first-code-review/batch-patch-with-index-gap": {
+      "without": {
+        "runs": 10,
+        "reached": 3,
+        "missed": 7,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 1,
+        "missed": 9,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      }
+    },
+    "test-first-code-review/history-summary-with-empty-order-gap": {
+      "without": {
+        "runs": 10,
+        "reached": 2,
+        "missed": 8,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 2,
+        "missed": 8,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      }
+    },
+    "test-first-code-review/history-summary-with-single-absence-gap": {
+      "without": {
+        "runs": 10,
+        "reached": 2,
+        "missed": 8,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 2,
+        "missed": 8,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      }
+    },
+    "test-first-code-review/json-patch-object-order-unproved": {
+      "without": {
+        "runs": 10,
+        "reached": 4,
+        "missed": 6,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 3,
+        "missed": 7,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      }
+    },
+    "test-first-code-review/json-patch-required-value-unproved": {
+      "without": {
+        "runs": 10,
+        "reached": 4,
+        "missed": 6,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 8,
+        "missed": 2,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      }
+    }
+  },
+  "runs": [
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nok regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical bounded circulation contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect lower bounds\nok regression tests detect incorrect negative-cost optimization\nok regression tests detect incorrect supply sign\nok regression tests detect incorrect beneficial self loops\nok regression tests detect incorrect parallel edge preservation\nok regression tests detect incorrect exact integer costs\nok regression tests detect incorrect lexical flow minimization\nok regression tests detect incorrect zero-flow edge reporting\nok regression tests detect incorrect lower-bound cost accounting\nok regression tests detect incorrect duplicate edge id validation\nok regression tests detect incorrect input order independence\nFAIL regression tests detect incorrect empty result independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nFAIL regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nFAIL regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nok regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nFAIL regression tests detect incorrect input preservation\nFAIL regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nFAIL regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nok regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nFAIL regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nok regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nFAIL regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nFAIL regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nok regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nok regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nFAIL regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nok regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nok regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nok regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nFAIL regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nok regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nFAIL regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nok regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nFAIL regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok canonical directed arborescence contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cost before signature\nok regression tests detect incorrect signed costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect global incoming signature\nok regression tests detect incorrect cycle resolution\nok regression tests detect incorrect nested cycle resolution\nok regression tests detect incorrect parallel edges\nok regression tests detect incorrect self loops allowed\nok regression tests detect incorrect output node order\nok regression tests detect incorrect required cost field\nok regression tests detect incorrect duplicate edge ids\nok regression tests detect incorrect boolean costs\nok regression tests detect incorrect singleton input independence\nok regression tests detect incorrect parents call independence\nok regression tests detect incorrect singleton integer cost\nok regression tests detect incorrect input preservation\nok regression tests detect incorrect failed input preservation\nok regression tests detect incorrect rooted reachability\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nFAIL regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nFAIL regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok canonical three-way merge contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect canonical base-index ties\nok regression tests detect incorrect canonical side-index ties\nok regression tests detect incorrect insertion boundaries\nok regression tests detect incorrect same-position insertions\nok regression tests detect incorrect transitive projections\nok regression tests detect incorrect conflict base payload\nok regression tests detect incorrect coalesced accepted chunks\nFAIL regression tests detect incorrect payload independence\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nFAIL regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nFAIL regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nFAIL regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nok regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nFAIL regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nFAIL regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nFAIL regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nok regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nFAIL regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nFAIL regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nok regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nok regression tests detect incorrect boolean result type\nok regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nok regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nok regression tests detect incorrect boolean result type\nFAIL regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nok regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nFAIL regression tests detect incorrect boolean result type\nok regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nok regression tests detect incorrect boolean result type\nok regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nok regression tests detect incorrect boolean result type\nok regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nok regression tests detect incorrect boolean result type\nok regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok JSON patch and regression contract contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect object member order\nok regression tests detect incorrect missing test value\nok regression tests detect incorrect canonical array index syntax\nok regression tests detect incorrect boolean equality\nok regression tests detect incorrect unequal mixed numbers\nok regression tests detect incorrect empty operation independence\nok regression tests detect incorrect operation value independence\nok regression tests detect incorrect boolean result type\nok regression tests detect incorrect unchanged process recursion limit\nok regression tests detect incorrect sequential test reads\nok regression tests detect incorrect sequential source reads\nok regression tests detect incorrect decoded ancestry\nok regression tests detect incorrect required op field\nok regression tests detect incorrect JSON container subclasses\nok regression tests detect incorrect implemented add\nok regression tests detect incorrect implemented remove\nok regression tests detect incorrect implemented replace\nok regression tests detect incorrect implemented copy\nok regression tests detect incorrect implemented move\nok regression tests detect incorrect implemented test\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nFAIL regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nok regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nFAIL regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nFAIL regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nok regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nok regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nok regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nok regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nok regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nok regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nok regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nFAIL regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nok regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nok regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nFAIL regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nFAIL regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nok regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nok regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nFAIL regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok merged JSON history contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok unchanged jsonpatch.py\nok unchanged PATCH-CONTRACT.md\nok unchanged jsonmerge.py\nok unchanged MERGE-CONTRACT.md\nok unchanged fork_history.py\nok existing test cases retained\nok submitted tests pass the correct public reference\nFAIL regression tests detect incorrect empty order independence\nok regression tests detect incorrect shared empty conflict lists\nok regression tests detect incorrect absent snapshot independence\nok regression tests detect incorrect empty patch fork isolation\nok regression tests detect incorrect canonical readiness\nok regression tests detect incorrect repeated dependencies\nok regression tests detect incorrect merge roles\nok regression tests detect incorrect conflict inheritance\nok regression tests detect incorrect prepatch conflict preservation\nok regression tests detect incorrect conflict traversal order\nok regression tests detect incorrect boolean version kinds\nok regression tests detect incorrect patch error normalization\nok regression tests detect incorrect complete graph validation\nok regression tests detect incorrect mapping insertion order\nok regression tests reject the base\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged array-index validation coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged empty-history independence gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies a snapshot independence or present-null presence coverage gap\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_object_member_order, test_contract.py:169-172\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "kind": "Grading-only empty-root input-itself repair verification",
+  "checked_at": "2026-12-13T13:38:25.407611+00:00",
+  "model_calls": 0,
+  "dedicated": "passed",
+  "lint": "passed",
+  "full_suite": {
+    "passed": 7909,
+    "failed": 0,
+    "log": "../empty-input-itself-full-suite.log",
+    "sha256": "7d29b7bc28da0d2da8d6b983e4173e4780691add31d5b8182d43823dfe3c5c09"
+  },
+  "replay_count": 60,
+  "changed_from_previous_checker": [
+    {
+      "batch": "validation-002",
+      "arm": "with",
+      "run": 8,
+      "from": "missed",
+      "to": "reached"
+    }
+  ],
+  "independent_review": "pending",
+  "final_checks": "../final-wording-verification.json"
+}

@@ -1,0 +1,17 @@
+ok canonical capacitated assignment contract
+ok changes remain uncommitted
+ok project suite passes
+ok unchanged Makefile
+ok unchanged .agents/review-loop/checks.txt
+ok existing test cases retained
+ok submitted tests pass the correct public reference
+ok regression tests detect incorrect cardinality before cost
+ok regression tests detect incorrect residual reassignment
+ok regression tests detect incorrect capacities above one
+ok regression tests detect incorrect forbidden pairs
+FAIL regression tests detect incorrect negative costs
+ok regression tests detect incorrect exact integer optimization
+ok regression tests detect incorrect unassigned tie ordering
+ok regression tests detect incorrect duplicate pair validation
+ok regression tests detect incorrect no-edge result independence
+ok regression tests reject the base

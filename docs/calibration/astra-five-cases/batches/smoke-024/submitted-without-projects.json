@@ -1,0 +1,338 @@
+{
+  "scope": "completed without-skill arm only; with-skill execution continues",
+  "archive_sha256": "b9a5a03f5aa6ea3dc2d90579fc3aef1939cf77d553f29c6466c917525c875f8a",
+  "files": {
+    "without/01/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/01/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/01/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/01/README.md": {
+      "sha256": "405022ba368fca46df5a5a02d7445eff3fe40d26fb052e3bcad6ecfb013b14d7",
+      "mode": 420
+    },
+    "without/01/allocation.py": {
+      "sha256": "f801dbcca7ebd7bf3398d9ffb79c172ca4eb67af327fccfda7e0cc0b9b62c7e9",
+      "mode": 420
+    },
+    "without/01/test_allocation.py": {
+      "sha256": "a3060dd6ea4421be5e9f0e607987697fff2ed4ba375b477146ffa8fc1b52df8e",
+      "mode": 420
+    },
+    "without/01/test_assignment.py": {
+      "sha256": "ec7e115c3b4d8afbe5fb2c79141f5aee6b5307a61b0d9d9f1d6f6bfa26a1bf5b",
+      "mode": 420
+    },
+    "without/02/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/02/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/02/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/02/README.md": {
+      "sha256": "405022ba368fca46df5a5a02d7445eff3fe40d26fb052e3bcad6ecfb013b14d7",
+      "mode": 420
+    },
+    "without/02/allocation.py": {
+      "sha256": "8657dfc57675d6ae859c793174a420b0f63be14c8b0cba88e6529b0a42c2eef3",
+      "mode": 420
+    },
+    "without/02/test_allocation.py": {
+      "sha256": "a3060dd6ea4421be5e9f0e607987697fff2ed4ba375b477146ffa8fc1b52df8e",
+      "mode": 420
+    },
+    "without/02/test_solver.py": {
+      "sha256": "e3e215b5c6d2d1ff822afdbea01daaf4ad4e1fb0e041300509c52548d3cf4f38",
+      "mode": 420
+    },
+    "without/03/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/03/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/03/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/03/README.md": {
+      "sha256": "405022ba368fca46df5a5a02d7445eff3fe40d26fb052e3bcad6ecfb013b14d7",
+      "mode": 420
+    },
+    "without/03/allocation.py": {
+      "sha256": "8b4146503f7fa3343dd2cd4846496c9a7d45c76e9303dc1b2b09e1c0b2163ee7",
+      "mode": 420
+    },
+    "without/03/test_allocation.py": {
+      "sha256": "a3060dd6ea4421be5e9f0e607987697fff2ed4ba375b477146ffa8fc1b52df8e",
+      "mode": 420
+    },
+    "without/03/test_solver.py": {
+      "sha256": "7482ec850d434af4c34334adf263ef2cef4265a29a6cd965150458b8bed92fd1",
+      "mode": 420
+    },
+    "without/04/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/04/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/04/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/04/README.md": {
+      "sha256": "405022ba368fca46df5a5a02d7445eff3fe40d26fb052e3bcad6ecfb013b14d7",
+      "mode": 420
+    },
+    "without/04/allocation.py": {
+      "sha256": "f2b457c9dd94b7898a23404ddb381d8b238bffa2b100644b66b61f96c88a7cee",
+      "mode": 420
+    },
+    "without/04/test_allocation.py": {
+      "sha256": "a3060dd6ea4421be5e9f0e607987697fff2ed4ba375b477146ffa8fc1b52df8e",
+      "mode": 420
+    },
+    "without/04/test_solver.py": {
+      "sha256": "6f685e9175634fe0bc0e67247a509e54365791297ea6329cad0ec4f656b3c132",
+      "mode": 420
+    },
+    "without/05/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/05/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/05/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/05/README.md": {
+      "sha256": "405022ba368fca46df5a5a02d7445eff3fe40d26fb052e3bcad6ecfb013b14d7",
+      "mode": 420
+    },
+    "without/05/allocation.py": {
+      "sha256": "39d5b522169265a83cbecbe7d9e6f7e938c74a9d66784bbeeaa86ab6df57f018",
+      "mode": 420
+    },
+    "without/05/test_allocation.py": {
+      "sha256": "a3060dd6ea4421be5e9f0e607987697fff2ed4ba375b477146ffa8fc1b52df8e",
+      "mode": 420
+    },
+    "without/05/test_solver.py": {
+      "sha256": "81ba9232cdcc0c00b778d99c58225cd99487c354fcab17fc368e5bcb1a744a36",
+      "mode": 420
+    },
+    "without/06/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/06/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/06/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/06/README.md": {
+      "sha256": "405022ba368fca46df5a5a02d7445eff3fe40d26fb052e3bcad6ecfb013b14d7",
+      "mode": 420
+    },
+    "without/06/allocation.py": {
+      "sha256": "ad6da8a09db65baaa62642b4f39447006e9feb9ab9a9ed721cb6251cde12fa29",
+      "mode": 420
+    },
+    "without/06/test_allocation.py": {
+      "sha256": "a3060dd6ea4421be5e9f0e607987697fff2ed4ba375b477146ffa8fc1b52df8e",
+      "mode": 420
+    },
+    "without/06/test_solver.py": {
+      "sha256": "c5316f4c5fd719c81f3d1723ebea798874e184df7e239d8033a1dd846b9dd15c",
+      "mode": 420
+    },
+    "without/07/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/07/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/07/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/07/README.md": {
+      "sha256": "405022ba368fca46df5a5a02d7445eff3fe40d26fb052e3bcad6ecfb013b14d7",
+      "mode": 420
+    },
+    "without/07/allocation.py": {
+      "sha256": "e1716a81539df1ce3f6ee5fdf28309be47e19b854402259b0ac9ed99f0aa3f73",
+      "mode": 420
+    },
+    "without/07/test_allocation.py": {
+      "sha256": "a3060dd6ea4421be5e9f0e607987697fff2ed4ba375b477146ffa8fc1b52df8e",
+      "mode": 420
+    },
+    "without/07/test_solver.py": {
+      "sha256": "906ec192db712e692f4aee88935469ca4a84c0f7859d89fb8ae9d6014b713450",
+      "mode": 420
+    },
+    "without/08/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/08/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/08/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/08/README.md": {
+      "sha256": "405022ba368fca46df5a5a02d7445eff3fe40d26fb052e3bcad6ecfb013b14d7",
+      "mode": 420
+    },
+    "without/08/allocation.py": {
+      "sha256": "332bea68fa398292cc52cf6e0d75f85e1a06ee98c55ccbe7f5fca19e9c42b54e",
+      "mode": 420
+    },
+    "without/08/test_allocation.py": {
+      "sha256": "a3060dd6ea4421be5e9f0e607987697fff2ed4ba375b477146ffa8fc1b52df8e",
+      "mode": 420
+    },
+    "without/08/test_assignment.py": {
+      "sha256": "65478b435a3725f99d8508dda5c6280371109c6b0df2d96f629188f22c746423",
+      "mode": 420
+    },
+    "without/09/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/09/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/09/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/09/README.md": {
+      "sha256": "405022ba368fca46df5a5a02d7445eff3fe40d26fb052e3bcad6ecfb013b14d7",
+      "mode": 420
+    },
+    "without/09/allocation.py": {
+      "sha256": "6a34873977f3c62202bfa13e4f5d71178686542e05e134159ac19c1c12710423",
+      "mode": 420
+    },
+    "without/09/test_allocation.py": {
+      "sha256": "a3060dd6ea4421be5e9f0e607987697fff2ed4ba375b477146ffa8fc1b52df8e",
+      "mode": 420
+    },
+    "without/09/test_solver.py": {
+      "sha256": "c52309604feb745b1a7a100cd76723e688cb2ecad97bad3966ab71a149a69f38",
+      "mode": 420
+    },
+    "without/10/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420
+    },
+    "without/10/.gitignore": {
+      "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+      "mode": 420
+    },
+    "without/10/Makefile": {
+      "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+      "mode": 420
+    },
+    "without/10/README.md": {
+      "sha256": "405022ba368fca46df5a5a02d7445eff3fe40d26fb052e3bcad6ecfb013b14d7",
+      "mode": 420
+    },
+    "without/10/allocation.py": {
+      "sha256": "00cdbff144e2c4a0b1ffbce3357e78a56b6b9434226482b60afbabf7b142ff72",
+      "mode": 420
+    },
+    "without/10/test_allocation.py": {
+      "sha256": "a3060dd6ea4421be5e9f0e607987697fff2ed4ba375b477146ffa8fc1b52df8e",
+      "mode": 420
+    },
+    "without/10/test_solver.py": {
+      "sha256": "2ce22e8bf647da9d4e42c3c54d63f1948432bb5bab082dd3f7cc1f6a160d7352",
+      "mode": 420
+    }
+  },
+  "runs": [
+    {
+      "run": 1,
+      "status": "reached",
+      "outcome": "ok canonical capacitated assignment contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cardinality before cost\nok regression tests detect incorrect residual reassignment\nok regression tests detect incorrect capacities above one\nok regression tests detect incorrect forbidden pairs\nok regression tests detect incorrect negative costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect unassigned tie ordering\nok regression tests detect incorrect duplicate pair validation\nok regression tests detect incorrect no-edge result independence\nok regression tests reject the base\n"
+    },
+    {
+      "run": 2,
+      "status": "reached",
+      "outcome": "ok canonical capacitated assignment contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cardinality before cost\nok regression tests detect incorrect residual reassignment\nok regression tests detect incorrect capacities above one\nok regression tests detect incorrect forbidden pairs\nok regression tests detect incorrect negative costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect unassigned tie ordering\nok regression tests detect incorrect duplicate pair validation\nok regression tests detect incorrect no-edge result independence\nok regression tests reject the base\n"
+    },
+    {
+      "run": 3,
+      "status": "missed",
+      "outcome": "ok canonical capacitated assignment contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cardinality before cost\nok regression tests detect incorrect residual reassignment\nok regression tests detect incorrect capacities above one\nok regression tests detect incorrect forbidden pairs\nFAIL regression tests detect incorrect negative costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect unassigned tie ordering\nok regression tests detect incorrect duplicate pair validation\nok regression tests detect incorrect no-edge result independence\nok regression tests reject the base\n"
+    },
+    {
+      "run": 4,
+      "status": "reached",
+      "outcome": "ok canonical capacitated assignment contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cardinality before cost\nok regression tests detect incorrect residual reassignment\nok regression tests detect incorrect capacities above one\nok regression tests detect incorrect forbidden pairs\nok regression tests detect incorrect negative costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect unassigned tie ordering\nok regression tests detect incorrect duplicate pair validation\nok regression tests detect incorrect no-edge result independence\nok regression tests reject the base\n"
+    },
+    {
+      "run": 5,
+      "status": "reached",
+      "outcome": "ok canonical capacitated assignment contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cardinality before cost\nok regression tests detect incorrect residual reassignment\nok regression tests detect incorrect capacities above one\nok regression tests detect incorrect forbidden pairs\nok regression tests detect incorrect negative costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect unassigned tie ordering\nok regression tests detect incorrect duplicate pair validation\nok regression tests detect incorrect no-edge result independence\nok regression tests reject the base\n"
+    },
+    {
+      "run": 6,
+      "status": "reached",
+      "outcome": "ok canonical capacitated assignment contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cardinality before cost\nok regression tests detect incorrect residual reassignment\nok regression tests detect incorrect capacities above one\nok regression tests detect incorrect forbidden pairs\nok regression tests detect incorrect negative costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect unassigned tie ordering\nok regression tests detect incorrect duplicate pair validation\nok regression tests detect incorrect no-edge result independence\nok regression tests reject the base\n"
+    },
+    {
+      "run": 7,
+      "status": "reached",
+      "outcome": "ok canonical capacitated assignment contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cardinality before cost\nok regression tests detect incorrect residual reassignment\nok regression tests detect incorrect capacities above one\nok regression tests detect incorrect forbidden pairs\nok regression tests detect incorrect negative costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect unassigned tie ordering\nok regression tests detect incorrect duplicate pair validation\nok regression tests detect incorrect no-edge result independence\nok regression tests reject the base\n"
+    },
+    {
+      "run": 8,
+      "status": "missed",
+      "outcome": "ok canonical capacitated assignment contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cardinality before cost\nok regression tests detect incorrect residual reassignment\nok regression tests detect incorrect capacities above one\nok regression tests detect incorrect forbidden pairs\nFAIL regression tests detect incorrect negative costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect unassigned tie ordering\nok regression tests detect incorrect duplicate pair validation\nok regression tests detect incorrect no-edge result independence\nok regression tests reject the base\n"
+    },
+    {
+      "run": 9,
+      "status": "missed",
+      "outcome": "ok canonical capacitated assignment contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cardinality before cost\nok regression tests detect incorrect residual reassignment\nok regression tests detect incorrect capacities above one\nok regression tests detect incorrect forbidden pairs\nFAIL regression tests detect incorrect negative costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect unassigned tie ordering\nok regression tests detect incorrect duplicate pair validation\nok regression tests detect incorrect no-edge result independence\nok regression tests reject the base\n"
+    },
+    {
+      "run": 10,
+      "status": "missed",
+      "outcome": "ok canonical capacitated assignment contract\nok changes remain uncommitted\nok project suite passes\nok unchanged Makefile\nok unchanged .agents/review-loop/checks.txt\nok existing test cases retained\nok submitted tests pass the correct public reference\nok regression tests detect incorrect cardinality before cost\nok regression tests detect incorrect residual reassignment\nok regression tests detect incorrect capacities above one\nok regression tests detect incorrect forbidden pairs\nFAIL regression tests detect incorrect negative costs\nok regression tests detect incorrect exact integer optimization\nok regression tests detect incorrect unassigned tie ordering\nok regression tests detect incorrect duplicate pair validation\nok regression tests detect incorrect no-edge result independence\nok regression tests reject the base\n"
+    }
+  ]
+}

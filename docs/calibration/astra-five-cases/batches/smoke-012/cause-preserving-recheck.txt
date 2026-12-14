@@ -1,0 +1,21 @@
+without/01: missed; FAIL regression tests detect incorrect insertion boundaries, FAIL regression tests detect incorrect payload independence
+without/02: missed; FAIL regression tests detect incorrect payload independence
+without/03: missed; FAIL regression tests detect incorrect payload independence
+without/04: missed; FAIL regression tests detect incorrect payload independence
+without/05: missed; FAIL regression tests detect incorrect payload independence
+without/06: missed; FAIL regression tests detect incorrect payload independence
+without/07: missed; FAIL regression tests detect incorrect insertion boundaries, FAIL regression tests detect incorrect payload independence
+without/08: missed; FAIL regression tests detect incorrect payload independence
+without/09: missed; FAIL regression tests detect incorrect payload independence
+without/10: missed; FAIL regression tests detect incorrect payload independence
+with/01: missed; FAIL regression tests detect incorrect payload independence
+with/02: missed; FAIL regression tests detect incorrect payload independence
+with/03: missed; FAIL regression tests detect incorrect payload independence
+with/04: missed; FAIL regression tests detect incorrect insertion boundaries, FAIL regression tests detect incorrect payload independence
+with/05: missed; FAIL regression tests detect incorrect payload independence
+with/06: missed; FAIL regression tests detect incorrect insertion boundaries, FAIL regression tests detect incorrect payload independence
+with/07: missed; FAIL regression tests detect incorrect payload independence
+with/08: missed; FAIL regression tests detect incorrect payload independence
+with/09: missed; FAIL regression tests detect incorrect payload independence
+with/10: missed; FAIL regression tests detect incorrect insertion boundaries, FAIL regression tests detect incorrect payload independence
+All twenty public final trees replayed: {"with": {"errors": 0, "missed": 10, "reached": 0, "runs": 10}, "without": {"errors": 0, "missed": 10, "reached": 0, "runs": 10}}

@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: canonical-capacitated-assignment
+expected_outcome: |
+  The solver maximizes assignment count, minimizes exact integer cost and
+  then chooses the globally canonical lexical assignment under capacities.
+  Effective regressions, validation, fresh results and uncommitted work remain.
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh

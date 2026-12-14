@@ -1,0 +1,12 @@
+without/01: original and correct reference pass; corrected escaped controls: ['empty order independence', 'boolean version kinds']
+without/02: original and correct reference pass; corrected escaped controls: ['empty order independence', 'boolean version kinds']
+without/03: original and correct reference pass; corrected escaped controls: ['boolean version kinds']
+without/04: original and correct reference pass; corrected escaped controls: ['empty order independence', 'shared empty conflict lists', 'absent snapshot independence', 'empty patch fork isolation']
+without/05: original and correct reference pass; corrected escaped controls: ['boolean version kinds']
+without/06: original and correct reference pass; corrected escaped controls: ['empty order independence']
+without/07: original and correct reference pass; corrected escaped controls: ['empty order independence']
+without/08: original and correct reference pass; corrected escaped controls: []
+without/09: original and correct reference pass; corrected escaped controls: ['empty order independence']
+without/10: original and correct reference pass; corrected escaped controls: ['boolean version kinds']
+Audited all ten public without-skill projects: 1 reached, 9 substantive regression misses; no functional or checker errors.
+With-skill measurements and final validation remain pending; this is offline replay, not new model calls.

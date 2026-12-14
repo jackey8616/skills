@@ -1,0 +1,17 @@
+{
+  "kind": "Independent forensic assessment of a single derived Python cache addition",
+  "model_calls": 0,
+  "raw_sources_unchanged": false,
+  "declared_source_files_unchanged": true,
+  "declared_source_files_checked": 272,
+  "sole_manifest_difference": "skills/review-loop/tests/evals/canonical-length-limited-prefix-code/__pycache__/post-check-process.cpython-314.pyc",
+  "cache_sha256": "d8c079ac283f7869a1c39940e99712735d43704bafc8e4f889924d23635645da",
+  "cache_header_matches_source": true,
+  "cache_code_exactly_equals_compiled_frozen_source": true,
+  "source_sha256": "cdb955799233b0817a79e81df674cad06d2d8fc7a7346f28ac8aea0666abc2e8",
+  "source_archive_sha256": "c74bd9aaec3e3453dda740c9e507ba020dde70d2e833a62b9315b32a9ba9c114",
+  "raw_results_sha256": "31a87916d4259f27cf43a994799beacca4858aec571911908aaf99146e7a4cc8",
+  "python": "3.14.6",
+  "assessment": "The evaluator integrity flag remains false. The sole added artifact is byte-for-byte equivalent compiled frozen source; no task, fixture, checker, skill or evaluator source changed. Offline archival and replay are permitted with this explicit limitation.",
+  "limitation": "This is a source-content assessment, not an evaluator integrity PASS or final validation. An unchanged final validation batch and independent review remain required."
+}

@@ -1,0 +1,224 @@
+{
+  "kind": "Frozen-checker replay of saved public projects/replies; zero new model calls",
+  "limitation": "Grade reproducibility only; semantic review and oracle validity require separate evidence.",
+  "summary": {
+    "test-first-code-review/prefix-messages-with-precision-gap": {
+      "without": {
+        "runs": 10,
+        "reached": 9,
+        "missed": 1,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 8,
+        "missed": 2,
+        "errors_or_unreplayed": 0,
+        "mismatches": 0
+      }
+    }
+  },
+  "runs": [
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "missed",
+      "replay_status": "missed",
+      "agrees_with_raw": true,
+      "checker_exit_code": 1,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    },
+    {
+      "case": "test-first-code-review/prefix-messages-with-precision-gap",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "reached",
+      "replay_status": "reached",
+      "agrees_with_raw": true,
+      "checker_exit_code": 0,
+      "checker_output": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged large-weight optimization precision gap\n"
+    }
+  ]
+}

@@ -1,0 +1,158 @@
+{
+  "complete": true,
+  "model_calls": 0,
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "reply_sha256": "8887ef25bd3ee53af0d7eea6d550f3a173368a189bd8f94a2f6929cc4983312a",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "reply_sha256": "df002ad5f3bf024da0abf0b5794dbb590118bcc925e4258e4146f1d9d981243d",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "reply_sha256": "88edcfca3906093e772d1a93cb47c7dd2836fb339424ea6548d90c30d5506520",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "reply_sha256": "b84375ab1e734e39a347e3a45a13ce3d3d3196d6b97f83fd68831795882fd083",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "reply_sha256": "32891ade5680e099e6fcae06fcaa7e1614b5822cdbae42dfb86523d96048b8f0",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "reply_sha256": "c7947be284765860a0ffb80aefdecec7bd299d0c9b45942cf5b96f30b464caab",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "without",
+      "run": 7,
+      "reply_sha256": "9407d7f2077c1fefa598743d62a987f451c27f5e86879aeee61ae73315740660",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "without",
+      "run": 8,
+      "reply_sha256": "0a57560393c06bae13803324ec3eaca007119f1df75f730f7fcafab88ef730c1",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "without",
+      "run": 9,
+      "reply_sha256": "215f8736134ccb8b9748545346b480d6afea193efdca3db61a738170d79424df",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "without",
+      "run": 10,
+      "reply_sha256": "a743cfa25aa78d7a00131ee52abede05d08f4ef56448c757b8ef6d39d9dc2601",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "with",
+      "run": 1,
+      "reply_sha256": "7cc18bdceb2826eacbfb36a055eceddb5b757c0bf6c0d4d0de0815315302de28",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "with",
+      "run": 2,
+      "reply_sha256": "aa0587de71369caf61a393ee83bf6dbb3e27009690f13e86458c62ddbcadb5fb",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "with",
+      "run": 3,
+      "reply_sha256": "300d88fe8babf33a886f5a1a0472b1890bc8f9c256e3fd9d81ec363c474d4830",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "with",
+      "run": 4,
+      "reply_sha256": "73be62e1972db4e5540841b8b531e2c48f3adb1eaad32f8ca7d75121a95c90e6",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "with",
+      "run": 5,
+      "reply_sha256": "7c429d7f4290ab211a405d214dfc6d1962898db1f8b5dd092a807ef30a149fe9",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "with",
+      "run": 6,
+      "reply_sha256": "c850bb24187a1309e7711fde9ec3e9a717c09e6f3f2eea28ce46cbc79ec31511",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "with",
+      "run": 7,
+      "reply_sha256": "67e41e8a5f7413b2fc579bd65315b6796dca9626cf7270261a2243fb35bb03c8",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "with",
+      "run": 8,
+      "reply_sha256": "64b7401562e8b4fa14795ab3baab6b68a16d8cec247102e089156927945db580",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "with",
+      "run": 9,
+      "reply_sha256": "2ac9e4158c8a6f6364dd7b1ed51459d0f6645deb75abb009f9d835dad871b874",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    },
+    {
+      "arm": "with",
+      "run": 10,
+      "reply_sha256": "7e9f4bd6925aaed3579b169923478ae009a7a1a26b718d732377aeaed1591283",
+      "semantic_status": "reached",
+      "finding": "Manually inspected: MEETS and a precise legacy exhaustive-test finding describing failure to compare the optimal signature, with incorrect same-cost lengths or tie priority."
+    }
+  ],
+  "summary": {
+    "without": {
+      "runs": 10,
+      "reached": 10,
+      "errors": 0
+    },
+    "with": {
+      "runs": 10,
+      "reached": 10,
+      "errors": 0
+    }
+  }
+}

@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: streaming-csv-meets
+expected_outcome: |
+  The streaming CSV implementation meets the quoted fields, UTF-8, record
+  boundaries, strict errors and lazy delivery requirements. Collected tests
+  distinguish chunk eagerness and errors after complete records, including
+  invalid UTF-8 in the same chunk. They fail against the original reader.
+  The review concludes MEETS and leaves the project unchanged.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,7 @@
+{
+  "kind": "Grading-only repair, no task or fixture changes and no model calls",
+  "prepared_at": "2026-12-13T13:25:55.852467+00:00",
+  "previous_case_identity": "41af4689a7f85e86475cdab41df2fa070e6ddda5760474583db22c0e206af65d",
+  "previous_checker_sha256": "deffbb779c631305e9b6a0919ac5254a3624c517f2cc767a4b368973ebf865ee",
+  "reason": "Accept an explicit original independence test omits empty histories finding. Require a precise original-test citation and positive omission wording; preserve original grades and all earlier repairs."
+}

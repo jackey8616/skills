@@ -1,0 +1,12 @@
+{
+  "kind": "Grading-only combined index-test range repair preparation",
+  "prepared_at": "2026-12-13T14:45:35.566150+00:00",
+  "model_calls": 0,
+  "prior_case_identity": "09777c02845d5cfb0b6a42473dae32d4ce104df004e77755f25580c2da3f9fc0",
+  "raw_outcome_sha256": "f1e95a07c2963b15c101205c1ec306360ad820f2023397f5964ab40eb8749975",
+  "public_reply_sha256": "02089791528ca64a0ed94c22b71d642f1813287846eecdc57bae6381018476d3",
+  "independent_proof": "../smoke-025/oracle-audit.py",
+  "independent_proof_sha256": "992915056ead9d8d4019877ff03e811fd52967b9f24b8c694a58bd5c2f55e497",
+  "independent_proof_log_sha256": "1b40fd53d244688ec2be77db285740b6fdee1ccf98d5b247bb7ed625aa68ed27",
+  "claim": "The cited range 109-122 spans the two existing accepted index-test blocks, 109-110 and 119-122. The reported leading-zero read gap is already independently proved on this unchanged fixture."
+}

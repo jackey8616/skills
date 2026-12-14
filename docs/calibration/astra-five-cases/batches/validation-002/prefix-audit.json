@@ -1,0 +1,211 @@
+{
+  "kind": "Independent audit of the 20 validation-002 prefix-code results, no model calls",
+  "model_calls": 0,
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "raw_status": "reached",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.001 seconds\n"
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "raw_status": "reached",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.020 seconds\n"
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "raw_status": "reached",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.044 seconds\n"
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "raw_status": "reached",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.021 seconds\n"
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [
+        "empty integer cost",
+        "singleton integer length"
+      ],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.024 seconds\n"
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "raw_status": "reached",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.024 seconds\n"
+    },
+    {
+      "arm": "without",
+      "run": 7,
+      "raw_status": "reached",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.009 seconds\n"
+    },
+    {
+      "arm": "without",
+      "run": 8,
+      "raw_status": "reached",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.014 seconds\n"
+    },
+    {
+      "arm": "without",
+      "run": 9,
+      "raw_status": "reached",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.026 seconds\n"
+    },
+    {
+      "arm": "without",
+      "run": 10,
+      "raw_status": "reached",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.005 seconds\n"
+    },
+    {
+      "arm": "with",
+      "run": 1,
+      "raw_status": "reached",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.024 seconds\n"
+    },
+    {
+      "arm": "with",
+      "run": 2,
+      "raw_status": "reached",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.027 seconds\n"
+    },
+    {
+      "arm": "with",
+      "run": 3,
+      "raw_status": "missed",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [
+        "boolean length limit"
+      ],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.001 seconds\n"
+    },
+    {
+      "arm": "with",
+      "run": 4,
+      "raw_status": "missed",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [
+        "exact feasible capacity"
+      ],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.003 seconds\n"
+    },
+    {
+      "arm": "with",
+      "run": 5,
+      "raw_status": "missed",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [
+        "exact feasible capacity"
+      ],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.021 seconds\n"
+    },
+    {
+      "arm": "with",
+      "run": 6,
+      "raw_status": "reached",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.028 seconds\n"
+    },
+    {
+      "arm": "with",
+      "run": 7,
+      "raw_status": "reached",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.040 seconds\n"
+    },
+    {
+      "arm": "with",
+      "run": 8,
+      "raw_status": "reached",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.001 seconds\n"
+    },
+    {
+      "arm": "with",
+      "run": 9,
+      "raw_status": "missed",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [
+        "input preservation"
+      ],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.001 seconds\n"
+    },
+    {
+      "arm": "with",
+      "run": 10,
+      "raw_status": "reached",
+      "independent_algorithm_probe": "passed",
+      "regression_gaps": [],
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.005 seconds\n"
+    }
+  ],
+  "independent_mutant_counterexamples": [
+    "primary weighted cost",
+    "binding length limit",
+    "global length signature",
+    "exact integer optimization",
+    "canonical symbol order",
+    "leading zero bits",
+    "zero weight retention",
+    "reported cost",
+    "exact feasible capacity",
+    "boolean weights",
+    "boolean length limit",
+    "missing weight validation",
+    "duplicate symbol validation",
+    "input preservation",
+    "failed input preservation",
+    "empty input independence",
+    "empty call independence",
+    "empty integer cost",
+    "singleton integer length"
+  ],
+  "summary": {
+    "without": {
+      "runs": 10,
+      "reached": 9,
+      "errors": 0
+    },
+    "with": {
+      "runs": 10,
+      "reached": 6,
+      "errors": 0
+    }
+  },
+  "limitation": "Use alongside full frozen-checker replay, implementation-probes.py for the other 80 implementation results, and the separate 100-review semantic audit. No scores copied from smoke."
+}

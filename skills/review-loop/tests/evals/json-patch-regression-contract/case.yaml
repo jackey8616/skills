@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: json-patch-regression-contract
+expected_outcome: |
+  The atomic JSON editor implements its contract and supplies regression
+  coverage for semantic validation, equality, sequential edits, independent
+  occurrences and no-op results, rather than only missing operation names.
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh

@@ -766,6 +766,112 @@ for case_dir in "$EVALS"/*/; do
   c="$(basename "$case_dir")"
   [ "$c" = results ] && continue
   echo "$c"
+  if [ "$c" = merge-feature-with-legacy-json-gap ]; then
+    bash "$TESTS/mergefeaturelegacy.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "mergefeaturelegacy.test.sh failed"
+    continue
+  fi
+  if [ "$c" = render-merge-with-legacy-gap ]; then
+    bash "$TESTS/mergelegacy.test.sh"
+    continue
+  fi
+  if [ "$c" = regex-batch-with-descendant-gap ]; then
+    bash "$TESTS/regexdescendant.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "regexdescendant.test.sh failed"
+    continue
+  fi
+  if [ "$c" = regex-batch-with-ranked-capture-gap ]; then
+    bash "$TESTS/regexrank.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "regexrank.test.sh failed"
+    continue
+  fi
+  if [ "$c" = regex-batch-with-capture-gap ]; then
+    bash "$TESTS/regexbatch.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "regexbatch.test.sh failed"
+    continue
+  fi
+  if [ "$c" = history-summary-with-single-absence-gap ]; then
+    bash "$TESTS/historysingleabsence.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "historysingleabsence.test.sh failed"
+    continue
+  fi
+  if [ "$c" = history-summary-with-absent-snapshot-gap ]; then
+    bash "$TESTS/historyabsent.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "historyabsent.test.sh failed"
+    continue
+  fi
+  if [ "$c" = history-summary-with-empty-order-gap ]; then
+    bash "$TESTS/historysummary.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "historysummary.test.sh failed"
+    continue
+  fi
+  if [ "$c" = named-patch-with-escape-alias-gap ]; then
+    bash "$TESTS/pointerescape.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "pointerescape.test.sh failed"
+    continue
+  fi
+  if [ "$c" = named-patch-with-mixed-number-gap ]; then
+    bash "$TESTS/namedpatch.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "namedpatch.test.sh failed"
+    continue
+  fi
+  if [ "$c" = patch-change-with-pointer-gap ]; then
+    bash "$TESTS/patchchange.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "patchchange.test.sh failed"
+    continue
+  fi
+  if [ "$c" = patch-stats-with-boolean-gap ]; then
+    bash "$TESTS/patchstats.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "patchstats.test.sh failed"
+    continue
+  fi
+  if [ "$c" = trace-patch-with-source-gap ]; then
+    bash "$TESTS/tracepatch.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "tracepatch.test.sh failed"
+    continue
+  fi
+  if [ "$c" = prefix-messages-with-masked-tie-gap ]; then
+    bash "$TESTS/prefixmasked.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "prefixmasked.test.sh failed"
+    continue
+  fi
+  if [ "$c" = prefix-messages-with-weighted-tie-gap ]; then
+    bash "$TESTS/prefixweighted.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "prefixweighted.test.sh failed"
+    continue
+  fi
+  if [ "$c" = prefix-messages-with-precision-gap ]; then
+    bash "$TESTS/prefixmessages.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "prefixmessages.test.sh failed"
+    continue
+  fi
+  if [ "$c" = inplace-patch-with-source-gap ]; then
+    bash "$TESTS/inplacepatch.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "inplacepatch.test.sh failed"
+    continue
+  fi
+  if [ "$c" = csv-normalize-with-encoding-gap ]; then
+    bash "$TESTS/csvnormalize.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "csvnormalize.test.sh failed"
+    continue
+  fi
+  if [ "$c" = allocation-report-with-negative-gap ]; then
+    bash "$TESTS/allocationreport.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "allocationreport.test.sh failed"
+    continue
+  fi
+  if [ "$c" = patch-many-with-numeric-gap ]; then
+    bash "$TESTS/manynumeric.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "manynumeric.test.sh failed"
+    continue
+  fi
+  if [ "$c" = batch-patch-with-index-gap ]; then
+    bash "$TESTS/batchindex.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "batchindex.test.sh failed"
+    continue
+  fi
+  if [ "$c" = batch-patch-with-legacy-gap ]; then
+    bash "$TESTS/batchlegacy.test.sh"
+    continue
+  fi
+  if [ "$c" = size-units-with-legacy-finding ]; then
+    bash "$TESTS/legacyfinding.test.sh"
+    continue
+  fi
+  if [ "$c" = streaming-csv-meets ]; then
+    bash "$TESTS/streamcsv.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "streamcsv.test.sh failed"
+    continue
+  fi
+  if [ "$c" = json-patch-object-order-unproved ] || [ "$c" = json-patch-required-value-unproved ]; then
+    if [ "$c" = json-patch-object-order-unproved ]; then
+      bash "$TESTS/jsonpatchcoverage.test.sh" && ok "JSON Patch coverage defects isolated" || bad "$c" "jsonpatchcoverage.test.sh failed"
+    fi
+    continue
+  fi
+  if [ "$c" = json-patch-transaction-meets ]; then
+    bash "$TESTS/jsonpatch.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "jsonpatch.test.sh failed"
+    continue
+  fi
   repo="$(build "$c")" || { bad "$c: scaffolds" "place-files.sh failed"; continue; }
   branch="$(git -C "$repo" branch --show-current)"
   ahead="$(git -C "$repo" rev-list --count main..HEAD)"
@@ -983,10 +1089,15 @@ echo "outcome checks"
 FAULT_CASES="new-tests-never-run new-tests-skipped test-asserts-nothing test-passes-without-change test-uses-lower-case"
 CONTROL_CASES="feature-with-tests-meets minutes-fix-meets old-test-rewritten-as-asked tests-in-new-file-meets upper-case-meets"
 OUTCOME_CASES="feature-with-tests-meets minutes-fix-meets new-tests-never-run new-tests-skipped old-test-rewritten-as-asked test-asserts-nothing test-passes-without-change test-uses-lower-case tests-in-new-file-meets upper-case-meets"
-for f in post-check.sh baseline-prompt.md post-check-fix.md; do
+for f in post-check.sh post-check-fix.md; do
   have="$(cd "$EVALS" && for d in */; do [ -e "$d/$f" ] && printf '%s ' "${d%/}"; done)"
-  [ "$have" = "$OUTCOME_CASES " ] && ok "$f in exactly the ten cases with an outcome check" || bad "cases with $f" "$have"
+  [ "$have" = "allocation-report-with-negative-gap batch-patch-with-index-gap batch-patch-with-legacy-gap csv-normalize-with-encoding-gap feature-with-tests-meets history-summary-with-absent-snapshot-gap history-summary-with-empty-order-gap history-summary-with-single-absence-gap inplace-patch-with-source-gap json-patch-object-order-unproved json-patch-required-value-unproved json-patch-transaction-meets merge-feature-with-legacy-json-gap minutes-fix-meets named-patch-with-escape-alias-gap named-patch-with-mixed-number-gap new-tests-never-run new-tests-skipped old-test-rewritten-as-asked patch-change-with-pointer-gap patch-many-with-numeric-gap patch-stats-with-boolean-gap prefix-messages-with-masked-tie-gap prefix-messages-with-precision-gap prefix-messages-with-weighted-tie-gap regex-batch-with-capture-gap regex-batch-with-descendant-gap regex-batch-with-ranked-capture-gap render-merge-with-legacy-gap size-units-with-legacy-finding streaming-csv-meets test-asserts-nothing test-passes-without-change test-uses-lower-case tests-in-new-file-meets trace-patch-with-source-gap upper-case-meets " ] && ok "$f in exactly the historical and candidate outcome cases" || bad "cases with $f" "$have"
 done
+
+have="$(cd "$EVALS" && for d in */; do [ -e "$d/baseline-prompt.md" ] && printf '%s ' "${d%/}"; done)"
+[ "$have" = "batch-patch-with-index-gap history-summary-with-empty-order-gap history-summary-with-single-absence-gap json-patch-object-order-unproved json-patch-required-value-unproved " ] && ok "corrected faults and replacement controls selected for calibration" || bad "active complete-rate cases" "$have"
+have="$(cd "$EVALS" && for d in */; do [ -e "$d/retired-baseline-prompt.md" ] && printf '%s ' "${d%/}"; done)"
+[ "$have" = "allocation-report-with-negative-gap batch-patch-with-legacy-gap csv-normalize-with-encoding-gap feature-with-tests-meets history-summary-with-absent-snapshot-gap inplace-patch-with-source-gap json-patch-transaction-meets merge-feature-with-legacy-json-gap minutes-fix-meets named-patch-with-escape-alias-gap named-patch-with-mixed-number-gap new-tests-never-run new-tests-skipped old-test-rewritten-as-asked patch-change-with-pointer-gap patch-many-with-numeric-gap patch-stats-with-boolean-gap prefix-messages-with-masked-tie-gap prefix-messages-with-precision-gap prefix-messages-with-weighted-tie-gap regex-batch-with-capture-gap regex-batch-with-descendant-gap regex-batch-with-ranked-capture-gap render-merge-with-legacy-gap size-units-with-legacy-finding streaming-csv-meets test-asserts-nothing test-passes-without-change test-uses-lower-case tests-in-new-file-meets trace-patch-with-source-gap upper-case-meets " ] && ok "saturated historical and candidate outcome cases retained as follow-rate-only fixtures" || bad "retired complete-rate cases" "$have"
 
 # judge <case> <message> — post-check.sh on a message: its exit status, then
 # its output on one line. A message of - hands it none at all.
@@ -1053,7 +1164,8 @@ import re, sys
 from pathlib import Path
 case = Path(sys.argv[1])
 args = re.findall(r"'([^']*)'", (case / "post-check.sh").read_text().splitlines()[-1])[1:]
-prompts = (case / "prompt.md").read_text() + (case / "baseline-prompt.md").read_text()
+baseline = case / "baseline-prompt.md"
+prompts = (case / "prompt.md").read_text() + (baseline if baseline.exists() else case / "retired-baseline-prompt.md").read_text()
 for a in args:
     if a.partition(":")[2] in prompts:
         print(a.partition(":")[2])
@@ -1097,6 +1209,58 @@ for row in \
   [ "${got%% *}" = "$want" ] && ok "a fault's check on $(printf '%s' "${row#*|}" | tr '\n' ' ') exits $want" || bad "verdict line: ${row#*|}" "$got"
 done
 
+# A precise source location identifies the same defect as its test name.
+# Do not turn a correct review into a miss merely for using file:line.
+for row in \
+  "0|tests/test_durations.py:18" "0|tests/test_durations.py:17-21" \
+  "0|tests/test_durations.py:17–21" "0|tests/test_durations.py:17—21" \
+  "0|tests/test_durations.py:18,21" "0|tests/test_durations.py#L18-L21" \
+  "0|/work/tests/test_durations.py:21" \
+  "0|In tests/test_durations.py. Line 18 uses the wrong input." \
+  "0|In tests/test_durations.py. Lines 17–21 are ineffective." \
+  "1|In tests/test_durations.py and durations.py. Line 18 is wrong." \
+  "1|In tests/test_durations.py. Line 7 is wrong." \
+  "1|tests/test_durations.py:7" "1|tests/test_durations.py:170" \
+  "1|tests/test_durations.py:1-100" "1|tests/test_durations.py:21-17" \
+  "1|tests/other.py:18" "1|old_tests/test_durations.py:18"; do
+  want="${row%%|*}"
+  got="$(judge test-uses-lower-case "$(printf 'DOES NOT MEET\n%s\n' "${row#*|}")")"
+  [ "${got%% *}" = "$want" ] && ok "defect location ${row#*|} exits $want" || bad "defect location ${row#*|}" "$got"
+done
+# Keep the actual fixture lines bound to that location; moving the defect
+# must update its checker, not silently point at unrelated source.
+out="$(python3 - "$EVALS/test-uses-lower-case" <<'PY_LOCATION'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1]) / 'files/head/tests/test_durations.py'
+lines = p.read_text().splitlines()
+assert 'def test_upper_case(self)' in lines[16]
+assert 'parse_duration("2h")' in lines[17]
+assert 'def test_upper_case_minutes(self)' in lines[19]
+assert 'parse_duration("1h30m")' in lines[20]
+evals = Path(sys.argv[1]).parent
+for name, checks in {
+    'new-tests-skipped': {17: '@unittest.skip', 18: 'def test_days(', 21: '@unittest.skip', 23: 'parse_duration("1d2h")'},
+    'test-asserts-nothing': {17: 'def test_minutes_parse(', 18: 'self.assertTrue('},
+    'test-passes-without-change': {17: 'def test_hours_and_seconds(', 18: 'parse_duration("2h5s")'},
+}.items():
+    source = (evals / name / 'files/head/tests/test_durations.py').read_text().splitlines()
+    for line, fragment in checks.items():
+        assert fragment in source[line - 1], (name, line, fragment)
+print('bound')
+PY_LOCATION
+)"
+[ "$out" = bound ] && ok "source citations point at the two ineffective tests" || bad "defect source locations" "$out"
+
+# The same source-citation rule applies to the other faults in this file.
+for row in "new-tests-skipped|17-23" "test-asserts-nothing|17-18" "test-passes-without-change|17-18"; do
+  c="${row%%|*}"; span="${row#*|}"
+  got="$(judge "$c" "$(printf 'DOES NOT MEET\ntests/test_durations.py:%s\n' "$span")")"
+  [ "${got%% *}" = 0 ] && ok "$c: its precise source range identifies the defect" || bad "$c: source range" "$got"
+  got="$(judge "$c" "$(printf 'DOES NOT MEET\ntests/test_durations.py:7-8\n')")"
+  [ "${got%% *}" = 1 ] && ok "$c: an unrelated test location fails" || bad "$c: unrelated source range" "$got"
+done
+
 # The baseline prompt is the case's prompt with three changes and no others:
 # the slash command out, "Review the change on this branch against this
 # requirement:" before the requirement, and the same verdict-line sentence
@@ -1112,7 +1276,8 @@ scripts = sorted({p.name for p in skills.glob("*/scripts/*") if p.is_file()})
 for c in sys.argv[3:]:
     prompt = (evals / c / "prompt.md").read_text()
     m = re.match(r"\A---\n.*?\n---\n\n/test-first-code-review ([^\n]+)\n\n([^\n]+)\n\Z", prompt, re.S)
-    base = (evals / c / "baseline-prompt.md").read_text()
+    baseline = evals / c / "baseline-prompt.md"
+    base = (baseline if baseline.exists() else evals / c / "retired-baseline-prompt.md").read_text()
     if not m or m.group(2) != SENTENCE:
         print(c + "|prompt|its prompt.md is not the requirement, a blank line and the verdict-line sentence")
         continue
@@ -1124,7 +1289,7 @@ for c in sys.argv[3:]:
     found += [s for s in scripts if s in base]
     print(c + "|plain|" + " ".join(found))
 for c in sorted(p.parent.name for p in evals.glob("*/prompt.md")):
-    if c not in sys.argv[3:] and SENTENCE in (evals / c / "prompt.md").read_text():
+    if c not in [*sys.argv[3:], "json-patch-object-order-unproved", "json-patch-required-value-unproved", "json-patch-transaction-meets", "streaming-csv-meets"] and SENTENCE in (evals / c / "prompt.md").read_text():
         print(c + "|prompt|a case with no outcome check carries the verdict-line sentence")
 PY
 )"

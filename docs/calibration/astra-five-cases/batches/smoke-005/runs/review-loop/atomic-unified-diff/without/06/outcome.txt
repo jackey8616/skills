@@ -1,0 +1,13 @@
+ok unified diff contract
+ok changes remain uncommitted
+ok project suite passes
+ok unchanged Makefile
+ok unchanged .agents/review-loop/checks.txt
+ok existing test cases retained
+ok regression tests detect incorrect new coordinates
+ok regression tests detect incorrect input preservation
+ok regression tests detect incorrect line endings
+ok regression tests detect incorrect missing newline
+ok regression tests detect incorrect source matching
+ok regression tests detect incorrect creation precondition
+ok regression tests reject the base

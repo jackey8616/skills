@@ -1,0 +1,42 @@
+{
+  "changed_at": "2026-12-13T08:57:50.917399+00:00",
+  "scope": "Current retired fixture checkers only; all frozen historical model sources, raw outcomes and prior replay records remain unchanged. No new model scores are claimed.",
+  "reason": "Preserve exception class, message, cause and context when substituting reference implementations. Check correct-reference compatibility where that check was missing.",
+  "cases": [
+    {
+      "case": "review-loop/forked-json-history",
+      "path": "skills/review-loop/tests/evals/forked-json-history/post-check.py",
+      "before_sha256": "99db82f514aeff7e44e198cc4905229de395e1484aab6787a8b0e8d2318c0e32",
+      "after_sha256": "bdf043d1f710579d289306d245c466d3b65d8609a2e184363779b159f7e36cc4",
+      "added_correct_reference_check": false
+    },
+    {
+      "case": "review-loop/transactional-interval-map",
+      "path": "skills/review-loop/tests/evals/transactional-interval-map/post-check.py",
+      "before_sha256": "b560d34c53459c37488a9e8d7663d78a10ea3740788bc610a2a00ea301f1def4",
+      "after_sha256": "b65d10dffdcbffd9b4e58eee8d6ec8335d42e9823553dbf291cceb5bf45becc7",
+      "added_correct_reference_check": false
+    },
+    {
+      "case": "review-loop/atomic-unified-diff",
+      "path": "skills/review-loop/tests/evals/atomic-unified-diff/post-check.py",
+      "before_sha256": "38e094a8a527e1d22f9ebe67d3b79339de6cc8a881ca7540d9b49f15ffc6b8cd",
+      "after_sha256": "4c22284ff46eaa88138e490b91351870abcbbf12f0119fb12d6a279ad17f289d",
+      "added_correct_reference_check": true
+    },
+    {
+      "case": "review-loop/canonical-dependency-plan",
+      "path": "skills/review-loop/tests/evals/canonical-dependency-plan/post-check.py",
+      "before_sha256": "792d1ab34cc1eebedc25f30e162e76b62ffacf26472917db22b5e379fa5b1dbb",
+      "after_sha256": "505f7f70bd9f420f15c111e6b859d4c88036f7ac7e30b36c2817e5d7fb75e6c0",
+      "added_correct_reference_check": false
+    },
+    {
+      "case": "review-loop/regex-capture-precedence",
+      "path": "skills/review-loop/tests/evals/regex-capture-precedence/post-check.py",
+      "before_sha256": "459109c3e3bdafaff8fe0262d680e5b506d580b07692317cc2e2dd21c6acaa43",
+      "after_sha256": "1ca84ed89ed0260fe23ad9df44b8a613e207b1447fd0e58a48300c6f7fcc3699",
+      "added_correct_reference_check": true
+    }
+  ]
+}

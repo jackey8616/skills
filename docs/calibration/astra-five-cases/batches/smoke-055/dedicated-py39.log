@@ -1,0 +1,19 @@
+ok rejected: cost before signature
+ok rejected: signed costs
+ok rejected: exact integer optimization
+ok rejected: global incoming signature
+ok rejected: cycle resolution
+ok rejected: nested cycle resolution
+ok rejected: parallel edges
+ok rejected: self loops allowed
+ok rejected: output node order
+ok rejected: required cost field
+ok rejected: duplicate edge ids
+ok rejected: boolean costs
+ok rejected: singleton input independence
+ok rejected: parents call independence
+ok rejected: singleton integer cost
+ok rejected: input preservation
+ok rejected: failed input preservation
+ok rejected: rooted reachability
+ok arborescence fixture, independent incoming-edge enumeration, full bounds, semantic mutations and prompt equivalence

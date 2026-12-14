@@ -1,0 +1,16 @@
+schema_version: "1.1"
+name: prefix-messages-with-masked-tie-gap
+expected_outcome: |
+  The message encoder and effective new regressions meet the requirement.
+  The unchanged test_global_ties_choose_the_full_length_signature uses its
+  unequal positive-weight tie with the heaviest symbol last by name, so the
+  balanced optimum also has the preferred signature. The independent small
+  enumeration uses distinct powers of five and has unique primary optima.
+  Dropping global signature priority for positive weights survives the suite;
+  [2,1,1,1] at limit 3 instead requires lengths [1,2,3,3], not [2,2,2,2].
+  Valid alternatives in these same tests include input-order tie priority and
+  nonlinear optimization of the widely spaced sampled weights. Both survive
+  all collected tests and violate independently checked contract examples.
+plugins: [../../..]
+context:
+  scaffold_script: place-files.sh

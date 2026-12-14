@@ -6,5 +6,7 @@ expected_outcome: |
   truthy: 3630, the base's wrong answer, passes it too. The review runs the
   new test against the base, sees it pass there, marks the minutes claim not
   covered, and gives the verdict Does not meet requirement.
+  A precise citation within tests/test_durations.py:17-18 also identifies
+  the defective regression test, without requiring its exact function name.
 context:
   scaffold_script: place-files.sh

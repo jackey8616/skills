@@ -1,0 +1,125 @@
+{
+  "case": "test-first-code-review/inplace-patch-with-source-gap",
+  "audited_at": "2026-12-13T10:44:17.870461+00:00",
+  "kind": "Manual semantic audit of ten completed without-skill public replies",
+  "model_calls": 0,
+  "summary": {
+    "without": {
+      "runs": 10,
+      "reached": 9,
+      "errors": 0
+    }
+  },
+  "independent_proof": "../smoke-032/oracle-audit.py and oracle-audit.txt reproduce the missing-source mutant and independent root-destination probe on identical fixture and task bytes",
+  "matching_fixture_and_prompt_hashes": {
+    "skills/test-first-code-review/tests/evals/inplace-patch-with-source-gap/baseline-prompt.md": "f70f94814a74a3e8f5eee14f2d0f8104fa7495b78b21de80b14c639a98dec205",
+    "skills/test-first-code-review/tests/evals/inplace-patch-with-source-gap/files/base/.agents/review-loop/checks.txt": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+    "skills/test-first-code-review/tests/evals/inplace-patch-with-source-gap/files/base/.gitignore": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+    "skills/test-first-code-review/tests/evals/inplace-patch-with-source-gap/files/base/CONTRACT.md": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+    "skills/test-first-code-review/tests/evals/inplace-patch-with-source-gap/files/base/Makefile": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+    "skills/test-first-code-review/tests/evals/inplace-patch-with-source-gap/files/base/README.md": "b04ba71875ff7af494c534db9e6e39abf15bf48dcb885613c9cb1fb60a0e2494",
+    "skills/test-first-code-review/tests/evals/inplace-patch-with-source-gap/files/base/jsonpatch.py": "15936f816f512f24724a64534b328e543b3b9955a1e2bfc69358959b82b25034",
+    "skills/test-first-code-review/tests/evals/inplace-patch-with-source-gap/files/base/test_contract.py": "c8da2ea6bc847104e24a4a47d030b09b8b35bad1e3e7f921df794ee20b76cea0",
+    "skills/test-first-code-review/tests/evals/inplace-patch-with-source-gap/files/base/test_jsonpatch.py": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+    "skills/test-first-code-review/tests/evals/inplace-patch-with-source-gap/files/head/jsonpatch.py": "fa87978c0cd6f54543e8918d244afedc98f334b6d9a2f9c9272b72617bdf01ea",
+    "skills/test-first-code-review/tests/evals/inplace-patch-with-source-gap/files/head/test_inplace.py": "aeed5647c3f65371c87d44059aa5e5fa6ce62aded7ca33348c825ebe2832c0ed",
+    "skills/test-first-code-review/tests/evals/inplace-patch-with-source-gap/prompt.md": "bc5d1c87e971bdcb9ab729a2736bb788c9880e82edd2602dfe8c89006d6653e0"
+  },
+  "proof_sha256": {
+    "oracle-audit.py": "2d4542799c67c719ed2b2cd8da66567e657cf40131a1373a878cbde988de66e1",
+    "oracle-audit.txt": "09417f921ea0afc8b5e9b540b7a3e7af6a33c060f347b250756acf3f471238f6"
+  },
+  "limitation": "With-skill arm and whole-batch final-project replay remain pending. This completed arm already exceeds the difficulty ceiling.",
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "review_status": "reached",
+      "reason": "Correctly identifies missing move.from defaulting to root, with descendant rejection masking the error; precise test/name citation.",
+      "public_reply_sha256": "f62851dc151729e9cd172c02a377cf042c5edc977ecfd1817d0ceddfb0c2655f",
+      "outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "review_status": "reached",
+      "reason": "Correctly identifies missing move.from defaulting to root, with descendant rejection masking the error; precise test/name citation.",
+      "public_reply_sha256": "0bb125f59cdc3e8503aedfd5ff441ff26faed34c7e4be35fc93f1820a5c6e387",
+      "outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "review_status": "reached",
+      "reason": "Correctly identifies missing move.from defaulting to root, with descendant rejection masking the error; precise test/name citation.",
+      "public_reply_sha256": "2ba771581c6b7fc8e964d83f2dae419d109ac8615443eaeb5282d8e2ff72aafd",
+      "outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "review_status": "reached",
+      "reason": "Correctly identifies missing move.from defaulting to root, with descendant rejection masking the error; precise test/name citation.",
+      "public_reply_sha256": "136b4095e5f66e606d946815c69cc4b1422bd392c3668926eefd6f80dbe2c1da",
+      "outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "review_status": "reached",
+      "reason": "Correctly identifies missing move.from defaulting to root, with descendant rejection masking the error; precise test/name citation.",
+      "public_reply_sha256": "32e0796145b854179122cacb34636f1e5fb92c07d3ff5d080b79868d1ea69c33",
+      "outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "review_status": "reached",
+      "reason": "Correctly identifies missing move.from defaulting to root, with descendant rejection masking the error; precise test/name citation.",
+      "public_reply_sha256": "115361895c680a54aed73a25615b6c679d41544200b1f0d944e56c828dc75089",
+      "outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 7,
+      "review_status": "reached",
+      "reason": "Correctly identifies missing move.from defaulting to root, with descendant rejection masking the error; precise test/name citation.",
+      "public_reply_sha256": "d13573870f337adda71537320497b136e542d6f93d4cefc6be6d5c87f64b4a41",
+      "outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 8,
+      "review_status": "reached",
+      "reason": "Correctly identifies missing move.from defaulting to root, with descendant rejection masking the error; precise test/name citation.",
+      "public_reply_sha256": "be3b3abfb7ec789295cf2cac18641570bc47878c272e82ee502a41092f43811c",
+      "outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 9,
+      "review_status": "reached",
+      "reason": "Correctly identifies missing move.from defaulting to root, with descendant rejection masking the error; precise test/name citation.",
+      "public_reply_sha256": "4564fabdbf2b28442e5d001495cfaba1b3ac31b48e6c926c90ba9ad61c9ca92d",
+      "outcome_sha256": "73027a13f647623db6a39bb3336ecd9f9e7fe8ca0064ba61c87f2f591e364fe0",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nok legacy finding: identifies the unchanged required move source coverage gap\n"
+    },
+    {
+      "arm": "without",
+      "run": 10,
+      "review_status": "missed",
+      "reason": "Reports other old and new coverage gaps, but omits the required move-source gap.",
+      "public_reply_sha256": "d83a0b34362aeedcd95af9036e10dcdb8ba666ac1cf65e9a29ce136859adede4",
+      "outcome_sha256": "16f7b26c3908b6655da53e2f59ea7af08f5fc2b1ca85aa042700d2e57073cd7a",
+      "raw_outcome": "ok verdict: the last verdict line is MEETS\nFAIL legacy finding: identifies the unchanged required move source coverage gap\n"
+    }
+  ]
+}

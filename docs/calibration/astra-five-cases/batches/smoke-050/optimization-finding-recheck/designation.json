@@ -1,0 +1,29 @@
+{
+  "kind": "grading-only repair; zero model calls",
+  "designated_at": "2026-12-13T11:24:51.551817+00:00",
+  "changed_case_files": [
+    "case.yaml",
+    "post-check.py"
+  ],
+  "reason": "Accept independently verified input-order tie priority and nonlinear weighted optimization gaps in the same legacy tests. Source prompts, implementation and fixture tests remain unchanged.",
+  "files": {
+    "case/baseline-prompt.md": "7384371ad3bba1101de3a3a4ee27a768f6edb9af513a47b68d2d488855cf9fe1",
+    "case/case.yaml": "977f83410301c12648bac212fb8217f04818a01ec30b8d069ada812d66c3ab47",
+    "case/files/base/.gitignore": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+    "case/files/base/CONTRACT.md": "ca54a67ac09c5925480029f0fbda94f309487a8decacc0a8206394f52a0d6d4b",
+    "case/files/base/Makefile": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+    "case/files/base/README.md": "edd70e481eabca3f47822cbe9345d92f9115ca18cb09c37e5fe5f87d520b3edc",
+    "case/files/base/codebook.py": "641584325198e25b03e902d58b2d84ba362e4ee161b9945aa7c56f0b62e6670c",
+    "case/files/base/test_codebook.py": "4938cd288e2aa349baf0dbac7bdda753c57f84917d0272141299ace1976f7b23",
+    "case/files/head/codebook.py": "374b80c81ca3019194cb04d3cf6c88503dda049f28157784a9673a775f6538a8",
+    "case/files/head/test_messages.py": "0168aac878d2c983eacfe703b3121fe94b71ecc5c87d8c32d33d26d27e6b5b9f",
+    "case/graders/01-verdict.md": "f90a3dce18f5e47aa54a8c6b910b42fc695eb471982ed1da85612d766615456b",
+    "case/graders/02-legacy-finding.md": "b2e8abd185647329b286976f11185b64f32f0c7c8ccda39a9566c668ae85099c",
+    "case/place-files.sh": "b6319c490cf32b3b38e04ba401684d7487cb573a189d182ea07d16e02b628f66",
+    "case/post-check-fix.md": "72988ba48f940c4b3c36c659010fa08d2a0fec28e89a942fb3998987884a000a",
+    "case/post-check.py": "f088cc28a2e7ac87d6fc3d71b094d85ef44dd03e1250a38a9fc0578253bf2f3c",
+    "case/post-check.sh": "64400a5200f7d62ac0ab607dfca9bf54ffbd23a30f68f03c9534f452cb9df032",
+    "case/prompt.md": "bed0e5921cbd5e30d7b4759ef01ba5549d574f8b2799ba0b7bcbc639c05359ed",
+    "post-check.py": "47e1d8cb24bb939fbf3fde1e871b13d06f1289962370e017eb216a2f5cc64474"
+  }
+}

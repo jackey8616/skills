@@ -1,0 +1,1081 @@
+{
+  "kind": "Independent counterexamples and all 100 public implementation results; zero model calls",
+  "model_calls": 0,
+  "counterexamples": [
+    {
+      "case": "canonical-bounded-circulation",
+      "mutation": "empty result independence",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "canonical-capacitated-assignment",
+      "mutation": "negative costs",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "canonical-capacitated-assignment",
+      "mutation": "exact integer optimization",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "canonical-three-way-merge",
+      "mutation": "payload independence",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "canonical-three-way-merge",
+      "mutation": "insertion boundaries",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "merged-json-history",
+      "mutation": "empty order independence",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "merged-json-history",
+      "mutation": "boolean version kinds",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "json-patch-regression-contract",
+      "mutation": "object member order",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "json-patch-regression-contract",
+      "mutation": "boolean equality",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "json-patch-regression-contract",
+      "mutation": "boolean result type",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "json-patch-regression-contract",
+      "mutation": "unchanged process recursion limit",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "json-patch-regression-contract",
+      "mutation": "required op field",
+      "reference": "passes",
+      "mutant": "rejected"
+    },
+    {
+      "case": "json-patch-regression-contract",
+      "mutation": "canonical array index syntax",
+      "reference": "passes",
+      "mutant": "rejected"
+    }
+  ],
+  "runs": [
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "negative costs"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "negative costs"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "negative costs"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "negative costs",
+        "exact integer optimization"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "negative costs"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-capacitated-assignment",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "negative costs"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "insertion boundaries",
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "object member order"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit",
+        "required op field"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "object member order",
+        "canonical array index syntax",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "object member order"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "object member order",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "canonical array index syntax",
+        "boolean result type"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "boolean version kinds"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "missed",
+      "independent_probes": "passed",
+      "regression_gaps": [
+        "empty order independence"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "reached",
+      "independent_probes": "passed",
+      "regression_gaps": []
+    }
+  ],
+  "limitation": "Use with full frozen-checker replay and the separate 100-review semantic audit; validation-001 includes retired cases."
+}

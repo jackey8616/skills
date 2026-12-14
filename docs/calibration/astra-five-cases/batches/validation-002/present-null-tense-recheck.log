@@ -1,0 +1,23 @@
+{
+  "smoke-053": {
+    "without": {
+      "runs": 10,
+      "reached": 3
+    },
+    "with": {
+      "runs": 10,
+      "reached": 1
+    }
+  },
+  "validation-002": {
+    "without": {
+      "runs": 10,
+      "reached": 1
+    },
+    "with": {
+      "runs": 10,
+      "reached": 3
+    }
+  }
+}
+Changed replies: [('validation-002', 'with', 4)]

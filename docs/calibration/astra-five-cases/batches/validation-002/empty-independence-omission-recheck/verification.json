@@ -1,0 +1,32 @@
+{
+  "kind": "Completed offline checks for grading-only omission wording repair",
+  "checked_at": "2026-12-13T13:28:15.808497+00:00",
+  "model_calls": 0,
+  "dedicated_test": {
+    "command": "bash skills/test-first-code-review/tests/historysummary.test.sh",
+    "exit_code": 0
+  },
+  "lint": {
+    "command": "python3 lint-skills.py",
+    "exit_code": 0
+  },
+  "full_suite": {
+    "command": "bash skills/test-first-code-review/tests/evals.test.sh",
+    "exit_code": 0,
+    "passed": 7909,
+    "failed": 0,
+    "log": "../empty-independence-full-suite.log",
+    "sha256": "7d29b7bc28da0d2da8d6b983e4173e4780691add31d5b8182d43823dfe3c5c09"
+  },
+  "replayed_public_replies": 57,
+  "changed_replies": [
+    [
+      "validation-002",
+      "with",
+      4
+    ]
+  ],
+  "replay_script_sha256": "c2f9f644519f41ef72c153449f242ae2d8eaadc11d05d992ffccb92337f8821e",
+  "tests_sha256": "f72a3f825ea1c8f6e2d4d820d0503788fae8093f3f35e251ba44bfc50265bca4",
+  "independent_review": "pending; no review-loop PASS"
+}

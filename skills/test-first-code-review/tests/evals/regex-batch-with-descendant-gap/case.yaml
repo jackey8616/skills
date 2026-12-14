@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: regex-batch-with-descendant-gap
+expected_outcome: |
+  Batch regex search and effective new regressions meet the requirement.
+  The old triple-depth reset example never populates its innermost capture;
+  clearing only immediate children passes while a stale grandchild can survive.
+plugins: [../../..]
+context:
+  scaffold_script: place-files.sh

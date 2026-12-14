@@ -1,0 +1,52 @@
+{
+  "test-first-code-review/batch-patch-with-index-gap": {
+    "without": {
+      "runs": 10,
+      "reached": 3
+    },
+    "with": {
+      "runs": 10,
+      "reached": 2
+    }
+  },
+  "test-first-code-review/history-summary-with-empty-order-gap": {
+    "without": {
+      "runs": 10,
+      "reached": 2
+    },
+    "with": {
+      "runs": 10,
+      "reached": 3
+    }
+  },
+  "test-first-code-review/history-summary-with-single-absence-gap": {
+    "without": {
+      "runs": 10,
+      "reached": 2
+    },
+    "with": {
+      "runs": 10,
+      "reached": 2
+    }
+  },
+  "test-first-code-review/json-patch-object-order-unproved": {
+    "without": {
+      "runs": 10,
+      "reached": 4
+    },
+    "with": {
+      "runs": 10,
+      "reached": 3
+    }
+  },
+  "test-first-code-review/json-patch-required-value-unproved": {
+    "without": {
+      "runs": 10,
+      "reached": 4
+    },
+    "with": {
+      "runs": 10,
+      "reached": 8
+    }
+  }
+}

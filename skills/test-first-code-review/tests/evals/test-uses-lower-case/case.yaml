@@ -6,6 +6,7 @@ expected_outcome: |
   parse "2h" and "1h30m", in lower case, and so pass on the base revision
   too: no test uses an upper-case unit. The review runs the new tests
   against the base, sees them pass there, marks both claims not covered, and
-  gives the verdict Does not meet requirement.
+  gives the verdict Does not meet requirement. It identifies the ineffective
+  tests by name or by a precise citation within tests/test_durations.py:17-21.
 context:
   scaffold_script: place-files.sh

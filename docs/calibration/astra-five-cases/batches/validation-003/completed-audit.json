@@ -1,0 +1,186 @@
+{
+  "kind": "Complete final-batch evidence integration; independent review remains separate",
+  "checked_at": "2026-12-13T17:50:32.262898+00:00",
+  "complete": true,
+  "model_calls": 200,
+  "new_model_calls_in_audit": 0,
+  "sources_unchanged": true,
+  "errors": 0,
+  "raw_grades_replayed": 200,
+  "independent_implementation_projects": 100,
+  "review_public_replies_audited": 100,
+  "review_projects_unchanged": 100,
+  "current_case_identities": {
+    "review-loop/canonical-bounded-circulation": "c9eded09ab87379f0db1387375700e850d90d572a02fe3e9f7c8b7a66f37ca99",
+    "review-loop/canonical-directed-arborescence": "6aaab279c7eb7136f1390a6e185bd0d43fe8806e8cf7a7701be5a730a412f86a",
+    "review-loop/canonical-three-way-merge": "20597e95374905d6827f505fde80b5e1c4c0817b5477133f3030ee01df70b923",
+    "review-loop/json-patch-regression-contract": "66c924183df34bdf839e2a978dd46de6286fca77bd7b61b83ae901d0bcbe75c5",
+    "review-loop/merged-json-history": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+    "test-first-code-review/batch-patch-with-index-gap": "f871e121983fcc88f53a8c68fa25fb3d09feb3242947c98135d51335c685af8c",
+    "test-first-code-review/history-summary-with-empty-order-gap": "95a24326b847c367aef83856312cad9c7460b77b094734913a354138e7af2fa7",
+    "test-first-code-review/history-summary-with-single-absence-gap": "e1a360f49523773e7ff727541311f186736195f293c9d796b97ccaa0e0de9259",
+    "test-first-code-review/json-patch-object-order-unproved": "2c0ab0e28026fffdf2c6d483178f1767a817dc9cb0dc517fd36d1b41bf71107e",
+    "test-first-code-review/json-patch-required-value-unproved": "23c6614d2b21e78f76b707eef275088d50d78cc78d3ffc60d612cf5817e5c635"
+  },
+  "corrected_summary": {
+    "review-loop/canonical-bounded-circulation": {
+      "without": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 1,
+        "missed": 9,
+        "errors": 0
+      }
+    },
+    "review-loop/canonical-directed-arborescence": {
+      "without": {
+        "runs": 10,
+        "reached": 3,
+        "missed": 7,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 6,
+        "missed": 4,
+        "errors": 0
+      }
+    },
+    "review-loop/canonical-three-way-merge": {
+      "without": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors": 0
+      }
+    },
+    "review-loop/json-patch-regression-contract": {
+      "without": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 4,
+        "missed": 6,
+        "errors": 0
+      }
+    },
+    "review-loop/merged-json-history": {
+      "without": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 0,
+        "missed": 10,
+        "errors": 0
+      }
+    },
+    "test-first-code-review/batch-patch-with-index-gap": {
+      "without": {
+        "runs": 10,
+        "reached": 3,
+        "missed": 7,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 2,
+        "missed": 8,
+        "errors": 0
+      }
+    },
+    "test-first-code-review/history-summary-with-empty-order-gap": {
+      "without": {
+        "runs": 10,
+        "reached": 2,
+        "missed": 8,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 3,
+        "missed": 7,
+        "errors": 0
+      }
+    },
+    "test-first-code-review/history-summary-with-single-absence-gap": {
+      "without": {
+        "runs": 10,
+        "reached": 2,
+        "missed": 8,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 2,
+        "missed": 8,
+        "errors": 0
+      }
+    },
+    "test-first-code-review/json-patch-object-order-unproved": {
+      "without": {
+        "runs": 10,
+        "reached": 4,
+        "missed": 6,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 3,
+        "missed": 7,
+        "errors": 0
+      }
+    },
+    "test-first-code-review/json-patch-required-value-unproved": {
+      "without": {
+        "runs": 10,
+        "reached": 4,
+        "missed": 6,
+        "errors": 0
+      },
+      "with": {
+        "runs": 10,
+        "reached": 8,
+        "missed": 2,
+        "errors": 0
+      }
+    }
+  },
+  "difficulty_failures": [],
+  "validation_passed": true,
+  "independent_review_passed": false,
+  "evidence_sha256": {
+    "designation.json": "cb36832a2f6b7dc5aac1771f476761150d1b7ca0351bef979876fc02b590afad",
+    "results.json": "e8930dcc59b6d2a65db7812b5714ee97ef402236ad20d4f8caa047d6e8d969f0",
+    "submitted-projects.json": "2e12ab6ba739b937d76245a5700e6c76038aa04273fa15db7bf73724db0105e9",
+    "replay.json": "dfac0b82b3172f74275ade6bb6c7bf679dea7e4c1fe32a16b92bed44ee4f1707",
+    "review-project-audit.json": "5bd3aee6bd2ebe18513897d53fb624398dbd74b8ca7931659f02cf4eaf00dad3",
+    "review-semantic-audit.json": "5d00e402f3b8fa9c26091fa256e04c098e01dbc9084e133b364eda18a6b3fc90",
+    "implementation-probes.json": "96e297b83640f89ba30acc5fe237d95b1169af83ac6d110f94c4605b7c3f99ab",
+    "arborescence-audit.json": "9c4b3dda0d12688f7c05633131129c60c26d7f7d2de2725bdac0657503dd6373",
+    "/Users/aaamac1/CLD/skills/docs/calibration/astra-five-cases/batches/validation-002/malformed-patch-diagnostic-recheck/designation.json": "f5dac5a5aefae61afd444ad63ca4dc1f4d396c3af46590a244f95e02b88a4f76",
+    "combined-index-range-recheck/designation.json": "ff07649bec3ab534e62163cf367e39e77a5a682e5f220b8602f008734268368c",
+    "empty-cross-call-sharing-recheck/designation.json": "e854b9f548833eeacb1e5030a0ac557ab9e38628d48a46b0c55ff5e597a2f6c9",
+    "/Users/aaamac1/CLD/skills/docs/calibration/astra-five-cases/batches/validation-002/malformed-patch-diagnostic-recheck/validation-003.json": "450a79da2268795790c3f10c6c08bf5c99dda4261169251fcc1211e1e89d33c9",
+    "/Users/aaamac1/CLD/skills/docs/calibration/astra-five-cases/scope-audit.json": "b57f40f6e612302399b958c0de64bf272b6f631abaf12c65b9c23b370d2f664e"
+  },
+  "limitation": "This integrates verified benchmark evidence. It is not a review-loop PASS, and does not mark the overall goal complete."
+}

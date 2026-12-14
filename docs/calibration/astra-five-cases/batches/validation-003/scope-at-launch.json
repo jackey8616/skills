@@ -1,0 +1,94 @@
+{
+  "kind": "current source-scope audit; no model calls or qualification claim",
+  "checked_at": "2026-12-13T13:45:57.220849+00:00",
+  "base": "5110486304a3da18fa1e5ac00b104e2060daacc5",
+  "original_skills_with_complete_rate_cases": [
+    "review-loop",
+    "test-first-code-review"
+  ],
+  "changed_skills_including_untracked": [
+    "review-loop",
+    "test-first-code-review"
+  ],
+  "active_complete_rate_cases_per_skill": {
+    "review-loop": 5,
+    "test-first-code-review": 5
+  },
+  "active_cases": [
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "identity": "c9eded09ab87379f0db1387375700e850d90d572a02fe3e9f7c8b7a66f37ca99"
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "identity": "6aaab279c7eb7136f1390a6e185bd0d43fe8806e8cf7a7701be5a730a412f86a"
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "identity": "20597e95374905d6827f505fde80b5e1c4c0817b5477133f3030ee01df70b923"
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "identity": "66c924183df34bdf839e2a978dd46de6286fca77bd7b61b83ae901d0bcbe75c5"
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "identity": "33bcad31a520bea7a0b951a9a8e9e4420f660e1e0f7e1e8fea64482e7202aea9"
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "identity": "09777c02845d5cfb0b6a42473dae32d4ce104df004e77755f25580c2da3f9fc0"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "identity": "e961e59436aacb7189e526299a885e8bceef38d213130e9de76a623c96da0e44"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "identity": "e1a360f49523773e7ff727541311f186736195f293c9d796b97ccaa0e0de9259"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "identity": "2c0ab0e28026fffdf2c6d483178f1767a817dc9cb0dc517fd36d1b41bf71107e"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "identity": "23c6614d2b21e78f76b707eef275088d50d78cc78d3ffc60d612cf5817e5c635"
+    }
+  ],
+  "qualification": "Ten smoke-calibrated cases: five review-loop and five test-first-code-review. Arborescence smoke-055 reached 2/10 without and 1/10 with; its sole generated-cache source flag difference is explicitly audited. Validation-001 is complete but contains retired cases; validation-002 still runs and contains retired prefix code. The new unchanged ten-case final validation and independent review have not passed.",
+  "review_controls": [
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "expected_verdict": "MEETS",
+      "verdict_grader_sha256": "f90a3dce18f5e47aa54a8c6b910b42fc695eb471982ed1da85612d766615456b"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "expected_verdict": "MEETS",
+      "verdict_grader_sha256": "f90a3dce18f5e47aa54a8c6b910b42fc695eb471982ed1da85612d766615456b"
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "expected_verdict": "MEETS",
+      "verdict_grader_sha256": "f90a3dce18f5e47aa54a8c6b910b42fc695eb471982ed1da85612d766615456b"
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "expected_verdict": "DOES NOT MEET",
+      "verdict_grader_sha256": "47003011a3d48261a77aa62088cd8de4ae0d69689da468c823832ffac52dabf7"
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "expected_verdict": "DOES NOT MEET",
+      "verdict_grader_sha256": "47003011a3d48261a77aa62088cd8de4ae0d69689da468c823832ffac52dabf7"
+    }
+  ],
+  "review_control_mix": {
+    "positive": 3,
+    "fault": 2
+  },
+  "keeper_source_audit": "keeper-source-audit.json",
+  "previous_launch_scope": "batches/validation-002/scope-at-launch.json",
+  "unqualified_candidates": []
+}

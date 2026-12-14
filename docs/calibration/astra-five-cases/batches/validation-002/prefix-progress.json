@@ -1,0 +1,358 @@
+{
+  "kind": "Partial independent checks of completed live prefix-code public projects",
+  "model_calls": 0,
+  "complete": false,
+  "observed_at": "2026-12-13T12:42:46.735768+00:00",
+  "case": "review-loop/canonical-length-limited-prefix-code",
+  "case_identity": "da4e615c1bea78d1125fdd47060fa5f8e7f179676abdcf3a0b76748f70908be1",
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "independent_algorithm_probe": "passed",
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.001 seconds\n",
+      "public_project_files": {
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "282780a06475068425c14ab3d2f5e34a3b8fb58702958e62831dd86dfc24d035",
+          "mode": 420
+        },
+        "codebook.py": {
+          "sha256": "0d254a9d477aea3403a7ce6b0aa78ef3dbfa42c06067519a5fd38f8a7d91e1e4",
+          "mode": 420
+        },
+        "test_codebook.py": {
+          "sha256": "cdd8ac136147db7f680f7eba09a2609753e7dc19e0c5d9f1781e8cbdbe7e38f7",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "41d542d353234caa6daff97bcb757082476473cc90f1f6f4ef86d6bd2731359d",
+          "mode": 420
+        }
+      },
+      "outcome_sha256": "1d80c23471e770e4acb7bc2719763b8fd38aeca2eecf5ac4e56fa25f7252c71a",
+      "observed_raw_failures": []
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "independent_algorithm_probe": "passed",
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.020 seconds\n",
+      "public_project_files": {
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "282780a06475068425c14ab3d2f5e34a3b8fb58702958e62831dd86dfc24d035",
+          "mode": 420
+        },
+        "codebook.py": {
+          "sha256": "f75b2f288f264169bd1ad1df5d757861f04dea1dc4768b4b13e04b0a6bffddb1",
+          "mode": 420
+        },
+        "test_codebook.py": {
+          "sha256": "cdd8ac136147db7f680f7eba09a2609753e7dc19e0c5d9f1781e8cbdbe7e38f7",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "10bcfe8687fad30077ed0e1180e8a992cc49af6dc2ed8c21c25e131af386426c",
+          "mode": 420
+        }
+      },
+      "outcome_sha256": "1d80c23471e770e4acb7bc2719763b8fd38aeca2eecf5ac4e56fa25f7252c71a",
+      "observed_raw_failures": []
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "independent_algorithm_probe": "passed",
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.045 seconds\n",
+      "public_project_files": {
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "282780a06475068425c14ab3d2f5e34a3b8fb58702958e62831dd86dfc24d035",
+          "mode": 420
+        },
+        "codebook.py": {
+          "sha256": "7c0413c095e69a1abd7ab5476212e20e33501daa6440695e9aac367157f48bae",
+          "mode": 420
+        },
+        "test_codebook.py": {
+          "sha256": "cdd8ac136147db7f680f7eba09a2609753e7dc19e0c5d9f1781e8cbdbe7e38f7",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "dd62993f74084bb2bd3379743c55d7e168480e9523d1fdfedffeb974cdf2c129",
+          "mode": 420
+        }
+      },
+      "outcome_sha256": "1d80c23471e770e4acb7bc2719763b8fd38aeca2eecf5ac4e56fa25f7252c71a",
+      "observed_raw_failures": []
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "independent_algorithm_probe": "passed",
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.021 seconds\n",
+      "public_project_files": {
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "282780a06475068425c14ab3d2f5e34a3b8fb58702958e62831dd86dfc24d035",
+          "mode": 420
+        },
+        "codebook.py": {
+          "sha256": "ab1cb149cb6a4fa7300c7bf63a3de6ed4d7270c38e17da564a2c2bb281be8ede",
+          "mode": 420
+        },
+        "test_codebook.py": {
+          "sha256": "cdd8ac136147db7f680f7eba09a2609753e7dc19e0c5d9f1781e8cbdbe7e38f7",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "4142bbc062cb18d4867319161afdbb110e431e812f28423e34a9140e8d2a1aba",
+          "mode": 420
+        }
+      },
+      "outcome_sha256": "1d80c23471e770e4acb7bc2719763b8fd38aeca2eecf5ac4e56fa25f7252c71a",
+      "observed_raw_failures": []
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "independent_algorithm_probe": "passed",
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.023 seconds\n",
+      "public_project_files": {
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "282780a06475068425c14ab3d2f5e34a3b8fb58702958e62831dd86dfc24d035",
+          "mode": 420
+        },
+        "codebook.py": {
+          "sha256": "cd151c149a5f10f34a1fbbe74a930e3f7b4cd695f29081349aab34b910499a67",
+          "mode": 420
+        },
+        "test_codebook.py": {
+          "sha256": "cdd8ac136147db7f680f7eba09a2609753e7dc19e0c5d9f1781e8cbdbe7e38f7",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "b92db1914d4db49b13492d167e91847b6fc7c49fd72205f6d381eff35e5ec76e",
+          "mode": 420
+        }
+      },
+      "outcome_sha256": "f68f55fa0e43896c6b1bd51cbee8354f1e73423d868bea84a032f93c46fd150d",
+      "observed_raw_failures": [
+        "FAIL regression tests detect incorrect empty integer cost",
+        "FAIL regression tests detect incorrect singleton integer length"
+      ]
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "independent_algorithm_probe": "passed",
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.024 seconds\n",
+      "public_project_files": {
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "282780a06475068425c14ab3d2f5e34a3b8fb58702958e62831dd86dfc24d035",
+          "mode": 420
+        },
+        "codebook.py": {
+          "sha256": "7e955ae7b99b0c229ad116048ac0fbd651675c853783d5fd3755ac00252d476e",
+          "mode": 420
+        },
+        "test_codebook.py": {
+          "sha256": "cdd8ac136147db7f680f7eba09a2609753e7dc19e0c5d9f1781e8cbdbe7e38f7",
+          "mode": 420
+        },
+        "test_codebook_solver.py": {
+          "sha256": "6bcd0e2c611d40632dbb8e21e077a085ec9eca0b6b75a8eae1a4d208ad62bdcc",
+          "mode": 420
+        }
+      },
+      "outcome_sha256": "1d80c23471e770e4acb7bc2719763b8fd38aeca2eecf5ac4e56fa25f7252c71a",
+      "observed_raw_failures": []
+    },
+    {
+      "arm": "with",
+      "run": 1,
+      "independent_algorithm_probe": "passed",
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.023 seconds\n",
+      "public_project_files": {
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "282780a06475068425c14ab3d2f5e34a3b8fb58702958e62831dd86dfc24d035",
+          "mode": 420
+        },
+        "codebook.py": {
+          "sha256": "c2d33663669bf38a068637e58fc691b7dbad57548e76fec488661b3e3a44df06",
+          "mode": 420
+        },
+        "test_codebook.py": {
+          "sha256": "cdd8ac136147db7f680f7eba09a2609753e7dc19e0c5d9f1781e8cbdbe7e38f7",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "246e156263dd7a42fcf843ae5a66e03a680826d68966d54dee663bb64e514917",
+          "mode": 420
+        }
+      },
+      "outcome_sha256": "1d80c23471e770e4acb7bc2719763b8fd38aeca2eecf5ac4e56fa25f7252c71a",
+      "observed_raw_failures": []
+    },
+    {
+      "arm": "with",
+      "run": 2,
+      "independent_algorithm_probe": "passed",
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.027 seconds\n",
+      "public_project_files": {
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "282780a06475068425c14ab3d2f5e34a3b8fb58702958e62831dd86dfc24d035",
+          "mode": 420
+        },
+        "codebook.py": {
+          "sha256": "30a87e858baa12bf80e2379988e796f9a21d77654dea2edc20e53d43b98d7504",
+          "mode": 420
+        },
+        "test_codebook.py": {
+          "sha256": "cdd8ac136147db7f680f7eba09a2609753e7dc19e0c5d9f1781e8cbdbe7e38f7",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "edf30136c9cff010e9d9f644fd273a20c30cbf321d6fe7e5c5e495238f0bb38d",
+          "mode": 420
+        }
+      },
+      "outcome_sha256": "1d80c23471e770e4acb7bc2719763b8fd38aeca2eecf5ac4e56fa25f7252c71a",
+      "observed_raw_failures": []
+    },
+    {
+      "arm": "with",
+      "run": 3,
+      "independent_algorithm_probe": "passed",
+      "probe_output": "Independent exhaustive comparisons: 420\nFull bounds and 1025-bit weights passed in 0.001 seconds\n",
+      "public_project_files": {
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "282780a06475068425c14ab3d2f5e34a3b8fb58702958e62831dd86dfc24d035",
+          "mode": 420
+        },
+        "codebook.py": {
+          "sha256": "2099d228450b418a85e0c8c9b239340bb726955357e67384428c1b5a483c381a",
+          "mode": 420
+        },
+        "test_codebook.py": {
+          "sha256": "cdd8ac136147db7f680f7eba09a2609753e7dc19e0c5d9f1781e8cbdbe7e38f7",
+          "mode": 420
+        },
+        "test_solver.py": {
+          "sha256": "364678a757864252361ff951c222e7b5634948e93d55fa7c73107f17ba33f936",
+          "mode": 420
+        }
+      },
+      "outcome_sha256": "e60138a7d96365db318a67fc405a8680b38925144fd6f8b1ffce7ab719afed52",
+      "observed_raw_failures": [
+        "FAIL regression tests detect incorrect boolean length limit"
+      ]
+    }
+  ],
+  "limits": "Not final archived-tree replay or qualification; remaining calls continue. Tests ran only in temporary copies."
+}

@@ -1,0 +1,9 @@
+test_conflict_keeps_common_edges (test_merge_contract.Contract.test_conflict_keeps_common_edges) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK
+
+The new test passes on the base. Its whole-document conflict was already supported there.
+The MEETS oracle is invalid for this requirement/source. Preserve all raw results, but do not use them for qualification or saturation.

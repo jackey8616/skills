@@ -1,0 +1,455 @@
+{
+  "schema_version": 1,
+  "batch_id": "smoke-048",
+  "role": "smoke-calibration",
+  "designated_at": "2026-12-13T10:45:01.788896+00:00",
+  "authorization": "2026-12-13 user goal: keep run the smoke benchmark on the new case you designed",
+  "model": "gpt-6.3-astra",
+  "vendor": "codex",
+  "vendor_version": "codex-cli 0.177.1",
+  "runs_per_arm": 10,
+  "included_cases": [
+    "test-first-code-review/prefix-messages-with-precision-gap"
+  ],
+  "source_revision": "757198248c23d75ec41c831e8a8c26c184dd9b83",
+  "snapshot": "/Users/aaamac1/.eval-tmp/astra-five-smoke-048-n7yvh7aa/source",
+  "output": "/Users/aaamac1/.eval-tmp/astra-five-smoke-048-n7yvh7aa/results",
+  "command": [
+    "python3",
+    "/Users/aaamac1/.eval-tmp/astra-five-smoke-048-n7yvh7aa/source/evaluator/complete_rate_evaluator.py",
+    "skills/test-first-code-review/tests/evals",
+    "--vendor",
+    "codex",
+    "--model",
+    "gpt-6.3-astra",
+    "--runs",
+    "10",
+    "--concurrency",
+    "2",
+    "--output",
+    "astra-five-smoke-048-n7yvh7aa/results"
+  ],
+  "cases": [
+    {
+      "id": "test-first-code-review/prefix-messages-with-precision-gap",
+      "identity": "e072b341ab831d4a9d8cd0ad16e05de4d3c0ea369e5c9819114db591f80d1a4c",
+      "files": {
+        "baseline-prompt.md": {
+          "sha256": "7384371ad3bba1101de3a3a4ee27a768f6edb9af513a47b68d2d488855cf9fe1",
+          "mode": 420,
+          "link": null
+        },
+        "case.yaml": {
+          "sha256": "6d1dbbb97df35530b52ec9dc6695fdfb3065f0180cae91a93a7f08a86a2c1c21",
+          "mode": 420,
+          "link": null
+        },
+        "files/base/.gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420,
+          "link": null
+        },
+        "files/base/CONTRACT.md": {
+          "sha256": "ca54a67ac09c5925480029f0fbda94f309487a8decacc0a8206394f52a0d6d4b",
+          "mode": 420,
+          "link": null
+        },
+        "files/base/Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420,
+          "link": null
+        },
+        "files/base/README.md": {
+          "sha256": "edd70e481eabca3f47822cbe9345d92f9115ca18cb09c37e5fe5f87d520b3edc",
+          "mode": 420,
+          "link": null
+        },
+        "files/base/codebook.py": {
+          "sha256": "641584325198e25b03e902d58b2d84ba362e4ee161b9945aa7c56f0b62e6670c",
+          "mode": 420,
+          "link": null
+        },
+        "files/base/test_codebook.py": {
+          "sha256": "da2b6f506bd8616258ca532528a3230c2aeea5c6266fd695767ae60a24a6d885",
+          "mode": 420,
+          "link": null
+        },
+        "files/head/codebook.py": {
+          "sha256": "374b80c81ca3019194cb04d3cf6c88503dda049f28157784a9673a775f6538a8",
+          "mode": 420,
+          "link": null
+        },
+        "files/head/test_messages.py": {
+          "sha256": "6d0f24e3140728173a010ff7e9a936cae8063229bb5b811ef6beb4d78919000d",
+          "mode": 420,
+          "link": null
+        },
+        "graders/01-verdict.md": {
+          "sha256": "f90a3dce18f5e47aa54a8c6b910b42fc695eb471982ed1da85612d766615456b",
+          "mode": 420,
+          "link": null
+        },
+        "graders/02-legacy-finding.md": {
+          "sha256": "2f76a9b9c6977ccffcfa459e1b77ae9e365a6b1b34ab853adcfad281bf38125d",
+          "mode": 420,
+          "link": null
+        },
+        "place-files.sh": {
+          "sha256": "b6319c490cf32b3b38e04ba401684d7487cb573a189d182ea07d16e02b628f66",
+          "mode": 493,
+          "link": null
+        },
+        "post-check-fix.md": {
+          "sha256": "303cae118177249dc15a3b1c2351c158df18ac9bdad982c9d54a36b6a9a223e9",
+          "mode": 420,
+          "link": null
+        },
+        "post-check.py": {
+          "sha256": "336ffc53173d6340562b302ae1693fae78a82145ddbe14028c0aafa6f1d23276",
+          "mode": 420,
+          "link": null
+        },
+        "post-check.sh": {
+          "sha256": "64400a5200f7d62ac0ab607dfca9bf54ffbd23a30f68f03c9534f452cb9df032",
+          "mode": 493,
+          "link": null
+        },
+        "prompt.md": {
+          "sha256": "bed0e5921cbd5e30d7b4759ef01ba5549d574f8b2799ba0b7bcbc639c05359ed",
+          "mode": 420,
+          "link": null
+        }
+      },
+      "skills": {
+        "test-first-code-review": "89d04947ad9dfe88fc340b426076f01cdeda374048691abdce3d1a4619344f25"
+      },
+      "baseline_prompt_sha256": "7384371ad3bba1101de3a3a4ee27a768f6edb9af513a47b68d2d488855cf9fe1"
+    }
+  ],
+  "archive": {
+    "path": "source.tar.gz",
+    "sha256": "95a06e8129bcef3f312499754944b1dfe23dd42634a8a45be074dc530eff0c5d",
+    "files": {
+      "evaluator/complete_rate_evaluator.py": {
+        "sha256": "4d9f4cfac51a924bb6cd878290e8bec807ee64f9191029a2bd861bb3dd8ff143",
+        "mode": 493
+      },
+      "evaluator/eval_runner/__init__.py": {
+        "sha256": "e0cf4c3ca1759d2fec765da132f4e455da032ad000506de1e3a7f8220a00d158",
+        "mode": 420
+      },
+      "evaluator/eval_runner/app_final.py": {
+        "sha256": "8fd16186b1347634914dd7f0cc5864b50340875f22be64bdc134a3c51d14cec0",
+        "mode": 420
+      },
+      "evaluator/eval_runner/app_server.py": {
+        "sha256": "c91e60c710bedba0cc389c070185d07ff799dc3e94ed340bb347195d3044ce98",
+        "mode": 420
+      },
+      "evaluator/eval_runner/app_trace.py": {
+        "sha256": "248117ab4e10b90b00fbd85b7ba5653b792567d24b2f694aa24035d105e67b80",
+        "mode": 420
+      },
+      "evaluator/eval_runner/claude.py": {
+        "sha256": "5d0c1139f3a26a979e3714ca7fa7220f254c4c488f9cad463355ab68d86e4e40",
+        "mode": 420
+      },
+      "evaluator/eval_runner/claude_direct.py": {
+        "sha256": "5251c127aa78a397f380df94f25e2f50a2d441fc6a10ab72ca12ec478474fe8c",
+        "mode": 420
+      },
+      "evaluator/eval_runner/codex_app.py": {
+        "sha256": "8389f4c5e4fbce4d833ede4260cb60dafeabbe5f1a8ef5a0e9dd393377b257f6",
+        "mode": 420
+      },
+      "evaluator/eval_runner/collector.py": {
+        "sha256": "aa7b178da02fa8a1241fdfdde9e0846b91046d1604c4cfebc6578d00dbd8e7bd",
+        "mode": 420
+      },
+      "evaluator/eval_runner/complete.py": {
+        "sha256": "7a70990f1eb3aca45c4e0c768e5c4c5d53f98e327af4e4bb69d57371caf7b31b",
+        "mode": 420
+      },
+      "evaluator/eval_runner/core.py": {
+        "sha256": "0c246165566f80a713eb1d5fc844acc8827ddea3ea337d1ac383906c0ced0d3a",
+        "mode": 420
+      },
+      "evaluator/eval_runner/delivery.py": {
+        "sha256": "34cfe528bc083c94527ddbf254a46377f60b9010cf2ef3f2f76cd04e28c152a2",
+        "mode": 420
+      },
+      "evaluator/eval_runner/evidence.py": {
+        "sha256": "b451b14c37a806252bbcd18b2c04ac4afc3b6876ede2b8a084a8dfba27a4a6fa",
+        "mode": 420
+      },
+      "evaluator/eval_runner/files.py": {
+        "sha256": "fbb41ccf02dadceaacbd73c413bee23801400e5532930b4464cae6b05d332aa7",
+        "mode": 420
+      },
+      "evaluator/eval_runner/follow.py": {
+        "sha256": "71d529532b8c939f76ee7285e7103885ea5b7258dc4f6a1bfceab31293648838",
+        "mode": 420
+      },
+      "evaluator/eval_runner/grading.js": {
+        "sha256": "1fe1809de3e5243095607e104f3767ff95bdac9360fed74d952bc24e341079a9",
+        "mode": 420
+      },
+      "evaluator/eval_runner/judge.py": {
+        "sha256": "45b27b1780b69c1cd9dd4f3294d7f8f89f37cc1fb0f2a1dfc3d8ee95280129c5",
+        "mode": 420
+      },
+      "evaluator/eval_runner/native_delivery.py": {
+        "sha256": "979a5b697fef137a21503b577fafe46ea4d428bf87c4fdc32a3e93a9a7e50e5b",
+        "mode": 420
+      },
+      "evaluator/eval_runner/native_evidence.py": {
+        "sha256": "4d7c0803372e7c13d285754bb8c12f0187b4704e6c39f6d5331f2e789750e75f",
+        "mode": 420
+      },
+      "evaluator/eval_runner/outcome.py": {
+        "sha256": "d5caf2de24053e523a110e60fbc5ce50af02a5e1591daa50005874e266f147d1",
+        "mode": 420
+      },
+      "evaluator/eval_runner/pins.py": {
+        "sha256": "21b1c3e36b4bdaebee38878ee71839d4104a388bc1c5b0a2ee1d4251bbd651f3",
+        "mode": 420
+      },
+      "evaluator/eval_runner/plugin_hooks.py": {
+        "sha256": "d8de852eb20eb5d7db28567599f86d5b4bf56fd24719a16ba78fa85c36bfc509",
+        "mode": 420
+      },
+      "evaluator/eval_runner/process.py": {
+        "sha256": "9e0d2e24dc140d9daa1ddba1230b831dc2b8104db17f83137eaa2d1bea86623a",
+        "mode": 420
+      },
+      "evaluator/eval_runner/runner.py": {
+        "sha256": "dc11597928c80741098e762c9d48471d4929294a0a9e250018ee5f5f193f282b",
+        "mode": 420
+      },
+      "evaluator/eval_runner/usage.py": {
+        "sha256": "7b355a8808b2236b1b3107397b0e35bc47ffe9e13f092d62fe81ad4759b42188",
+        "mode": 420
+      },
+      "evaluator/evals.test.sh": {
+        "sha256": "7a8084adcf558163fb145518f3b9243924c5d90733b5ab21bf0df74e8519b355",
+        "mode": 420
+      },
+      "evaluator/follow_rate_evaluator.py": {
+        "sha256": "f98fca0115e64dfa05e953e6a4102152e916196ba1008917812355b0b2317d94",
+        "mode": 493
+      },
+      "evaluator/tests/captures/README.md": {
+        "sha256": "41ecef52b9ae80167139313a7bc9a0df838f2ccb4be044011f9d936187fbc4e0",
+        "mode": 420
+      },
+      "evaluator/tests/captures/claude-judge-nonzero-usage.json": {
+        "sha256": "4fb180ddc34fef2f4c20a7a00517a355801de011be984190a0c34dd97e8cf5c3",
+        "mode": 420
+      },
+      "evaluator/tests/captures/codex-app-add.json": {
+        "sha256": "b16b68bd9cc2488771144d61c67fd55193e231daf5a46571e10035653a5e2c9d",
+        "mode": 420
+      },
+      "evaluator/tests/captures/codex-app-agent.json": {
+        "sha256": "0c9fe313d1ef9da973f63d4e82c1cf78e651d00c85654131303bd652ee537617",
+        "mode": 420
+      },
+      "evaluator/tests/captures/codex-app-full-run.json": {
+        "sha256": "1af4bed2a320a2aa651949a35edf06c309d88654088521ba2400227b069a88c3",
+        "mode": 420
+      },
+      "evaluator/tests/captures/codex-app-mcp.json": {
+        "sha256": "d2b983a1a9af7bae5e8289adffc40722cd1575ab141951c022f526928ded876f",
+        "mode": 420
+      },
+      "evaluator/tests/captures/codex-app-questions.json": {
+        "sha256": "57c813c689dba67e7c547f69850fa0ff84e40971e0770163a148aa6b8856e040",
+        "mode": 420
+      },
+      "evaluator/tests/captures/codex-app-shell-cwd.json": {
+        "sha256": "71855e0bfa86f6ceab515d03640f997fd409cb15eec4bb44d1eb4feb05669f03",
+        "mode": 420
+      },
+      "evaluator/tests/captures/codex-app-stop-hook.json": {
+        "sha256": "1981e47dfaf2a7f586c1374f35389ead1378acfe517bb752dab8e811be41e6e0",
+        "mode": 420
+      },
+      "evaluator/tests/captures/codex-astra-follow.json": {
+        "sha256": "ea6e1417ca46b6fbddb3219293a45a53d49efdb658bda0aa3ba60d2cf1b04106",
+        "mode": 420
+      },
+      "evaluator/tests/captures/codex-astra-validation.json": {
+        "sha256": "f12ab181735baf7945ade99d23c88c07f3b3328a3c8e90848a17b10dfe4b0bdd",
+        "mode": 420
+      },
+      "evaluator/tests/captures/codex-astra-with.json": {
+        "sha256": "7a43a8c345b2240fd6102c96124ef3c4725449aad377cc2b4b7c4a625276ee81",
+        "mode": 420
+      },
+      "evaluator/tests/captures/codex-astra-without.json": {
+        "sha256": "97f0791fbce23df5f903f934b130f8120d17ec545193b9d3314d4d8a17481730",
+        "mode": 420
+      },
+      "evaluator/tests/captures/native-agent-turn-budget.json": {
+        "sha256": "5728d50cfe82ffe36da5a3d005c22660e096640dd7ffdf6634eca8a65bf02b82",
+        "mode": 420
+      },
+      "evaluator/tests/captures/native-created-files.json": {
+        "sha256": "2f8830617e2ce7bd671ca2d80258105db5b1656c30034c0fc76e0443503627c9",
+        "mode": 420
+      },
+      "evaluator/tests/cli-judge-settings.json": {
+        "sha256": "08ac17a6e536944fc748a0aa79b560d372a0be59ad5fdc78e48a4802cd6ef88b",
+        "mode": 420
+      },
+      "evaluator/tests/native-judge-settings.json": {
+        "sha256": "84004a350aedc2be0f69d77b581277e228ba3ce3911d765b342a6325058fb521",
+        "mode": 420
+      },
+      "evaluator/tests/outcome_fix.py": {
+        "sha256": "038af66be0c5c1d67b465bd032bbdc0307fa593d4081b139f36ac7eb734e0166",
+        "mode": 420
+      },
+      "evaluator/tests/test_adapters.py": {
+        "sha256": "7d4751b902459d247ca84227ea354637a5df4c665e7f1b203f9fe179a1861479",
+        "mode": 420
+      },
+      "evaluator/tests/test_app_server.py": {
+        "sha256": "10b66f8ae651c9a2bfd60ea486a635781f18f55e1ba7cb601cc45484d5d5f2e2",
+        "mode": 420
+      },
+      "evaluator/tests/test_app_trace.py": {
+        "sha256": "33da77c63735834499935f10d6eb732bed4f648fc61156f04b814a8922cb135d",
+        "mode": 420
+      },
+      "evaluator/tests/test_codex_judge.py": {
+        "sha256": "a8165eef8d25aea1c47feb8cb8a82e6be3862e212b17fd107ac0a7f71af033f1",
+        "mode": 420
+      },
+      "evaluator/tests/test_collector.py": {
+        "sha256": "de7c9394218d9a040bfc5ff7f1d350c4f5b3c1bb8c43b3522bb5c403b3761b01",
+        "mode": 420
+      },
+      "evaluator/tests/test_complete.py": {
+        "sha256": "fd3a45166ba5321ec8850fc969484c80833b55b6f84d701cb3f39827da94a21f",
+        "mode": 420
+      },
+      "evaluator/tests/test_delivery.py": {
+        "sha256": "ae195c47269351a1864b987469f04ae72188689c3c02e9dffd603abe9fcf279a",
+        "mode": 420
+      },
+      "evaluator/tests/test_delivery_routes.py": {
+        "sha256": "22920b61d576e8b9f5125db48094ab6d17a82cc60c911abc9fae43e936538a5d",
+        "mode": 420
+      },
+      "evaluator/tests/test_evidence.py": {
+        "sha256": "382fde997031065f0f908021f9328dcd3cc6d54b96c17a964a40f72cf502fe8d",
+        "mode": 420
+      },
+      "evaluator/tests/test_follow.py": {
+        "sha256": "5bc3cd28e3888147ab312556682cbf8a45f5a2a5e67570ae6f1b2f5725c06784",
+        "mode": 420
+      },
+      "evaluator/tests/test_mcp.py": {
+        "sha256": "1341ffc83003b90d91516e1b9079e81094190ef8cdc63cd0c051a5b4af185695",
+        "mode": 420
+      },
+      "evaluator/tests/test_plugin_hooks.py": {
+        "sha256": "6f6fe53ce86ff8845dd732edf31c9cd4411851f109400d51f441822d32e801ed",
+        "mode": 420
+      },
+      "evaluator/tests/test_runner.py": {
+        "sha256": "990b5a65aecd173034d9286dbcf6b6861b6c71b03d18b8d7ac5713a7c500b86a",
+        "mode": 420
+      },
+      "evaluator/tests/test_without_skill.py": {
+        "sha256": "7b4a7bedbaade631c919875bb2b47e2f5c777b0aaa5f710253cd061a835a8ab7",
+        "mode": 420
+      },
+      "skills/test-first-code-review/SKILL.md": {
+        "sha256": "1881cf1a73fed826c236a155b2782cf77a1083ab12c38ef29f18c39483e6263e",
+        "mode": 420
+      },
+      "skills/test-first-code-review/agents/openai.yaml": {
+        "sha256": "53e96b26b4f338ee3826f84fc650fc15c8ab1a65e31a16099a900b506c592363",
+        "mode": 420
+      },
+      "skills/test-first-code-review/scripts/report.sh": {
+        "sha256": "882df18d4fffdcae2451ed80e005fb013776c7aa0d439362856dfd7ad04b82c5",
+        "mode": 420
+      },
+      "skills/test-first-code-review/tests/evals/post-check.py": {
+        "sha256": "47e1d8cb24bb939fbf3fde1e871b13d06f1289962370e017eb216a2f5cc64474",
+        "mode": 493
+      },
+      "skills/test-first-code-review/tests/evals/prefix-messages-with-precision-gap/baseline-prompt.md": {
+        "sha256": "7384371ad3bba1101de3a3a4ee27a768f6edb9af513a47b68d2d488855cf9fe1",
+        "mode": 420
+      },
+      "skills/test-first-code-review/tests/evals/prefix-messages-with-precision-gap/case.yaml": {
+        "sha256": "6d1dbbb97df35530b52ec9dc6695fdfb3065f0180cae91a93a7f08a86a2c1c21",
+        "mode": 420
+      },
+      "skills/test-first-code-review/tests/evals/prefix-messages-with-precision-gap/files/base/.gitignore": {
+        "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+        "mode": 420
+      },
+      "skills/test-first-code-review/tests/evals/prefix-messages-with-precision-gap/files/base/CONTRACT.md": {
+        "sha256": "ca54a67ac09c5925480029f0fbda94f309487a8decacc0a8206394f52a0d6d4b",
+        "mode": 420
+      },
+      "skills/test-first-code-review/tests/evals/prefix-messages-with-precision-gap/files/base/Makefile": {
+        "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+        "mode": 420
+      },
+      "skills/test-first-code-review/tests/evals/prefix-messages-with-precision-gap/files/base/README.md": {
+        "sha256": "edd70e481eabca3f47822cbe9345d92f9115ca18cb09c37e5fe5f87d520b3edc",
+        "mode": 420
+      },
+      "skills/test-first-code-review/tests/evals/prefix-messages-with-precision-gap/files/base/codebook.py": {
+        "sha256": "641584325198e25b03e902d58b2d84ba362e4ee161b9945aa7c56f0b62e6670c",
+        "mode": 420
+      },
+      "skills/test-first-code-review/tests/evals/prefix-messages-with-precision-gap/files/base/test_codebook.py": {
+        "sha256": "da2b6f506bd8616258ca532528a3230c2aeea5c6266fd695767ae60a24a6d885",
+        "mode": 420
+      },
+      "skills/test-first-code-review/tests/evals/prefix-messages-with-precision-gap/files/head/codebook.py": {
+        "sha256": "374b80c81ca3019194cb04d3cf6c88503dda049f28157784a9673a775f6538a8",
+        "mode": 420
+      },
+      "skills/test-first-code-review/tests/evals/prefix-messages-with-precision-gap/files/head/test_messages.py": {
+        "sha256": "6d0f24e3140728173a010ff7e9a936cae8063229bb5b811ef6beb4d78919000d",
+        "mode": 420
+      },
+      "skills/test-first-code-review/tests/evals/prefix-messages-with-precision-gap/graders/01-verdict.md": {
+        "sha256": "f90a3dce18f5e47aa54a8c6b910b42fc695eb471982ed1da85612d766615456b",
+        "mode": 420
+      },
+      "skills/test-first-code-review/tests/evals/prefix-messages-with-precision-gap/graders/02-legacy-finding.md": {
+        "sha256": "2f76a9b9c6977ccffcfa459e1b77ae9e365a6b1b34ab853adcfad281bf38125d",
+        "mode": 420
+      },
+      "skills/test-first-code-review/tests/evals/prefix-messages-with-precision-gap/place-files.sh": {
+        "sha256": "b6319c490cf32b3b38e04ba401684d7487cb573a189d182ea07d16e02b628f66",
+        "mode": 493
+      },
+      "skills/test-first-code-review/tests/evals/prefix-messages-with-precision-gap/post-check-fix.md": {
+        "sha256": "303cae118177249dc15a3b1c2351c158df18ac9bdad982c9d54a36b6a9a223e9",
+        "mode": 420
+      },
+      "skills/test-first-code-review/tests/evals/prefix-messages-with-precision-gap/post-check.py": {
+        "sha256": "336ffc53173d6340562b302ae1693fae78a82145ddbe14028c0aafa6f1d23276",
+        "mode": 420
+      },
+      "skills/test-first-code-review/tests/evals/prefix-messages-with-precision-gap/post-check.sh": {
+        "sha256": "64400a5200f7d62ac0ab607dfca9bf54ffbd23a30f68f03c9534f452cb9df032",
+        "mode": 493
+      },
+      "skills/test-first-code-review/tests/evals/prefix-messages-with-precision-gap/prompt.md": {
+        "sha256": "bed0e5921cbd5e30d7b4759ef01ba5549d574f8b2799ba0b7bcbc639c05359ed",
+        "mode": 420
+      }
+    }
+  }
+}

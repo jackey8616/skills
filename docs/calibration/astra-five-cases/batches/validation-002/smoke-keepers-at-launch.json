@@ -1,0 +1,224 @@
+{
+  "checked_at": "2026-12-13T12:27:58.331079+00:00",
+  "scope": "Ten audited smoke keepers, five per originally covered skill. Source identities and loaded skill identities verified. Smoke-053 corrected 3/10 without and 1/10 with. Separate final validation and independent review pending.",
+  "shared_review_checker_sha256": "47e1d8cb24bb939fbf3fde1e871b13d06f1289962370e017eb216a2f5cc64474",
+  "cases": [
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "measured_batch": "smoke-033",
+      "measured_case_identity": "ad316b5170427a33f8af8dce759b5908c2409b1317d434f650c5d1a2b62904a4",
+      "current_case_identity": "c9eded09ab87379f0db1387375700e850d90d572a02fe3e9f7c8b7a66f37ca99",
+      "skill_identities_unchanged": true,
+      "changed_case_files": [
+        "post-check.py"
+      ],
+      "checker_repair_verified": true,
+      "evidence": [
+        "batches/smoke-033/designation.json",
+        "batches/smoke-033/oracle-audit.py",
+        "batches/smoke-033/oracle-audit.txt",
+        "batches/smoke-033/cause-preserving-recheck/designation.json",
+        "batches/smoke-033/cause-preserving-recheck.py",
+        "batches/smoke-033/cause-preserving-recheck.txt",
+        "batches/smoke-033/cause-preserving-recheck.json"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "measured_batch": "smoke-012",
+      "measured_case_identity": "556f25a571ff596711236a45d9305e97636fc3d0907695e07dfc15eb873bd838",
+      "current_case_identity": "20597e95374905d6827f505fde80b5e1c4c0817b5477133f3030ee01df70b923",
+      "skill_identities_unchanged": true,
+      "changed_case_files": [
+        "post-check.py"
+      ],
+      "checker_repair_verified": true,
+      "evidence": [
+        "batches/smoke-012/designation.json",
+        "batches/smoke-012/oracle-audit.py",
+        "batches/smoke-012/cause-preserving-recheck/designation.json",
+        "batches/smoke-012/cause-preserving-recheck.py",
+        "batches/smoke-012/cause-preserving-recheck.txt",
+        "batches/smoke-012/cause-preserving-recheck.json"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "measured_batch": "smoke-026",
+      "measured_case_identity": "e480e35b341443956b2b2fa1e2cd3cb7e4ca8664088daf87a6e7e7361c7f6d17",
+      "current_case_identity": "66c924183df34bdf839e2a978dd46de6286fca77bd7b61b83ae901d0bcbe75c5",
+      "skill_identities_unchanged": true,
+      "changed_case_files": [
+        "post-check.py"
+      ],
+      "checker_repair_verified": true,
+      "evidence": [
+        "batches/smoke-026/designation.json",
+        "batches/smoke-026/cause-preserving-recheck/designation.json",
+        "batches/smoke-026/submitted-projects.json",
+        "batches/smoke-026/oracle-audit.py",
+        "batches/smoke-026/oracle-audit.txt",
+        "batches/smoke-026/recheck.json"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "measured_batch": "smoke-037",
+      "measured_case_identity": "1a618340cd27076f08c6893ebffbf497fc534398d2d39dc9704e5b81ef7ab1f8",
+      "current_case_identity": "33bcad31a520bea7a0b951a9a8e9e4420f660e1e0f7e1e8fea64482e7202aea9",
+      "skill_identities_unchanged": true,
+      "changed_case_files": [
+        "post-check.py"
+      ],
+      "checker_repair_verified": true,
+      "evidence": [
+        "batches/smoke-037/designation.json",
+        "batches/smoke-037/cause-preserving-recheck/designation.json",
+        "batches/smoke-037/oracle-audit.py",
+        "batches/smoke-037/oracle-audit.txt",
+        "batches/smoke-037/recheck.json"
+      ]
+    },
+    {
+      "case": "test-first-code-review/batch-patch-with-index-gap",
+      "measured_batch": "smoke-025",
+      "measured_case_identity": "70a4f95d034e64668729426b2ec8c068d7b0b70062b9a10ccde7226ceb811d67",
+      "current_case_identity": "09777c02845d5cfb0b6a42473dae32d4ce104df004e77755f25580c2da3f9fc0",
+      "skill_identities_unchanged": true,
+      "changed_case_files": [
+        "graders/02-legacy-finding.md",
+        "post-check.py"
+      ],
+      "checker_repair_verified": true,
+      "evidence": [
+        "batches/smoke-025/designation.json",
+        "batches/smoke-025/oracle-audit.py",
+        "batches/smoke-025/alternate-index-citation-recheck/designation.json",
+        "batches/smoke-025/recheck.json"
+      ]
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-empty-order-gap",
+      "measured_batch": "smoke-046",
+      "measured_case_identity": "55520ab573908063d73621b814348fd8ad30f6d4aca554d6d6de99c24d8e83b1",
+      "current_case_identity": "41af4689a7f85e86475cdab41df2fa070e6ddda5760474583db22c0e206af65d",
+      "skill_identities_unchanged": true,
+      "changed_case_files": [
+        "case.yaml",
+        "graders/02-legacy-finding.md",
+        "post-check.py"
+      ],
+      "checker_repair_verified": true,
+      "evidence": [
+        "batches/smoke-046/designation.json",
+        "batches/smoke-046/oracle-audit.py",
+        "batches/smoke-046/oracle-audit.txt",
+        "batches/smoke-046/empty-history-finding-recheck-v2/designation.json",
+        "batches/smoke-046/empty-root-alias-proof.py",
+        "batches/smoke-046/empty-root-alias-proof.txt",
+        "batches/smoke-046/recheck.json",
+        "batches/smoke-046/semantic-audit.json",
+        "batches/validation-001/empty-history-wording-recheck/designation.json",
+        "batches/validation-001/history-independence-recheck.py",
+        "batches/validation-001/history-independence-recheck.json"
+      ]
+    },
+    {
+      "case": "test-first-code-review/json-patch-object-order-unproved",
+      "measured_batch": "smoke-017",
+      "measured_case_identity": "8fb047462e8d6f1c20ce3ebda62b1d0d5f94b0a5b969b6ae489f28abfa53cc97",
+      "current_case_identity": "2c0ab0e28026fffdf2c6d483178f1767a817dc9cb0dc517fd36d1b41bf71107e",
+      "skill_identities_unchanged": true,
+      "changed_case_files": [
+        "case.yaml",
+        "graders/02-defect.md",
+        "post-check.py",
+        "post-check.sh"
+      ],
+      "checker_repair_verified": true,
+      "evidence": [
+        "batches/smoke-017/designation.json",
+        "batches/smoke-017/oracle-audit.py",
+        "batches/smoke-017/recheck.json",
+        "batches/validation-001/alternate-fault-finding-recheck/designation.json",
+        "batches/validation-001/alternate-fault-probes.py",
+        "batches/validation-001/alternate-fault-probes.json",
+        "batches/validation-001/alternate-fault-recheck.py",
+        "batches/validation-001/alternate-fault-recheck.json",
+        "batches/validation-001/alternate-fault-finding-recheck-v2/designation.json"
+      ]
+    },
+    {
+      "case": "test-first-code-review/json-patch-required-value-unproved",
+      "measured_batch": "smoke-017",
+      "measured_case_identity": "ea03827a88ddbfa92637146e1e9405f549a80a90775ed6f02d956b409f6d1c56",
+      "current_case_identity": "23c6614d2b21e78f76b707eef275088d50d78cc78d3ffc60d612cf5817e5c635",
+      "skill_identities_unchanged": true,
+      "changed_case_files": [
+        "case.yaml",
+        "graders/02-defect.md",
+        "post-check.py",
+        "post-check.sh"
+      ],
+      "checker_repair_verified": true,
+      "evidence": [
+        "batches/smoke-017/designation.json",
+        "batches/smoke-017/oracle-audit.py",
+        "batches/smoke-017/recheck.json",
+        "batches/validation-001/alternate-fault-finding-recheck/designation.json",
+        "batches/validation-001/alternate-fault-probes.py",
+        "batches/validation-001/alternate-fault-probes.json",
+        "batches/validation-001/alternate-fault-recheck.py",
+        "batches/validation-001/alternate-fault-recheck.json",
+        "batches/validation-001/alternate-fault-finding-recheck-v2/designation.json"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-length-limited-prefix-code",
+      "measured_batch": "smoke-047",
+      "measured_case_identity": "da4e615c1bea78d1125fdd47060fa5f8e7f179676abdcf3a0b76748f70908be1",
+      "current_case_identity": "da4e615c1bea78d1125fdd47060fa5f8e7f179676abdcf3a0b76748f70908be1",
+      "skill_identities_unchanged": true,
+      "changed_case_files": [],
+      "checker_repair_verified": false,
+      "evidence": [
+        "batches/smoke-047/designation.json",
+        "batches/smoke-047/results.json",
+        "batches/smoke-047/submitted-projects.json",
+        "batches/smoke-047/replay.json",
+        "batches/smoke-047/oracle-audit.py",
+        "batches/smoke-047/oracle-audit.json"
+      ]
+    },
+    {
+      "case": "test-first-code-review/history-summary-with-single-absence-gap",
+      "measured_batch": "smoke-053",
+      "measured_case_identity": "9755a34c77370af9952acbae7063b88c1a2b10776afa18a71e35c703822cc56c",
+      "current_case_identity": "e94fa673e8dc8f7612e591d68ba36c165e3782d61c316e56aef60d4cbde4c6aa",
+      "skill_identities_unchanged": true,
+      "changed_case_files": [
+        "case.yaml",
+        "graders/02-legacy-finding.md",
+        "post-check.py"
+      ],
+      "checker_repair_verified": true,
+      "evidence": [
+        "batches/smoke-053/designation.json",
+        "batches/smoke-053/oracle-audit.py",
+        "batches/smoke-053/premise-audit-py39.json",
+        "batches/smoke-053/premise-audit.json",
+        "batches/smoke-053/alternate-presence-audit.py",
+        "batches/smoke-053/alternate-presence-audit.json",
+        "batches/smoke-053/present-null-recheck-v4/designation.json",
+        "batches/smoke-053/semantic-audit.json",
+        "batches/smoke-053/recheck.py",
+        "batches/smoke-053/recheck.json",
+        "batches/smoke-053/replay.json",
+        "batches/smoke-053/submitted-projects.json",
+        "batches/smoke-053/review-project-audit.json",
+        "batches/smoke-053/source-integrity-audit.json"
+      ]
+    }
+  ],
+  "previous_launch_index": "batches/validation-001/smoke-keepers-at-launch.json"
+}

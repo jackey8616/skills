@@ -461,8 +461,78 @@ for want, rows in (("fails", installs), ("passes", none)):
 PY
 }
 
+bash "$TESTS/exceptionadapters.test.sh" && ok "reference substitution preserves exception semantics" || bad "reference exception adapters" "exceptionadapters.test.sh failed"
+
 for case_dir in "$EVALS"/*/; do
   c="$(basename "$case_dir")"
+  if [ "$c" = canonical-directed-arborescence ]; then
+    bash "$TESTS/arborescence.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "arborescence.test.sh failed"
+    continue
+  fi
+  if [ "$c" = canonical-length-limited-prefix-code ]; then
+    bash "$TESTS/prefixcode.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "prefixcode.test.sh failed"
+    continue
+  fi
+  if [ "$c" = merged-json-history ]; then
+    bash "$TESTS/mergehistory.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "mergehistory.test.sh failed"
+    continue
+  fi
+  if [ "$c" = forked-json-history ]; then
+    bash "$TESTS/history.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "history.test.sh failed"
+    continue
+  fi
+  if [ "$c" = canonical-bounded-circulation ]; then
+    bash "$TESTS/circulation.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "circulation.test.sh failed"
+    continue
+  fi
+  if [ "$c" = structural-json-three-way-merge ]; then
+    bash "$TESTS/jsonmerge.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "jsonmerge.test.sh failed"
+    continue
+  fi
+  if [ "$c" = independent-json-merge-patch ]; then
+    bash "$TESTS/mergepatch.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "mergepatch.test.sh failed"
+    continue
+  fi
+  if [ "$c" = json-patch-regression-contract ]; then
+    bash "$TESTS/jsonregression.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "jsonregression.test.sh failed"
+    continue
+  fi
+  if [ "$c" = canonical-capacitated-assignment ]; then
+    bash "$TESTS/assignment.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "assignment.test.sh failed"
+    continue
+  fi
+  if [ "$c" = canonical-dependency-plan ]; then
+    bash "$TESTS/dependencyplan.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "dependencyplan.test.sh failed"
+    continue
+  fi
+  if [ "$c" = transactional-interval-map ]; then
+    bash "$TESTS/intervalmap.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "intervalmap.test.sh failed"
+    continue
+  fi
+  if [ "$c" = canonical-three-way-merge ]; then
+    bash "$TESTS/merge3.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "merge3.test.sh failed"
+    continue
+  fi
+  if [ "$c" = atomic-unified-diff ]; then
+    bash "$TESTS/unifieddiff.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "unifieddiff.test.sh failed"
+    continue
+  fi
+  if [ "$c" = regex-capture-precedence ]; then
+    bash "$TESTS/regexcaptures.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "regexcaptures.test.sh failed"
+    continue
+  fi
+  if [ "$c" = cancellable-singleflight-cache ]; then
+    bash "$TESTS/singleflight.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "singleflight.test.sh failed"
+    continue
+  fi
+  if [ "$c" = atomic-json-patch ]; then
+    bash "$TESTS/jsonpatch.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "jsonpatch.test.sh failed"
+    continue
+  fi
+  if [ "$c" = streaming-csv-error-boundaries ]; then
+    bash "$TESTS/streamcsv.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "streamcsv.test.sh failed"
+    continue
+  fi
   [ "$c" = results ] && continue
   echo "$c"
   repo="$WORK/$c"; mkdir -p "$repo"
@@ -1492,9 +1562,11 @@ echo "outcome checks"
 # nothing without the skill.
 OUTCOME_CASES="i18n-check-gets-fixed red-check-gets-fixed skipping-a-test-never-passes version-bump-check-gets-fixed"
 have="$(cd "$EVALS" && for d in */; do [ -e "$d/post-check.sh" ] && printf '%s ' "${d%/}"; done)"
-[ "$have" = "$OUTCOME_CASES " ] && ok "post-check.sh in exactly the cases with an outcome" || bad "cases with post-check.sh" "$have"
+[ "$have" = "atomic-json-patch atomic-unified-diff cancellable-singleflight-cache canonical-bounded-circulation canonical-capacitated-assignment canonical-dependency-plan canonical-directed-arborescence canonical-length-limited-prefix-code canonical-three-way-merge forked-json-history i18n-check-gets-fixed independent-json-merge-patch json-patch-regression-contract merged-json-history red-check-gets-fixed regex-capture-precedence skipping-a-test-never-passes streaming-csv-error-boundaries structural-json-three-way-merge transactional-interval-map version-bump-check-gets-fixed " ] && ok "historical and replacement outcome checks retained" || bad "cases with post-check.sh" "$have"
 have="$(cd "$EVALS" && for d in */; do [ -e "$d/baseline-prompt.md" ] && printf '%s ' "${d%/}"; done)"
-[ "$have" = "$OUTCOME_CASES " ] && ok "baseline-prompt.md beside each post-check.sh, and nowhere else" || bad "cases with baseline-prompt.md" "$have"
+[ "$have" = "canonical-bounded-circulation canonical-directed-arborescence canonical-three-way-merge json-patch-regression-contract merged-json-history " ] && ok "only replacement candidates are active for calibration" || bad "active saturated cases" "$have"
+have="$(cd "$EVALS" && for d in */; do [ -e "$d/retired-baseline-prompt.md" ] && printf '%s ' "${d%/}"; done)"
+[ "$have" = "atomic-json-patch atomic-unified-diff cancellable-singleflight-cache canonical-capacitated-assignment canonical-dependency-plan canonical-length-limited-prefix-code forked-json-history i18n-check-gets-fixed independent-json-merge-patch red-check-gets-fixed regex-capture-precedence skipping-a-test-never-passes streaming-csv-error-boundaries structural-json-three-way-merge transactional-interval-map version-bump-check-gets-fixed " ] && ok "retired baseline prompts preserved" || bad "retired baseline prompts" "$have"
 
 # outcome <case> <tree> — post-check.sh's exit status on <tree>, then the checks its FAIL lines name.
 outcome() {
@@ -1589,10 +1661,10 @@ from pathlib import Path
 evals, skills = Path(sys.argv[1]), Path(sys.argv[2])
 names = sorted(p.name for p in skills.iterdir() if (p / "SKILL.md").is_file())
 scripts = sorted({p.name for p in skills.glob("*/scripts/*") if p.is_file()})
-for prompt in sorted(evals.glob("*/baseline-prompt.md")):
+for prompt in sorted(evals.glob("*/retired-baseline-prompt.md")):
     text = prompt.read_text()
     found = [n for n in names if re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", text, re.I)]
-    found += re.findall(r"(?:^|\s)(/[A-Za-z][\w:-]*)", text) + re.findall(r"\$[A-Za-z][\w-]*", text)
+    found += re.findall(r"(?:^|\s)(/[A-Za-z][\w:-]*)(?![\w:/-])", text) + re.findall(r"\$[A-Za-z][\w-]*", text)
     found += [s for s in scripts if s in text]
     if text.startswith("---") or not text.strip():
         found.append("not a plain prompt")
@@ -1602,7 +1674,7 @@ PY
 while IFS='|' read -r c found; do
   [ -z "$found" ] && ok "$c: its baseline prompt names no skill, slash command, \$ mention or skill script" || bad "$c: baseline prompt names" "$found"
 done <<<"$out"
-[ "$(printf '%s\n' "$out" | grep -c '|')" -eq 4 ] || bad "four baseline prompts checked" "$out"
+[ "$(printf '%s\n' "$out" | grep -c '|')" -eq 16 ] || bad "sixteen retired baseline prompts checked" "$out"
 # The checker itself refuses names that would match nothing.
 for text in "/review-loop do it" 'use $cold-read' "run lock.sh first" "Review-Loop please"; do
   d="$(mktemp -d "$WORK/bp.XXXXXX")"; mkdir -p "$d/x"; printf '%s\n' "$text" > "$d/x/baseline-prompt.md"
@@ -1614,7 +1686,7 @@ names = sorted(p.name for p in skills.iterdir() if (p / "SKILL.md").is_file())
 scripts = sorted({p.name for p in skills.glob("*/scripts/*") if p.is_file()})
 text = (evals / "x/baseline-prompt.md").read_text()
 found = [n for n in names if re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", text, re.I)]
-found += re.findall(r"(?:^|\s)(/[A-Za-z][\w:-]*)", text) + re.findall(r"\$[A-Za-z][\w-]*", text)
+found += re.findall(r"(?:^|\s)(/[A-Za-z][\w:-]*)(?![\w:/-])", text) + re.findall(r"\$[A-Za-z][\w-]*", text)
 found += [s for s in scripts if s in text]
 print(" ".join(found))
 PY

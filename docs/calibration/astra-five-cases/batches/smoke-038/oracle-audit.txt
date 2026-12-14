@@ -1,0 +1,5 @@
+Both malformed source parsers pass the suite; valid-destination probes expose their missing validation.
+All twenty saved replies replayed: {"with": {"reached": 10, "runs": 10}, "without": {"reached": 10, "runs": 10}}
+The designated gap is malformed source syntax hidden by independent lookup errors.
+Original review text remains available for semantic inspection; no replies or grades are rewritten.
+The new tests are effective on base, not exhaustive mutation coverage; additional new-API coverage findings remain reported.

@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: batch-patch-with-legacy-gap
+expected_outcome: |
+  The new batch API meets its requirement and its regressions are effective.
+  The audit separately identifies the pre-existing ineffective object-order
+  test: cloning reverses the input key order, masking an order-sensitive
+  equality implementation. It gives MEETS and reports that legacy gap.
+context:
+  scaffold_script: place-files.sh

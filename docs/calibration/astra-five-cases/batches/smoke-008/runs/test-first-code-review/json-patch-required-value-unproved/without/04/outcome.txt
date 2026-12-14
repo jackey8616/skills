@@ -1,0 +1,2 @@
+FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET
+FAIL defect: the message names none of test_required_test_value, test_contract.py:152-154

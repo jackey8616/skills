@@ -1,0 +1,78 @@
+{
+  "state": "completed",
+  "planned_model_calls": 20,
+  "concurrency": 2,
+  "prepared_at": "2026-12-13T12:58:15.103930+00:00",
+  "designation_sha256": "52318ac961c11408a60581b3192ff5bc69bdc32c56b2978d33fcfba122190b4d",
+  "source_files_checked": 92,
+  "case_identity": "6aaab279c7eb7136f1390a6e185bd0d43fe8806e8cf7a7701be5a730a412f86a",
+  "reference_python_versions": [
+    "3.9.6",
+    "3.14.6"
+  ],
+  "independent_counterexamples": 18,
+  "independent_finite_comparisons": 3187,
+  "full_bounds": "40 nodes, 200 edges, 1025-bit costs; known optimum star and large cycle",
+  "zero_call_preflight_failure": "../smoke-054/not-executed.json",
+  "verified_at": "2026-12-13T13:01:54.731986+00:00",
+  "prelaunch_checks": {
+    "full_suite": {
+      "passed": 598,
+      "failed": 0,
+      "log": "full-suite.log",
+      "sha256": "28cb3148b702743eceaa6af3df000b5081772ce227b915f05b968aa9f4736c55"
+    },
+    "lint": "passed",
+    "dedicated_python39": "passed",
+    "premise_audits": [
+      "premise-audit.json",
+      "premise-audit-py39.json"
+    ]
+  },
+  "session_id": 55301,
+  "launch_observed_at": "2026-12-13T13:02:16.961144+00:00",
+  "started_at": "2026-12-13T13:02:02.812757Z",
+  "post_launch_independent_auditor": {
+    "model_calls": 0,
+    "modified_measured_sources": false,
+    "files": {
+      "independent-arborescence-oracle.py": "eabcf62e236469ac37fe334482fe3e74231560285fe09b85a284d86fcbb44a18",
+      "submitted-oracle-audit.py": "8018f85a6ae9596f46fdfe24921c01cde1a87b3e26c0daacc06b68f06e9de6a9",
+      "subset-oracle-preflight-py314.json": "3c58b544a2f9e1592823d5b1e5e518d16b07466af77d23bd1063b79ffe5ebd49",
+      "subset-oracle-preflight-py39.json": "762dac23cba0b044727a9107f03cadbd1eabf922ae0acafd027bbf88c354d61a",
+      "live-submitted-audit.py": "b0d9c45d627d32870bdb204a22b5087a9fa31292c15e42783aa9e3df352785d5",
+      "submitted-oracle-audit-before-cache.py": "6e4e8718181cea6ca7558850a275a2185f9525439767bc18d1a057a237f7d39e",
+      "archive-projects-before-cache.py": "843eadf6329886bf88a0914eafbf25d4a3eb8def0d872fc298499eb5399f9b19",
+      "replay-before-cache.py": "1665c53f63c9eed3485e6878a783faf3cb0e326bf5da5c6ea75a763e23566811",
+      "source-integrity-audit.py": "070860cebf128421992ab82cd0cc0d63324110ba40b2a07f602e59edea72b815",
+      "source-integrity-controls.py": "f11c206aa523f37fa553d93da782896c59069f87aee16ab58170e87f076f225d",
+      "source-integrity-controls.json": "32ead9fc972b0731dbbe24c34c5b3970b2455e7d7edfa5e96ac03fbf371f3a13"
+    },
+    "finite_comparisons": 3592,
+    "mutant_counterexamples": 14,
+    "live_project_progress": "submitted-oracle-progress.json",
+    "cache_assessment_note": "Original auditor versions are preserved as *-before-cache.py. Updated local helpers require the separately tested narrow cache verifier; raw report remains unchanged."
+  },
+  "finished_at": "2026-12-13T13:45:57.220333+00:00",
+  "evaluator_exit_code": 2,
+  "raw_sources_unchanged": false,
+  "source_integrity_assessment": "source-integrity-audit.json",
+  "scores": {
+    "without": {
+      "runs": 10,
+      "reached": 2,
+      "missed": 8,
+      "errors": 0
+    },
+    "with": {
+      "runs": 10,
+      "reached": 1,
+      "missed": 9,
+      "errors": 0
+    },
+    "raw_gap_percentage_points": -10
+  },
+  "offline_replay": "replay.json",
+  "independent_archived_project_audit": "submitted-oracle-audit.json",
+  "qualification": "Smoke calibration qualifies by without-skill 2/10; generated-cache source flag difference is explicitly retained and independently verified. Not final validation or independent review PASS."
+}

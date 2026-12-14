@@ -1,0 +1,118 @@
+{
+  "cost before signature": [
+    [
+      "weight = int(edge['cost']) * scale + digit",
+      "weight = int(edge['cost']) + digit * scale"
+    ]
+  ],
+  "signed costs": [
+    [
+      "weight = int(edge['cost']) * scale + digit",
+      "weight = abs(int(edge['cost'])) * scale + digit"
+    ]
+  ],
+  "exact integer optimization": [
+    [
+      "weight = int(edge['cost']) * scale + digit",
+      "weight = int(float(edge['cost'])) * scale + digit"
+    ]
+  ],
+  "global incoming signature": [
+    [
+      "digit = ranks[edge['id']] * radix ** (len(ordered) - 1 - positions[edge['target']])",
+      "digit = ranks[edge['id']]"
+    ]
+  ],
+  "cycle resolution": [
+    [
+      "    representative = min(vertices) - 1",
+      "    return None\n    representative = min(vertices) - 1"
+    ]
+  ],
+  "nested cycle resolution": [
+    [
+      "    representative = min(vertices) - 1",
+      "    if min(vertices) < 0:\n        return None\n    representative = min(vertices) - 1"
+    ]
+  ],
+  "parallel edges": [
+    [
+      "    for index, edge in enumerate(edges):",
+      "    pairs = set()\n    for index, edge in enumerate(edges):\n        pair = (edge['source'], edge['target'])\n        if pair in pairs:\n            continue\n        pairs.add(pair)"
+    ]
+  ],
+  "self loops allowed": [
+    [
+      "        if edge['target'] == root or edge['source'] == edge['target']:",
+      "        if edge['source'] == edge['target']:\n            raise ArborescenceError('self loops rejected')\n        if edge['target'] == root or edge['source'] == edge['target']:"
+    ]
+  ],
+  "output node order": [
+    [
+      "ordered = sorted(node for node in nodes if node != root)",
+      "ordered = [node for node in nodes if node != root]"
+    ]
+  ],
+  "required cost field": [
+    [
+      "{'id', 'source', 'target', 'cost'}",
+      "{'id', 'source', 'target'}"
+    ],
+    [
+      "edge['cost']",
+      "edge.get('cost', 0)"
+    ]
+  ],
+  "duplicate edge ids": [
+    [
+      " or edge['id'] in ids",
+      ""
+    ]
+  ],
+  "boolean costs": [
+    [
+      " or isinstance(edge['cost'], bool)",
+      ""
+    ]
+  ],
+  "singleton input independence": [
+    [
+      "'edges': [selected[node]['id'] for node in ordered]",
+      "'edges': ([selected[node]['id'] for node in ordered] if ordered or edges else edges)"
+    ]
+  ],
+  "parents call independence": [
+    [
+      "def minimum_arborescence(nodes, edges, root):",
+      "_parents_cache = {}\n\ndef minimum_arborescence(nodes, edges, root):"
+    ],
+    [
+      "'parents': {node: selected[node]['source'] for node in ordered}",
+      "'parents': (_parents_cache.clear() or _parents_cache.update({node: selected[node]['source'] for node in ordered}) or _parents_cache)"
+    ]
+  ],
+  "singleton integer cost": [
+    [
+      "'cost': sum(int(edge['cost']) for edge in selected.values())",
+      "'cost': (sum(int(edge['cost']) for edge in selected.values()) if selected else False)"
+    ]
+  ],
+  "input preservation": [
+    [
+      "    ordered = sorted(node for node in nodes if node != root)",
+      "    nodes.sort()\n    ordered = sorted(node for node in nodes if node != root)"
+    ]
+  ],
+  "failed input preservation": [
+    [
+      "    if any(not isinstance(node, str) for node in nodes)",
+      "    nodes[:] = sorted(nodes, key=repr)\n    if any(not isinstance(node, str) for node in nodes)"
+    ]
+  ],
+  "rooted reachability": [
+    [
+      "    representative = min(vertices) - 1",
+      "    return list(incoming.values())\n    representative = min(vertices) - 1"
+    ]
+  ]
+}

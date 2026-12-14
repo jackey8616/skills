@@ -1,0 +1,11 @@
+{
+  "checked_at": "2026-12-13T10:44:59.527882+00:00",
+  "model_calls": 0,
+  "initial_preparation": "Rejected before designation or execution: prompt.md had no settings block. Added the existing review-case settings, keeping both task texts identical.",
+  "original_full_offline_suite": {
+    "passed": 7900,
+    "failed": 1,
+    "reason": "Missing prompt settings block, detected before model execution. Repaired; full suite rerun pending.",
+    "log": "/Users/aaamac1/.eval-tmp/astra-five-tools/review-evals-048.log"
+  }
+}

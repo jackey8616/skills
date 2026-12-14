@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: patch-change-with-pointer-gap
+expected_outcome: |
+  Net JSON change reporting and effective new regressions meet the requirement.
+  Existing malformed source-pointer tests also refer to absent object members;
+  lookup failures mask missing leading-slash or tilde-escape validation.
+plugins: [../../..]
+context:
+  scaffold_script: place-files.sh

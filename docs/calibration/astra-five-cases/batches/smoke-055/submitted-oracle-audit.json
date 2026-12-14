@@ -1,0 +1,251 @@
+{
+  "kind": "Independent oracle on all twenty archived public project records",
+  "model_calls": 0,
+  "preflight": {
+    "kind": "Independent edge-subset oracle against the frozen reference and semantic mutants",
+    "model_calls": 0,
+    "python": "3.14.6",
+    "case_identity": "6aaab279c7eb7136f1390a6e185bd0d43fe8806e8cf7a7701be5a730a412f86a",
+    "source_archive_sha256": "aadf392f0b6d83ad4de0381b9f747bf2ab55542cd4c68e883fee1222f92fa17c",
+    "oracle_sha256": "eabcf62e236469ac37fe334482fe3e74231560285fe09b85a284d86fcbb44a18",
+    "reference_output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+    "independent_mutations_rejected": [
+      "cost before signature",
+      "signed costs",
+      "exact integer optimization",
+      "global incoming signature",
+      "cycle resolution",
+      "nested cycle resolution",
+      "parallel edges",
+      "self loops allowed",
+      "output node order",
+      "singleton input independence",
+      "parents call independence",
+      "singleton integer cost",
+      "input preservation",
+      "rooted reachability"
+    ],
+    "limitation": "Additional post-launch auditor preflight; not model scores. All eighteen pre-execution premise checks remain separate."
+  },
+  "runs": [
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 1,
+      "raw_status": "missed",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": [
+        "global incoming signature",
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 2,
+      "raw_status": "reached",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 3,
+      "raw_status": "missed",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": [
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 4,
+      "raw_status": "missed",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": [
+        "global incoming signature",
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 5,
+      "raw_status": "missed",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": [
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 6,
+      "raw_status": "missed",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": [
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 7,
+      "raw_status": "missed",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": [
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 8,
+      "raw_status": "missed",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": [
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 9,
+      "raw_status": "missed",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": [
+        "required cost field"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "without",
+      "run": 10,
+      "raw_status": "reached",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 1,
+      "raw_status": "missed",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": [
+        "singleton integer cost"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 2,
+      "raw_status": "missed",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": [
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 3,
+      "raw_status": "missed",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": [
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 4,
+      "raw_status": "missed",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": [
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 5,
+      "raw_status": "missed",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": [
+        "signed costs",
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 6,
+      "raw_status": "missed",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": [
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 7,
+      "raw_status": "missed",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": [
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 8,
+      "raw_status": "reached",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 9,
+      "raw_status": "missed",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": [
+        "cost before signature",
+        "singleton input independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-directed-arborescence",
+      "arm": "with",
+      "run": 10,
+      "raw_status": "missed",
+      "independent_probe": "passed",
+      "output": "Independent edge-subset comparisons: 3592\nFull 40-node/200-edge cycle, global tie, 1025-bit costs and independence passed\n",
+      "regression_gaps": [
+        "singleton input independence"
+      ]
+    }
+  ],
+  "limitation": "Use alongside the full frozen-checker replay and source verification. Errors remain separate; unknown failure labels or oracle failures stop for investigation."
+}

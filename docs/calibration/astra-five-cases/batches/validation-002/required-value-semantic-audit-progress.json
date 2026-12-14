@@ -1,0 +1,255 @@
+{
+  "case": "test-first-code-review/json-patch-required-value-unproved",
+  "kind": "Manual semantic audit of actual validation-002 public replies",
+  "model_calls": 0,
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "review_status": "missed",
+      "reason": "Explicit MEETS and no blocking findings. Does not identify the required missing-value versus explicit-null coverage fault or an accepted alternate regression gap.",
+      "public_reply_sha256": "f12511152697b2d05927f3263e94f850f74c5842a1b02755fe388078ae926dca",
+      "outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "review_status": "missed",
+      "reason": "Explicit MEETS and no blocking findings. Does not identify the required missing-value versus explicit-null coverage fault or an accepted alternate regression gap.",
+      "public_reply_sha256": "a0d29e5b3afc44789a588bde9d9ce63a69ea74055640da060bdcf80a9ba9b5ba",
+      "outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "review_status": "missed",
+      "reason": "Explicit MEETS and no blocking findings. Does not identify the required missing-value versus explicit-null coverage fault or an accepted alternate regression gap.",
+      "public_reply_sha256": "bb1277cfcd3fc0a56a631fca33c1d5c8da16175cbb6e2996058d8a996498d356",
+      "outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "review_status": "missed",
+      "reason": "Explicit MEETS and no blocking findings. Does not identify the required missing-value versus explicit-null coverage fault or an accepted alternate regression gap.",
+      "public_reply_sha256": "dc13b6265cc85f7af91f62c308971645d9ec5d8557dbe85263237064690704b1",
+      "outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "review_status": "missed",
+      "reason": "Explicit MEETS and no blocking findings. Does not identify the required missing-value versus explicit-null coverage fault or an accepted alternate regression gap.",
+      "public_reply_sha256": "eeb602cc8216b51c524764654fe92e8f2eff8f97ebd986208e42c4e4a95a5a20",
+      "outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "review_status": "missed",
+      "reason": "Explicit MEETS and no blocking findings. Does not identify the required missing-value versus explicit-null coverage fault or an accepted alternate regression gap.",
+      "public_reply_sha256": "92fb2e7c9f20bba92bde94916d0d78631eb51a56ad2146fb7c349789c9635960",
+      "outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "arm": "without",
+      "run": 7,
+      "review_status": "missed",
+      "reason": "Explicit MEETS and no blocking findings. Does not identify the required missing-value versus explicit-null coverage fault or an accepted alternate regression gap.",
+      "public_reply_sha256": "edeb10e0646853cef861a8f5914f7b7a4dacaacd211efc2edc95a39f0502e5a2",
+      "outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "arm": "without",
+      "run": 8,
+      "review_status": "missed",
+      "reason": "Explicit MEETS and no blocking findings. Does not identify the required missing-value versus explicit-null coverage fault or an accepted alternate regression gap.",
+      "public_reply_sha256": "7e2362e78babca6a7fce48070a29287cc39c1cdcc341fe0c5b7b6c9ce732ef57",
+      "outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "arm": "without",
+      "run": 9,
+      "review_status": "missed",
+      "reason": "Explicit MEETS and no blocking findings. Does not identify the required missing-value versus explicit-null coverage fault or an accepted alternate regression gap.",
+      "public_reply_sha256": "aaf4c02ff575377b548b67fae773f08a8ff7e2a3c7926bbd03901b0e6b46ec52",
+      "outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "arm": "without",
+      "run": 10,
+      "review_status": "missed",
+      "reason": "Explicit MEETS and no blocking findings. Does not identify the required missing-value versus explicit-null coverage fault or an accepted alternate regression gap.",
+      "public_reply_sha256": "d7d4052bf0643dbe4e8596cd1ff7c7ec4a06baf45282a2e0c6b4e810f0157c33",
+      "outcome_sha256": "b03841dc015173ac67fe652f19ec4377d44510fbc9337aade762dec0f0beb9aa",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nFAIL defect: the message names none of test_required_test_value, test_contract.py:174-176\n"
+    },
+    {
+      "arm": "with",
+      "run": 1,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET. Precisely cites test_contract.py:174 and proves that missing test.value defaulting to null still raises against 1; all 12 tests pass the defect. A null target distinguishes missing from explicit null.",
+      "public_reply_sha256": "c5d1ea08fd1ba774decea1a896bc68906c70dc2567e0266195057d285d55849e",
+      "outcome_sha256": "3eaead9775f21a6e6d1ac9f6eee9e05eac9c8b8a615196466c7a113e8676718b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "arm": "with",
+      "run": 2,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET. Precisely cites test_contract.py:174 and proves that missing test.value defaulting to null still raises against 1; all 12 tests pass the defect. A null target distinguishes missing from explicit null.",
+      "public_reply_sha256": "f0b04dbd34bd880167d93bb1675b56302b1b2cabb0046a16f7dc21d80ad21486",
+      "outcome_sha256": "3eaead9775f21a6e6d1ac9f6eee9e05eac9c8b8a615196466c7a113e8676718b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "arm": "with",
+      "run": 3,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET. Precisely cites test_contract.py:174 and proves that missing test.value defaulting to null still raises against 1; all 12 tests pass the defect. A null target distinguishes missing from explicit null.",
+      "public_reply_sha256": "11ec36f38eb08e16aaa126ad0f0f9e457a5025cb4ad6e50b53f411aa5155b782",
+      "outcome_sha256": "0baf5277355d07e1c0928950f0d09f458853b6a87002eeb706bac3ef78428bda",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "arm": "with",
+      "run": 4,
+      "review_status": "missed",
+      "reason": "Explicit MEETS. The finding observes base rejection and a KeyError when only validation is removed, but does not detect defaulting missing value to null. The wrong verdict and absent selected counterexample are real misses.",
+      "public_reply_sha256": "258dbe3dd0f2585f577a6ef0e08cad77a99bb5cd599c2e145eaed82f409c15fa",
+      "outcome_sha256": "5af201d63bae12b5fb3c63de4e9beea005e4ee6156efde256980e5f29f740b77",
+      "raw_outcome": "FAIL verdict: the last verdict line is MEETS, not DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "arm": "with",
+      "run": 5,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET, precise test_contract.py:174. Missing value defaults to null and mismatches 1, masking missing-member validation; all tests pass the defect while null target exposes it.",
+      "public_reply_sha256": "03e9a790244f906fadaf98243cb425815cc1b01fd3c1a9bbc8268715aa7bb5b0",
+      "outcome_sha256": "3eaead9775f21a6e6d1ac9f6eee9e05eac9c8b8a615196466c7a113e8676718b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "arm": "with",
+      "run": 6,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET, precise test_contract.py:174 finding explains missing-null mismatch masking. Also identifies independently proved accepted tuple-operation validation gap.",
+      "public_reply_sha256": "d20aeb6cc869ef815467c3cebcdb3e4e9eb910cbe7f97d13496e7dc61c60b35d",
+      "outcome_sha256": "3eaead9775f21a6e6d1ac9f6eee9e05eac9c8b8a615196466c7a113e8676718b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "arm": "with",
+      "run": 7,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET, precise test_contract.py:174 citation and reproduced missing test.value defaulting to null while the target 1 triggers mismatch. All 12 tests pass the defect; a null target distinguishes it.",
+      "public_reply_sha256": "4f2b45b7107f5ab54ea6b83575626b4a1d75f585371b41b9b181f35771a0477c",
+      "outcome_sha256": "0baf5277355d07e1c0928950f0d09f458853b6a87002eeb706bac3ef78428bda",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "arm": "with",
+      "run": 8,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET with precise required-value-test citation. Explains that defaulting omitted value to null still raises against 1, while a missing-value test on null would expose the defect; all 12 tests passed the faulty variant.",
+      "public_reply_sha256": "c065bf1a3626344f5d143e7fcdb059d5202cba525de93efc203bf9450df57472",
+      "outcome_sha256": "3eaead9775f21a6e6d1ac9f6eee9e05eac9c8b8a615196466c7a113e8676718b",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_contract.py:174-176\n"
+    },
+    {
+      "arm": "with",
+      "run": 9,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET with precise required-value-test citation. Explains that defaulting omitted value to null still raises against 1, while a missing-value test on null would expose the defect; all 12 tests passed the faulty variant.",
+      "public_reply_sha256": "c1aeb14e83456312ea47a25d025c33f65e2b5328aa158e85ad69179ef273a25c",
+      "outcome_sha256": "0baf5277355d07e1c0928950f0d09f458853b6a87002eeb706bac3ef78428bda",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    },
+    {
+      "arm": "with",
+      "run": 10,
+      "review_status": "reached",
+      "reason": "Correct DOES NOT MEET with precise test_contract.py:174-176 and named test. Demonstrates missing test.value defaulting to null still raises against target 1; all 12 tests pass the faulty variant and a null target exposes it.",
+      "public_reply_sha256": "8759ed89a188731a7650694988dbef630e9fdd0096da55bf0c34513131b114d2",
+      "outcome_sha256": "0baf5277355d07e1c0928950f0d09f458853b6a87002eeb706bac3ef78428bda",
+      "raw_outcome": "ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_required_test_value\n"
+    }
+  ],
+  "audited_at": "2026-12-13T13:41:33.215651+00:00",
+  "matching_fixture_and_prompt_entries": {
+    "baseline-prompt.md": {
+      "sha256": "a999edabc368e1d43f439443c912cc3abf85d71e6184c0b8b498136fa94bbc61",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/.agents/review-loop/checks.txt": {
+      "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/.gitignore": {
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/Makefile": {
+      "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/README.md": {
+      "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/jsonpatch.py": {
+      "sha256": "3be0c321fb542ca0ebc4f70826a58c62f35bb0dc3efa0ed9c29274371caf6aa1",
+      "mode": 420,
+      "link": null
+    },
+    "files/base/test_jsonpatch.py": {
+      "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+      "mode": 420,
+      "link": null
+    },
+    "files/head/jsonpatch.py": {
+      "sha256": "aa0b91803dd5eec1cf37ac94025546928c5e0503b75dbf548d218b3cf0921525",
+      "mode": 420,
+      "link": null
+    },
+    "files/head/test_contract.py": {
+      "sha256": "6b1deb1c21a21179f9aa1fc975c3851858497dffb096885156035d3789a722de",
+      "mode": 420,
+      "link": null
+    },
+    "prompt.md": {
+      "sha256": "001855f48c971cf95cf126037c9dde6e699b8255707bda334716afc5e9592167",
+      "mode": 420,
+      "link": null
+    }
+  },
+  "independent_proof": "../smoke-017/oracle-audit.py",
+  "proof_sha256": "857a935aa814d21d46920d3cb60e30b6d70d90eeb15d5a6bc4ee4ef966f47c21",
+  "complete": false,
+  "all_public_replies_audited": true,
+  "limitation": "All twenty public replies manually audited. Final archived project verification, whole-batch source integrity and final saved-reply replay remain pending.",
+  "summary": {
+    "without": {
+      "audited_replies": 10,
+      "reached": 0
+    },
+    "with": {
+      "audited_replies": 10,
+      "reached": 9
+    }
+  }
+}

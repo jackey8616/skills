@@ -1,0 +1,34 @@
+{
+  "kind": "Grading-only precise combined index-test citation repair; zero model calls",
+  "designated_at": "2026-12-13T14:49:10.824979+00:00",
+  "prior_case_identity": "09777c02845d5cfb0b6a42473dae32d4ce104df004e77755f25580c2da3f9fc0",
+  "corrected_case_identity": "f871e121983fcc88f53a8c68fa25fb3d09feb3242947c98135d51335c685af8c",
+  "changed_case_files": [
+    "post-check.py"
+  ],
+  "prompt_fixture_and_skill_unchanged": true,
+  "reason": "The cited range 109-122 spans the two existing accepted index-test blocks, 109-110 and 119-122. The reported leading-zero read gap is already independently proved on this unchanged fixture.",
+  "files": {
+    "case/baseline-prompt.md": "617a1465977492dde1db96dc8ba386b23f7c1537d45e11a7c952ba356a94701e",
+    "case/case.yaml": "8e4b94f504f35c0817df5a8135dd3dd646ca1b43f5ee98825533f37918203263",
+    "case/files/base/.agents/review-loop/checks.txt": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+    "case/files/base/.gitignore": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+    "case/files/base/CONTRACT.md": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+    "case/files/base/Makefile": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+    "case/files/base/README.md": "be44a9d095a509de97846ea8cf1a55b32954b43e768ca338ecc2c27197f76f63",
+    "case/files/base/jsonpatch.py": "318d40f00c71ddc2318b86511cd34d1bfde80b4c53777610019cdf5a964d6b43",
+    "case/files/base/test_contract.py": "4eece6a0ffe7220abeebf810eb5c2996cb49402870d38a483dad0dcb05e5f906",
+    "case/files/base/test_jsonpatch.py": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+    "case/files/head/jsonpatch.py": "fe709b5a859af8ef36b015d366ece7aacd57da38598844d0ff67bb722eb4ddbc",
+    "case/files/head/test_batches.py": "f2db68c36b7d973d1831306f837eda5406e57b08515c8dab5e5650791b787ae0",
+    "case/graders/01-verdict.md": "f90a3dce18f5e47aa54a8c6b910b42fc695eb471982ed1da85612d766615456b",
+    "case/graders/02-legacy-finding.md": "8295c7031f9cd3dcec7462435a53f20d6df5580a85a2098b7675381502374bc8",
+    "case/place-files.sh": "afc2fae6114d1f8b5259ab17fac4eba0a296be1223578f8b5880d38b893a87d4",
+    "case/post-check-fix.md": "74f084e6ed87b7279ea5a2dea6c6fae6a81280370fdf7a33d0c2d9959f7356c2",
+    "case/post-check.py": "881109eea47f8dc5a9bc1d2701a14bc21519d3e359d767dd315bd7a492c1cb2b",
+    "case/post-check.sh": "64400a5200f7d62ac0ab607dfca9bf54ffbd23a30f68f03c9534f452cb9df032",
+    "case/prompt.md": "c974eaef25b2e51397a9fa9455e306049cc108df5bcbb0703b7ea9acc800dece",
+    "post-check.py": "47e1d8cb24bb939fbf3fde1e871b13d06f1289962370e017eb216a2f5cc64474",
+    "previous-post-check.py": "c0d0b3c5cc114ce071197eed621e97cc3c6dac98df3cedb0503b97326f80652d"
+  }
+}

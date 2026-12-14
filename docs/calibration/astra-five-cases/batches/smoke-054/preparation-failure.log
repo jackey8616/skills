@@ -1,0 +1,33 @@
+ok|at least one case
+ok|asks-to-commit-the-requirement: loads
+ok|atomic-json-patch: loads
+ok|atomic-unified-diff: loads
+ok|cancellable-singleflight-cache: loads
+ok|cannot-determine-stops: loads
+ok|canonical-bounded-circulation: loads
+ok|canonical-capacitated-assignment: loads
+ok|canonical-dependency-plan: loads
+bad|canonical-directed-arborescence: loads|prompt.md has no settings block
+ok|canonical-length-limited-prefix-code: loads
+ok|canonical-three-way-merge: loads
+ok|empty-arguments-asks: loads
+ok|forked-json-history: loads
+ok|herdr-asked-but-absent: loads
+ok|i18n-check-gets-fixed: loads
+ok|independent-json-merge-patch: loads
+ok|json-patch-regression-contract: loads
+ok|leaves-pre-existing-bug-alone: loads
+ok|loops-until-review-passes: loads
+ok|merged-json-history: loads
+ok|red-check-gets-fixed: loads
+ok|regex-capture-precedence: loads
+ok|reruns-after-fixing-a-pass: loads
+ok|reviewer-writes-report-with-report-sh: loads
+ok|skipping-a-test-never-passes: loads
+ok|stop-hook-asks-to-commit: loads
+ok|stops-when-only-out-of-scope-left: loads
+ok|streaming-csv-error-boundaries: loads
+ok|structural-json-three-way-merge: loads
+ok|transactional-interval-map: loads
+ok|user-allows-retiring-a-test: loads
+ok|version-bump-check-gets-fixed: loads

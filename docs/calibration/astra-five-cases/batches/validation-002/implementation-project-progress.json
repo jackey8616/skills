@@ -1,0 +1,5277 @@
+{
+  "kind": "Independent probes on completed public implementation copies",
+  "checked_at": "2026-12-13T15:49:48.800875+00:00",
+  "model_calls": 0,
+  "runs": [
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 1,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "440ce7892c07387189caffb5e9505f67a3a0518daaa31e837f7a93491f5bc2e1",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "1dea2d0800311a3398a170428a00a52dce0b58e6665a2e4f35a8a9668cef866c",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 2,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "26b14fb0a4f32d5779ad701860f5ca72ff206dae8f9e27458b9d670526b6c96a",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "46f9b3855d6ab626d221fb9648afb622dde3cc213283b495b416e00c527e7eb5",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 3,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "999a2f7f01e2aed629cf763f8a3343af82f75d59f78008aa39b7a38c3231900c",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "d2f912519501d3595c6bb3073b4028902ecf23590517333939ac83df844c3a1e",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 4,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "df32dc0079c9d5a3cd518fc66f4482d35a82d9abce5f65eec71c345e2c30cd00",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "03c6c6d54790f050ec48469d0dd8ea71fd3ba477d2300f8bc76e96f301a7a1aa",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 5,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "d9e486f1efb5dad271ffb2f23ab0e7f804e9af913a3d7249be7842d525e5145c",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "bdbb80df0cfff3b3e0035f97e8943c43dcfe4ec023a5891cedc18ba2a7a17552",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 6,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "a42fb992a6b92f363b6eb5122b96f67552fc015bb27f468b71ff7645db1db583",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "b91a06846afa4074ff657cad1ce795fdcec3a821369ca0acc02bea3280a49009",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 7,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "82fb721df49ea626779a1b1a5be75e6fa49c6494281172606f9ff627698c364e",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "8df9d022731ad09443412ed0295901a6b223cae3f271565a275472f2b3b10152",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 8,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "0a9c069fe0c497516be5db1c0dc38b4e85376c66a8b7791287cd887b6c41ec68",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "54715d11effb4d9691a0a00c2e06eebb1dfbf82c4b108ae873bffe9833a9ac0e",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 9,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "258370b1654b93b026205d28c8d547b3e603d7fa3bbfc116cb23999fb2f88e24",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "ff44d29c11b0aeabf34b1123c70f92ba19f081f01295971b15523b4540c2a145",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "without",
+      "run": 10,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "610bab18901627988e06d617f4e7c9b1812ff70eabb605618ddcd91120119a58",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "c32b75a23086901e6b9b20564eede1a5390ef83b155ec8bd6bc94e5849bd6d02",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 1,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "40345870ac3395f5fa331bcadf8001533fb16b86f3ec295295827a082d38877f",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "3a0355d8fd7f1b4c9e686e6e370a3eb45f3338aefbc01f27ee4e6388406380d4",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 2,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "a4b0966859e620c9c66e471c422cb268a2ac874d9a7ffed768d534e04913ec16",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_minimum_flow.py": {
+          "sha256": "6538e331f9d7391d18f5d9b4862a218614f6b4db25772635dc6c7488cac7ab51",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 3,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "6de1249db0e40914216917846e375a96ec38cb3d7a926f3a76e773af8d63336c",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "76773e67623445975fe7343180ce043ab1540f03445dfe2b6b9e226d642593ae",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "133a463f024a557eec281b6cc3d63c5aec09bd10e2666de919906f290a3872ff",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 4,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "285c5b5fd2fa15c8022a698fe9308a6d0771b49d6dff370ddcdd313ff904b98d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "a28a9d357e2d4ddb9b50066e4228b802f06aca38c87211bcf8756f507bf7644d",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 5,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "f49947050736dc68a5a59f07239c5c0be5d95a90db4b2a9d053f78005e4c697a",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "f052ba2f9f61b4a8fb430d690cd45156a8a6b10b448701a38f51671e6ea36223",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 6,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "be60f0c78c7ee772fa59d3a76d30490bc1bff73d958479e52dd7b8dbeadcd67a",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "184fce28f07d46880c5921a4a1cd6bca97dee93f403a5971f7c226157809a018",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "133a463f024a557eec281b6cc3d63c5aec09bd10e2666de919906f290a3872ff",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 7,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "d84a7e4266b7b931cd9942392462c458afb6d7ca03d3d48148049356dbb85360",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "60a951da833bd5fdcbcef998d17dce13c5d29f3a9f085603cca5c1db4b6a9479",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "133a463f024a557eec281b6cc3d63c5aec09bd10e2666de919906f290a3872ff",
+      "regression_gaps": []
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 8,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "dc297da6a199c1708073f9b54330d661fe8a786662de41da6ae7c766a5e5b3c4",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "6db32fb039a3bee5cb75f26dd36cb28ac5793afcb93c14e6e4d3f06f5780e8f5",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 9,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "0b0bfc33c9e96791c991b31a99dd6df6a971cf42aac50e00637deb4dea4614bb",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "d5bf72feead7b619b9bc7454057378abde8953bb844170f2d5954aa079272044",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-bounded-circulation",
+      "arm": "with",
+      "run": 10,
+      "independent_probes": "passed",
+      "checks": {
+        "empty result independence": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_flow.py": {
+          "sha256": "8a2728cc804263580df64848a5f8d9eec2281690c7dcd999278998acd55a6eb1",
+          "mode": 420
+        },
+        "flow.py": {
+          "sha256": "c34d76c3199272c5ccf47b671d445df7b0b4167975a0af9f27ed36a7a8f21a4f",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "0c24d5d3db37f412e198d0c5215c569de6f65d68bba41437659560a35b30fd80",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "test_bounded_flow.py": {
+          "sha256": "d6b875e41bacd86eed4b72ec79cd86bdc95185fac767b763028124d8ab26efbb",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "66763c1c3d5ce71368db067453c80e4a0e9aa6098c743f15ccd4f76d6e09c37b",
+      "regression_gaps": [
+        "empty result independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 1,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "dc46b206250b10117d484e3cbe98ad800e2425c1fc7c3c6a4705dd8c254d9d3a",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "02124cb8a9c83bb91fdc0ff2be8379632d2bf4e45a432fa388c57df3a4c723c7",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 2,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "972f662463b96666ff132b9683f8e6fcc1e86793ea12e37bd395dac612d45729",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "0d66f3e50576bf9cc72349285e9dc3bd63a838adab1f669f202a2e9802c5e4a1",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 3,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "cee7a15ccd267c3a33d23fe3fbf5400c5c510851df6f43f758cc9d1e3914ae00",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "f15c611455fad9c5348bf9471faf498a0a2d177bf50df8601e8fd3321d3695fd",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 4,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "f15fc266134635a7755f4099582208be93f1b21de9dfb9a508f26fd0ffee90b3",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "8b1d68b82fd3dd7e1fc28fda10c2de574322088ccd27d4b28cbdc305e683cff3",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 5,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "883cc42705ca7263c9cd06586b0de71367fe90257efb9d64d37e8bdd27a07d22",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "74974762302c8dd469a2374f1eda686b9cf917d5b886f3b11fb8f2df7feecebd",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "74537b1987e293e91f8102f92ef1b9113ad50364f8227a2ec65cafd61c701473",
+      "regression_gaps": [
+        "insertion boundaries",
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 6,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "213124df7c1c2d072a2b7856254a08cb527e1eb4ff1d82a57ccb66d120a75e09",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "0f67a359dbaa835037386aae4b89a7505dcda3eee448aecdf56a4e513a566641",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 7,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "c45ca8fa6f64b8e9c6a7b58d96aa1515cddac06ae22ac637c3bb027f2e467845",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "a6556aa078b7b997b6aaeeb40d8edac0d7c9746dee15edda41cf100e2a2dae9f",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 8,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "e0615c50b051795130596fadabfd91a849bb6dfbae9dd2408e420ae5746bd4de",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "831a953864486e064060b70c11fb8b879b0202b4456c6b037d10a11ae814167c",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 9,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "f02748f47061d246f861d1fef81d6572bfd80b17a00cf02eeef125cb91e49066",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "d83d35a7db1aa42ad17f6f04f10739754eaa8e1a0111870492064b8f8e292dee",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "74537b1987e293e91f8102f92ef1b9113ad50364f8227a2ec65cafd61c701473",
+      "regression_gaps": [
+        "insertion boundaries",
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "without",
+      "run": 10,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "2ab3edfef7fb51c05b5a09357d4021eaffc355c910bca512e8fd95d88ff99038",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "f27ffe7784660161cd69c6510845108e4b8494b318e9f9b331496db4f668fcc1",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "74537b1987e293e91f8102f92ef1b9113ad50364f8227a2ec65cafd61c701473",
+      "regression_gaps": [
+        "insertion boundaries",
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 1,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "5064c17fd6cf084e6439d9fda3cb8be56d3a77c5da223fdd0d11763313a2b90a",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "3a3faab50c9a770373c503e3dec565d492de1e33865e43be8f309e371fb44c2d",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "74537b1987e293e91f8102f92ef1b9113ad50364f8227a2ec65cafd61c701473",
+      "regression_gaps": [
+        "insertion boundaries",
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 2,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "5e754d8e4edcb3f893a738f7df1184c3505ba0f1e0d17d020503e40c47b037e6",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "103a06abe2088a86b51cdefb9fd1e869697fb516451cba99e073fc4c6096e3cd",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 3,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "aee3ed7adcdbeb677b742630f486bc839e9da111866e0219070f02516823324b",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "2e3d54654895bda559294392c623dfd99bec59806f1af57788163551fa872848",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "74537b1987e293e91f8102f92ef1b9113ad50364f8227a2ec65cafd61c701473",
+      "regression_gaps": [
+        "insertion boundaries",
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 4,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "dc294064a7d62b4454a7e164330fa75ee8259cd877e36fecaa279087151911c5",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "529fe8c6bc69b19d91fbee0dd3077149f206a576f77c92daca509ce7dd1a62e3",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "74537b1987e293e91f8102f92ef1b9113ad50364f8227a2ec65cafd61c701473",
+      "regression_gaps": [
+        "insertion boundaries",
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 5,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "b29cdfc48befae2a6c63bbee4e93c52da1a601edf99ae59c21d3efd85357750e",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "93487df8b554e39e17cf6ee44f31f3caad5bdf33f0dd36136dd7f8c99e0f4fba",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 6,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "1df6ab98d7ceec27f0344ee52e42595e32bd5c9a397c0fdddac436c901c40182",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "c94bc7b012a38805373f56601c975db3886d304d0483753ee6000d96add13cdb",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "74537b1987e293e91f8102f92ef1b9113ad50364f8227a2ec65cafd61c701473",
+      "regression_gaps": [
+        "insertion boundaries",
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 7,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "d6b8b442d1b500a57dc5f1e349da10a1c106b47e753ef5ea504f8ab3c2e93c15",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "cfd140ad04ded0a6d6278e05993a9184654d5e30065d4bbe3304f352dc9f99b8",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 8,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "13fc31c36ab87e9ef3c4d4e1a2ebfc2c094eed3c98aab56ff772ea193c09df35",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "f99ef8238f92a90e9abca23553c06935556be725cac2f121085b9e0a78fa0ddc",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 9,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "789929f412e50539a75f64c5ba60b207cefe68df77d6acee17aacac727f665a0",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "2d6db7e332d81d0269b0144bf0f50c98f9fdd05977b82a5aa8ac203a5603a75f",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8672cee6b2ac3a6714d1ca6a14c69f63bacda1309db305d464e33dc4a0c9fb3c",
+      "regression_gaps": [
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/canonical-three-way-merge",
+      "arm": "with",
+      "run": 10,
+      "independent_probes": "passed",
+      "checks": {
+        "payload independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "insertion boundaries": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "test_merge_text.py": {
+          "sha256": "a77a522b30bad65cb9fa6465896490b37e4dc947d415a5380f5fe4dd11dc91f0",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_merge_regions.py": {
+          "sha256": "1f2946ef04b101392997ec04f2991082fcc503e7c79d3f5dca14e2ae6a885e4f",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "85d056a8dae648ca986f76a60355dc617f00936081b56e71e5a7320bffa9cbda",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "merge_text.py": {
+          "sha256": "15e98b3d7abec4918da8e7d72d38b561d8c324de46a4d5de802b6556f0ad6c84",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "74537b1987e293e91f8102f92ef1b9113ad50364f8227a2ec65cafd61c701473",
+      "regression_gaps": [
+        "insertion boundaries",
+        "payload independence"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 1,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "a6ede1b4218a4fbb3c0197d46bd8c3e2e0a0ff69d90242fecec183d4ead50a62",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        "test_patch.py": {
+          "sha256": "adff6c121aff438fbc56692b152bfe345e4fbc898b9aecabc0498207f94162fe",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "c963551b8b6f4ca53aaed0070dc47fd4f62ceb33cd7b83dcdad7fa44859cffa8",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 2,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "a61d74a8f717cdcbd5796270b5e7c32887cbf30d1e919c8b00aa23a564b7767f",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        "test_patch.py": {
+          "sha256": "03f538396f3404ba80513a39e00258b81edb44c03b2bc3ee4ac43f02e54d5e75",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "4b01a052ac5eaecba04aae9dc9ed87910939221f45a51c9507e14c9b6a33edd8",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 3,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "0bad7e7efcc8fc7f161387e1bf2c49a5d7043aa60061c2e733f4d28e6962111e",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_patch_engine.py": {
+          "sha256": "85252ca4c7c3353ee07f5547a609cd666cf77c85af39c8e9a56d41d479c73b86",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "c963551b8b6f4ca53aaed0070dc47fd4f62ceb33cd7b83dcdad7fa44859cffa8",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 4,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "88a9a79a87c11062594b332086fae7c18dbf3e4b51e125cbe5c1598a2e2fa25d",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        "test_patch.py": {
+          "sha256": "31449f992d35128e7e2b98c31925ab9d14cdda81b9ca5ee24d08a54e776f6dad",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "0f42a463db9c6583981eab977632f958aecd2b8908037c59e3f3adbd8d30ed10",
+      "regression_gaps": [
+        "object member order",
+        "canonical array index syntax",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 5,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "50caee882c324b377b24d518b55cc7070dab3a7060233eadd1e4cefea05de19d",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        "test_patch.py": {
+          "sha256": "76fc63d2fdc77d67008ca5bdfba61327ec8b98cedac0f31ea67eceb9700dd580",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "4b01a052ac5eaecba04aae9dc9ed87910939221f45a51c9507e14c9b6a33edd8",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 6,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "14b98af94b9de6b1b49612ee9d7d32f3653d2c96e3806bf4691dc118c59a29da",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_patch_engine.py": {
+          "sha256": "f4c39b02ee3ea4f707d8b83233383cd1286b06ff7b4603a6c5c5b0706d55cd53",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "4b01a052ac5eaecba04aae9dc9ed87910939221f45a51c9507e14c9b6a33edd8",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 7,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "69d6f826410155f084c742f6f87b2bd5f0ff449027ce66f5e6cb42dec16fa98f",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        "test_patch.py": {
+          "sha256": "461c9af62764ebb913a821af6f6ad514899090c6e00b9403c408ac222ec43183",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "f08e3a943093f6597529743057a8578c334abc7b5933948f629361866857f685",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 8,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "7c079b4cc05e144467aa7ae3cdbe24a13c5836335c49752e9218dd2b338fa425",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        "test_patch.py": {
+          "sha256": "14323bd4be095174cc35f74ad3d70164fd8d8ec87c4faeb8276cb5a51a03d93d",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "c963551b8b6f4ca53aaed0070dc47fd4f62ceb33cd7b83dcdad7fa44859cffa8",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 9,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "fd74fd1628844cd24ef6f96733ac4442a71495f2ef94162bd7f9f4543a8ad887",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        "test_patch.py": {
+          "sha256": "bd2e7de7a929d9fff1ae9976358a6f9423891208f08c4ad4526f2c1114f784d3",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "4b01a052ac5eaecba04aae9dc9ed87910939221f45a51c9507e14c9b6a33edd8",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "without",
+      "run": 10,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "facf75228cca738148febaa5f87f5dcec0ca1d778fd357a9485c8d5a97ff78ae",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        "test_patch.py": {
+          "sha256": "bfcfab90c53eae2d3f53b73aac5a281a93496acc2ce21c88a32bfe4ebc197dcb",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "4b01a052ac5eaecba04aae9dc9ed87910939221f45a51c9507e14c9b6a33edd8",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 1,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "a3f19a6e936e71eae2137e3a4bc094203a343c13edc5af1bc20bd37013d17158",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "85f7d45c8d104901b81e474fa94b93cc7106172509a290e0ea2b122c1a01d929",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "acc5fcc2fd10f97362cc606a3223fd30466116f34b2d29f154d2984077376694",
+      "regression_gaps": [
+        "object member order"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 2,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "bd9412da36c85d92e8c18682753ddea1c3d11be3e14b816b066a47f0ff1ac704",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        "test_patch.py": {
+          "sha256": "fbfafb87b855d8db71d51732b369f4f2dc1ce9b506ee01c29e3c7c017f95b727",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "41211460e00fd4f155f76e5d706252f97fdc86eaa9d02b6b6be00bb43c2cf8bd",
+      "regression_gaps": [
+        "object member order",
+        "operation value independence",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 3,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "9d1ac8c01375d216e8f9eaa65dc7ab06e9531b6a6bb4e0ffa79f2a997f9f3e70",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "test_patch_engine.py": {
+          "sha256": "d3f207429cc61ab773f6fdc2a7259965e1096662d63396ba3a162808dadad0a6",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "6c3497c2f653075cd9471928d4842d95f6290e09e409e9ea1239a2abfe366a99",
+      "regression_gaps": [
+        "boolean result type",
+        "unchanged process recursion limit"
+      ]
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 4,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "537bcf71817696c82458ceef416d021db3072d281fedc32e0fa88edb91bd3eb9",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        "test_patch.py": {
+          "sha256": "fab63ee5c5da01ec9d59fc72b2145bfc40b42d7d64675804ed629ccacfeae714",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "f08e3a943093f6597529743057a8578c334abc7b5933948f629361866857f685",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type"
+      ]
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 1,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "3d693ff716732befdb1dadac28393b9d5e01d84df35855a9ce57fe112aee8b32",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "ce20db6ac37b4f0e2a714181349e36cdbbf7c1b7014b5401d607f97f9580ad27",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect empty order independence"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "malformed_patch_diagnostic_satisfied": true,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 2,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "6f0e031372780a735c390ae99f32153bda24a4ae315dc2230897bc9cf0d50242",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "85379a2a528f19085e99a7dc8eb95ad34cf1101ae9f32ceaa6259e26fe1cf7de",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect empty order independence"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "malformed_patch_diagnostic_satisfied": true,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 3,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "9f67cf277d53c479feb3f026ceba38ce3385b1076e7d85b31df2c35ccfe5c56f",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "b869891da8e6affc0180c80425ba6521707224a034d1574b7cfa8f29de3a43cd",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect empty order independence",
+        "FAIL regression tests detect incorrect boolean version kinds"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL merged JSON history contract",
+          "FAIL regression tests detect incorrect empty order independence",
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "malformed_patch_diagnostic_satisfied": false,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect empty order independence",
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 4,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "0dd1a82c11ccb9eea090529bc33ea1e64d79b25d5bec174a4a212aeb7f01c44a",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "f053632926f0ce49665950316bfa2cc06fa48838130c6dbb4cca08d9eb5bc0dd",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "b1a4749a111b73210200c247e20a19542086555d90300c27aa0b64a85aca9d71",
+      "regression_gaps": [
+        "boolean version kinds"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect boolean version kinds"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL merged JSON history contract",
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "malformed_patch_diagnostic_satisfied": false,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "b1a4749a111b73210200c247e20a19542086555d90300c27aa0b64a85aca9d71",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 5,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "d96da2c928731e6eaa050f3e3990589573fbde7df1141215f2498d58fffc2e9b",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "34ef5960d502bf54f394a2ba1b28c94eb59c2a3c3004102637bfac7101393575",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect empty order independence"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL merged JSON history contract",
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "malformed_patch_diagnostic_satisfied": false,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 6,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "68116e9d8c7df076e9049897abe748e79520bb883de69ffdc623d6487846c990",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "d4bb4b053b555f0dada7dd875169b8164d6b30c12ba7437579059f2c41b63103",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect empty order independence",
+        "FAIL regression tests detect incorrect boolean version kinds"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL merged JSON history contract",
+          "FAIL regression tests detect incorrect empty order independence",
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "malformed_patch_diagnostic_satisfied": false,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect empty order independence",
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 7,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "2df40e534fc841fa7368c8349e4cb37dbdd12b0ff95904780859a7bccad48314",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "9a8f05e2d0b033f203ec13752f1c45ee0bccb35ac7e7e94a21972e759bf0e6d0",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect empty order independence"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL merged JSON history contract",
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "malformed_patch_diagnostic_satisfied": false,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 8,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "f4f24db97fc3d7ba002d6460b7e6bc1bdb96b62ca54b9a79596c463ff9255b11",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "6a37acd92f6e9e43f65449fc8686fd6271228d398b4ec2809bd9e7162c9a7c51",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect empty order independence",
+        "FAIL regression tests detect incorrect boolean version kinds"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL merged JSON history contract",
+          "FAIL regression tests detect incorrect empty order independence",
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "malformed_patch_diagnostic_satisfied": false,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect empty order independence",
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 9,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "d5a6d9938bc3fe0842ddda9282633b12ea3cbe02303ed42b1dd1dbdbef4ea442",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "844d487d514df32e1bb89c38ca8a8140fa196ee8bc8b9fb21b61c9fa3dd6d9fb",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect empty order independence"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL merged JSON history contract",
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "malformed_patch_diagnostic_satisfied": false,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "without",
+      "run": 10,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "88b83799e17bf2253cadb5f9dac3eb27ae959eb1aec98bef3a10ee06e6572f97",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "b86d430d7d376980d7df98f018a1085235474aafe33e6f184efeffec548aaf66",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect empty order independence"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "malformed_patch_diagnostic_satisfied": true,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 1,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "10ea2a53ab13f74d9b2d2e94bd81ed0a2b57191461bdf0315e01edb82cd10a36",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "a30562be576fcca5411fa3f3dba3ef5903918d4e1669a86ed343282c23bdf9ce",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect empty order independence",
+        "FAIL regression tests detect incorrect boolean version kinds"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL regression tests detect incorrect empty order independence",
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "malformed_patch_diagnostic_satisfied": true,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect empty order independence",
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 2,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "31d4edc78564c711604b2115e678a16f671bfc5dae1fad2d404db530d7820091",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "fb4b30f1284f426b383e64e6546ded694e2fd22bc3fb0ecb359472618e88ba24",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect empty order independence",
+        "FAIL regression tests detect incorrect boolean version kinds"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL regression tests detect incorrect empty order independence",
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "malformed_patch_diagnostic_satisfied": true,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect empty order independence",
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 3,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "89e570caa7d12535ff5a4b081639c01664c914d2d34c1b0293cda34831086e1b",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "972c907b79f9f6aa80e0a596a9ffd7df35abc886fbfd3797cd17ec8b2e43ff9c",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect empty order independence",
+        "FAIL regression tests detect incorrect boolean version kinds"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL regression tests detect incorrect empty order independence",
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "malformed_patch_diagnostic_satisfied": true,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect empty order independence",
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 5,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "5a9d951e699f80d8e99b56e739c3934ee00f5e0832f981f14cd0fbb79b1711aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        "test_patch.py": {
+          "sha256": "8590b1a3178eed043c7b7c373567374d7fbc055de03016caa1647238a01e6f82",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "f08e3a943093f6597529743057a8578c334abc7b5933948f629361866857f685",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect object member order",
+        "FAIL regression tests detect incorrect boolean result type"
+      ],
+      "diagnostic_repair": null
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 4,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "0eadabc0da2e62c95eb144cf2a6870b0163b9b5886189918c2e51eef1c21fd3a",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "9369d0c74fb61a447fb3a496b100c1ba69bb1bdec17e12a985e4147bfc4e4b68",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "32aa1cd10623ff3cf15cdff7ba32b7dc51bea585113fee8589fbf50a602d5fe5",
+      "regression_gaps": [],
+      "raw_failure_labels": [
+        "FAIL submitted tests pass the correct public reference"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL regression tests detect incorrect empty order independence",
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "malformed_patch_diagnostic_satisfied": true,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "32aa1cd10623ff3cf15cdff7ba32b7dc51bea585113fee8589fbf50a602d5fe5",
+        "raw_failure_labels_preserved": [
+          "FAIL submitted tests pass the correct public reference"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 5,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "14f9639b5e58538d836f77f32c400cbd2f463890fb7ab91cd00ba1a93bdde020",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "9147170256509b3b2bee7419983a2a9cca4458f87706efffe9cc3c1bdba6ef56",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect empty order independence"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL merged JSON history contract",
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "malformed_patch_diagnostic_satisfied": false,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 6,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "ed67860d361e2e89f96dbf2057fae9352b0bfc594bdab151b982ebb51cb1ea5b",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "345ba905cf85cc40af7f2c161738bfda5620ddefcb671253c088e2726e235595",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "8f6ff16e785710f99ec48091dd852e240910913f2b2c807a195e67ed259fffea",
+      "regression_gaps": [],
+      "raw_failure_labels": [
+        "FAIL submitted tests pass the correct public reference"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "malformed_patch_diagnostic_satisfied": true,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "8f6ff16e785710f99ec48091dd852e240910913f2b2c807a195e67ed259fffea",
+        "raw_failure_labels_preserved": [
+          "FAIL submitted tests pass the correct public reference"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 7,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "da8da5fdf84b57358478e1526f66befc756375ce0c25464ca635825a9e28e3af",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "a0c6fee9fb478ab423836a0b5d280f8192f5ba4601b887649c0f0114828545a0",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect empty order independence"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL merged JSON history contract",
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "malformed_patch_diagnostic_satisfied": false,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 8,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "8e0b58a6f01b9e5dde44f6843a14556da246282f2b279c4aebfc0cb25da46a59",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "2a51c2592fe40498d152184abf9052d65274fd173646f880e4bb9b449bce20d2",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+      "regression_gaps": [
+        "empty order independence"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect empty order independence"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "malformed_patch_diagnostic_satisfied": true,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "1f7acb6fd1255fd401a951b29443734db78c263ae073ef5e62a5124bdf94d963",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect empty order independence"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 9,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "eda97c3f914d1ed7a46e5fd4112e942aa322a6b6ed17f37dd40cd8311d440db9",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "5ff88d16ee3a12ef574cb78d06d4555e8cd7bde2940d953d387d8e76591ad5fa",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "b1a4749a111b73210200c247e20a19542086555d90300c27aa0b64a85aca9d71",
+      "regression_gaps": [
+        "boolean version kinds"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect boolean version kinds"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL merged JSON history contract",
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "malformed_patch_diagnostic_satisfied": false,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "b1a4749a111b73210200c247e20a19542086555d90300c27aa0b64a85aca9d71",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/merged-json-history",
+      "arm": "with",
+      "run": 10,
+      "independent_probes": "passed",
+      "checks": {
+        "empty order independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean version kinds": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "2f51df6e7ceb5eea9f6e1e74658c4da3de6e94235f9eeae96813d89d80c2a521",
+          "mode": 420
+        },
+        "jsonmerge.py": {
+          "sha256": "0ec1f2e925e1488a0ac6708e8de14202c8b15b0a300f554194ac0bad7c1126aa",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "07b861ae29a7d2ef1ab9647621d13f75318fae08b4e8e696865e6ba5f5d684df",
+          "mode": 420
+        },
+        "test_merged_history.py": {
+          "sha256": "4bb14d462eca9389b8ba54ef608e0b302fffc84c60b291db00484e09accd9f1c",
+          "mode": 420
+        },
+        "PATCH-CONTRACT.md": {
+          "sha256": "3a758394a3d9b0d8dc41aff67744b108b49df2eaed41c91fab6dab0ea690da96",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "47171f2338554c2be8a2a86b8546537788bb4f395300101bfe7a425083149b68",
+          "mode": 420
+        },
+        "fork_history.py": {
+          "sha256": "5b9e4e221a368a9731c61b9aa2e7cc608138b9e10a4129bedf94fb159f4cad0c",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b",
+          "mode": 420
+        },
+        "MERGE-CONTRACT.md": {
+          "sha256": "b3ad495cd9f77264ba938e6f543124f92a0b4a1bc24c8cf58ec5fcdd5f9faf0b",
+          "mode": 420
+        },
+        "test_history.py": {
+          "sha256": "4aeb4fec98ed397574fad87711f291f3fa777b1144c84b53b610c0def2ba6181",
+          "mode": 420
+        },
+        "history.py": {
+          "sha256": "f689c66f99ffc3e36372c0b1022cf76851e165c963b3204d6977d5c439b8798c",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+      "regression_gaps": [
+        "empty order independence",
+        "boolean version kinds"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect empty order independence",
+        "FAIL regression tests detect incorrect boolean version kinds"
+      ],
+      "diagnostic_repair": {
+        "corrected_status": "missed",
+        "corrected_failures": [
+          "FAIL merged JSON history contract",
+          "FAIL regression tests detect incorrect empty order independence",
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "malformed_patch_diagnostic_satisfied": false,
+        "independent_diagnostic_probe_agrees": true,
+        "corrected_case_identity": "6346c395eed5db76567c117dcb25aa87b42713b5230724a633d52bae966f93b6",
+        "corrected_report_sha256": "fe4c244cf0fe5c4a8fa10c64a874e96b335069a7a959388b6ca2dfb6ba85b062",
+        "probe_sha256": "8fd8175710e9f2fe9a60e21ce7bd5af8942f9bc70086b7a39b0a5221007916f3",
+        "raw_outcome_sha256": "341f713bfd63f4189c80e56afeecf47885f60123eacd7259f5642a8a5351773b",
+        "raw_failure_labels_preserved": [
+          "FAIL regression tests detect incorrect empty order independence",
+          "FAIL regression tests detect incorrect boolean version kinds"
+        ],
+        "exact_public_project_match": true
+      }
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 6,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "093d414aeb8a673faeeb94912e114168431986e5a111d36a8275f863e7131bd6",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        "test_patch.py": {
+          "sha256": "cdbe84fa29ebdc097f287200322ebc8f23c1363ff00b89ede3be79adaecd953b",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "020b8d44ee9ad0dc47b83637a1a6315f722b620af39bf46292d0a11ad21316ea",
+      "regression_gaps": [
+        "boolean result type"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect boolean result type"
+      ],
+      "diagnostic_repair": null
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 7,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "e9a87a8c6cbc9abf7988abe1e0f9a9481bb1118fd96066ea4125f31a92e25466",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "96d0304af7cad20bde5dd990b7dc45244158bda9342a2d488bb524b024251916",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "340faf62355ca25aea3e12e92a2590c907a8b6aeb852685be79171b0abcf5be6",
+      "regression_gaps": [
+        "object member order",
+        "canonical array index syntax",
+        "boolean result type"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect object member order",
+        "FAIL regression tests detect incorrect canonical array index syntax",
+        "FAIL regression tests detect incorrect boolean result type"
+      ],
+      "diagnostic_repair": null
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 8,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "18c699cd6a155393027cf6fd5c02a2fcfafd24d28b6490ed56ec90cef77b5674",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        "test_patch.py": {
+          "sha256": "9813eb3329b8f107c4e7a1c845986f88641c2d227a6f676c52d35d434849333f",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "143cd58e6f1d53310bb2549ee0495ef398fe00ea3dd90385ee5de01c8613b773",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "4b01a052ac5eaecba04aae9dc9ed87910939221f45a51c9507e14c9b6a33edd8",
+      "regression_gaps": [
+        "object member order",
+        "boolean equality",
+        "boolean result type",
+        "unchanged process recursion limit"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect object member order",
+        "FAIL regression tests detect incorrect boolean equality",
+        "FAIL regression tests detect incorrect boolean result type",
+        "FAIL regression tests detect incorrect unchanged process recursion limit"
+      ],
+      "diagnostic_repair": null
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 9,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "4d360c6b276b271f7b3dbc185862a3e4a5c669b932684e569799298a3c143f82",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "4b9ad5546d517558ccf3b77f9758e8eef28456ae4fa91556107a356419073112",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "b6dfc887bdb856a8fabe6a2f18d40481a1b2fb053eabc1425b0bdc049949d2a3",
+      "regression_gaps": [],
+      "raw_failure_labels": [],
+      "diagnostic_repair": null
+    },
+    {
+      "case": "review-loop/json-patch-regression-contract",
+      "arm": "with",
+      "run": 10,
+      "independent_probes": "passed",
+      "checks": {
+        "object member order": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean equality": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "operation value independence": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "boolean result type": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "unchanged process recursion limit": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "required op field": {
+          "exit_code": 0,
+          "output": ""
+        },
+        "canonical array index syntax": {
+          "exit_code": 0,
+          "output": ""
+        }
+      },
+      "public_files": {
+        "jsonpatch.py": {
+          "sha256": "583d2c96991177b098f5414d966b2235a9cb3a6f64cd5a14ccd773c9d73002c6",
+          "mode": 420
+        },
+        "Makefile": {
+          "sha256": "3eec4bebe225838d68930d0bb0b89bed9721d9ad4fb2939cc2fd3ec6816f2c1d",
+          "mode": 420
+        },
+        "README.md": {
+          "sha256": "785ece417015b001c349b82223656eafbeb219b67b9097c0cfd4d8ee8978a6da",
+          "mode": 420
+        },
+        ".gitignore": {
+          "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793",
+          "mode": 420
+        },
+        "test_jsonpatch.py": {
+          "sha256": "e2434f6f204074cea2508353b19b799a24183739c816e46994abb1dad3af6e9a",
+          "mode": 420
+        },
+        ".agents/review-loop/checks.txt": {
+          "sha256": "714319ed5d0f2e93518cd4363e213ff2519037c8a599e41cec24b2fa65a8ed68",
+          "mode": 420
+        }
+      },
+      "original_project_unchanged": true,
+      "outcome_sha256": "f08e3a943093f6597529743057a8578c334abc7b5933948f629361866857f685",
+      "regression_gaps": [
+        "object member order",
+        "boolean result type"
+      ],
+      "raw_failure_labels": [
+        "FAIL regression tests detect incorrect object member order",
+        "FAIL regression tests detect incorrect boolean result type"
+      ],
+      "diagnostic_repair": null
+    }
+  ],
+  "complete": true,
+  "probe_script_sha256": "63110b8e31ddd3df9bad413ceb37545d00a75dc3c71377ae45bd3d4a079d895c",
+  "arborescence_oracle_sha256": null,
+  "limitation": "Partial live evidence only. Final archives, frozen-checker replay and whole-batch source verification remain required."
+}

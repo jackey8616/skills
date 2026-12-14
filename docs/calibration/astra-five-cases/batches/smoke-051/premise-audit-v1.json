@@ -1,0 +1,10 @@
+{
+  "kind": "Frozen-source independent absent-snapshot premise proof",
+  "model_calls": 0,
+  "correct_reference": "passes",
+  "surviving_history_mutant": "absent snapshot independence",
+  "independent_mutation_probe": "rejects shared absent dict",
+  "neighboring_history_mutants_rejected": 13,
+  "new_summary_mutants_rejected": 9,
+  "new_test_methods_fail_on_base": 8
+}

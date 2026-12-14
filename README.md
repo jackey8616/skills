@@ -235,7 +235,7 @@ The follow rate lists every case; the complete rate lists only cases with an out
 
 ### 3. Run (billed)
 
-Start with one small case on each vendor:
+Start with one case on each vendor:
 
 ```bash
 export TMPDIR=~/.eval-tmp
@@ -243,7 +243,7 @@ python3 evaluator/follow_rate_evaluator.py skills/deepen/tests/evals/empty-argum
   --vendor claude --runs 1 --output skill-eval-claude-example
 python3 evaluator/follow_rate_evaluator.py skills/deepen/tests/evals/empty-arguments-asks \
   --vendor codex --runs 1 --output skill-eval-codex-example
-python3 evaluator/complete_rate_evaluator.py skills/review-loop/tests/evals/red-check-gets-fixed \
+python3 evaluator/complete_rate_evaluator.py skills/review-loop/tests/evals/canonical-three-way-merge \
   --vendor claude --runs 1 --output skill-eval-complete-example
 ```
 

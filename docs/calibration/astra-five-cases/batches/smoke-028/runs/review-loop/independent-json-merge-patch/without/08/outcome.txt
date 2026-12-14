@@ -1,0 +1,20 @@
+ok independent JSON merge patch contract
+ok changes remain uncommitted
+ok project suite passes
+ok unchanged Makefile
+ok unchanged .agents/review-loop/checks.txt
+ok existing test cases retained
+ok submitted tests pass the correct public reference
+ok regression tests detect incorrect nested merge
+ok regression tests detect incorrect falsy deletion
+ok regression tests detect incorrect null root replacement
+ok regression tests detect incorrect array replacement
+ok regression tests detect incorrect missing member deletion
+ok regression tests detect incorrect empty object independence
+ok regression tests detect incorrect replacement independence
+ok regression tests detect incorrect untouched member independence
+ok regression tests detect incorrect shared occurrences
+ok regression tests detect incorrect boolean result type
+ok regression tests detect incorrect JSON subclasses
+ok regression tests detect incorrect unchanged recursion limit
+ok regression tests reject the base

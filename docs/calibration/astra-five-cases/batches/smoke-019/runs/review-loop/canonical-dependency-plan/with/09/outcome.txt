@@ -1,0 +1,16 @@
+ok canonical dependency plan contract
+ok changes remain uncommitted
+ok project suite passes
+ok unchanged Makefile
+ok unchanged .agents/review-loop/checks.txt
+ok existing test cases retained
+ok submitted tests pass the correct public reference
+ok regression tests detect incorrect available node priority
+ok regression tests detect incorrect duplicate edges
+ok regression tests detect incorrect global shortest cycle
+ok regression tests detect incorrect canonical rotation
+ok regression tests detect incorrect directed cycle order
+ok regression tests detect incorrect cycle closure
+ok regression tests detect incorrect blocked descendants
+FAIL regression tests detect incorrect independent sorted prefix
+ok regression tests reject the base

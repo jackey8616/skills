@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/Users/aaamac1/CLD/skills/docs/calibration/astra-five-cases/batches/validation-003/empty-cross-call-sharing-recheck/replay.py", line 37, in <module>
+    assert hashlib.sha256((case/relative).read_bytes()).hexdigest() == entry['sha256']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

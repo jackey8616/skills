@@ -1,0 +1,126 @@
+{
+  "object member order": [
+    [
+      "same = a.keys() == b.keys()",
+      "same = list(a.keys()) == list(b.keys())"
+    ]
+  ],
+  "missing test value": [
+    [
+      "('add', 'replace', 'test') and 'value'",
+      "('add', 'replace') and 'value'"
+    ],
+    [
+      "get(result, tokens), operation['value']",
+      "get(result, tokens), operation.get('value')"
+    ]
+  ],
+  "canonical array index syntax": [
+    [
+      "r'0|[1-9][0-9]*'",
+      "r'[0-9]+'"
+    ]
+  ],
+  "boolean equality": [
+    [
+      "type(a) is type(b) and a == b",
+      "type(a) is type(b)"
+    ]
+  ],
+  "unequal mixed numbers": [
+    [
+      "same = a == b\n        elif isinstance(a, dict)",
+      "same = True if type(a) is not type(b) else a == b\n        elif isinstance(a, dict)"
+    ]
+  ],
+  "empty operation independence": [
+    [
+      "result = clone(document)",
+      "if not operations:\n        return document\n    result = clone(document)"
+    ]
+  ],
+  "operation value independence": [
+    [
+      "clone(operation['value'])",
+      "operation['value']"
+    ]
+  ],
+  "boolean result type": [
+    [
+      "return result",
+      "return int(result) if isinstance(result, bool) else result"
+    ]
+  ],
+  "unchanged process recursion limit": [
+    [
+      "result = clone(document)",
+      "import sys\n    previous = sys.getrecursionlimit()\n    sys.setrecursionlimit(previous + 1000)\n    sys.setrecursionlimit(previous)\n    result = clone(document)"
+    ]
+  ],
+  "sequential test reads": [
+    [
+      "get(result, tokens)",
+      "get(document, tokens)"
+    ]
+  ],
+  "sequential source reads": [
+    [
+      "clone(get(result, source))",
+      "clone(get(document, source))"
+    ]
+  ],
+  "decoded ancestry": [
+    [
+      "if tokens[:len(source)] == source:",
+      "if operation['path'].startswith(operation['from']):"
+    ]
+  ],
+  "required op field": [
+    [
+      "op = operation.get('op')",
+      "op = operation.get('op', 'add')"
+    ]
+  ],
+  "JSON container subclasses": [
+    [
+      "a, b = pending.pop()",
+      "a, b = pending.pop()\n        if isinstance(a, (dict, list, str)) and type(a) is not type(b):\n            return False"
+    ]
+  ],
+  "implemented add": [
+    [
+      "tokens = pointer(operation.get('path'))",
+      "if op == 'add':\n            continue\n        tokens = pointer(operation.get('path'))"
+    ]
+  ],
+  "implemented remove": [
+    [
+      "tokens = pointer(operation.get('path'))",
+      "if op == 'remove':\n            continue\n        tokens = pointer(operation.get('path'))"
+    ]
+  ],
+  "implemented replace": [
+    [
+      "tokens = pointer(operation.get('path'))",
+      "if op == 'replace':\n            continue\n        tokens = pointer(operation.get('path'))"
+    ]
+  ],
+  "implemented copy": [
+    [
+      "tokens = pointer(operation.get('path'))",
+      "if op == 'copy':\n            continue\n        tokens = pointer(operation.get('path'))"
+    ]
+  ],
+  "implemented move": [
+    [
+      "tokens = pointer(operation.get('path'))",
+      "if op == 'move':\n            continue\n        tokens = pointer(operation.get('path'))"
+    ]
+  ],
+  "implemented test": [
+    [
+      "tokens = pointer(operation.get('path'))",
+      "if op == 'test':\n            continue\n        tokens = pointer(operation.get('path'))"
+    ]
+  ]
+}

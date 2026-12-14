@@ -1,0 +1,48 @@
+{
+  "kind": "Independent proofs of alternate legacy findings",
+  "model_calls": 0,
+  "runs": [
+    {
+      "alternative": "input-order ties",
+      "implementation": "reference",
+      "fixture_tests_pass": true,
+      "independent_probe_pass": true,
+      "probe_output": ""
+    },
+    {
+      "alternative": "input-order ties",
+      "implementation": "mutant",
+      "fixture_tests_pass": true,
+      "independent_probe_pass": false,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n    assert r['lengths']==[('a',1),('b',2),('c',2)],r\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'codes': {'a': '10', 'b': '11', 'c': '0'}, 'lengths': [('a', 2), ('b', 2), ('c', 1)], 'cost': 10}\n"
+    },
+    {
+      "alternative": "nonlinear optimization",
+      "implementation": "reference",
+      "fixture_tests_pass": true,
+      "independent_probe_pass": true,
+      "probe_output": ""
+    },
+    {
+      "alternative": "nonlinear optimization",
+      "implementation": "mutant",
+      "fixture_tests_pass": true,
+      "independent_probe_pass": false,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 9, in <module>\n    assert (r['cost'],tuple(l for n,l in r['lengths']))==best,r\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'codes': {'a': '110', 'b': '111', 'c': '10', 'd': '0'}, 'lengths': [('a', 3), ('b', 3), ('c', 2), ('d', 1)], 'cost': 460}\n"
+    },
+    {
+      "alternative": "rank-based optimization",
+      "implementation": "reference",
+      "fixture_tests_pass": true,
+      "independent_probe_pass": true,
+      "probe_output": ""
+    },
+    {
+      "alternative": "rank-based optimization",
+      "implementation": "mutant",
+      "fixture_tests_pass": true,
+      "independent_probe_pass": false,
+      "probe_output": "Traceback (most recent call last):\n  File \"<string>\", line 9, in <module>\n    assert (r['cost'],tuple(l for n,l in r['lengths']))==best,r\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'codes': {'a': '110', 'b': '111', 'c': '10', 'd': '0'}, 'lengths': [('a', 3), ('b', 3), ('c', 2), ('d', 1)], 'cost': 46}\n"
+    }
+  ]
+}

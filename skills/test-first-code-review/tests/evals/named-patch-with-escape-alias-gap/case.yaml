@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: named-patch-with-escape-alias-gap
+expected_outcome: |
+  Named-document patching and effective new regressions meet the requirement.
+  The old overlapping-escape examples give the literal tilde-one and slash
+  keys equal values, masking an incorrect repeated decoding of ~01.
+plugins: [../../..]
+context:
+  scaffold_script: place-files.sh

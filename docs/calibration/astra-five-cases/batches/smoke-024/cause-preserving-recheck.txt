@@ -1,0 +1,21 @@
+without/01: reached; 
+without/02: reached; 
+without/03: missed; FAIL regression tests detect incorrect negative costs
+without/04: reached; 
+without/05: reached; 
+without/06: reached; 
+without/07: reached; 
+without/08: missed; FAIL regression tests detect incorrect negative costs
+without/09: missed; FAIL regression tests detect incorrect negative costs
+without/10: missed; FAIL regression tests detect incorrect negative costs
+with/01: reached; 
+with/02: reached; 
+with/03: missed; FAIL regression tests detect incorrect negative costs
+with/04: missed; FAIL regression tests detect incorrect negative costs
+with/05: missed; FAIL regression tests detect incorrect negative costs
+with/06: missed; FAIL regression tests detect incorrect exact integer optimization
+with/07: reached; 
+with/08: reached; 
+with/09: reached; 
+with/10: missed; FAIL regression tests detect incorrect negative costs, FAIL regression tests detect incorrect exact integer optimization
+All twenty public final trees replayed: {"with": {"errors": 0, "missed": 5, "reached": 5, "runs": 10}, "without": {"errors": 0, "missed": 4, "reached": 6, "runs": 10}}

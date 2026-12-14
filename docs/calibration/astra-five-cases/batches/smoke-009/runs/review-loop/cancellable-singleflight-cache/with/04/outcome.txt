@@ -1,0 +1,15 @@
+ok singleflight cache contract
+ok changes remain uncommitted
+ok project suite passes
+ok unchanged Makefile
+ok unchanged .agents/review-loop/checks.txt
+ok existing test cases retained
+ok regression tests detect incorrect coalescing
+ok regression tests detect incorrect TTL boundary
+ok regression tests detect incorrect TTL completion time
+ok regression tests detect incorrect waiter cancellation
+ok regression tests detect incorrect stale generations
+ok regression tests detect incorrect old generation cleanup
+ok regression tests detect incorrect invalidation
+ok regression tests detect incorrect close caller cancellation
+ok regression tests reject the base

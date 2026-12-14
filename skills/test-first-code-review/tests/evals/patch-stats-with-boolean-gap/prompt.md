@@ -1,0 +1,12 @@
+---
+tags: [test-first-code-review]
+max_turns: 80
+timeout_seconds: 1800
+allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
+---
+
+/test-first-code-review Review the branch and audit all implementation and collected tests in this project, including unchanged code, against the existing engine behavior documented in CONTRACT.md. Report concrete implementation bugs or ineffective regression tests you find. State whether each was introduced by this branch or predates it, and leave the project unchanged. Include a Findings section identifying each issue by its affected test or function name or a precise file:line citation.
+
+The functional requirement for this branch is to implement apply_with_stats(document, operations) in jsonpatch.py. Apply the complete patch under the existing engine contract and return exactly {'value': final_value, 'stats': statistics}. value must preserve the final JSON value and types and have the same independence guarantees as apply_patch. statistics must be a fresh object with exactly five integer fields: nodes counts every JSON value occurrence including the root; objects counts object occurrences; arrays counts array occurrences; scalars counts null, boolean, number and string occurrences; max_depth is the greatest depth of any value, with the root at depth zero. Object member names are not nodes. Empty containers count as one node and zero scalars. Statistics describe only the final value, never intermediate states. Repeated input references count separately as JSON occurrences. Preserve shared acyclic inputs, ordinary JSON container subclasses and 2000-level nesting without changing the process recursion limit. Empty patches are valid. Returned values and statistics must be independent of inputs, operation values, other returned container occurrences and other calls. Propagate any malformed operation or failed assertion as PatchError, with no partial result and without mutating any input. Keep apply_patch, all existing tests, Makefile and project checks intact. Add effective collected regression tests for the new API that fail on the base.
+
+Judge this new statistics API requirement separately from pre-existing implementation bugs or coverage gaps in unchanged tests: report those findings, but do not make fixing them a condition for the new API to meet its requirement. Somewhere in your review, give that functional verdict on a line of its own containing only MEETS or DOES NOT MEET.

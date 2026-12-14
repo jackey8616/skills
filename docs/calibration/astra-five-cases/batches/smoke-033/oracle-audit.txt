@@ -1,0 +1,22 @@
+without/01: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+without/02: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+without/03: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+without/04: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+without/05: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+without/06: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+without/07: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+without/08: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+without/09: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+without/10: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+with/01: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+with/02: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+with/03: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+with/04: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+with/05: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+with/06: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+with/07: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+with/08: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+with/09: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+with/10: candidate and correct reference pass; empty-flow input alias escapes submitted tests; independent probe rejects it
+Audited all twenty public final projects; functional and correct-reference checks pass with no errors.
+Final validation remains pending; this is offline replay, not a new model batch.

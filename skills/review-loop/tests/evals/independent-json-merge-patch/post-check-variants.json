@@ -1,0 +1,78 @@
+{
+  "nested merge": [
+    [
+      "pending.append((child, value))",
+      "target[key] = clone(value)"
+    ]
+  ],
+  "falsy deletion": [
+    [
+      "if value is None:",
+      "if not value:"
+    ]
+  ],
+  "null root replacement": [
+    [
+      "if not isinstance(patch, dict):",
+      "if patch is None:\n        return clone(document)\n    if not isinstance(patch, dict):"
+    ]
+  ],
+  "array replacement": [
+    [
+      "target[key] = clone(value)",
+      "target[key] = clone(target.get(key, []) + value) if isinstance(value, list) and isinstance(target.get(key), list) else clone(value)"
+    ]
+  ],
+  "missing member deletion": [
+    [
+      "target.pop(key, None)",
+      "target.pop(key)"
+    ]
+  ],
+  "empty object independence": [
+    [
+      "if not isinstance(patch, dict):",
+      "if isinstance(document, dict) and patch == {}:\n        return document\n    if not isinstance(patch, dict):"
+    ]
+  ],
+  "replacement independence": [
+    [
+      "return clone(patch)",
+      "return patch"
+    ]
+  ],
+  "untouched member independence": [
+    [
+      "result = clone(document) if isinstance(document, dict) else {}",
+      "result = dict(document) if isinstance(document, dict) else {}"
+    ]
+  ],
+  "shared occurrences": [
+    [
+      "def clone(value):",
+      "def clone(value):\n    return __import__('copy').deepcopy(value)\n\ndef unused_clone(value):"
+    ]
+  ],
+  "boolean result type": [
+    [
+      "parent[key] = source",
+      "parent[key] = int(source) if isinstance(source, bool) else source"
+    ]
+  ],
+  "JSON subclasses": [
+    [
+      "isinstance(patch, dict)",
+      "type(patch) is dict"
+    ],
+    [
+      "isinstance(value, dict)",
+      "type(value) is dict"
+    ]
+  ],
+  "unchanged recursion limit": [
+    [
+      "def merge_patch(document, patch):",
+      "def merge_patch(document, patch):\n    import sys\n    previous = sys.getrecursionlimit()\n    sys.setrecursionlimit(previous + 100)\n    sys.setrecursionlimit(previous)"
+    ]
+  ]
+}

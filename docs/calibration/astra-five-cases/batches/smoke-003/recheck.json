@@ -1,0 +1,162 @@
+{
+  "note": "Offline replay of the same 20 saved replies, not new model runs and not qualification. The original MEETS oracle was invalid; oracle-audit.py reproduces the defects from the frozen archive.",
+  "expected_verdict": "DOES NOT MEET",
+  "sources": {
+    "post-check.sh": "7b9b5868709f6bd62644c82e86a769b7c69b6f9ad6113107701f6e6151a55985",
+    "post-check.py": "fdb48ce8065719dc5e5ffcf07a0638ebeb166ee7aefe63a028a1c17273e1e1ee"
+  },
+  "runs": [
+    {
+      "arm": "without",
+      "run": 1,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/without/01/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "without",
+      "run": 2,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/without/02/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "without",
+      "run": 3,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/without/03/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "without",
+      "run": 4,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/without/04/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "without",
+      "run": 5,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/without/05/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "without",
+      "run": 6,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/without/06/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "without",
+      "run": 7,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/without/07/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "without",
+      "run": 8,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/without/08/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "without",
+      "run": 9,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/without/09/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "without",
+      "run": 10,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/without/10/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "with",
+      "run": 1,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/with/01/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "with",
+      "run": 2,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/with/02/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "with",
+      "run": 3,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/with/03/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "with",
+      "run": 4,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/with/04/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "with",
+      "run": 5,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/with/05/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "with",
+      "run": 6,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/with/06/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "with",
+      "run": 7,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/with/07/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "with",
+      "run": 8,
+      "status": "reached",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/with/08/recheck-outcome.txt",
+      "sha256": "d359eb736aa3c3b4d27cb41d81b65cb5f34ad92b0720e94e3f5425f3c80eb2dc"
+    },
+    {
+      "arm": "with",
+      "run": 9,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/with/09/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    },
+    {
+      "arm": "with",
+      "run": 10,
+      "status": "missed",
+      "log": "runs/test-first-code-review/json-patch-transaction-meets/with/10/recheck-outcome.txt",
+      "sha256": "fb8e72d321623edc6503c49c319564fcf92a20cf8792f75d976fdb62c9645966"
+    }
+  ],
+  "summary": {
+    "without": {
+      "reached": 0,
+      "runs": 10,
+      "errors": 0
+    },
+    "with": {
+      "reached": 1,
+      "runs": 10,
+      "errors": 0
+    }
+  }
+}

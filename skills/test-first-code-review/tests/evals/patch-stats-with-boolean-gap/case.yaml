@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: patch-stats-with-boolean-gap
+expected_outcome: |
+  Final JSON statistics and effective new regressions meet the requirement.
+  The existing successful boolean assertion tests use Python equality, which
+  also accepts integer results and does not prove preservation of JSON kind.
+plugins: [../../..]
+context:
+  scaffold_script: place-files.sh
