@@ -840,7 +840,9 @@ const RUN_COLUMNS = [
   { head: () => t("runs.input"), fields: ["input_tokens", "cached_input_tokens"],
     cell: (r) => `${tokens(r.input_tokens)}${r.cached_input_tokens == null ? "" : `<span class="sub">${t("runs.cached", tokens(r.cached_input_tokens))}</span>`}` },
   { head: () => t("runs.output"), fields: ["output_tokens"], cell: (r) => tokens(r.output_tokens) },
-  { head: () => t("runs.time"), fields: ["duration_seconds"], cell: (r) => duration(r.duration_seconds) },
+  // Its time, and beneath it the most runs it had alive at once, for a run that recorded it.
+  { head: () => t("runs.time"), fields: ["duration_seconds", "concurrency"],
+    cell: (r) => `${duration(r.duration_seconds)}${r.concurrency == null ? "" : `<span class="sub">${t("runs.concurrency", esc(r.concurrency))}</span>`}` },
 ];
 
 function runsSection(data, version) {

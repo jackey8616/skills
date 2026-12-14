@@ -209,8 +209,16 @@ def within_reach(init, tools, skills=()):
     return loaded
 
 
-def one_run(case, root, model, side='without'):
-    """One run of a side: its result, with its outcome reached, missed or unable."""
+def one_run(case, repo, output, number, model, side='without'):
+    """The run `number`, from 1, of one side of the case on Claude Code, in a
+    fixture of its own: its result, with its outcome reached, missed or
+    unable. Every file it writes lies under output/run-<number>, output
+    being the side's directory."""
+    if not (case.get('post_check') and case.get('baseline_prompt')):
+        raise ValueError('The complete rate runs only a case with an outcome check and a baseline prompt')
+    if side not in SIDES:
+        raise ValueError(f'No side {side!r}; a case has {" and ".join(SIDES)}')
+    root = output / f'run-{number}'
     started = time.monotonic()
     record = {'execution_model': None, 'usage': None, 'duration_seconds': None, 'runtime': 'claude -p'}
 
@@ -272,11 +280,7 @@ def one_run(case, root, model, side='without'):
     return {'status': checked['status'], 'outcome': checked, **record}
 
 
-def execute(case, repo, output, repetitions, model, side='without'):
-    """One side's runs of the case on Claude Code, each in a fixture of its own."""
-    if not (case.get('post_check') and case.get('baseline_prompt')):
-        raise ValueError('The complete rate runs only a case with an outcome check and a baseline prompt')
-    if side not in SIDES:
-        raise ValueError(f'No side {side!r}; a case has {" and ".join(SIDES)}')
-    runs = [one_run(case, output / f'run-{i}', model, side) for i in range(1, repetitions + 1)]
-    return {'runs': runs, 'execution_model': [r['execution_model'] for r in runs], 'runtime': 'claude -p'}
+def fields(runs):
+    """A side's record's fields beside its runs: each run's execution model,
+    in run order, and the runtime."""
+    return {'execution_model': [r.get('execution_model') for r in runs], 'runtime': 'claude -p'}

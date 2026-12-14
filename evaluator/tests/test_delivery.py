@@ -393,7 +393,7 @@ class DeliveryTests(unittest.TestCase):
             original = {**summarize_run([{**GRADER, 'status': 'unable', 'passed': None}]),
                 'execution_model': 'fixture', 'trace_copy': str(trace), 'native': {}}
             with patch('eval_runner.evidence.judge.grade', return_value={'passed': True}):
-                result = native_delivery.score_delivery(case, output, [original])[0]
+                result = native_delivery.score_delivery(case, output, original)
             g = result['judgments'][0]
             self.assertEqual(g['status'], 'evaluated' if complete else 'unable')
             self.assertEqual(g['passed'], bool(content) if complete else None)

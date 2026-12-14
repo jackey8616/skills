@@ -13,40 +13,40 @@ from .judge import CLIJudge
 from .native_evidence import project_source
 
 
-def score_delivery(case, output, runs):
-    results = []
-    for number, original in enumerate(runs, 1):
-        evidence = {'complete': False, 'trace': [], 'last_message': None}
-        project = output / 'unavailable-project'
-        token_path = output / 'delivery-token.json'
-        if token_path.is_file():
-            evidence['delivery_capture_token'] = json.loads(token_path.read_text())
-        try:
-            events = [json.loads(line) for line in Path(original['trace_copy']).read_text().splitlines() if line.strip()]
-            ends = [e for e in events if e.get('type') == 'result' and not e.get('parent_tool_use_id')]
-            evidence['trace'] = events
-            evidence['complete'] = bool(original.get('execution_model') and not original['native'].get('error')
-                and ends and ends[-1].get('subtype') == 'success' and ends[-1].get('is_error') is False
-                and ends[-1].get('stop_reason') == 'end_turn')
-            evidence['last_message'] = ends[-1].get('result') if ends else None
-            project, _ = project_source(events, output)
-            init = next(e for e in events if e.get('type') == 'system' and e.get('subtype') == 'init')
-            evidence['delivery_capture_root'] = str(Path(init['cwd']).resolve())
-            delivery.attach(case, evidence, project, origin=Path(init['cwd']))
-        except (OSError, ValueError, KeyError, StopIteration) as exc:
-            evidence['delivery'] = {'policy': delivery.POLICY, 'state': 'unable',
-                'reason': 'collection: ' + str(exc), 'diagnostics': [], 'sources': [], 'documents': {}}
-        dest = output / f'delivery-{number}.json'
-        dest.write_text(json.dumps(evidence, indent=2) + '\n')
-        by_name = {g['name']: g for g in original['judgments']}
-        judgments = []
-        for g in case['graders']:
-            if not delivery.applies(g):
-                judgments.append(by_name.get(g['name']) or unavailable(g, 'missing_evidence', 'Native judgment unavailable'))
-                continue
-            # Native Claude evaluation already uses the signed-in CLI; this
-            # replacement must not introduce an API-key prerequisite.
-            judgments.append(grade(g, evidence, project, CLIJudge(output / f'delivery-judges-{number}' / g['name'])))
-        results.append({**original, **summarize_run(judgments, original.get('reason')),
-                        'native_normalized': original, 'delivery_evidence_path': str(dest)})
-    return results
+def score_delivery(case, output, original):
+    """The run's record with its delivery graders judged again, from its
+    trace and the fixture recorded before its agent started; every file
+    this writes lies under output, the run's own directory."""
+    evidence = {'complete': False, 'trace': [], 'last_message': None}
+    project = output / 'unavailable-project'
+    token_path = output / 'delivery-token.json'
+    if token_path.is_file():
+        evidence['delivery_capture_token'] = json.loads(token_path.read_text())
+    try:
+        events = [json.loads(line) for line in Path(original['trace_copy']).read_text().splitlines() if line.strip()]
+        ends = [e for e in events if e.get('type') == 'result' and not e.get('parent_tool_use_id')]
+        evidence['trace'] = events
+        evidence['complete'] = bool(original.get('execution_model') and not original['native'].get('error')
+            and ends and ends[-1].get('subtype') == 'success' and ends[-1].get('is_error') is False
+            and ends[-1].get('stop_reason') == 'end_turn')
+        evidence['last_message'] = ends[-1].get('result') if ends else None
+        project, _ = project_source(events, output)
+        init = next(e for e in events if e.get('type') == 'system' and e.get('subtype') == 'init')
+        evidence['delivery_capture_root'] = str(Path(init['cwd']).resolve())
+        delivery.attach(case, evidence, project, origin=Path(init['cwd']))
+    except (OSError, ValueError, KeyError, StopIteration) as exc:
+        evidence['delivery'] = {'policy': delivery.POLICY, 'state': 'unable',
+            'reason': 'collection: ' + str(exc), 'diagnostics': [], 'sources': [], 'documents': {}}
+    dest = output / 'delivery.json'
+    dest.write_text(json.dumps(evidence, indent=2) + '\n')
+    by_name = {g['name']: g for g in original['judgments']}
+    judgments = []
+    for g in case['graders']:
+        if not delivery.applies(g):
+            judgments.append(by_name.get(g['name']) or unavailable(g, 'missing_evidence', 'Native judgment unavailable'))
+            continue
+        # Native Claude evaluation already uses the signed-in CLI; this
+        # replacement must not introduce an API-key prerequisite.
+        judgments.append(grade(g, evidence, project, CLIJudge(output / 'delivery-judges' / g['name'])))
+    return {**original, **summarize_run(judgments, original.get('reason')),
+            'native_normalized': original, 'delivery_evidence_path': str(dest)}

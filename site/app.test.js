@@ -76,8 +76,8 @@ c = sqlite3.connect(sys.argv[1]); c.executescript(sys.argv[2]); c.commit()
   execFileSync("python3", ["-c", py, file, sql]);
   return file;
 }
-function run(id, model, { vendor = "claude", partial = 0, commit = "c".repeat(40), hash = null, cli = "2.1.314 (Claude Code)" } = {}) {
-  return `INSERT INTO benchmark_runs VALUES (${id}, '2026-12-0${id}T00:00:00Z', '${vendor}', '${model}', '${cli}', '${commit}', ${partial}, 'claude plugin eval', 'judge', 3, 10, 100, 50, 10, 60.0, ${hash ? `'${hash}'` : "NULL"});`;
+function run(id, model, { vendor = "claude", partial = 0, commit = "c".repeat(40), hash = null, cli = "2.1.314 (Claude Code)", concurrency = null } = {}) {
+  return `INSERT INTO benchmark_runs VALUES (${id}, '2026-12-0${id}T00:00:00Z', '${vendor}', '${model}', '${cli}', '${commit}', ${partial}, 'claude plugin eval', 'judge', 3, 10, 100, 50, 10, 60.0, ${hash ? `'${hash}'` : "NULL"}, ${concurrency ?? "NULL"});`;
 }
 // A complete rate row: a side's, without the skill unless arm says with.
 const complete = (id, skill, c, runs, reached, errors, arm = "without", cost = [1, 0, 1, 1.0]) =>
@@ -222,6 +222,10 @@ test("on the legacy copy of bench.db, every benchmark run is shown, the complete
 // with the partial badge beside it; then the band's id and CLI version.
 const cliOf = (cli, vendor) => cli.replace(` (${VENDOR[vendor]})`, "");
 const reEsc = (x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// The runs table's headers, each [its text, its data-fields], and the list they are.
+const runHeaders = (html) => [...html.match(/<table class="runs"><thead>([\s\S]*?)<\/thead>/)[1]
+  .matchAll(/<th scope="col" data-fields="([^"]*)">([^<]*)<\/th>/g)].map((m) => [m[2], m[1]]);
+const RUN_HEADERS = ["#", "Started", "Model", "Source commit", "CLI", "Judge", "Runs per case", "Input", "Output", "Time"];
 function headOf(html, kind, id, { model, vendor, cli, partial }) {
   const span = kind === "complete" ? ' colspan="2"' : "";
   const thead = (html.includes("<section") ? sectionOf(html, kind) : html).match(/<thead>[\s\S]*?<\/thead>/g).join("");
@@ -239,11 +243,31 @@ test("each benchmark run is headed in both rate sections with its model, its ven
     }
     assert.match(page, new RegExp(`<option value="${sha}"`));
   }
-  const cols = query(COMMITTED, "SELECT name FROM pragma_table_info('benchmark_runs')").map((r) => r[0]);
-  const head = page.match(/<table class="runs"><thead>([\s\S]*?)<\/thead>/)[1];
-  const shown = [...head.matchAll(/<th scope="col" data-fields="([^"]*)">([^<]*)<\/th>/g)];
-  assert.deepEqual(shown.map((m) => m[2]), ["#", "Started", "Model", "Source commit", "CLI", "Judge", "Runs per case", "Input", "Output", "Time"]);
-  assert.deepEqual(shown.flatMap((m) => m[1].split(" ")).sort(), cols.filter((c) => c !== "skills_hash").sort(), "every column of benchmark_runs, each once, but the skills hash, the section's title");
+  // On the legacy copy and on the shipped database, its concurrency column among them.
+  for (const [file, html] of [[COMMITTED, page], [STORED, renderPage(loadData(pyDb(STORED)))]]) {
+    const cols = query(file, "SELECT name FROM pragma_table_info('benchmark_runs')").map((r) => r[0]);
+    const shown = runHeaders(html);
+    assert.deepEqual(shown.map((m) => m[0]), RUN_HEADERS);
+    assert.deepEqual(shown.flatMap((m) => m[1].split(" ")).sort(), cols.filter((c) => c !== "skills_hash").sort(), "every column of benchmark_runs, each once, but the skills hash, the section's title");
+  }
+  assert.ok(query(STORED, "SELECT name FROM pragma_table_info('benchmark_runs')").some((r) => r[0] === "concurrency"));
+});
+test("the runs table's Time cell: a run's concurrency on a second line beneath its duration, in English and Traditional Chinese, and none for a run that has none; the header as it was", () => {
+  const file = madeDb([run(1, "a"), run(2, "b", { concurrency: 4 })].join("\n"));
+  const timeOf = (html, id) => [...html.match(new RegExp(`<tr data-run="${id}"[^>]*>([\\s\\S]*?)</tr>`))[1].matchAll(/<td>([\s\S]*?)<\/td>/g)].pop()[1];
+  const en = pageOf(file);
+  assert.equal(timeOf(en, 2), '60 s<span class="sub">4 runs at once</span>');
+  assert.equal(timeOf(en, 1), "60 s");
+  assert.deepEqual(runHeaders(en).map((m) => m[0]), RUN_HEADERS);
+  assert.deepEqual(runHeaders(en).pop(), ["Time", "duration_seconds concurrency"]);
+  app.setLang("zh-TW");
+  try {
+    const zh = pageOf(file);
+    assert.equal(timeOf(zh, 2), '60 秒<span class="sub">同時 4 次 run</span>');
+    assert.equal(timeOf(zh, 1), "60 秒");
+    assert.deepEqual(runHeaders(zh).map((m) => m[0]), runHeaders(en).map((m) => (m[0] === "Time" ? "時間" : null)).map((h, i) => h ?? runHeaders(zh)[i][0]));
+    assert.deepEqual(runHeaders(zh).map((m) => m[1]), runHeaders(en).map((m) => m[1]), "the same columns");
+  } finally { app.setLang("en"); }
 });
 test("the runs table writes each run as the rest of the page does: its time to the minute, tokens and time read, its source commit linked in the row", () => {
   const file = madeDb([run(1, "a", { partial: 1, commit: "f".repeat(40) })].join("\n"));

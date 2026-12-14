@@ -448,11 +448,11 @@ class AppTraceTests(unittest.TestCase):
                         'root_model_calls': oracle['counts']['parent']}
             with patch('eval_runner.codex_app.AppServer', Server), patch('eval_runner.codex_app.transform', return_value=evidence), \
                  patch('eval_runner.codex_app.grade', side_effect=lambda g, *a: {**g, 'status': 'evaluated', 'passed': True}):
-                result = codex_app.execute(case, REPO, output, 1, 'gpt-6.2-sol')
-            self.assertEqual(result['runs'][0]['status'], 'passed')
-            self.assertGreater(result['runs'][0]['model_turns'], case['settings']['max_turns'])
-            self.assertEqual(result['runs'][0]['root_model_turns'], case['settings']['max_turns'])
-            self.assertNotIn('execution', str(result['runs'][0].get('reason', '')))
+                result = codex_app.one_run(case, REPO, output, 1, 'gpt-6.2-sol')
+            self.assertEqual(result['status'], 'passed')
+            self.assertGreater(result['model_turns'], case['settings']['max_turns'])
+            self.assertEqual(result['root_model_turns'], case['settings']['max_turns'])
+            self.assertNotIn('execution', str(result.get('reason', '')))
             self.assertEqual(len(starts), 2)
             self.assertEqual(prompts[1], ('thread-2', 'Read only the supplied document.'))
             selected_path = str((output / 'run-1/skills/cold-read/SKILL.md').resolve())
@@ -470,9 +470,9 @@ class AppTraceTests(unittest.TestCase):
             limited = Path(temp) / 'limited'; limited.mkdir()
             with patch('eval_runner.codex_app.AppServer', Server), patch('eval_runner.codex_app.transform', return_value=copy.deepcopy(evidence)), \
                  patch('eval_runner.codex_app.grade', side_effect=lambda g, *a: {**g, 'status': 'evaluated', 'passed': True}):
-                result = codex_app.execute(case, REPO, limited, 1, 'gpt-6.2-sol')
-            self.assertEqual(result['runs'][0]['status'], 'unable')
-            self.assertIn('root model-call count exceeds', result['runs'][0]['reason'])
+                result = codex_app.one_run(case, REPO, limited, 1, 'gpt-6.2-sol')
+            self.assertEqual(result['status'], 'unable')
+            self.assertIn('root model-call count exceeds', result['reason'])
 
     def test_native_turn_oracle_counts_root_and_child_independently(self):
         oracle = json.loads((Path(__file__).with_name('captures') / 'native-agent-turn-budget.json').read_text())
@@ -495,7 +495,7 @@ class AppTraceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, patch('eval_runner.codex_app.AppServer', server):
             output = Path(temp) / 'case'; output.mkdir()
             with self.assertRaisesRegex(RuntimeError, 'stop before model execution'):
-                codex_app.execute(case, REPO, output, 1, None)
+                codex_app.one_run(case, REPO, output, 1, None)
         self.assertEqual(observed, [' M notes/store.py\n'])
 
     def test_shared_scaffold_builds_the_actual_llm_grader_case(self):
@@ -512,7 +512,7 @@ class AppTraceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, patch('eval_runner.codex_app.AppServer', server):
             output = Path(temp) / 'case'; output.mkdir()
             with self.assertRaisesRegex(RuntimeError, 'stop before model execution'):
-                codex_app.execute(case, REPO, output, 1, 'gpt-6.3-astra')
+                codex_app.one_run(case, REPO, output, 1, 'gpt-6.3-astra')
         self.assertEqual(observed, ['0\n'])
 
     def test_delivered_async_questions_retain_actual_text_without_inventing_answers(self):

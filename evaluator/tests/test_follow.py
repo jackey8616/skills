@@ -60,18 +60,19 @@ def no_check(*args, **kwargs):
 
 
 class ClaudeFollowTests(unittest.TestCase):
-    def run_follow(self, case_path, runs='2'):
+    def run_follow(self, case_path, runs='2', *extra):
         case = discover(REPO, case_path)[0]
         calls = []
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        traces = Path(temp.name, 'traces')
-        traces.mkdir()
 
         def fake_run(argv, cwd, output, timeout, env=None, stdin=None):
             target = Path(argv[3])
             calls.append({'argv': argv, 'hidden': sorted(str(p) for p in target.rglob('post-check*'))})
             n = int(argv[argv.index('--runs') + 1])
+            # Its traces where claude plugin eval keeps them: under its own --output-dir.
+            traces = Path(argv[argv.index('--output-dir') + 1])
+            traces.mkdir(parents=True)
             Path(argv[argv.index('--json') + 1]).write_text(json.dumps({'claudeVersion': '2.1.314', 'cases': [
                 {'name': case['path'].name, 'arms': {'with': [native_run(case, True, trace_dir=traces, number=i)
                                                               for i in range(n)]}}]}))
@@ -79,31 +80,45 @@ class ClaudeFollowTests(unittest.TestCase):
 
         with patch.dict(os.environ, {'TMPDIR': temp.name}), patch('eval_runner.runner.version', return_value='2.1.314 (Claude Code)'), \
                 patch('eval_runner.claude.run', fake_run), patch('eval_runner.outcome.check', no_check):
-            rc = follow([case_path, '--runs', runs, '--model', 'claude-test-model', '--output', 'run'])
+            rc = follow([case_path, '--runs', runs, '--model', 'claude-test-model', *extra, '--output', 'run'])
         return rc, json.loads(Path(temp.name, 'run/report.json').read_text()), calls, Path(temp.name, 'run/report.json')
 
-    def test_one_native_call_graded_by_its_graders(self):
-        rc, report, calls, _ = self.run_follow(CASE)
-        self.assertEqual(len(calls), 1)
-        argv = calls[0]['argv']
-        self.assertEqual(argv[1:3], ['plugin', 'eval'])
-        self.assertEqual(argv[argv.index('--runs') + 1], '2')
+    def test_one_native_call_a_run_graded_by_its_graders(self):
+        rc, report, calls, path = self.run_follow(CASE, '3', '--concurrency', '2')
+        # One `claude plugin eval` call a run, each of one run, never with
+        # more inside it: nothing in a call adds to --concurrency's count.
+        self.assertEqual(len(calls), 3)
+        for call in calls:
+            argv = call['argv']
+            self.assertEqual(argv[1:3], ['plugin', 'eval'])
+            self.assertEqual(argv[argv.index('--runs') + 1], '1')
+            self.assertFalse({'-j', '--concurrency'} & set(argv), argv)
+            self.assertFalse([a for a in argv if a.startswith(('-j', '--concurrency='))], argv)
         self.assertEqual(rc, 0)
-        self.assertEqual((report['evaluator'], report['vendor'], report['runs_per_case']), ('follow-rate', 'claude', 2))
+        self.assertEqual((report['evaluator'], report['vendor'], report['runs_per_case']), ('follow-rate', 'claude', 3))
         self.assertEqual(report['model'], 'claude-test-model')
         self.assertEqual(report['judge'], {'transport': 'claude plugin eval', 'model': 'claude-haiku-5-5'})
         record = report['cases'][0]
-        self.assertEqual([r['status'] for r in record['runs']], ['passed', 'passed'])
+        self.assertEqual([r['status'] for r in record['runs']], ['passed'] * 3)
         self.assertEqual(report['summary']['passed'], 1)
-        for result in record['runs']:
+        self.assertEqual(record['execution_model'], ['claude-test-model'] * 3)
+        for number, result in enumerate(record['runs'], 1):
             self.assertEqual(result['usage'], {'input_tokens': 150, 'cached_input_tokens': 40, 'output_tokens': 7})
             self.assertEqual(result['duration_seconds'], 12)
             self.assertEqual(result['execution_model'], 'claude-test-model')
+            # The call's own result, process and judge, in the run's own directory.
+            root = path.parent / 'case-000' / f'run-{number}'
+            self.assertEqual(result['native_result'], str(root / 'native.json'))
+            self.assertEqual(result['process'], {'returncode': 0, 'timeout': False})
+            self.assertEqual(result['trace_copy'], str(root / 'trace.jsonl'))
+            self.assertEqual((result['judge']['engine'], result['judge']['version']), ('claude plugin eval', '2.1.314'))
+        self.assertFalse({'native_result', 'process', 'judge'} & set(record))
         self.assertIsInstance(report['duration_seconds'], float)
 
     def test_a_case_with_an_outcome_check_runs_no_post_check_and_reports_no_outcome(self):
         rc, report, calls, _ = self.run_follow(OUTCOME_CASE, '1')
         self.assertTrue((REPO / OUTCOME_CASE / 'post-check.sh').is_file())
+        self.assertEqual(len(calls), 1)
         # The skills claude plugin eval loads hold no outcome check: it can't run one.
         self.assertEqual(calls[0]['hidden'], [])
         self.assertEqual(rc, 0)
@@ -156,7 +171,7 @@ class CodexFollowTests(unittest.TestCase):
         case = discover(REPO, 'skills/review-loop/tests/evals/stop-hook-asks-to-commit')[0]
         FakeServer.started = []
         with tempfile.TemporaryDirectory() as temp, patch('eval_runner.codex_app.AppServer', FakeServer):
-            result = codex_app.execute(case, REPO, Path(temp), 1, None)
+            run = codex_app.one_run(case, REPO, Path(temp), 1, None)
             root = Path(temp) / 'run-1'
             self.assertIn('review-loop', [p.name for p in (root / 'skills').iterdir()])
             self.assertTrue((root / 'hook-plugins').is_dir())
@@ -164,24 +179,22 @@ class CodexFollowTests(unittest.TestCase):
         skill_tool = next(t for t in params['dynamicTools'] if t['name'] == 'Skill')
         self.assertIn('review-loop', skill_tool['description'])
         self.assertTrue(params['config']['features.hooks'])
-        run = result['runs'][0]
         self.assertEqual(run['status'], 'unable')
         self.assertIsNone(run['usage'])
         self.assertNotIn('outcome', run)
         self.assertIsInstance(run['duration_seconds'], float)
-        self.assertEqual(result['judge']['transport'], 'codex')
+        self.assertEqual(codex_app.fields([run])['judge']['transport'], 'codex')
 
     def test_a_report_with_no_outcome_and_codex_its_judge(self):
-        def execute(case, repo, dest, runs, model, **kwargs):
+        def one_run(case, repo, dest, number, model, **kwargs):
             self.assertEqual(kwargs, {})
-            return {'runs': [summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']])
-                             | {'usage': {'input_tokens': 5, 'cached_input_tokens': 0, 'output_tokens': 1},
-                                'duration_seconds': 3.0} for _ in range(runs)],
-                    'execution_model': ['gpt-test'] * runs}
+            return summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']]) | {
+                'usage': {'input_tokens': 5, 'cached_input_tokens': 0, 'output_tokens': 1},
+                'duration_seconds': 3.0, 'execution_model': 'gpt-test'}
 
         with tempfile.TemporaryDirectory() as temp:
             with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), \
-                    patch('eval_runner.codex_app.execute', side_effect=execute):
+                    patch('eval_runner.codex_app.one_run', side_effect=one_run):
                 rc = follow(['skills/deepen', '--vendor', 'codex', '--model', 'gpt-test', '--output', 'run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
             rows, meta = bench.read_report(Path(temp, 'run/report.json'), 'follow-rate')

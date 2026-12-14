@@ -314,10 +314,10 @@ class ClaudeCompleteTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, \
                 patch.dict(os.environ, {**self.env, 'FAKE_CLAUDE': 'fix'}):
             case['plugins'] = [*case['plugins'], hook_plugin(temp)]
-            result = claude_direct.execute(case, REPO, Path(temp, 'out'), 1, 'claude-test-model', 'with')
+            result = claude_direct.one_run(case, REPO, Path(temp, 'out'), 1, 'claude-test-model', 'with')
             calls = [json.loads(l) for l in self.log.read_text().splitlines()]
             self.log.unlink()
-            self.assertEqual(result['runs'][0]['status'], 'reached')
+            self.assertEqual(result['status'], 'reached')
             settings = json.loads(calls[0]['argv'][calls[0]['argv'].index('--settings') + 1])
             [group] = settings['hooks']['Stop']
             [handler] = group['hooks']
@@ -327,7 +327,7 @@ class ClaudeCompleteTests(unittest.TestCase):
                              "'python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/stop.py\"'")
             self.assertTrue((copied / 'hooks/stop.py').is_file())
             # Without the skill, no hook.
-            claude_direct.execute(case, REPO, Path(temp, 'out-without'), 1, 'claude-test-model', 'without')
+            claude_direct.one_run(case, REPO, Path(temp, 'out-without'), 1, 'claude-test-model', 'without')
             calls = [json.loads(l) for l in self.log.read_text().splitlines()]
             self.assertNotIn('hooks', json.loads(calls[0]['argv'][calls[0]['argv'].index('--settings') + 1]))
             self.assertFalse(Path(temp, 'out-without/run-1/hook-plugins').exists())
@@ -595,26 +595,31 @@ class CodexCompleteTests(unittest.TestCase):
         self.assertEqual((report['cases'], FakeApp.started), ([], []))
         with tempfile.TemporaryDirectory() as temp:
             for side in ('without', 'with'):
-                result = codex_app.execute(discover(REPO, PLAIN_CASE)[0], REPO, Path(temp) / side, 1, None,
+                result = codex_app.one_run(discover(REPO, PLAIN_CASE)[0], REPO, Path(temp) / side, 1, None,
                                            complete=True, side=side)
-                self.assertEqual(result['runs'][0]['status'], 'unable')
+                self.assertEqual(result['status'], 'unable')
+
+
+def made_run(status):
+    """A run with the outcome status given."""
+    return {'status': status, 'outcome': {'status': status}, 'usage': None, 'duration_seconds': 1.0}
 
 
 def made_runs(status, runs):
     """A side's runs, each with the outcome status given."""
-    return [{'status': status, 'outcome': {'status': status}, 'usage': None, 'duration_seconds': 1.0}
-            for _ in range(runs)]
+    return [made_run(status) for _ in range(runs)]
 
 
 class SidesTests(unittest.TestCase):
-    """Each case's side is a unit of its own: run, counted by --concurrency,
-    interrupted, kept or left pending on its own, in selection order, each
-    case's without side then its with side."""
+    """Each run of each case's side is a unit of its own: run, counted by
+    --concurrency, interrupted, kept or left pending on its own, in selection
+    order, each case's without side then its with side, each side's runs in
+    run order."""
 
-    def run_sides(self, execute, *extra, selection='skills/review-loop'):
+    def run_sides(self, one_run, *extra, selection='skills/review-loop'):
         with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {'TMPDIR': temp}), \
                 patch('eval_runner.runner.version', return_value='2.1.314 (Claude Code)'), \
-                patch('eval_runner.claude_direct.execute', side_effect=execute):
+                patch('eval_runner.claude_direct.one_run', side_effect=one_run):
             rc = complete([selection, '--output', 'run', *extra])
             report = json.loads(Path(temp, 'run/report.json').read_text())
             dirs = sorted(p.name for p in Path(temp, 'run').glob('case-*'))
@@ -623,13 +628,13 @@ class SidesTests(unittest.TestCase):
     def test_ten_runs_a_side_by_default_each_side_in_order(self):
         order = []
 
-        def execute(case, repo, dest, runs, model, side):
-            order.append((case['id'], side))
-            return {'runs': made_runs('reached', runs)}
-        rc, report, dirs = self.run_sides(execute)
+        def one_run(case, repo, dest, number, model, side):
+            order.append((case['id'], side, number))
+            return made_run('reached')
+        rc, report, dirs = self.run_sides(one_run)
         ids = [c['id'] for c in report['cases']]
         self.assertEqual(len(ids), 4)
-        self.assertEqual(order, [(i, s) for i in ids for s in ('without', 'with')])
+        self.assertEqual(order, [(i, s, n) for i in ids for s in ('without', 'with') for n in range(1, 11)])
         self.assertEqual(report['runs_per_case'], 10)
         for case in report['cases']:
             self.assertEqual([len(case[s]['runs']) for s in ('without', 'with')], [10, 10])
@@ -639,12 +644,11 @@ class SidesTests(unittest.TestCase):
     def test_the_report_records_each_cases_gap_and_the_gap_over_every_case(self):
         reached = {'without': 4, 'with': 9}
 
-        def execute(case, repo, dest, runs, model, side):
-            got = made_runs('reached', reached[side]) + made_runs('missed', runs - reached[side])
-            if side == 'without' and case['id'].endswith('red-check-gets-fixed'):
-                got[-1] = made_runs('unable', 1)[0]
-            return {'runs': got}
-        rc, report, _ = self.run_sides(execute)
+        def one_run(case, repo, dest, number, model, side):
+            if side == 'without' and case['id'].endswith('red-check-gets-fixed') and number == 10:
+                return made_run('unable')
+            return made_run('reached' if number <= reached[side] else 'missed')
+        rc, report, _ = self.run_sides(one_run)
         gaps = {c['id'].split('/')[-1]: c['gap'] for c in report['cases']}
         self.assertEqual(len(gaps), 4)
         for name, g in gaps.items():
@@ -663,7 +667,7 @@ class SidesTests(unittest.TestCase):
         self.assertTrue(report['gap']['errors'])
         # A side with no run that didn't error has no rate, so no gap.
         rc, report, _ = self.run_sides(
-            lambda case, repo, dest, runs, model, side: {'runs': made_runs('unable' if side == 'with' else 'reached', runs)},
+            lambda case, repo, dest, number, model, side: made_run('unable' if side == 'with' else 'reached'),
             '--runs', '1', selection=OUTCOME_CASE)
         self.assertIsNone(report['cases'][0]['gap']['value'])
         self.assertIsNone(report['gap']['value'])
@@ -708,24 +712,24 @@ class SidesTests(unittest.TestCase):
             with self.subTest(statuses=statuses):
                 by_side = dict(zip(('without', 'with'), statuses))
                 rc, report, _ = self.run_sides(
-                    lambda case, repo, dest, runs, model, side: {'runs': made_runs(by_side[side], runs)},
+                    lambda case, repo, dest, number, model, side: made_run(by_side[side]),
                     '--runs', '1', selection=OUTCOME_CASE)
                 self.assertEqual(rc, want)
                 self.assertEqual(set(report['summary']), {'without', 'with'})
                 for side in ('without', 'with'):
                     self.assertEqual(report['summary'][side]['errors'], int(by_side[side] == 'unable'))
 
-    def test_an_interruption_leaves_a_side_interrupted_another_kept_and_the_rest_pending(self):
-        def execute(case, repo, dest, runs, model, side):
+    def test_an_interruption_leaves_a_run_interrupted_those_before_kept_and_the_rest_pending(self):
+        def one_run(case, repo, dest, number, model, side):
             if side == 'with':
                 raise KeyboardInterrupt
-            return {'runs': made_runs('reached', runs)}
-        rc, report, _ = self.run_sides(execute, '--runs', '2')
+            return made_run('reached')
+        rc, report, _ = self.run_sides(one_run, '--runs', '2')
         self.assertEqual(rc, runner.INTERRUPTED)
         self.assertTrue(report['interrupted'])
         first, *rest = report['cases']
         self.assertEqual([r['status'] for r in first['without']['runs']], ['reached', 'reached'])
-        self.assertEqual({r['reason'] for r in first['with']['runs']}, {'Interrupted by operator'})
+        self.assertEqual([r['reason'] for r in first['with']['runs']], ['Interrupted by operator', 'Execution pending'])
         for case in rest:
             for side in ('without', 'with'):
                 self.assertEqual({r['reason'] for r in case[side]['runs']}, {'Execution pending'})
@@ -738,31 +742,31 @@ class SidesTests(unittest.TestCase):
                                                          (first['id'].split('/')[1], 'with')])
         self.assertEqual(rows[1][5], 2)
 
-    def test_concurrency_counts_sides_and_an_interruption_keeps_a_finished_side(self):
+    def test_concurrency_counts_both_sides_runs_and_an_interruption_keeps_a_finished_one(self):
         import threading
         import time
         both = threading.Barrier(2, timeout=20)
         live, most, lock = [0], [0], threading.Lock()
 
-        def execute(case, repo, dest, runs, model, side):
+        def one_run(case, repo, dest, number, model, side):
             with lock:
                 live[0] += 1
                 most[0] = max(most[0], live[0])
             try:
                 if (case['id'], side) == (first, 'without'):
-                    both.wait()  # the case's two sides at once, or the barrier breaks
-                    return {'runs': made_runs('reached', runs)}
+                    both.wait()  # a run of each of the case's sides at once, or the barrier breaks
+                    return made_run('reached')
                 if (case['id'], side) == (first, 'with'):
                     both.wait()
                     time.sleep(0.3)
                     raise KeyboardInterrupt
                 time.sleep(0.05)
-                return {'runs': made_runs('reached', runs)}
+                return made_run('reached')
             finally:
                 with lock:
                     live[0] -= 1
         first = CompleteRate().select(discover(REPO, 'skills/review-loop'))[0]['id']
-        rc, report, _ = self.run_sides(execute, '--runs', '1', '--concurrency', '2')
+        rc, report, _ = self.run_sides(one_run, '--runs', '1', '--concurrency', '2')
         self.assertEqual(rc, runner.INTERRUPTED)
         self.assertEqual(most[0], 2)
         case = report['cases'][0]

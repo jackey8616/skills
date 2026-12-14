@@ -9,7 +9,8 @@ from .runner import Rate
 class CompleteRate(Rate):
     name = 'complete-rate'
     runs = 10
-    # Each case's sides, in the order they run: each a unit of its own.
+    # Each case's sides, in the order their runs start: each side's runs
+    # are its own, each run one of --concurrency's slots.
     sides = ('without', 'with')
 
     def __init__(self, description=''):
@@ -20,10 +21,15 @@ class CompleteRate(Rate):
         baseline-prompt.md beside it."""
         return [c for c in cases if c['post_check'] and c['baseline_prompt']]
 
-    def execute(self, case, repo, dest, runs, model, vendor, side='without'):
+    def run(self, case, repo, dest, number, model, vendor, side='without'):
         if vendor == 'codex':
-            return codex_app.execute(case, repo, dest, runs, model, complete=True, side=side)
-        return claude_direct.execute(case, repo, dest, runs, model, side)
+            return codex_app.one_run(case, repo, dest, number, model, complete=True, side=side)
+        return claude_direct.one_run(case, repo, dest, number, model, side)
+
+    def fields(self, case, runs, vendor, side='without'):
+        if vendor == 'codex':
+            return codex_app.fields(runs, complete=True)
+        return claude_direct.fields(runs)
 
     def unable(self, case, category, reason):
         return {'status': 'unable', 'category': category, 'reason': reason, 'outcome': outcome.unable(reason)}

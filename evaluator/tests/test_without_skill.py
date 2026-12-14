@@ -188,8 +188,8 @@ class IsolationTests(unittest.TestCase):
             yield
 
     def run_without(self, case=None, **env):
-        """One run of the side without the skill, through codex_app.execute
-        itself: its result, and the root thread's and the Agent thread's
+        """One run of the side without the skill, through codex_app.one_run
+        itself: its record, and the root thread's and the Agent thread's
         parameters."""
         case = case or made_up_case()
         with self.environ(**env), patch('eval_runner.codex_app.AppServer', App), \
@@ -197,7 +197,7 @@ class IsolationTests(unittest.TestCase):
                                                                          'last_message': 'Done.'}), \
                 patch('eval_runner.outcome.check', return_value={'status': 'missed'}), \
                 patch('eval_runner.codex_app.shutil.which', return_value=None):
-            result = codex_app.execute(case, REPO, self.dest, 1, 'gpt-test', complete=True, side='without')
+            result = codex_app.one_run(case, REPO, self.dest, 1, 'gpt-test', complete=True, side='without')
         return result, App.threads
 
     def assert_denied(self, locations, **env):
@@ -315,7 +315,7 @@ class IsolationTests(unittest.TestCase):
         self.assertEqual([t['cwd'] for t in threads], [project, project])
         self.assertIn(('skills/list', {'cwds': [project], 'forceReload': True}), App.requests,
                       f'skills/list was never asked for {project}: a skill Codex finds there could be loaded')
-        self.assertEqual(result['runs'][0]['status'], 'missed')
+        self.assertEqual(result['status'], 'missed')
         # A case skill Codex finds, by name or by the directory it sits in,
         # leaves the run unable, with its reason, and no prompt sent.
         for skill in ({'name': 'review-loop', 'path': '/srv/repo/.agents/skills/review-loop/SKILL.md'},
@@ -325,8 +325,7 @@ class IsolationTests(unittest.TestCase):
                 App.listed = lambda home, params: {'data': [{'cwd': params['cwds'][0], 'errors': [], 'skills': [
                     {**skill, 'scope': 'repo', 'enabled': True, 'description': ''}]}]}
                 self.dest = self.output / f"case-{skill['name']}-without"
-                result, threads = self.run_without()
-                [run] = result['runs']
+                run, threads = self.run_without()
                 self.assertEqual(run['status'], 'unable')
                 self.assertIn('Codex lists the case\'s skills', run['reason'])
                 self.assertIn(skill['path'], run['reason'])
@@ -335,22 +334,22 @@ class IsolationTests(unittest.TestCase):
         App.listed = lambda home, params: {}
         self.dest = self.output / 'case-009-without'
         result, _ = self.run_without()
-        self.assertEqual(result['runs'][0]['status'], 'unable')
+        self.assertEqual(result['status'], 'unable')
 
     def test_codex_installed_where_it_would_be_denied_is_unable(self):
         codex = plant(self.tmpdir / 'node_modules/.bin/codex')
         with patch('eval_runner.codex_app.shutil.which', return_value=str(codex)):
             with self.environ(), patch('eval_runner.codex_app.AppServer', App):
-                result = codex_app.execute(made_up_case(), REPO, self.dest, 1, None, complete=True, side='without')
-        self.assertEqual(result['runs'][0]['status'], 'unable')
-        self.assertIn('install it outside $TMPDIR and /tmp', result['runs'][0]['reason'])
+                result = codex_app.one_run(made_up_case(), REPO, self.dest, 1, None, complete=True, side='without')
+        self.assertEqual(result['status'], 'unable')
+        self.assertIn('install it outside $TMPDIR and /tmp', result['reason'])
         self.assertEqual(App.threads, [])
 
     def test_the_side_with_the_skill_is_denied_nothing(self):
         with self.environ(), patch('eval_runner.codex_app.AppServer', App), \
                 patch('eval_runner.codex_app.transform', lambda *a, **k: {'complete': True, 'limitations': []}), \
                 patch('eval_runner.outcome.check', return_value={'status': 'missed'}):
-            codex_app.execute(made_up_case(), REPO, self.output / 'case-000-with', 1, None, complete=True, side='with')
+            codex_app.one_run(made_up_case(), REPO, self.output / 'case-000-with', 1, None, complete=True, side='with')
         for params in App.threads:
             self.assertEqual(params['sandbox'], 'workspace-write')
             self.assertNotIn('permissions', params['config'])
@@ -364,8 +363,8 @@ class OutputTests(unittest.TestCase):
         env = {k: v for k, v in os.environ.items() if k != 'TMPDIR'}
         if tmpdir is not None:
             env['TMPDIR'] = str(tmpdir)
-        done = lambda case, repo, dest, runs, model, *a, **k: {'runs': [rate.unable(case, 'execution', 'made up')] * runs}
-        target = 'eval_runner.claude_direct.execute' if rate.name == 'complete-rate' else 'eval_runner.claude.execute'
+        done = lambda case, repo, dest, number, model, *a, **k: rate.unable(case, 'execution', 'made up')
+        target = 'eval_runner.claude_direct.one_run' if rate.name == 'complete-rate' else 'eval_runner.claude.one_run'
         printed, errors = io.StringIO(), io.StringIO()
         with patch.dict(os.environ, env, clear=True), patch(target, side_effect=done), \
                 patch('eval_runner.runner.version', return_value='2.1.314 (Claude Code)'), \

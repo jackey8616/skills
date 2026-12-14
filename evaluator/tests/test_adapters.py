@@ -115,7 +115,7 @@ class AdapterTests(unittest.TestCase):
 
     def test_interruption_retains_all_selected_cases(self):
         with tempfile.TemporaryDirectory() as temp:
-            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.execute', side_effect=KeyboardInterrupt):
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.one_run', side_effect=KeyboardInterrupt):
                 rc = follow(['skills/deepen', '--vendor', 'codex', '--model', 'requested-execution-model', '--output', 'run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
             selected = len(discover(REPO, 'skills/deepen'))
@@ -140,7 +140,7 @@ class AdapterTests(unittest.TestCase):
         lock = threading.Lock()
         live, most = [0], [0]
 
-        def execute(case, repo, dest, runs, *args, **kwargs):
+        def one_run(case, repo, dest, number, *args, **kwargs):
             with lock:
                 live[0] += 1
                 most[0] = max(most[0], live[0])
@@ -149,12 +149,11 @@ class AdapterTests(unittest.TestCase):
             time.sleep(0.05)
             with lock:
                 live[0] -= 1
-            return {'runs': [summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']])
-                             for _ in range(runs)]}
+            return summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']])
 
         with tempfile.TemporaryDirectory() as temp:
-            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.execute', side_effect=execute):
-                rc = follow(['skills/distill-loop', '--vendor', 'codex',
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.one_run', side_effect=one_run):
+                rc = follow(['skills/distill-loop', '--vendor', 'codex', '--runs', '1',
                                  '--concurrency', '3', '--output', 'run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
             self.assertEqual(rc, 0)
@@ -199,7 +198,7 @@ class AdapterTests(unittest.TestCase):
         sleeping = threading.Event()
         children = []
 
-        def execute(case, repo, dest, runs, *args, **kwargs):
+        def one_run(case, repo, dest, number, *args, **kwargs):
             if case['id'] == selected[1]:
                 sleeping.set()
                 result = process.run(['sleep', '60'], dest, dest / 'child', 120)
@@ -208,13 +207,12 @@ class AdapterTests(unittest.TestCase):
                 self.assertTrue(sleeping.wait(20))
                 time.sleep(0.2)
                 raise KeyboardInterrupt
-            return {'runs': [summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']])
-                             for _ in range(runs)]}
+            return summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']])
 
         with tempfile.TemporaryDirectory() as temp:
             started = time.monotonic()
-            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.execute', side_effect=execute):
-                rc = follow(['skills/distill-loop', '--vendor', 'codex',
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.one_run', side_effect=one_run):
+                rc = follow(['skills/distill-loop', '--vendor', 'codex', '--runs', '1',
                                  '--concurrency', '2', '--output', 'run'])
             self.assertLess(time.monotonic() - started, 30)
             report = json.loads(Path(temp, 'run/report.json').read_text())
@@ -239,7 +237,7 @@ class AdapterTests(unittest.TestCase):
         interrupted = threading.Event()
         finished = threading.Event()
 
-        def execute(case, repo, dest, runs, *args, **kwargs):
+        def one_run(case, repo, dest, number, *args, **kwargs):
             if case['id'] == selected[0]:
                 self.assertTrue(started.wait(20))
                 interrupted.set()
@@ -248,8 +246,7 @@ class AdapterTests(unittest.TestCase):
             self.assertTrue(interrupted.wait(20))
             time.sleep(0.1)
             finished.set()
-            return {'runs': [summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']])
-                             for _ in range(runs)]}
+            return summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']])
 
         from eval_runner.core import aggregate as real_aggregate
 
@@ -259,9 +256,9 @@ class AdapterTests(unittest.TestCase):
             return real_aggregate(cases)
 
         with tempfile.TemporaryDirectory() as temp:
-            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.execute', side_effect=execute), \
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.one_run', side_effect=one_run), \
                     patch('eval_runner.follow.aggregate', side_effect=aggregate):
-                rc = follow(['skills/distill-loop', '--vendor', 'codex',
+                rc = follow(['skills/distill-loop', '--vendor', 'codex', '--runs', '1',
                                  '--concurrency', '2', '--output', 'run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
             self.assertEqual(rc, runner.INTERRUPTED)
@@ -289,20 +286,19 @@ class AdapterTests(unittest.TestCase):
         started_cases = set()
         started_lock = threading.Lock()
 
-        def execute(case, repo, dest, runs, *args, **kwargs):
+        def one_run(case, repo, dest, number, *args, **kwargs):
             with started_lock:
                 started_cases.add(case['id'])
             if case['id'] != selected[0]:
                 time.sleep(0.5)
-            return {'runs': [Run(summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']]))
-                             for _ in range(runs)]}
+            return Run(summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']]))
 
         for concurrency in ('1', '2'):
             Run.raised = False
             started_cases.clear()
             with self.subTest(concurrency=concurrency), tempfile.TemporaryDirectory() as temp:
-                with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.execute', side_effect=execute):
-                    rc = follow(['skills/distill-loop', '--vendor', 'codex',
+                with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.one_run', side_effect=one_run):
+                    rc = follow(['skills/distill-loop', '--vendor', 'codex', '--runs', '1',
                                      '--concurrency', concurrency, '--output', 'run'])
                 report = json.loads(Path(temp, 'run/report.json').read_text())
                 self.assertEqual(rc, runner.INTERRUPTED)
@@ -327,11 +323,10 @@ class AdapterTests(unittest.TestCase):
         both = threading.Barrier(3, timeout=20)
         children = []
 
-        def execute(case, repo, dest, runs, *args, **kwargs):
+        def one_run(case, repo, dest, number, *args, **kwargs):
             both.wait()
             children.append(process.run(['sleep', '60'], dest, dest / 'child', 120))
-            return {'runs': [summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']])
-                             for _ in range(runs)]}
+            return summarize_run([{**g, 'status': 'evaluated', 'passed': True} for g in case['graders']])
 
         def operator():
             both.wait()
@@ -341,8 +336,8 @@ class AdapterTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             started = time.monotonic()
             threading.Thread(target=operator, daemon=True).start()
-            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.execute', side_effect=execute):
-                rc = follow(['skills/distill-loop', '--vendor', 'codex',
+            with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value='codex-cli 0.177.1'), patch('eval_runner.codex_app.one_run', side_effect=one_run):
+                rc = follow(['skills/distill-loop', '--vendor', 'codex', '--runs', '1',
                                  '--concurrency', '2', '--output', 'run'])
             self.assertLess(time.monotonic() - started, 30)
             report = json.loads(Path(temp, 'run/report.json').read_text())
@@ -361,7 +356,7 @@ class AdapterTests(unittest.TestCase):
             ('codex', 'codex-cli 0.166.0', None),
         ):
             with self.subTest(backend=backend, version=backend_version), tempfile.TemporaryDirectory() as temp:
-                with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value=backend_version), patch({'codex': 'eval_runner.codex_app.execute', 'claude': 'eval_runner.claude.execute'}[backend], side_effect=error) as execute:
+                with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value=backend_version), patch({'codex': 'eval_runner.codex_app.one_run', 'claude': 'eval_runner.claude.one_run'}[backend], side_effect=error) as one_run:
                     rc = follow(['skills/deepen/tests/evals/empty-arguments-asks', '--vendor', backend,
                                      '--model', 'requested-model', '--runs', '2', '--output', 'run'])
                 report = json.loads(Path(temp, 'run/report.json').read_text())
@@ -374,7 +369,7 @@ class AdapterTests(unittest.TestCase):
                     self.assertIsNone(result['execution_model'])
                     self.assertEqual(result['status'], 'unable')
                 if error is None:
-                    execute.assert_not_called()
+                    one_run.assert_not_called()
 
     def test_judge_failure_keeps_partial_responses_and_evidence(self):
         calls = []
