@@ -659,7 +659,8 @@ def main(argv=None):
     for name, c in skills.items():
         print(f"bench: {name}: {len(c)} cases")
     outcome = [(s, c) for s, c in cases if has_outcome(s, c)]
-    # The complete rate's units are each side of each case with an outcome check.
+    # What each rate is run on, its runs counted by RUNS: the complete rate each side
+    # of each case with an outcome check, the follow rate each case.
     selected = {"complete-rate": [(s, c, arm) for s, c in outcome for arm in SIDES], "follow-rate": cases}
     parts = {"complete-rate": f"complete rate {len(outcome)} cases with an outcome check x {len(SIDES)} sides "
                               f"x {COMPLETE_RUNS} runs",

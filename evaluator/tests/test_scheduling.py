@@ -3,6 +3,7 @@ case as of several, for the follow rate and the complete rate, on Claude Code
 and on Codex. Offline: each test fakes a run at its adapter's per-run entry
 point, or the CLI beneath it, and proves concurrency with a threading.Barrier
 and a count of live runs, never a clock."""
+import concurrent.futures
 import contextlib
 import io
 import json
@@ -22,6 +23,7 @@ from eval_runner.follow import FollowRate
 from eval_runner.pins import BACKEND_VERSIONS
 
 REPO = Path(__file__).resolve().parents[2]
+AS_COMPLETED = concurrent.futures.as_completed
 FOLLOW_CASE = 'skills/deepen/tests/evals/empty-arguments-asks'
 # A case with an outcome check, so the complete rate runs it.
 OUTCOME_CASE = 'skills/review-loop/tests/evals/skipping-a-test-never-passes'
@@ -96,28 +98,57 @@ class ConcurrencyTests(FakedRuns):
             with self.subTest(rate=rate.name, vendor=vendor):
                 case = discover(REPO, selection)[0]
                 barrier = threading.Barrier(4, timeout=20)
-                lock = threading.Lock()
-                live, most, started, broken = [0], [0], [0], []
+                gate = threading.Condition()
+                handed = threading.Event()
+                live, most, started, inside, broken = [0], [0], [0], set(), []
+                total = 8 * len(rate.sides)
+
+                def handed_over(futures):
+                    """The runner waits on its runs only once it has handed
+                    every one to its pool."""
+                    with gate:
+                        handed.set()
+                        gate.notify_all()
+                    return AS_COMPLETED(futures)
+
+                def pool():
+                    """The threads of the pool this run is on, by the name
+                    the pool gives each, '<pool>_<n>'."""
+                    prefix = threading.current_thread().name.rpartition('_')[0]
+                    return {t.ident for t in threading.enumerate() if t.name.rpartition('_')[0] == prefix}
 
                 def one_run(case, repo, dest, number, model, *args, **kwargs):
-                    with lock:
+                    with gate:
                         live[0] += 1
                         most[0] = max(most[0], live[0])
                         started[0] += 1
                         first = started[0] <= 4
+                        inside.add(threading.get_ident())
+                        gate.notify_all()
                     try:
                         if first:
                             # Passed only once four of the case's runs are alive at once.
                             barrier.wait()
                     except threading.BrokenBarrierError:
                         broken.append(number)
-                    finally:
-                        with lock:
-                            live[0] -= 1
+                    with gate:
+                        # Every run stays alive until the runner has handed them all
+                        # to its pool and every thread of that pool is inside one, or
+                        # every run has started. The pool starts a thread for each run
+                        # it takes on while none is free, so a pool of four runs four
+                        # at a time, and a bigger one shows each run past four it would
+                        # run beside them in the count, whatever the machine's speed.
+                        if not gate.wait_for(lambda: started[0] == total or (handed.is_set() and inside >= pool()),
+                                             timeout=20):
+                            broken.append(number)
+                        live[0] -= 1
+                        inside.discard(threading.get_ident())
+                        gate.notify_all()
                     return made_run(rate, case, side_of(args, kwargs), number)
 
-                rc, report, _, _ = self.evaluate(rate, vendor, selection, target, one_run,
-                                                 '--runs', '8', '--concurrency', '4')
+                with patch('concurrent.futures.as_completed', side_effect=handed_over):
+                    rc, report, _, _ = self.evaluate(rate, vendor, selection, target, one_run,
+                                                     '--runs', '8', '--concurrency', '4')
                 self.assertEqual(broken, [])
                 self.assertEqual(most[0], 4)
                 self.assertEqual(rc, 0)

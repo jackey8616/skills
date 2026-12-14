@@ -253,10 +253,11 @@ test("each benchmark run is headed in both rate sections with its model, its ven
   assert.ok(query(STORED, "SELECT name FROM pragma_table_info('benchmark_runs')").some((r) => r[0] === "concurrency"));
 });
 test("the runs table's Time cell: a run's concurrency on a second line beneath its duration, in English and Traditional Chinese, and none for a run that has none; the header as it was", () => {
-  const file = madeDb([run(1, "a"), run(2, "b", { concurrency: 4 })].join("\n"));
+  const file = madeDb([run(1, "a"), run(2, "b", { concurrency: 4 }), run(3, "c", { concurrency: 1 })].join("\n"));
   const timeOf = (html, id) => [...html.match(new RegExp(`<tr data-run="${id}"[^>]*>([\\s\\S]*?)</tr>`))[1].matchAll(/<td>([\s\S]*?)<\/td>/g)].pop()[1];
   const en = pageOf(file);
   assert.equal(timeOf(en, 2), '60 s<span class="sub">4 runs at once</span>');
+  assert.equal(timeOf(en, 3), '60 s<span class="sub">1 run at once</span>', "one run, singular");
   assert.equal(timeOf(en, 1), "60 s");
   assert.deepEqual(runHeaders(en).map((m) => m[0]), RUN_HEADERS);
   assert.deepEqual(runHeaders(en).pop(), ["Time", "duration_seconds concurrency"]);
@@ -264,6 +265,7 @@ test("the runs table's Time cell: a run's concurrency on a second line beneath i
   try {
     const zh = pageOf(file);
     assert.equal(timeOf(zh, 2), '60 秒<span class="sub">同時 4 次 run</span>');
+    assert.equal(timeOf(zh, 3), '60 秒<span class="sub">同時 1 次 run</span>');
     assert.equal(timeOf(zh, 1), "60 秒");
     assert.deepEqual(runHeaders(zh).map((m) => m[0]), runHeaders(en).map((m) => (m[0] === "Time" ? "時間" : null)).map((h, i) => h ?? runHeaders(zh)[i][0]));
     assert.deepEqual(runHeaders(zh).map((m) => m[1]), runHeaders(en).map((m) => m[1]), "the same columns");

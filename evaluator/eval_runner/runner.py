@@ -10,10 +10,12 @@ is, and how its report sums the runs.
 A run is what runs at once, is interrupted, kept or left pending on its own:
 each run of a case, or, for a rate with sides (the complete rate's without
 and with the skill), each run of each side of a case. --concurrency counts
-runs: a run holds its slot from the start of the process its agent runs in
-to the end of the last judge it starts after that agent ends. They start in
-selection order, each case's sides in the rate's order, each side's runs in
-run order, and the report keeps that order whatever order they finish in.
+runs: a run holds its slot from the moment it starts, before it sets up
+what is its own (its directory, a copy of the skills, a case's scaffold),
+through its agent, to the end of the last judge it starts once that agent
+ends. They start in selection order, each case's sides in the rate's order,
+each side's runs in run order, and the report keeps that order whatever
+order they finish in.
 A case's record holds its runs, or each side's runs under the side's name;
 report.json is rewritten each time a run finishes, and one line is printed
 for a case, or a side of one, when its last run has. Each run writes only
@@ -200,7 +202,7 @@ def main(rate, argv=None):
     write()
     halted = threading.Event()
 
-    def slot(group):
+    def record_of(group):
         """The group's record as it stands: the case's, or its side's."""
         number, _, side = groups[group]
         return report['cases'][number] if side is None else report['cases'][number][side]
@@ -216,7 +218,7 @@ def main(rate, argv=None):
             result.setdefault('usage', None)
         return runs
 
-    def run_case(unit):
+    def run_one(unit):
         """(one run's record, whether an interruption stopped it, whether
         the rate returned it), or None for a run not started because an
         interruption came first."""
@@ -244,7 +246,7 @@ def main(rate, argv=None):
     printed = set()
 
     def record_run(unit, got):
-        """Store a run, as run_case gives it, in its group's record, in its
+        """Store a run, as run_one gives it, in its group's record, in its
         place, and rewrite the report: with the group's fields read again
         when the rate returned the run, and the group's line printed once
         each of its runs is stored."""
@@ -253,7 +255,7 @@ def main(rate, argv=None):
         _, case, side = groups[group]
         tidy([result])
         with write_lock:
-            record = slot(group)
+            record = record_of(group)
             record['runs'][run - 1] = result
             if returned:
                 record.update(rate.fields(case, record['runs'], args.vendor, *(() if side is None else (side,))))
@@ -271,14 +273,14 @@ def main(rate, argv=None):
         # Nothing runs: each group's runs are recorded as not run, and why.
         for group, (_, case, _) in enumerate(groups):
             reasons = rate.catalog_reasons(case, args.vendor)
-            slot(group)['runs'] = tidy(runs_of(case, 'not_run', '; '.join(reasons) or 'Catalog only; execution not requested'))
+            record_of(group)['runs'] = tidy(runs_of(case, 'not_run', '; '.join(reasons) or 'Catalog only; execution not requested'))
             write()
-            print(f"{name_of(group)}: {len(slot(group)['runs'])} runs", flush=True)
+            print(f"{name_of(group)}: {len(record_of(group)['runs'])} runs", flush=True)
     elif args.concurrency == 1:
         for unit in range(len(units)):
             got = None
             try:
-                got = run_case(unit)
+                got = run_one(unit)
                 record_run(unit, got)
             except KeyboardInterrupt:
                 # A Ctrl-C outside the run's execution, while it is stored
@@ -293,7 +295,7 @@ def main(rate, argv=None):
         # thread, which stops every child and records each run it caught
         # running as interrupted. Runs not yet started stay pending.
         pool = concurrent.futures.ThreadPoolExecutor(max_workers=args.concurrency)
-        futures = {pool.submit(run_case, unit): unit for unit in range(len(units))}
+        futures = {pool.submit(run_one, unit): unit for unit in range(len(units))}
         stopped = False
         recorded = set()
         try:

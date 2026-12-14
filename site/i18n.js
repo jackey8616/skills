@@ -138,7 +138,7 @@ const STRINGS = {
     "runs.cached": (t) => `${t} cached`,
     "runs.output": "Output",
     "runs.time": "Time",
-    "runs.concurrency": (n) => `${n} runs at once`,
+    "runs.concurrency": (n) => `${n} run${Number(n) === 1 ? "" : "s"} at once`,
 
     "partialReport.title": "Partial report",
     "partialReport.note": "What went short in each partial run shown above: the cases whose runs errored or fell short " +
