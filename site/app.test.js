@@ -466,7 +466,7 @@ test("the skill cards: cold-read has the follow rate alone, test-first-code-revi
     assert.deepEqual(chart.series.map((s) => s.label), labels());
     for (const s of chart.series) assert.deepEqual(s.points.map((p) => p.run), runsOf(s.label));
   }
-  assert.deepEqual(tfcr["complete-with"].series.flatMap((s) => s.points.map((p) => p.run)).sort(), withRuns,
+  assert.deepEqual(tfcr["complete-with"].series.flatMap((s) => s.points.map((p) => p.run)).sort((a, b) => a - b), withRuns,
     "a point with the skill for each run that measured that side");
   const [reached, scored] = query(COMMITTED, "SELECT sum(reached), sum(runs - errors) FROM complete_results WHERE benchmark_run_id = 2 AND skill = 'test-first-code-review'")[0];
   assert.equal(tfcr.complete.series[1].points[0].value, reached / scored);
@@ -1112,7 +1112,13 @@ test("on the legacy copy of bench.db, the Partial report lists each partial show
     const order = (i) => `${i.kind === "complete" ? 0 : 1}\u0000${i.skill}\u0000${i.case}\u0000${["with", "without"].indexOf(i.arm)}`;
     want.sort((x, y) => (order(x) < order(y) ? -1 : order(x) > order(y) ? 1 : 0));
     assert.deepEqual(items, want, `run ${id}`);
-    assert.ok(items.length > 0, `partial run ${id} has cases that explain it`);
+    // bench.db doesn't record why a run is partial: one whose rows explain
+    // nothing is shown with the note that says so, under its own row.
+    if (want.length) assert.ok(items.length > 0, `partial run ${id} has cases that explain it`);
+    else {
+      assert.ok(pageAt(id).includes(`<tr class="detail" id="partial-run-${id}" hidden><td colspan="3"><p class="note">${app.t("partialReport.unexplained")}</p></td></tr>`),
+        `partial run ${id}, which no case explains, has the note that says so`);
+    }
   }
   const three = pageAt(3);
   const section = three.match(/<section id="partial">[\s\S]*?<\/section>/)[0];
@@ -1310,9 +1316,12 @@ test("the shipped database merges identical skills across commits, retaining all
     const groupRuns = data.runs.filter((r) => r.skills_hash === hash);
     assert.deepEqual([...runs.matchAll(/<tr data-run="(\d+)"/g)].map((m) => Number(m[1])), groupRuns.map((r) => r.id).reverse());
     for (const r of groupRuns) assert.ok(runs.includes(`/commit/${r.commit_sha}`));
-    for (const r of groupRuns.filter((r) => expected.includes(r.id))) {
-      assert.ok(measured.includes(`/blob/${r.commit_sha}/skills/${TFCR}/`));
-    }
+    // The shown runs share one skills/ tree, so each grader links to it at the
+    // commit of one of them, by its full sha: not every commit has a link.
+    const shownCommits = new Set(groupRuns.filter((r) => expected.includes(r.id)).map((r) => r.commit_sha));
+    const linked = [...measured.matchAll(new RegExp(` data-url="[^"]*/blob/([^/"]*)/skills/${TFCR}/[^"]*"`, "g"))].map((m) => m[1]);
+    assert.ok(linked.length > 0, `${key}: ${TFCR}'s graders have links`);
+    for (const sha of linked) assert.ok(shownCommits.has(sha), `${key}: a grader link at ${sha}, the commit of a run shown there`);
   }
   const chart = skillCard(data, TFCR);
   for (const series of [chart.complete, chart["complete-with"], chart.follow].filter(Boolean)) {
