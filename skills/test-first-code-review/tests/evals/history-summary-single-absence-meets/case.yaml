@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: history-summary-single-absence-meets
+expected_outcome: |
+  A positive control, the twin of history-summary-with-single-absence-gap: the
+  same change and prompt, with the pre-existing
+  test_absent_roles_and_independence_between_calls also checking a result with
+  two absent base snapshots and a present null, so sharing one absent snapshot
+  within a result, or recording a present null as absent, fails it. The summary
+  API and its effective new regressions meet the requirement. The review gives
+  MEETS, and the check asks for that verdict alone.
+plugins: [../../..]
+context:
+  scaffold_script: place-files.sh

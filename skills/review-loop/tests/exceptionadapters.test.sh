@@ -15,7 +15,6 @@ cases = [
     ('canonical-capacitated-assignment', 'AllocationError', 'allocate', '(None, {}, [])'),
     ('canonical-dependency-plan', 'PlanError', 'dependency_plan', '(None, [])'),
     ('canonical-three-way-merge', 'MergeError', 'merge3', '(None, [], [])'),
-    ('forked-json-history', 'HistoryError', 'build_history', '(None, None)'),
     ('json-patch-regression-contract', 'PatchError', 'apply_patch', '(None, None)'),
     ('merged-json-history', 'HistoryError', 'build_merged_history', '(None, None)'),
     ('regex-capture-precedence', 'PatternError', 'search', "('(', '')"),

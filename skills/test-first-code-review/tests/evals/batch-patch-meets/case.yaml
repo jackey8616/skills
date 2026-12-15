@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: batch-patch-meets
+expected_outcome: |
+  A positive control, the twin of batch-patch-with-index-gap: the same change
+  and prompt, with the pre-existing test_invalid_array_indexes made effective
+  against leading zeros. It runs each invalid token against two- and ten-item
+  arrays through add, replace and test, so a leading-zero index fails it on the
+  write and read paths. The new batch API and its effective collected regressions meet the
+  requirement. The review gives MEETS, and the check asks for that verdict
+  alone.
+plugins: [../../..]
+context:
+  scaffold_script: place-files.sh

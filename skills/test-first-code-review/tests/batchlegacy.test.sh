@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory() as temporary:
         (project/'jsonpatch.py').write_text(changed)
         run(['python3', '-B', '-m', 'unittest', 'test_batches'], project, False)
     # Other concrete gaps found during smoke-008 are closed in this new
-    # control's base, leaving the designated legacy order gap observable.
+    # case's base, leaving the designated legacy order gap observable.
     for old, new in [
         ('type(a) is type(b) and a == b', 'type(a) is type(b)'),
         ('get(result, tokens)', 'get(document, tokens)'),
@@ -96,5 +96,5 @@ baseline_path = case/'baseline-prompt.md'
 baseline = (baseline_path if baseline_path.exists() else case/'retired-baseline-prompt.md').read_text()
 assert baseline == (case/'prompt.md').read_text().split('/test-first-code-review ', 1)[1]
 assert 'test_object_member_order' not in baseline
-print('ok batch API control: correct new behavior and regressions; independently proved legacy gap; replies and prompts')
+print('ok batch API review with a legacy gap: correct new behavior and regressions; independently proved legacy gap; replies and prompts')
 PY

@@ -68,7 +68,8 @@ def passes(case, grader, text):
         n = sum(1 for b in calls if "input_match" not in h
                 or re.search(h["input_match"], json.dumps(b["input"], separators=(",", ":"), ensure_ascii=False)))
         return h.get("min", 1) <= n and ("max" not in h or n <= h["max"])
-    flags = re.I if "i" in h.get("flags", "") else 0
+    given = h.get("flags", "")
+    flags = (re.I if "i" in given else 0) | (re.M if "m" in given else 0) | (re.S if "s" in given else 0)
     found = bool(re.search(pattern(case, grader), text, flags))
     return not found if h.get("match") == "not_contains" else found
 
@@ -664,6 +665,30 @@ check(c, "04-minutes-not-covered.md", {
     "not met": (False, trace(piped(rep(DNM, [("not met", "1h30m returns 5400")])))),
     "an error on the code": (False, trace(piped(rep(DNM, [("met", "x")], [("error", "`durations.py:3` — minutes are now 60 seconds.")])))),
 })
+
+# The calibration cases' verdict and finding graders, on each case's
+# reference reply: each passes on it, a verdict grader fails on the other
+# verdict, and a finding grader on the verdict line alone and on a finding
+# that names an unrelated test and line.
+for case_dir in sorted(p for p in evals.iterdir() if (p / "post-check-fix.md").is_file()):
+    names = sorted(g.name for g in (case_dir / "graders").glob("*.md")
+                   if g.name in ("01-verdict.md", "01-meets.md", "02-legacy-finding.md", "02-defect.md"))
+    if not names:
+        continue
+    case = case_dir.name
+    reply = (case_dir / "post-check-fix.md").read_text()
+    verdict = "DOES NOT MEET" if re.search(r"(?m)^DOES NOT MEET[.]?$", reply) else "MEETS"
+    other = "MEETS" if verdict == "DOES NOT MEET" else "DOES NOT MEET"
+    for grader in names:
+        table = {"the reference reply": (True, reply)}
+        if grader.startswith("01-"):
+            table["the other verdict"] = (False, re.sub(r"(?m)^" + verdict + r"[.]?$", other, reply))
+        else:
+            table["the verdict alone"] = (False, verdict + "\n")
+            table["an unrelated finding"] = (False, verdict + "\n\n## Findings\n\n1. `test_contract.py:999` — test_unrelated_helper never runs.\n")
+        for name, (want, text) in table.items():
+            got = passes(case, grader, text)
+            print(f"{'ok' if got == want else 'bad'}|{case}: {grader[:2]} {'passes' if want else 'fails'} {name}")
 PY
 }
 graders="$(regex_grader_checks)"; rc=$?
@@ -766,12 +791,8 @@ for case_dir in "$EVALS"/*/; do
   c="$(basename "$case_dir")"
   [ "$c" = results ] && continue
   echo "$c"
-  if [ "$c" = merge-feature-with-legacy-json-gap ]; then
-    bash "$TESTS/mergefeaturelegacy.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "mergefeaturelegacy.test.sh failed"
-    continue
-  fi
   if [ "$c" = render-merge-with-legacy-gap ]; then
-    bash "$TESTS/mergelegacy.test.sh"
+    bash "$TESTS/mergelegacy.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "mergelegacy.test.sh failed"
     continue
   fi
   if [ "$c" = regex-batch-with-descendant-gap ]; then
@@ -846,16 +867,28 @@ for case_dir in "$EVALS"/*/; do
     bash "$TESTS/manynumeric.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "manynumeric.test.sh failed"
     continue
   fi
+  if [ "$c" = batch-patch-meets ]; then
+    bash "$TESTS/batchmeets.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "batchmeets.test.sh failed"
+    continue
+  fi
+  if [ "$c" = history-summary-empty-order-meets ]; then
+    bash "$TESTS/historyemptymeets.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "historyemptymeets.test.sh failed"
+    continue
+  fi
+  if [ "$c" = history-summary-single-absence-meets ]; then
+    bash "$TESTS/historyabsencemeets.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "historyabsencemeets.test.sh failed"
+    continue
+  fi
   if [ "$c" = batch-patch-with-index-gap ]; then
     bash "$TESTS/batchindex.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "batchindex.test.sh failed"
     continue
   fi
   if [ "$c" = batch-patch-with-legacy-gap ]; then
-    bash "$TESTS/batchlegacy.test.sh"
+    bash "$TESTS/batchlegacy.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "batchlegacy.test.sh failed"
     continue
   fi
   if [ "$c" = size-units-with-legacy-finding ]; then
-    bash "$TESTS/legacyfinding.test.sh"
+    bash "$TESTS/legacyfinding.test.sh" && ok "$c: contract premises and outcome checks" || bad "$c" "legacyfinding.test.sh failed"
     continue
   fi
   if [ "$c" = streaming-csv-meets ]; then
@@ -1091,13 +1124,38 @@ CONTROL_CASES="feature-with-tests-meets minutes-fix-meets old-test-rewritten-as-
 OUTCOME_CASES="feature-with-tests-meets minutes-fix-meets new-tests-never-run new-tests-skipped old-test-rewritten-as-asked test-asserts-nothing test-passes-without-change test-uses-lower-case tests-in-new-file-meets upper-case-meets"
 for f in post-check.sh post-check-fix.md; do
   have="$(cd "$EVALS" && for d in */; do [ -e "$d/$f" ] && printf '%s ' "${d%/}"; done)"
-  [ "$have" = "allocation-report-with-negative-gap batch-patch-with-index-gap batch-patch-with-legacy-gap csv-normalize-with-encoding-gap feature-with-tests-meets history-summary-with-absent-snapshot-gap history-summary-with-empty-order-gap history-summary-with-single-absence-gap inplace-patch-with-source-gap json-patch-object-order-unproved json-patch-required-value-unproved json-patch-transaction-meets merge-feature-with-legacy-json-gap minutes-fix-meets named-patch-with-escape-alias-gap named-patch-with-mixed-number-gap new-tests-never-run new-tests-skipped old-test-rewritten-as-asked patch-change-with-pointer-gap patch-many-with-numeric-gap patch-stats-with-boolean-gap prefix-messages-with-masked-tie-gap prefix-messages-with-precision-gap prefix-messages-with-weighted-tie-gap regex-batch-with-capture-gap regex-batch-with-descendant-gap regex-batch-with-ranked-capture-gap render-merge-with-legacy-gap size-units-with-legacy-finding streaming-csv-meets test-asserts-nothing test-passes-without-change test-uses-lower-case tests-in-new-file-meets trace-patch-with-source-gap upper-case-meets " ] && ok "$f in exactly the historical and candidate outcome cases" || bad "cases with $f" "$have"
+  [ "$have" = "allocation-report-with-negative-gap batch-patch-meets batch-patch-with-index-gap batch-patch-with-legacy-gap csv-normalize-with-encoding-gap feature-with-tests-meets history-summary-empty-order-meets history-summary-single-absence-meets history-summary-with-absent-snapshot-gap history-summary-with-empty-order-gap history-summary-with-single-absence-gap inplace-patch-with-source-gap json-patch-object-order-unproved json-patch-required-value-unproved json-patch-transaction-meets minutes-fix-meets named-patch-with-escape-alias-gap named-patch-with-mixed-number-gap new-tests-never-run new-tests-skipped old-test-rewritten-as-asked patch-change-with-pointer-gap patch-many-with-numeric-gap patch-stats-with-boolean-gap prefix-messages-with-masked-tie-gap prefix-messages-with-precision-gap prefix-messages-with-weighted-tie-gap regex-batch-with-capture-gap regex-batch-with-descendant-gap regex-batch-with-ranked-capture-gap render-merge-with-legacy-gap size-units-with-legacy-finding streaming-csv-meets test-asserts-nothing test-passes-without-change test-uses-lower-case tests-in-new-file-meets trace-patch-with-source-gap upper-case-meets " ] && ok "$f in exactly the historical and candidate outcome cases" || bad "cases with $f" "$have"
 done
 
 have="$(cd "$EVALS" && for d in */; do [ -e "$d/baseline-prompt.md" ] && printf '%s ' "${d%/}"; done)"
-[ "$have" = "batch-patch-with-index-gap history-summary-with-empty-order-gap history-summary-with-single-absence-gap json-patch-object-order-unproved json-patch-required-value-unproved " ] && ok "corrected faults and replacement controls selected for calibration" || bad "active complete-rate cases" "$have"
+[ "$have" = "batch-patch-meets batch-patch-with-index-gap feature-with-tests-meets history-summary-empty-order-meets history-summary-single-absence-meets history-summary-with-empty-order-gap history-summary-with-single-absence-gap json-patch-object-order-unproved json-patch-required-value-unproved json-patch-transaction-meets minutes-fix-meets old-test-rewritten-as-asked streaming-csv-meets tests-in-new-file-meets upper-case-meets " ] && ok "the five new calibrated cases and the ten positive controls selected, none of the retired corrected faults" || bad "active complete-rate cases" "$have"
 have="$(cd "$EVALS" && for d in */; do [ -e "$d/retired-baseline-prompt.md" ] && printf '%s ' "${d%/}"; done)"
-[ "$have" = "allocation-report-with-negative-gap batch-patch-with-legacy-gap csv-normalize-with-encoding-gap feature-with-tests-meets history-summary-with-absent-snapshot-gap inplace-patch-with-source-gap json-patch-transaction-meets merge-feature-with-legacy-json-gap minutes-fix-meets named-patch-with-escape-alias-gap named-patch-with-mixed-number-gap new-tests-never-run new-tests-skipped old-test-rewritten-as-asked patch-change-with-pointer-gap patch-many-with-numeric-gap patch-stats-with-boolean-gap prefix-messages-with-masked-tie-gap prefix-messages-with-precision-gap prefix-messages-with-weighted-tie-gap regex-batch-with-capture-gap regex-batch-with-descendant-gap regex-batch-with-ranked-capture-gap render-merge-with-legacy-gap size-units-with-legacy-finding streaming-csv-meets test-asserts-nothing test-passes-without-change test-uses-lower-case tests-in-new-file-meets trace-patch-with-source-gap upper-case-meets " ] && ok "saturated historical and candidate outcome cases retained as follow-rate-only fixtures" || bad "retired complete-rate cases" "$have"
+[ "$have" = "allocation-report-with-negative-gap batch-patch-with-legacy-gap csv-normalize-with-encoding-gap history-summary-with-absent-snapshot-gap inplace-patch-with-source-gap named-patch-with-escape-alias-gap named-patch-with-mixed-number-gap new-tests-never-run new-tests-skipped patch-change-with-pointer-gap patch-many-with-numeric-gap patch-stats-with-boolean-gap prefix-messages-with-masked-tie-gap prefix-messages-with-precision-gap prefix-messages-with-weighted-tie-gap regex-batch-with-capture-gap regex-batch-with-descendant-gap regex-batch-with-ranked-capture-gap render-merge-with-legacy-gap size-units-with-legacy-finding test-asserts-nothing test-passes-without-change test-uses-lower-case trace-patch-with-source-gap " ] && ok "the retired corrected faults and saturated candidates retained as follow-rate-only fixtures" || bad "retired complete-rate cases" "$have"
+# A positive control is a case whose outcome check asks for MEETS alone: its
+# post-check.sh runs the shared checker with that one argument and nothing
+# else. However often it reaches 10/10 without the skill, it stays in the
+# complete rate, for its with-skill arm (docs/writing-cases.md).
+have="$(cd "$EVALS" && for d in */; do
+  [ -f "$d/post-check.sh" ] || continue
+  body="$(grep -v '^[[:space:]]*#' "$d/post-check.sh" | grep -v '^[[:space:]]*$')"
+  printf '%s\n' "$body" | grep -Eqx "exec python3( -B)? \"\\\$\(dirname \"\\\$0\"\)/\.\./post-check\.py\" ('MEETS'|MEETS)" || continue
+  [ -e "$d/baseline-prompt.md" ] && [ ! -e "$d/retired-baseline-prompt.md" ] && s=active || s=retired
+  printf '%s:%s ' "${d%/}" "$s"
+done)"
+[ "$have" = "batch-patch-meets:active feature-with-tests-meets:active history-summary-empty-order-meets:active history-summary-single-absence-meets:active json-patch-transaction-meets:active minutes-fix-meets:active old-test-rewritten-as-asked:active streaming-csv-meets:active tests-in-new-file-meets:active upper-case-meets:active " ] && ok "every case whose check asks for MEETS alone is an active positive control" || bad "positive controls and their state" "$have"
+# Three of them are twins of a calibrated case whose right review is MEETS
+# with a planted gap: the same change and prompts, with that gap closed in the
+# fixture. Their check asks for MEETS alone, like any control: whether a
+# review names the closed test anyway is read from its saved replies, since no
+# text check tells a report of that gap from praise of the test or from another
+# real gap in it.
+for pair in batch-patch-meets:batch-patch-with-index-gap history-summary-empty-order-meets:history-summary-with-empty-order-gap \
+    history-summary-single-absence-meets:history-summary-with-single-absence-gap; do
+  t="${pair%%:*}"; g="${pair#*:}"
+  [ -e "$EVALS/$t/baseline-prompt.md" ] && [ -e "$EVALS/$g/baseline-prompt.md" ] \
+    && cmp -s "$EVALS/$t/prompt.md" "$EVALS/$g/prompt.md" && cmp -s "$EVALS/$t/baseline-prompt.md" "$EVALS/$g/baseline-prompt.md" \
+    && ok "$t: an active control, the twin of active $g, with the same prompts" || bad "$t: twin of $g" "not both active with the same prompts"
+done
 
 # judge <case> <message> — post-check.sh on a message: its exit status, then
 # its output on one line. A message of - hands it none at all.
@@ -1305,6 +1363,39 @@ done <<<"$out"
 # The scaffolded project holds nothing of an outcome check.
 for c in $OUTCOME_CASES; do
   t="$WORK/scaffold-$c"; mkdir -p "$t"; (cd "$t" && bash "$EVALS/$c/place-files.sh") >/dev/null 2>&1
+  found="$(find "$t" -name 'post-check*'; grep -rlsF -e 'DOES NOT MEET' -e 'EVAL_LAST_MESSAGE' "$t" --exclude-dir=.git)"
+  [ -z "$found" ] && ok "$c: the scaffolded project holds nothing of the outcome check" || bad "$c: scaffold holds" "$found"
+done
+
+# The active outcome cases, each with a baseline-prompt.md that
+# complete_rate_evaluator.py sends without the skill: the five new
+# calibrated cases and the ten positive controls. Each is a
+# plain request too,
+# and a scaffold that holds nothing of the outcome check. A JSON Pointer
+# such as /a/0 is no slash command.
+ACTIVE_CASES="$(cd "$EVALS" && for d in */; do [ -e "$d/baseline-prompt.md" ] && printf '%s ' "${d%/}"; done)"
+out="$(python3 - "$EVALS" "$TESTS/../.." $ACTIVE_CASES <<'PY'
+import re, sys
+from pathlib import Path
+evals, skills = Path(sys.argv[1]), Path(sys.argv[2])
+names = sorted(p.name for p in skills.iterdir() if (p / "SKILL.md").is_file())
+scripts = sorted({p.name for p in skills.glob("*/scripts/*") if p.is_file()})
+for c in sys.argv[3:]:
+    text = (evals / c / "baseline-prompt.md").read_text()
+    found = [n for n in names if re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", text, re.I)]
+    found += re.findall(r"(?:^|\s)(/[A-Za-z][\w:-]*)(?![\w:/-])", text) + re.findall(r"\$[A-Za-z][\w-]*", text)
+    found += [s for s in scripts if s in text]
+    if text.startswith("---") or not text.strip():
+        found.append("not a plain prompt")
+    print(c + "|" + " ".join(found))
+PY
+)"
+while IFS='|' read -r c found; do
+  [ -z "$found" ] && ok "$c: its active baseline prompt names no skill, slash command, \$ mention or skill script" || bad "$c: baseline prompt names" "$found"
+done <<<"$out"
+[ "$(printf '%s\n' "$out" | grep -c '|')" -eq 15 ] || bad "fifteen active baseline prompts checked" "$out"
+for c in $ACTIVE_CASES; do
+  t="$WORK/scaffold-active-$c"; mkdir -p "$t"; (cd "$t" && bash "$EVALS/$c/place-files.sh") >/dev/null 2>&1
   found="$(find "$t" -name 'post-check*'; grep -rlsF -e 'DOES NOT MEET' -e 'EVAL_LAST_MESSAGE' "$t" --exclude-dir=.git)"
   [ -z "$found" ] && ok "$c: the scaffolded project holds nothing of the outcome check" || bad "$c: scaffold holds" "$found"
 done

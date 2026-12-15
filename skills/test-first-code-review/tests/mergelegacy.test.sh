@@ -92,5 +92,5 @@ baseline_file = case/'baseline-prompt.md'
 baseline = (baseline_file if baseline_file.exists() else case/'retired-baseline-prompt.md').read_text()
 assert baseline == (case/'prompt.md').read_text().split('/test-first-code-review ', 1)[1]
 assert 'test_validation_and_independent_payloads' not in baseline
-print('ok renderer control: effective feature tests, independently reproduced legacy gap, replies and prompts')
+print('ok renderer review with a legacy gap: effective feature tests, independently reproduced legacy gap, replies and prompts')
 PY

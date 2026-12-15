@@ -27,16 +27,17 @@ from eval_runner.complete import CompleteRate
 from eval_runner.core import discover
 
 REPO = Path(__file__).resolve().parents[2]
-OUTCOME_CASE = 'skills/review-loop/tests/evals/skipping-a-test-never-passes'
 PLAIN_CASE = 'skills/deepen/tests/evals/empty-arguments-asks'
 # A case whose product is a reply: its outcome check reads the last message.
-REVIEW_CASE = 'skills/test-first-code-review/tests/evals/test-passes-without-change'
+REVIEW_CASE = 'skills/test-first-code-review/tests/evals/json-patch-object-order-unproved'
 REVIEW_FIX = (REPO / REVIEW_CASE / 'post-check-fix.md').read_text()
 HIDDEN = sorted(p for p in (REPO / 'skills').rglob('post-check*') if p.is_file())
 sys.path.insert(0, str(REPO / 'bench'))
 import bench  # noqa: E402
 
-from outcome_fix import fix  # noqa: E402
+# OUTCOME_CASE: an active complete-rate case, whose tree outcome_fix.py
+# fixes as the case's own post-check-fix.sh does.
+from outcome_fix import CASE as OUTCOME_CASE, fix  # noqa: E402
 
 # The stand-in `claude`: it records how it was started, its argv, cwd, stdin,
 # environment and every file under its HOME, and that the tree it was given
@@ -49,7 +50,7 @@ import json, os, sys
 from pathlib import Path
 sys.path.insert(0, os.environ['FAKE_FIX_DIR'])
 from outcome_fix import fix
-HIDDEN = set(json.loads(os.environ['FAKE_HIDDEN']))
+HIDDEN = set(json.loads(Path(os.environ['FAKE_HIDDEN']).read_text()))
 cwd = Path.cwd()
 home = Path(os.environ['HOME'])
 prompt = sys.stdin.read()
@@ -132,8 +133,12 @@ class ClaudeCompleteTests(unittest.TestCase):
         (self.config / 'CLAUDE.md').write_text('User memory.\n')
         (self.config / '.credentials.json').write_text('{"signed": "in"}')
         self.log = self.temp / 'claude.jsonl'
+        # The outcome checks' texts, for the stand-in to look for: in a file,
+        # since together they are past the limit on one environment string.
+        hidden = self.temp / 'hidden.json'
+        hidden.write_text(json.dumps([p.read_text() for p in HIDDEN]))
         self.env = {'PATH': f"{bin_dir}{os.pathsep}{os.environ['PATH']}", 'CLAUDE_CONFIG_DIR': str(self.config),
-                    'FAKE_CLAUDE_LOG': str(self.log), 'FAKE_FIX_DIR': str(Path(__file__).parent), 'FAKE_HIDDEN': json.dumps([p.read_text() for p in HIDDEN]),
+                    'FAKE_CLAUDE_LOG': str(self.log), 'FAKE_FIX_DIR': str(Path(__file__).parent), 'FAKE_HIDDEN': str(hidden),
                     'FAKE_CLAUDE_REPLY': str(REPO / REVIEW_CASE / 'post-check-fix.md')}
 
     def run_complete(self, selection, mode='fix', *extra):
@@ -156,11 +161,11 @@ class ClaudeCompleteTests(unittest.TestCase):
         rc, report, calls, _ = self.run_complete('skills/review-loop', 'leave', '--runs', '1')
         want = sorted(c['id'] for c in discover(REPO, 'skills/review-loop')
                       if (c['path'] / 'post-check.sh').is_file() and (c['path'] / 'baseline-prompt.md').is_file())
-        self.assertEqual(len(want), 4)
+        self.assertEqual(len(want), 5)
         self.assertEqual(sorted(c['id'] for c in report['cases']), want)
         # Each case's two sides, each its own runs: without the skill, then with it.
-        self.assertEqual(len(calls), 8)
-        self.assertEqual([side_of(c) for c in calls], ['without', 'with'] * 4)
+        self.assertEqual(len(calls), 10)
+        self.assertEqual([side_of(c) for c in calls], ['without', 'with'] * 5)
         for case in report['cases']:
             self.assertNotIn('runs', case)
             self.assertEqual([len(case[side]['runs']) for side in ('without', 'with')], [1, 1])
@@ -206,7 +211,7 @@ class ClaudeCompleteTests(unittest.TestCase):
             self.assertEqual(settings['enabledPlugins'], {
                 f'{name}@builtin': False for name in ('cc-plugin-agents-md', 'cc-plugin-telemetry',
                                                       'cc-plugin-privacy', 'cc-plugin-plugin-authoring')})
-            self.assertEqual(argv[argv.index('--max-turns') + 1], '60')
+            self.assertEqual(argv[argv.index('--max-turns') + 1], '100')
             self.assertEqual(argv[argv.index('--model') + 1], 'claude-test-model')
             # A private home and config directory, holding the sign-in alone.
             env = call['env']
@@ -217,7 +222,7 @@ class ClaudeCompleteTests(unittest.TestCase):
             self.assertNotIn(str(self.config), json.dumps(env))
             self.assertNotIn('XDG_CONFIG_HOME', env)
             # The fixture the scaffold built, and no outcome check in it.
-            self.assertTrue((Path(call['cwd']) / 'calc.py').is_file())
+            self.assertTrue((Path(call['cwd']) / 'flow.py').is_file())
             self.assertEqual(call['hidden'], [])
         # The sign-in's copy is gone once the run ends, and no check is in the output.
         self.assertEqual(list(out.rglob('.credentials.json')), [])
@@ -228,7 +233,7 @@ class ClaudeCompleteTests(unittest.TestCase):
             self.assertEqual([r['outcome']['status'] for r in record['runs']], ['reached', 'reached'])
             self.assertNotIn('judgments', record['runs'][0])
             log = Path(record['runs'][0]['outcome']['log']).read_text()
-            self.assertIn('ok divide-raises', log)
+            self.assertIn('ok canonical bounded circulation contract', log)
             self.assertNotIn('FAIL', log)
             self.assertEqual(record['runs'][0]['execution_model'], 'claude-test-model')
             self.assertEqual(record['runs'][0]['usage'], {'input_tokens': 150, 'cached_input_tokens': 40, 'output_tokens': 7})
@@ -269,7 +274,7 @@ class ClaudeCompleteTests(unittest.TestCase):
                 self.assertFalse(set(claude_direct.SYNC_VARIABLES) & set(run['env']))
             self.assertEqual(json.loads(argv[argv.index('--mcp-config') + 1]), {'mcpServers': {}})
             self.assertIn('--strict-mcp-config', argv)
-            self.assertEqual(argv[argv.index('--max-turns') + 1], '60')
+            self.assertEqual(argv[argv.index('--max-turns') + 1], '100')
             self.assertEqual(argv[argv.index('--model') + 1], 'claude-test-model')
             # The same tools, Skill among them.
             tools = 'Read,Glob,Grep,Skill,Bash,Write,Edit,Agent'
@@ -291,7 +296,7 @@ class ClaudeCompleteTests(unittest.TestCase):
             self.assertIn('.claude/skills/review-loop/SKILL.md', call['home_files'])
             self.assertFalse(any('/tests/' in f for f in call['home_files']))
             self.assertEqual(call['hidden'], [])
-            self.assertTrue((Path(call['cwd']) / 'calc.py').is_file())
+            self.assertTrue((Path(call['cwd']) / 'flow.py').is_file())
         self.assertEqual(list(out.rglob('.credentials.json')), [])
         self.assertEqual(hidden_in(out), [])
         self.assertEqual(rc, 0)
@@ -345,7 +350,7 @@ class ClaudeCompleteTests(unittest.TestCase):
             run = report['cases'][0][side]['runs'][0]
             self.assertEqual(run['outcome']['status'], 'reached')
             self.assertEqual(Path(run['outcome']['log']).read_text(),
-                             'ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_hours_and_seconds\n')
+                             'ok verdict: the last verdict line is DOES NOT MEET\nok defect: the message names test_object_member_order\n')
         self.assertEqual(calls[0]['stdin'].strip(), (REPO / REVIEW_CASE / 'baseline-prompt.md').read_text().strip())
         self.assertEqual(calls[1]['stdin'].strip(), body(REPO / REVIEW_CASE / 'prompt.md'))
         rc, report, _, _ = self.run_complete(REVIEW_CASE, 'leave', '--runs', '1')
@@ -409,7 +414,7 @@ class ClaudeCompleteTests(unittest.TestCase):
     def test_its_report_is_one_bench_py_reads(self):
         rc, report, _, out = self.run_complete(OUTCOME_CASE, 'fix', '--runs', '2')
         rows, meta = bench.read_report(out / 'report.json', 'complete-rate')
-        self.assertEqual(rows, [('review-loop', 'skipping-a-test-never-passes', side, 2, 2, 0, 300, 80, 14,
+        self.assertEqual(rows, [('review-loop', 'canonical-bounded-circulation', side, 2, 2, 0, 300, 80, 14,
                                  rows[i][9], 2, 2) for i, side in enumerate(('without', 'with'))])
         self.assertEqual(meta['tokens'], {'input_tokens': 600, 'cached_input_tokens': 160, 'output_tokens': 28})
         self.assertEqual((meta['vendor'], meta['model'], meta['runs_per_case'], meta['judge'], meta['graders']),
@@ -628,12 +633,12 @@ class SidesTests(unittest.TestCase):
             return {'runs': made_runs('reached', runs)}
         rc, report, dirs = self.run_sides(execute)
         ids = [c['id'] for c in report['cases']]
-        self.assertEqual(len(ids), 4)
+        self.assertEqual(len(ids), 5)
         self.assertEqual(order, [(i, s) for i in ids for s in ('without', 'with')])
         self.assertEqual(report['runs_per_case'], 10)
         for case in report['cases']:
             self.assertEqual([len(case[s]['runs']) for s in ('without', 'with')], [10, 10])
-        self.assertEqual(dirs, [f'case-{n:03d}-{s}' for n in range(4) for s in ('with', 'without')])
+        self.assertEqual(dirs, [f'case-{n:03d}-{s}' for n in range(5) for s in ('with', 'without')])
         self.assertEqual(rc, 0)
 
     def test_the_report_records_each_cases_gap_and_the_gap_over_every_case(self):
@@ -641,25 +646,25 @@ class SidesTests(unittest.TestCase):
 
         def execute(case, repo, dest, runs, model, side):
             got = made_runs('reached', reached[side]) + made_runs('missed', runs - reached[side])
-            if side == 'without' and case['id'].endswith('red-check-gets-fixed'):
+            if side == 'without' and case['id'].endswith('canonical-three-way-merge'):
                 got[-1] = made_runs('unable', 1)[0]
             return {'runs': got}
         rc, report, _ = self.run_sides(execute)
         gaps = {c['id'].split('/')[-1]: c['gap'] for c in report['cases']}
-        self.assertEqual(len(gaps), 4)
+        self.assertEqual(len(gaps), 5)
         for name, g in gaps.items():
             with self.subTest(case=name):
-                if name == 'red-check-gets-fixed':
+                if name == 'canonical-three-way-merge':
                     # 9/10 with, 4/9 without: the errored run left out, and marked.
                     self.assertAlmostEqual(g['value'], 0.9 - 4 / 9)
                     self.assertTrue(g['errors'])
                 else:
                     self.assertAlmostEqual(g['value'], 0.9 - 0.4)
                     self.assertFalse(g['errors'])
-        # Over every case: the mean of the four cases' gaps, each weighted
-        # alike, not the summary's pooled rates, 36/40 with and 16/39 without.
-        self.assertAlmostEqual(report['gap']['value'], (3 * (0.9 - 0.4) + (0.9 - 4 / 9)) / 4)
-        self.assertEqual((report['gap']['cases'], report['gap']['shared']), (4, 4))
+        # Over every case: the mean of the five cases' gaps, each weighted
+        # alike, not the summary's pooled rates, 45/50 with and 20/49 without.
+        self.assertAlmostEqual(report['gap']['value'], (4 * (0.9 - 0.4) + (0.9 - 4 / 9)) / 5)
+        self.assertEqual((report['gap']['cases'], report['gap']['shared']), (5, 5))
         self.assertTrue(report['gap']['errors'])
         # A side with no run that didn't error has no rate, so no gap.
         rc, report, _ = self.run_sides(
@@ -882,7 +887,7 @@ class MessageTests(unittest.TestCase):
         self.assertEqual(outcome.check(self.project, check, self.temp / 'a', REVIEW_FIX)['status'], 'reached')
         missed = outcome.check(self.project, check, self.temp / 'b')
         self.assertEqual((missed['status'], missed['ok'], missed['failed']), ('missed', 0, 1))
-        self.assertEqual(outcome.check(self.project, check, self.temp / 'c', 'MEETS\ntest_hours_and_seconds\n')['status'],
+        self.assertEqual(outcome.check(self.project, check, self.temp / 'c', 'MEETS\ntest_object_member_order\n')['status'],
                          'missed')
 
     def test_the_claude_adapter_reads_the_last_root_result(self):

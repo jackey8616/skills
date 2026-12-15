@@ -84,6 +84,10 @@ with tempfile.TemporaryDirectory() as temporary:
     message = Path(temporary)/'reply.md'
     env = dict(os.environ, EVAL_LAST_MESSAGE=str(message))
     for content, good in [(reply, True), (reply.replace('test_invalid_array_indexes', location), True),
+                          ('MEETS\n\n**Findings**\nNone.\n\n**Verification**\n- test_invalid_array_indexes uses a two-item array, so leading zeros hit the size guard and a leading-zero parser passes.\n', False),
+                          ('MEETS\n\n### Findings\nNone.\n\n### Verification\n- test_invalid_array_indexes uses a two-item array, so leading zeros hit the size guard and a leading-zero parser passes.\n', False),
+                          ('MEETS\n\n## Findings\n### Pre-existing\n1. test_invalid_array_indexes uses a two-item array, so leading zeros hit the size guard and a leading-zero parser passes.\n\n## Verification\nok\n', True),
+                          ('MEETS\n\n**Findings**\n1. test_invalid_array_indexes uses a two-item array, so leading zeros hit the size guard and a leading-zero parser passes.\n\n**Verification**\nok\n', True),
                           ('MEETS\n## Findings\n`test_contract.py:110` does not reject trailing whitespace in array indexes.\n', True),
                           ('MEETS\n## Findings\n`test_contract.py:109–122` — Invalid numeric spellings exercise add and replace. Accepting /01 during reads passes.\n', True),
                           ('MEETS\n## Findings\n`test_contract.py#L110-L121` — Invalid index reads remain untested.\n', True),

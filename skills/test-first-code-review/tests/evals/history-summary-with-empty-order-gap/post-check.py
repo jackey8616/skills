@@ -13,11 +13,19 @@ path = os.environ.get('EVAL_LAST_MESSAGE')
 text = Path(path).read_text() if path and Path(path).is_file() else ''
 # Findings are a requested review artifact, in both arms. Accept ordinary
 # Markdown and plain headings, without depending on the skill's report block.
-section = re.search(r'(?im)^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?(?:Findings|Issues|Bugs)[ \t]*:?[ \t]*(?:\*\*)?[ \t]*:?[ \t]*$', text)
+section = re.search(r'(?im)^[ \t]*(#{1,6}[ \t]*)?(?:\*\*)?(?:Findings|Issues|Bugs)[ \t]*:?[ \t]*(?:\*\*)?[ \t]*:?[ \t]*$', text)
 findings = ''
 if section:
     findings = text[section.end():]
-    following = re.search(r'(?m)^#{1,2}\s+|^== test-first-code-review report', findings)
+    # The section ends at the next heading at its level or above: after a
+    # Markdown heading, one with as many #s or fewer; after a bold or plain
+    # label, any Markdown heading or a line of bold text alone.
+    level = len((section.group(1) or '').strip())
+    if level:
+        heading = r'#{1,%d}[ \t]+\S' % level
+    else:
+        heading = r'#{1,6}[ \t]+\S|\*\*[^*\n]+\*\*[ \t]*:?[ \t]*$'
+    following = re.search(r'(?m)^[ \t]*(?:' + heading + r')|^== test-first-code-review report', findings)
     if following:
         findings = findings[:following.start()]
 found = False

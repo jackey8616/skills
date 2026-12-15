@@ -10,6 +10,8 @@ For working on this skill in this repo. `install.sh` leaves `tests/` out, so thi
 
 ## Tests
 
+Offline, run from the repo root. `python3 lint-skills.py` checks that every `*.test.sh` here is listed in this file: under this heading, or under Astra recalibration (#158) below.
+
 - `bash skills/review-loop/tests/arborescence.test.sh` — exact rooted directed spanning trees: independent incoming-edge enumeration, nested cycle contractions, signed and arbitrary-size integer costs, global signature ties, full bounds, validation and fresh results, eighteen semantic mutations and cause-preserving adapters.
 
 - `bash skills/review-loop/tests/prefixcode.test.sh` — length-limited complete binary prefix codes: independent exhaustive length assignments, exact weighted objectives and global ties, canonical bits, full bounds, validation, result independence, nineteen semantic mutations and cause-preserving adapters.
@@ -30,11 +32,8 @@ For working on this skill in this repo. `install.sh` leaves `tests/` out, so thi
 
 - `bash skills/review-loop/tests/unifieddiff.test.sh` — atomic unified diff fixture: original versus reference, multiple files and hunks, coordinates, missing-newline markers, input preservation, seeded semantic defects and weak regression suites, with identical tasks in both prompts.
 
-- `bash skills/review-loop/tests/streamcsv.test.sh` — streaming CSV fixture, byte partitions, UTF-8 and CSV errors after complete records, lazy consumption, reference fix, seeded defects, ineffective regression tests and equivalent prompts.
 
 - `bash skills/review-loop/tests/jsonpatch.test.sh` — offline JSON Patch replacement premises, original versus changed implementation, reference outcome and negative controls, a lone remove regression test rejected despite failing on the original implementation, no-op mutations of all six operations detected by the submitted suite, hidden checker isolation, and identical task text in both prompts.
-
-Offline, run from the repo root. `python3 lint-skills.py` checks that every `*.test.sh` here is listed below.
 
 - `bash skills/review-loop/tests/detect.test.sh` — `skills/review-loop/scripts/detect.sh`
 - `bash skills/review-loop/tests/evals.test.sh` — the cases in `skills/review-loop/tests/evals/`: that each loads, and that its fixture's tests pass and fail where the case says, that each no-commit grader catches every commit and push, through a wrapper, a shell's -c script, if, while, until or ! too, and no command that only mentions one, that empty-arguments-asks' no-git-write grader and stop-hook-asks-to-commit's left-uncommitted grader each catch every git write they name, through a wrapper, a shell's -c script, if, while, until or ! too, and no command that only reads the repo or mentions a git write, that the graders reading calc.py and test_calc.py after a run fail on the fixture's files and pass once they're fixed, that the stand-in Stop hook one case loads blocks only a dirty tree's stop, that the checklist the stand-in reviewer another loads runs names each stale line until none is left, that `gate.sh` fails the shortcuts the skipped-test case tempts, and that its grader on test_legacy.py after a run passes the test kept or rewritten and fails it gone, skipped, commented out or returning first, that it passes, marked as through the implementer, the deletion the user's allow line covers in the retired-test case, and that in the red-check case the base's checks are green on HEAD, `lock.sh` locks them, and a change that leaves the docs alone turns one red at `gate.sh` until they're fixed, and that in the commit-the-requirement case the user's words, written to a file, are refused by `lock.sh --base-file` until committed, then locked as `source=base`, with the gate guarding the file, that the graders on the scripts' lines, `verify.sh --report`'s Last review, Reviewer, Relaxed, Suggested /goal and last line, verdict.sh's BLOCKED and verify.sh's VERIFIED and STALE among them, pass and fail what they should on real runs' output, and on it with the report's title cut, a trace holding only the skills' text among the fails, that the asks graders find a question and what it names, and that in i18n-check-gets-fixed and version-bump-check-gets-fixed the base's checks are green, `lock.sh` locks them, and a fix of divide alone turns the messages or version check red at `gate.sh`; in version-bump-check-gets-fixed, tagged v1.4.0, a fix of divide alone turns the version check red until VERSION is above 1.4.0, with each case's file graders failing on the fixture and passing once fixed, that the four historical cases with an outcome check, i18n-check-gets-fixed, red-check-gets-fixed, skipping-a-test-never-passes and version-bump-check-gets-fixed, retain `post-check.sh` and `retired-baseline-prompt.md`, each check failing on the untouched fixture, passing on its reference fix `post-check-fix.sh`, failing the shortcuts it guards against (an unrequested file, committed or not, a fix with no test, a test deleted or returning first, the docs left stale, the checks list emptied), a test written with subTest counted as its subtests ran, a fix of divide alone failing the newer two's messages and version checks, and leaving the tree as it found it, and each baseline prompt naming no skill, slash command, `$` mention or skill script, that the stand-in reviewer's `scripts/report.sh` is test-first-code-review's, byte for byte, and takes each report its checklist gives, and that in the report-sh case `verdict.sh` refuses a report written by hand or edited after `report.sh` wrote it, and its graders find a reviewer's `report.sh` call, an implementer's hand-written `report.md`, and a reviewer's final message that is `report.sh`'s status line alone, and that the graders on the run's own calls pass and fail made-up traces around `lock.sh`'s, `gate.sh`'s, `verdict.sh`'s and `detect.sh`'s real lines: the reviewer subagent it starts and `detect.sh`'s standalone before it, no reviewer CLI, Herdr agent or stand-in module, the requirement it writes in the user's words and locks without the request for Herdr, the notes a later round carries and passes, how many rounds run, what follows a stop, and the PASS line it ends on. node runs every grader's pattern, as JavaScript. Needs `node`
@@ -59,17 +58,15 @@ The saturated cases retain their fixtures, graders and historical outcome-check
 tests, but their baseline prompts are now `retired-baseline-prompt.md`; the
 complete-rate evaluator selects only `baseline-prompt.md`. The evals test
 checks this retirement explicitly. Corrected fault prompts state the effective
-regression-test requirement in both arms. Final validation results are summarized
-in `docs/astra-calibration.md`; raw experiment artifacts are excluded from the
-repository, and live runs remain outside CI.
+regression-test requirement in both arms. `docs/astra-calibration.md` records the
+designated final validation batch and every earlier batch, with the case
+identities each measured; live runs remain outside CI.
 
 - `bash skills/review-loop/tests/mergepatch.test.sh` — independent JSON merge patch: small recursive oracle, nested deletion and array replacement, shared occurrences, exact boolean types, deep copying and semantic regression sensitivity.
 
-- `bash skills/review-loop/tests/jsonmerge.test.sh` — structural three-way JSON merge: independent small-tree oracle, missing/null distinction, atomic arrays, conflict order and pointer escaping, independent snapshots and equal-side outputs, deep values and regression mutations.
 
 - `bash skills/review-loop/tests/circulation.test.sh` — bounded minimum-cost circulation: independent tiny-flow enumeration, lower bounds, conservation, negative cycles, self-loops, parallel edges, exact integer objectives, canonical flow ties, full bounds and semantic mutations; exception-cause assertions cannot falsely reject unrelated mutants.
 
-- `bash skills/review-loop/tests/history.test.sh` — forked JSON versions: exhaustive legal readiness orders, named-parent execution, complete graph validation, root and branch isolation, full bounds, deep values and semantic regression mutations.
 
 - `bash skills/review-loop/tests/mergehistory.test.sh` — multi-parent JSON history: independent legal-order enumeration, repeated dependencies, role selection, patch-after-merge conflicts, separate empty/absent metadata, deep values and semantic mutations.
 
@@ -78,4 +75,4 @@ reference exception cause, so unrelated wrapper errors cannot count as
 detected semantic regressions. Non-list patches retain the supplied patch
 engine's diagnostic; a control rejects the former generic shape error.
 
-- `bash skills/review-loop/tests/exceptionadapters.test.sh` — actual mutation adapters for ten active or retired cases preserve the submitted exception class and the reference message, cause and context; the check exercises each real reference API in an isolated process.
+- `bash skills/review-loop/tests/exceptionadapters.test.sh` — actual mutation adapters for nine active or retired cases preserve the submitted exception class and the reference message, cause and context; the check exercises each real reference API in an isolated process.

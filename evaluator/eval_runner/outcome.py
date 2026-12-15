@@ -18,7 +18,8 @@ The agent under test never reads it, in either evaluator: every scaffold
 runs from a copy of its case with every file whose name starts with
 post-check left out (`hidden`), the Codex adapter installs no skill's tests/,
 and the copy of skills/ the follow rate hands `claude plugin eval` leaves
-them out too.
+them out too, with every case but the one it runs and every per-case test
+script (claude.isolated).
 """
 import os
 import shutil

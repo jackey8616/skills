@@ -4,6 +4,7 @@ run's token counts and duration; and a report bench.py reads. Offline: test
 doubles stand in for every CLI."""
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -21,6 +22,11 @@ CAPTURES = Path(__file__).with_name('captures')
 CASE = 'skills/deepen/tests/evals/empty-arguments-asks'
 # A case with an outcome check: the follow rate runs it, and never its check.
 OUTCOME_CASE = 'skills/review-loop/tests/evals/skipping-a-test-never-passes'
+# An active complete-rate case whose hidden reference solution other cases'
+# fixtures carry as their starting code, but for a blank line.
+SHARED_CASE = 'skills/review-loop/tests/evals/json-patch-regression-contract'
+# A case whose place-files.sh sources its skill's shared tests/fixture/.
+FIXTURE_CASE = 'skills/distill-loop/tests/evals/destination-without-the-word'
 sys.path.insert(0, str(REPO / 'bench'))
 import bench  # noqa: E402
 
@@ -68,9 +74,22 @@ class ClaudeFollowTests(unittest.TestCase):
         traces = Path(temp.name, 'traces')
         traces.mkdir()
 
+        def scaffold(script):
+            if not script.exists():
+                return None
+            return subprocess.run(['bash', str(script)], cwd=tempfile.mkdtemp(dir=temp.name),
+                                  capture_output=True, stdin=subprocess.DEVNULL).returncode
+
         def fake_run(argv, cwd, output, timeout, env=None, stdin=None):
             target = Path(argv[3])
-            calls.append({'argv': argv, 'hidden': sorted(str(p) for p in target.rglob('post-check*'))})
+            skills = target if target.name == 'skills' else target.parent
+            calls.append({'argv': argv, 'hidden': sorted(str(p) for p in target.rglob('post-check*')),
+                          # Every case and file in the copy of skills/ the run loads.
+                          'cases': sorted(str(p.parent.relative_to(skills)) for p in skills.rglob('case.yaml')),
+                          'texts': {str(p): p.read_bytes() for p in skills.rglob('*') if p.is_file()},
+                          # The exit status of the case's own scaffold, run from the copy;
+                          # None for a case with none.
+                          'scaffold': scaffold(skills / case['path'].relative_to(REPO / 'skills') / 'place-files.sh')})
             n = int(argv[argv.index('--runs') + 1])
             Path(argv[argv.index('--json') + 1]).write_text(json.dumps({'claudeVersion': '2.1.314', 'cases': [
                 {'name': case['path'].name, 'arms': {'with': [native_run(case, True, trace_dir=traces, number=i)
@@ -108,6 +127,27 @@ class ClaudeFollowTests(unittest.TestCase):
         self.assertEqual(calls[0]['hidden'], [])
         self.assertEqual(rc, 0)
         self.assertFalse({k for k in keys(report) if 'outcome' in k or 'baseline' in k or 'without' in k})
+
+    def test_no_other_case_is_within_reach(self):
+        # Another case's fixture can hold this case's answer: no other case is
+        # in the skills a run loads, and so no copy of its reference, even one
+        # that differs from it only in blank lines.
+        for selection in (CASE, OUTCOME_CASE, FIXTURE_CASE, SHARED_CASE):
+            with self.subTest(case=selection):
+                rc, _, calls, _ = self.run_follow(selection, '1')
+                self.assertEqual(rc, 0)
+                own = Path(selection).relative_to('skills')
+                self.assertEqual(calls[0]['cases'], [str(own)])
+                # Its scaffold still builds from the copy, a shared fixture
+                # included, and no per-case test script is in it.
+                self.assertIn(calls[0]['scaffold'], (0, None) if selection == CASE else (0,))
+                self.assertEqual([p for p in calls[0]['texts'] if p.endswith('.test.sh')], [])
+        def plain(text):
+            return b''.join(text.split())
+        reference = plain((REPO / SHARED_CASE / 'post-check-reference.py').read_bytes())
+        # In the repository, other cases do carry it.
+        self.assertTrue([p for p in (REPO / 'skills').rglob('jsonpatch.py') if plain(p.read_bytes()) == reference])
+        self.assertEqual([path for path, text in calls[0]['texts'].items() if plain(text) == reference], [])
 
     def test_its_report_is_one_bench_py_reads(self):
         _, report, _, path = self.run_follow(CASE)

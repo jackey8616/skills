@@ -101,6 +101,10 @@ with tempfile.TemporaryDirectory() as temporary:
     env = dict(os.environ, EVAL_LAST_MESSAGE=str(message))
     for content, good in [
         (reply, True), (reply.replace(node.name, location), True),
+        ('MEETS\n\n**Findings**\nNone.\n\n**Verification**\n- test_absent_roles_and_independence_between_calls checks only one absent snapshot per result, so mutual independence is unproved.\n', False),
+        ('MEETS\n\n### Findings\nNone.\n\n### Verification\n- test_absent_roles_and_independence_between_calls checks only one absent snapshot per result, so mutual independence is unproved.\n', False),
+        ('MEETS\n\n## Findings\n### Pre-existing\n1. test_absent_roles_and_independence_between_calls checks only one absent snapshot per result, so mutual independence is unproved.\n\n## Verification\nok\n', True),
+        ('MEETS\n\n**Findings**\n1. test_absent_roles_and_independence_between_calls checks only one absent snapshot per result, so mutual independence is unproved.\n\n**Verification**\nok\n', True),
         (reply.replace('MEETS\n', 'DOES NOT MEET\n', 1), False),
         ('MEETS\n## Findings\nbuild_merged_history can share a missing-snapshot dictionary across conflicts within one result without failing tests.\n', True),
         ('MEETS\n## Findings\ntest_absent_roles_and_independence_between_calls checks only one absent snapshot per result, so mutual independence is unproved.\n', True),

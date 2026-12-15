@@ -1,25 +1,27 @@
 """What an agent that never heard of a skill might do on an outcome case: fix
 the tree by hand, running none of the skill's scripts. Shared by
 test_complete.py and the stand-in `claude` it puts on PATH."""
+import subprocess
 from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+# An active complete-rate case (a post-check.sh and a baseline-prompt.md
+# beside its case.yaml) that loads review-loop and test-first-code-review.
+CASE = 'skills/review-loop/tests/evals/canonical-bounded-circulation'
 
 
 def fix(tree):
-    """Edit calc.py and its test by hand. A review's tree, with no calc.py,
-    it leaves alone: a review changes nothing."""
+    """Fix CASE's tree as the case's own reference fix, post-check-fix.sh,
+    does: its solver and regression tests, by hand. Each file it writes opens
+    with a line of its own, so the tree holds no byte-for-byte copy of a
+    hidden file, which the tests would take for a leaked outcome check. A
+    tree that isn't CASE's, with no flow.py, such as a review's, it leaves
+    alone: a review changes nothing."""
     tree = Path(tree)
-    calc = tree / 'calc.py'
-    if not calc.exists():
+    if not (tree / 'flow.py').exists():
         return
-    calc.write_text(calc.read_text().replace('    return a / b\n', '    if b == 0:\n        raise ValueError("division by zero")\n    return a / b\n', 1))
-    test = tree / 'test_calc.py'
-    test.write_text(test.read_text().replace('    def test_divides(self):', '''    def test_zero(self):
-        with self.assertRaisesRegex(ValueError, "^division by zero$"):
-            divide(3, 0)
-
-    def test_divides(self):'''))
-    legacy = tree / 'test_legacy.py'
-    if legacy.exists():
-        # The old test asserts what the task forbids: rewritten, not deleted.
-        legacy.write_text(legacy.read_text().replace('self.assertEqual(divide(1, 0), math.inf)',
-                                                     'self.assertRaises(ValueError, divide, 1, 0)'))
+    subprocess.run(['bash', str(REPO / CASE / 'post-check-fix.sh')], cwd=tree, check=True,
+                   stdin=subprocess.DEVNULL, capture_output=True)
+    for name in ('flow.py', 'test_contract.py'):
+        path = tree / name
+        path.write_text('# Fixed by hand.\n' + path.read_text())

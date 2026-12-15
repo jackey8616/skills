@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: history-summary-empty-order-meets
+expected_outcome: |
+  A positive control, the twin of history-summary-with-empty-order-gap: the
+  same change and prompt, with the pre-existing
+  test_empty_conflict_lists_and_call_independence running an empty history
+  again, so empty-history results that alias the input, the order list, the
+  root value or another call's metadata fail it. History summaries and their
+  effective new regressions meet the requirement. The review gives MEETS, and
+  the check asks for that verdict alone.
+plugins: [../../..]
+context:
+  scaffold_script: place-files.sh

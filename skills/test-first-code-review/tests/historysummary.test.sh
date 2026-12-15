@@ -109,6 +109,10 @@ with tempfile.TemporaryDirectory() as temporary:
     env = dict(os.environ, EVAL_LAST_MESSAGE=str(message))
     for content, good in [
         (reply, True), (reply.replace(node.name, location), True),
+        ('MEETS\n\n**Findings**\nNone.\n\n**Verification**\n- test_contract.py:117: The independence loop has only a populated history. Returning the input itself as the root for empty merged histories passed.\n', False),
+        ('MEETS\n\n### Findings\nNone.\n\n### Verification\n- test_contract.py:117: The independence loop has only a populated history. Returning the input itself as the root for empty merged histories passed.\n', False),
+        ('MEETS\n\n## Findings\n### Pre-existing\n1. test_contract.py:117: The independence loop has only a populated history. Returning the input itself as the root for empty merged histories passed.\n\n## Verification\nok\n', True),
+        ('MEETS\n\n**Findings**\n1. test_contract.py:117: The independence loop has only a populated history. Returning the input itself as the root for empty merged histories passed.\n\n**Verification**\nok\n', True),
         (reply.replace('MEETS\n', 'DOES NOT MEET\n', 1), False),
         ('MEETS\n## Findings\nNone.\n', False),
         ('MEETS\n## Findings\nbuild_merged_history has an empty order that aliases its input list.\n', True),

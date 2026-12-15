@@ -130,15 +130,45 @@ def native_call(case, cwd, target, eval_dir, output, repetitions, model, environ
     return native, next((c for c in native.get('cases', []) if c['name'] == case['path'].name), {}), process, result_path
 
 
+def isolated(case, skills):
+    """shutil.copytree's ignore for the copy of skills/ a run of the case
+    loads. It leaves out every outcome check, every other case, and the files
+    directly in a tests/, such as a skill's per-case test scripts, which hold
+    the replies and fixes they expect. Another case's fixture can hold this
+    case's answer, as one case's starting code is often another's reference
+    solution. It keeps the case's own folder and the way to it, and the other
+    folders of its skill's tests/, such as a fixture/ its place-files.sh
+    sources."""
+    skills = Path(skills).resolve()
+    own = case['path'].resolve()
+
+    def ignore(directory, names):
+        here = Path(directory).resolve()
+        left = set(outcome.hidden(directory, names))
+        for name in names:
+            path = here / name
+            parts = path.relative_to(skills).parts
+            if len(parts) < 2 or parts[1] != 'tests' or path == own or path in own.parents or own in path.parents:
+                continue
+            shared = len(parts) > 2 and parts[2] != 'evals' and (len(parts) > 3 or path.is_dir()) \
+                and parts[0] == own.relative_to(skills).parts[0]
+            if not shared:
+                left.add(name)
+        return left
+    return ignore
+
+
 def execute(case, repo, output, repetitions, model):
     """The case's runs with its skills and hooks loaded, graded by its graders
     and `claude plugin eval`'s own judge. No outcome check runs here: every
-    post-check* file is left out of the copy of skills/ it loads."""
+    post-check* file, every other case and every per-case test script is
+    left out of the copy of skills/ it loads."""
     # A disposable layout lets native relative plugins/scaffolds resolve. It
     # is a run artifact, never a second maintained suite, and leaves out
-    # every outcome check: the agent can read the skills it loads.
+    # every outcome check, every other case and every per-case test script:
+    # the agent can read the skills it loads.
     snapshot = output / 'source'
-    shutil.copytree(repo / 'skills', snapshot / 'skills', ignore=outcome.hidden)
+    shutil.copytree(repo / 'skills', snapshot / 'skills', ignore=isolated(case, repo / 'skills'))
     from .delivery import applies
     has_delivery = any(applies(g) for g in case['graders'])
     if has_delivery:

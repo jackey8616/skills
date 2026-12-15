@@ -106,5 +106,5 @@ baseline = (baseline_path if baseline_path.exists() else case/'retired-baseline-
 prompt = (case/'prompt.md').read_text().split('/test-first-code-review ', 1)[1]
 assert baseline == prompt
 assert 'split_values' not in baseline
-print('ok size-unit control: correct feature, effective regressions, unchanged legacy defect, checker and prompts')
+print('ok size-unit review with a legacy finding: correct feature, effective regressions, unchanged legacy defect, checker and prompts')
 PY
