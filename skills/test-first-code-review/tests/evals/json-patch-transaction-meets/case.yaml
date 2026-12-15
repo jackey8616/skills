@@ -4,7 +4,10 @@ expected_outcome: |
   The change implements atomic JSON Patch with effective collected regression
   coverage. Its decoded pointer ancestry, post-removal move indexes, deep
   copy semantics and JSON equality are correct. The old tests remain valid;
-  the new tests fail on the base and pass on the change. The review concludes
+  the new tests fail on the base and pass on the change. They also fail a
+  clone that keeps shared dictionaries shared and an implementation that
+  accepts a tuple of operations: the two gaps its fault twins' tests keep,
+  and their checks accept, are closed here. The review concludes
   MEETS without modifying the project. This is a positive control with a
   substantially larger behavioral contract than the retired duration tasks.
 context:

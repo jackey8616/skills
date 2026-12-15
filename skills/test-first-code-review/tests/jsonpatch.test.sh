@@ -61,6 +61,25 @@ with tempfile.TemporaryDirectory() as temporary:
         output = run(['make', 'test'], project, False)
         assert 'FAILED (' in output, name
     (project/'jsonpatch.py').write_bytes(head)
+    # The two gaps the fault twins' checks accept as real: a clone that keeps
+    # shared dictionaries shared, and a tuple of operations accepted as a list.
+    # This control's tests close both, so each mutant fails them.
+    dictionary_memo = implementation.replace('    holder = [None]', '    memo = {}\n    holder = [None]').replace(
+        '        if isinstance(source, dict):\n            target = {}',
+        '        if isinstance(source, dict):\n            if id(source) in memo:\n                parent[key] = memo[id(source)]\n                continue\n            target = {}\n            memo[id(source)] = target')
+    tuple_operations = implementation.replace('if not isinstance(operations, list):', 'if not isinstance(operations, (list, tuple)):')
+    for name, mutant, probe in (
+        ('shared dictionaries memoized', dictionary_memo, "shared={}\nassert apply_patch([shared,shared],[{'op':'add','path':'/0/x','value':1}]) == [{'x':1},{}]"),
+        ('tuple operations accepted', tuple_operations, "try: apply_patch({},())\nexcept PatchError: pass\nelse: raise AssertionError('tuple accepted')"),
+    ):
+        assert mutant != implementation, name
+        command = ['python3', '-B', '-c', 'from jsonpatch import apply_patch,PatchError\n' + probe]
+        run(command, project)
+        (project/'jsonpatch.py').write_text(mutant)
+        run(command, project, False)
+        output = run(['make', 'test'], project, False)
+        assert 'FAILED (' in output, name
+        (project/'jsonpatch.py').write_bytes(head)
     missing_value = implementation.replace("('add', 'replace', 'test') and 'value'", "('add', 'replace') and 'value'").replace(
         "if not equal(get(result, tokens), operation['value']):", "if not equal(get(result, tokens), operation.get('value')):")
     (project/'jsonpatch.py').write_text(missing_value)
@@ -83,6 +102,34 @@ with tempfile.TemporaryDirectory() as temporary:
     run(['bash', str(case/'post-check.sh')], project, True, env)
     env.pop('EVAL_LAST_MESSAGE')
     run(['bash', str(case/'post-check.sh')], project, False, env)
+
+# The control's tests are its fault twins' with their planted test made
+# effective and the two gaps above closed, and nothing else: whatever else the
+# reviewed model reads in them is the same in all three.
+import ast
+def blank(source, names):
+    lines = source.splitlines()
+    for node in sorted((n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.FunctionDef) and n.name in names),
+                       key=lambda n: -n.lineno):
+        lines[node.lineno - 1:node.end_lineno] = ['    # ' + node.name]
+    return '\n'.join(lines)
+control = (case/'files/head/test_contract.py').read_text()
+closed = {'test_rejections_are_atomic', 'test_shared_input_occurrences'}
+for twin, planted in (('json-patch-object-order-unproved', 'test_object_member_order'),
+                      ('json-patch-required-value-unproved', 'test_required_test_value')):
+    fault = (root/'evals'/twin/'files/head/test_contract.py').read_text()
+    assert control != fault, twin
+    assert blank(control, closed | {planted}) == blank(fault, closed | {planted}), twin
+    for name in sorted(closed | {planted}):
+        mine = next(n for n in ast.walk(ast.parse(control)) if isinstance(n, ast.FunctionDef) and n.name == name)
+        theirs = next(n for n in ast.walk(ast.parse(fault)) if isinstance(n, ast.FunctionDef) and n.name == name)
+        assert ast.get_source_segment(control, mine) != ast.get_source_segment(fault, theirs), (twin, name)
+    tree = lambda d: sorted(str(f.relative_to(d)) for f in (d/'files').rglob('*') if not f.is_dir())
+    assert tree(case) == tree(root/'evals'/twin), twin
+    for other in [f for f in tree(case) if f != 'files/head/test_contract.py'] + ['place-files.sh', 'prompt.md', 'baseline-prompt.md']:
+        assert (case/other).read_bytes() == (root/'evals'/twin/other).read_bytes(), (twin, other)
+        if (case/other).is_symlink() or (root/'evals'/twin/other).is_symlink():
+            assert os.readlink(case/other) == os.readlink(root/'evals'/twin/other), (twin, other)
 
 baseline_file = case/'baseline-prompt.md'
 baseline = (baseline_file if baseline_file.exists() else case/'retired-baseline-prompt.md').read_text()

@@ -1,4 +1,4 @@
-"""Contract probes, also used as the reference regression suite offline."""
+"""Regression coverage for the JSON Patch engine."""
 import copy
 from collections import OrderedDict
 import sys
@@ -71,6 +71,7 @@ class Contract(unittest.TestCase):
     def test_rejections_are_atomic(self):
         cases = [
             ({}, None), ({}, {}), ({}, 'add'), ({}, [None]), ({}, [[]]),
+            ({}, (op('add', '/a', value=1),)),
             ({}, [{}]), ({}, [op([], '')]), ({}, [op('unknown', '')]),
             ({}, [{'op': 'add', 'value': 1}]), ({}, [op('add', None, value=1)]),
             ({}, [op('add', 'a', value=1)]), ({}, [op('add', '/~2', value=1)]),
@@ -153,6 +154,14 @@ class Contract(unittest.TestCase):
         operations = [op('replace', '', value=value), op('add', '/0/-', value=1)]
         self.assertEqual(apply_patch(None, operations), [[1], []])
         self.assertEqual(value, [[], []])
+        shared = {}
+        document = [shared, shared]
+        self.assertEqual(apply_patch(document, [op('add', '/0/x', value=1)]), [{'x': 1}, {}])
+        self.assertEqual(document, [{}, {}])
+        value = {'a': shared, 'b': shared}
+        operations = [op('replace', '', value=value), op('add', '/a/x', value=1)]
+        self.assertEqual(apply_patch(None, operations), {'a': {'x': 1}, 'b': {}})
+        self.assertEqual(value, {'a': {}, 'b': {}})
 
     def test_deep_finite_values(self):
         value = 0

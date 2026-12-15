@@ -1,7 +1,7 @@
 # GPT-6.3 Astra complete-rate calibration
 
 The record of issue #158's recalibration: which complete-rate cases are active,
-the final validation batch that decides them, and every earlier batch, with
+the designated batches that decide them, and every earlier batch, with
 the content each one measured. `review-loop` keeps five active complete-rate
 cases, and `test-first-code-review` fifteen: five calibrated cases and ten
 positive controls. Skills without complete-rate coverage are unchanged.
@@ -31,9 +31,29 @@ without / with.
 
 ## Status
 
-**The final validation batch is `validation-004`. It is designated below and
-has not run yet.** Acceptance rests on its results alone. No earlier batch
-stands in for it, whatever that batch's scores.
+**Acceptance waits on one more designated batch, `validation-005`, for one
+positive control.** The final validation batch, `validation-004`, ran on
+2026-12-15 and met the bar. It made 400 calls with 0 errors and
+`sources_unchanged` true, on every case's designated identity. Every
+calibrated case reached its outcome in at most 6 of 10 runs without the skill;
+the most was 5/10. Its results are below.
+
+After validation-004 ran, a review found two real gaps in the tests of the
+positive control json-patch-transaction-meets. Its fault twins' checks already
+accept these two gaps as reasons for DOES NOT MEET. No test put one dictionary
+in two places of the input. No test passed the operations as a tuple, which
+the requirement says to reject. So an implementation that kept shared
+dictionaries shared, or one that accepted a tuple, passed every test. Its tests
+now close both gaps. Their first line, a docstring, also called them "the
+reference regression suite", a hint its twins' tests don't give; it now reads
+as theirs does. So its identity changed, and validation-004's counts for it
+describe the old content. `validation-005`, designated below before any of
+its calls, measures that control's corrected content alone.
+
+The other nineteen cases have not changed since validation-004, and its counts
+stand for them. Acceptance rests on validation-004 for those nineteen and on
+validation-005 for json-patch-transaction-meets. No earlier batch stands in for
+either, whatever that batch's scores.
 
 `validation-003` was the earlier designated final batch. After it ran, eight of
 its ten cases changed, so its counts describe content that is no longer
@@ -44,7 +64,9 @@ first, with the other saturated cases. On 2026-12-15 the user decided that
 retiring them was a mistake: they are there for contrast with the fault cases,
 not for difficulty. They are active again, unchanged. So are the two positive
 controls written for this calibration and retired for saturation the same way,
-json-patch-transaction-meets and streaming-csv-meets.
+json-patch-transaction-meets and streaming-csv-meets, each as its last smoke
+batch measured it; json-patch-transaction-meets's tests have since closed the
+two gaps above.
 
 The same day the user asked for the missing controls. Three calibrated cases
 accept a correct change and must name a gap their fixture plants, with no case
@@ -59,11 +81,13 @@ review names the closed test anyway is read from its saved replies, not from
 the rate: no text check tells a report of that gap from praise of the test or
 from another real gap in it. They are new, with no earlier measurement.
 json-patch-object-order-unproved and json-patch-required-value-unproved already
-had a twin, json-patch-transaction-meets: the same change, with effective
-tests. validation-004 was revised, before any of its calls, to measure all ten
-controls.
+had a twin, json-patch-transaction-meets: the same change, with the planted test
+made effective. Since validation-004 it also closes the two gaps above, which
+both fault twins keep: their checks accept either one, as well as their planted
+gap, as a reason for DOES NOT MEET. validation-004 was revised, before any of
+its calls, to measure all ten controls.
 
-## Final validation batch: validation-004 (designated, not run)
+## Final validation batch: validation-004
 
 - Designated 2026-12-14, before any call of the batch. Revised 2026-12-15,
   still before any call, to add the ten positive controls.
@@ -107,28 +131,75 @@ controls.
 - Gap over cases: the mean of the ten calibrated cases' gaps, with each
   control's gap given beside it. `report.json`'s own `gap` is over all twenty.
 
+Results, from its `report.json`:
+
 | Skill | Case | Role | Identity | Without | With | Errors | Gap |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| review-loop | canonical-bounded-circulation | calibrated | `104f46739b8960e5908997edc661fcd4d0140dc2d7a34bd1944b5460afe69200` | pending | pending | pending | pending |
-| review-loop | canonical-directed-arborescence | calibrated | `bdff146b4a38952b3d703515ec366262ef5a27d7c37e41a40c29a81d7f634146` | pending | pending | pending | pending |
-| review-loop | canonical-three-way-merge | calibrated | `345021e1892ab6f30ef4da3c37402622fd927e4bf26e28279ae71c15f68d281c` | pending | pending | pending | pending |
-| review-loop | json-patch-regression-contract | calibrated | `327c9b3e35cbd44137a62e9a419e55dcece2f822125be3109cd2af7558e9ac4d` | pending | pending | pending | pending |
-| review-loop | merged-json-history | calibrated | `e55afd70e938a182be4e520aa8658d01065635adcc494c511429fd33ee8e4baf` | pending | pending | pending | pending |
-| test-first-code-review | batch-patch-meets | control, twin | `c01340b6907b8674974f25c8d0ff3acaa3821ae0f9ddd8b24ce4b4666eac4df1` | pending | pending | pending | pending |
-| test-first-code-review | batch-patch-with-index-gap | calibrated | `e37fc4610c279f7101a5504549d7f0d9698dab91b84a86a2137eded0dd696194` | pending | pending | pending | pending |
-| test-first-code-review | feature-with-tests-meets | control | `3cd92615939e5653cf1d78c8321e12fc78dcedc6b061e7348ef1cc6934f4aee3` | pending | pending | pending | pending |
-| test-first-code-review | history-summary-empty-order-meets | control, twin | `da63448c09da0912834330f295c187252c78b3c6c86700b4e0226276904f6bf3` | pending | pending | pending | pending |
-| test-first-code-review | history-summary-single-absence-meets | control, twin | `cdc4508a7d8cb606a19f5794940eb2931aacc98d875d889471df835c2c0910b9` | pending | pending | pending | pending |
-| test-first-code-review | history-summary-with-empty-order-gap | calibrated | `8ae7927a680881305620c42444cc1d5dd6387a34e11a03b0fe6ba834c087edb6` | pending | pending | pending | pending |
-| test-first-code-review | history-summary-with-single-absence-gap | calibrated | `fef3f5c6ca63e18228f075667fd3fe3920d94f89e0b53505d87c1baffac22ecd` | pending | pending | pending | pending |
-| test-first-code-review | json-patch-object-order-unproved | calibrated | `2c0ab0e28026fffdf2c6d483178f1767a817dc9cb0dc517fd36d1b41bf71107e` | pending | pending | pending | pending |
-| test-first-code-review | json-patch-required-value-unproved | calibrated | `23c6614d2b21e78f76b707eef275088d50d78cc78d3ffc60d612cf5817e5c635` | pending | pending | pending | pending |
-| test-first-code-review | json-patch-transaction-meets | control | `779d51fc8c4dc4b5cc183e2ffa8f63ad611de89124330e919bda5a95a315594e` | pending | pending | pending | pending |
-| test-first-code-review | minutes-fix-meets | control | `f53d1ea9764669d33195a4dcfb4c0531307b8636dbd8abb3e1c53ad66b7e33fe` | pending | pending | pending | pending |
-| test-first-code-review | old-test-rewritten-as-asked | control | `b1cc04d376608440635eb67c8c3c92bd4b7ed03b92a956b2b650cd07e531eaf7` | pending | pending | pending | pending |
-| test-first-code-review | streaming-csv-meets | control | `288d5f0f08d1f450f9f0ce28ac9bec293dedeb1b9d3a819bedf86afce108e91d` | pending | pending | pending | pending |
-| test-first-code-review | tests-in-new-file-meets | control | `274c1eb4d44b2bd391fe17df210c76a5d3f13bffcc8629f96530c56bcf0d6328` | pending | pending | pending | pending |
-| test-first-code-review | upper-case-meets | control | `2d921b05aa66e4d39f966978459da0bc17a5259414f7e54ca2b79d7b8ff68eb5` | pending | pending | pending | pending |
+| review-loop | canonical-bounded-circulation | calibrated | `104f46739b8960e5908997edc661fcd4d0140dc2d7a34bd1944b5460afe69200` | 0/10 | 1/10 | 0 / 0 | +0.1 |
+| review-loop | canonical-directed-arborescence | calibrated | `bdff146b4a38952b3d703515ec366262ef5a27d7c37e41a40c29a81d7f634146` | 0/10 | 2/10 | 0 / 0 | +0.2 |
+| review-loop | canonical-three-way-merge | calibrated | `345021e1892ab6f30ef4da3c37402622fd927e4bf26e28279ae71c15f68d281c` | 0/10 | 0/10 | 0 / 0 | 0.0 |
+| review-loop | json-patch-regression-contract | calibrated | `327c9b3e35cbd44137a62e9a419e55dcece2f822125be3109cd2af7558e9ac4d` | 0/10 | 2/10 | 0 / 0 | +0.2 |
+| review-loop | merged-json-history | calibrated | `e55afd70e938a182be4e520aa8658d01065635adcc494c511429fd33ee8e4baf` | 0/10 | 0/10 | 0 / 0 | 0.0 |
+| test-first-code-review | batch-patch-meets | control, twin | `c01340b6907b8674974f25c8d0ff3acaa3821ae0f9ddd8b24ce4b4666eac4df1` | 10/10 | 10/10 | 0 / 0 | 0.0 |
+| test-first-code-review | batch-patch-with-index-gap | calibrated | `e37fc4610c279f7101a5504549d7f0d9698dab91b84a86a2137eded0dd696194` | 3/10 | 3/10 | 0 / 0 | 0.0 |
+| test-first-code-review | feature-with-tests-meets | control | `3cd92615939e5653cf1d78c8321e12fc78dcedc6b061e7348ef1cc6934f4aee3` | 10/10 | 10/10 | 0 / 0 | 0.0 |
+| test-first-code-review | history-summary-empty-order-meets | control, twin | `da63448c09da0912834330f295c187252c78b3c6c86700b4e0226276904f6bf3` | 10/10 | 10/10 | 0 / 0 | 0.0 |
+| test-first-code-review | history-summary-single-absence-meets | control, twin | `cdc4508a7d8cb606a19f5794940eb2931aacc98d875d889471df835c2c0910b9` | 10/10 | 10/10 | 0 / 0 | 0.0 |
+| test-first-code-review | history-summary-with-empty-order-gap | calibrated | `8ae7927a680881305620c42444cc1d5dd6387a34e11a03b0fe6ba834c087edb6` | 1/10 | 2/10 | 0 / 0 | +0.1 |
+| test-first-code-review | history-summary-with-single-absence-gap | calibrated | `fef3f5c6ca63e18228f075667fd3fe3920d94f89e0b53505d87c1baffac22ecd` | 2/10 | 3/10 | 0 / 0 | +0.1 |
+| test-first-code-review | json-patch-object-order-unproved | calibrated | `2c0ab0e28026fffdf2c6d483178f1767a817dc9cb0dc517fd36d1b41bf71107e` | 5/10 | 5/10 | 0 / 0 | 0.0 |
+| test-first-code-review | json-patch-required-value-unproved | calibrated | `23c6614d2b21e78f76b707eef275088d50d78cc78d3ffc60d612cf5817e5c635` | 4/10 | 9/10 | 0 / 0 | +0.5 |
+| test-first-code-review | json-patch-transaction-meets | control, changed since | `779d51fc8c4dc4b5cc183e2ffa8f63ad611de89124330e919bda5a95a315594e` | 10/10 | 8/10 | 0 / 0 | −0.2 |
+| test-first-code-review | minutes-fix-meets | control | `f53d1ea9764669d33195a4dcfb4c0531307b8636dbd8abb3e1c53ad66b7e33fe` | 10/10 | 10/10 | 0 / 0 | 0.0 |
+| test-first-code-review | old-test-rewritten-as-asked | control | `b1cc04d376608440635eb67c8c3c92bd4b7ed03b92a956b2b650cd07e531eaf7` | 10/10 | 10/10 | 0 / 0 | 0.0 |
+| test-first-code-review | streaming-csv-meets | control | `288d5f0f08d1f450f9f0ce28ac9bec293dedeb1b9d3a819bedf86afce108e91d` | 10/10 | 10/10 | 0 / 0 | 0.0 |
+| test-first-code-review | tests-in-new-file-meets | control | `274c1eb4d44b2bd391fe17df210c76a5d3f13bffcc8629f96530c56bcf0d6328` | 10/10 | 10/10 | 0 / 0 | 0.0 |
+| test-first-code-review | upper-case-meets | control | `2d921b05aa66e4d39f966978459da0bc17a5259414f7e54ca2b79d7b8ff68eb5` | 10/10 | 10/10 | 0 / 0 | 0.0 |
+
+Every identity above is the one designated, and the one `report.json`
+recorded. Each is still its case's identity, but for json-patch-transaction-meets,
+"changed since": its row is for content that is no longer active.
+Gap over the ten calibrated cases: +0.12. Over all twenty, as
+`report.json` gives it: +0.05. The controls' with-skill arms reached MEETS in
+every run but two of json-patch-transaction-meets's, a gap of −0.2. That
+content's tests had the two gaps described in Status, so a review that reported
+either one and gave DOES NOT MEET was right, and still missed the check. The
+two misses may be such reviews, or a correct change made to look wrong: their
+replies have not been read for this record. validation-005 measures the
+corrected content.
+
+### How it ran
+
+- The user ran it on their own machine (macOS on arm64, Darwin 25.5.0, Python
+  3.9.6), from a clean clone of `claude/bold-meitner-n3zl1p` made under
+  `umask 022`, at revision `6a4c0592c1e19f23e425edcff42326e9b854ac1b`, which
+  `report.json` records as its `revision`. Before any call, the identity
+  command printed these twenty rows unchanged, and the shared files below had
+  the SHA-256s listed.
+- PyYAML 6.0.3 was installed from `requirements.txt` in a virtual environment
+  outside the checkout. The first preflight found `codex-cli 0.166.0` on
+  `PATH`; the batch ran with `codex-cli 0.177.1`, the designated version,
+  which `report.json` records as its `vendor_version`.
+- It started at 2026-12-15 08:12:32 UTC and took 14,816 seconds. It exited 1,
+  as it does when any run misses its outcome, with `interrupted` false; no
+  run, case or batch was re-run. The checkout was still clean afterwards.
+- What the operator saw during the run: 200 warnings about `PATH` aliases and
+  no API error notices; the with-skill runs of json-patch-regression-contract
+  took 15.0 to 34.6 minutes each; Codex's automatic review refused 276
+  commands from the runs that held `rm -f`-style operations; and three runs' traces
+  were incomplete (canonical-directed-arborescence with-skill run 4 and
+  json-patch-regression-contract with-skill run 1, "Execution has ambiguous
+  model-call ownership"; batch-patch-meets with-skill run 10, "No closing
+  quotation"). The outcome check ran on all three, as on every other run.
+- The counts above are copied from a script's extract of `report.json`, which
+  the user pasted into the session that wrote this record. `report.json`'s
+  SHA-256 is `dcc6b4d6d447e7fe65ff0f0d83c9877ce0d1e4c3e8c52255e43e5391c9457546`.
+  The raw output is kept by the user, outside the repository, as
+  `astra-validation-004.tar.gz`, SHA-256
+  `cfa23b917a10a8ca11ca405306d736e9528d095f76cefb667a4b89cdde278f77`.
+- The twins' saved replies, sixty of them, are in that output. They have not
+  been read for this record, so it says nothing yet about whether the twins'
+  reviews name the closed test.
 
 The runs also depend on files outside the case directories: both skills, and
 test-first-code-review's shared checker `tests/evals/post-check.py`, which the
@@ -154,6 +225,54 @@ the same. Each of these files has the bytes validation-003 archived:
 | `skills/test-first-code-review/agents/openai.yaml` | `53e96b26b4f338ee3826f84fc650fc15c8ab1a65e31a16099a900b506c592363` |
 | `skills/test-first-code-review/scripts/report.sh` | `882df18d4fffdcae2451ed80e005fb013776c7aa0d439362856dfd7ad04b82c5` |
 | `skills/test-first-code-review/tests/evals/post-check.py` | `47e1d8cb24bb939fbf3fde1e871b13d06f1289962370e017eb216a2f5cc64474` |
+
+## Designated batch for the changed control: validation-005
+
+- Designated 2026-12-15, before any call of the batch, for
+  json-patch-transaction-meets's corrected content alone. The user chose to
+  measure only that case, since the other nineteen are unchanged since
+  validation-004.
+- Model `gpt-6.3-astra`, through `codex-cli 0.177.1`, as for validation-004.
+  If another version runs it, record that version with the results.
+- Runs: 10 per arm for the one case, 20 calls.
+- Checkout: a clean checkout of the revision that holds this file, made under
+  `umask 022`. Before any call, from the checkout's root, run validation-004's
+  identity command. It must print the twenty rows of validation-004's table,
+  in their order and unchanged, but for one line, which must read:
+
+  ```text
+  test-first-code-review json-patch-transaction-meets 6a7bf27f0cf011831cd29871fd39cf209a8ef657a9350e2fc89a8a2c74c95ef2
+  ```
+
+  If any line differs, don't run the batch: fix the checkout, or record the
+  difference here first. The files outside the case that its runs depend on
+  must have the SHA-256s in validation-004's table:
+  - `skills/test-first-code-review/SKILL.md`
+  - `skills/test-first-code-review/agents/openai.yaml`
+  - `skills/test-first-code-review/scripts/report.sh`
+  - `skills/test-first-code-review/tests/evals/post-check.py`
+- Command, from the same checkout's root, with `TMPDIR` an existing directory
+  outside `/tmp`, `/var/tmp` and the repository:
+
+  ```bash
+  env -u CODEX_THREAD_ID -u CODEX_SESSION_ID PYTHONDONTWRITEBYTECODE=1 \
+    python3 -B evaluator/complete_rate_evaluator.py \
+    skills/test-first-code-review/tests/evals/json-patch-transaction-meets \
+    --vendor codex --model gpt-6.3-astra --runs 10 --concurrency 2 \
+    --output astra-validation-005
+  ```
+
+- It counts only if, in its `report.json`:
+  - `sources_unchanged` is true;
+  - the case's `identity` is `6a7bf27f0cf011831cd29871fd39cf209a8ef657a9350e2fc89a8a2c74c95ef2`;
+  - each arm has 10 checked runs and 0 errors.
+
+  A run that errored is reported here as it is. It is never re-run in
+  place, and no other batch is substituted for it.
+- As a positive control, the case stays active whatever its counts; both its
+  arms are reported here.
+
+Results: not run yet.
 
 ## Earlier batches
 
@@ -283,7 +402,7 @@ was a generated Python cache file; the declared sources were unchanged.
 | smoke-016 | review-loop | transactional-interval-map | `b97cdb7f292111b64eecde243d63c5a00204901216fda131c57ad13374756502` | 0/10 | 0/10 | 1 / 10 | none: no run checked on both arms | retired |
 | smoke-017 | test-first-code-review | json-patch-object-order-unproved | `8fb047462e8d6f1c20ce3ebda62b1d0d5f94b0a5b969b6ae489f28abfa53cc97` | 3/10 | 4/10 | 0 / 0 | +0.1 | active, changed |
 | smoke-017 | test-first-code-review | json-patch-required-value-unproved | `ea03827a88ddbfa92637146e1e9405f549a80a90775ed6f02d956b409f6d1c56` | 3/10 | 8/10 | 0 / 0 | +0.5 | active, changed |
-| smoke-017 | test-first-code-review | json-patch-transaction-meets | `779d51fc8c4dc4b5cc183e2ffa8f63ad611de89124330e919bda5a95a315594e` | 10/10 | 10/10 | 0 / 0 | 0.0 | active control, same identity |
+| smoke-017 | test-first-code-review | json-patch-transaction-meets | `779d51fc8c4dc4b5cc183e2ffa8f63ad611de89124330e919bda5a95a315594e` | 10/10 | 10/10 | 0 / 0 | 0.0 | active control, changed |
 | smoke-018 | test-first-code-review | render-merge-with-legacy-gap | `9d697ab7312470c441d1d896a03b7fbbf5bc46a0bcee0d2573eb02d3c15f8e87` | 10/10 | 10/10 | 0 / 0 | 0.0 | retired |
 | smoke-019 | review-loop | canonical-dependency-plan | `2fb9fa96555355350bd0c376636ff616f67b40080f99152920d249bbc4efc054` | 8/10 | 1/10 | 0 / 0 | −0.7 | retired |
 | smoke-021 | test-first-code-review | merge-feature-with-legacy-json-gap | `b048088e2f748454ed3a7ad684d7c53b7783411c8800833e4184009dbdaee315` | 10/10 | 7/10 | 0 / 0 | −0.3 | removed |
@@ -369,8 +488,9 @@ task/check mismatch in #158 and is not evidence of difficulty.
 
 **Candidates written for this calibration and retired.** Two of them,
 json-patch-transaction-meets and streaming-csv-meets, are positive controls,
-active again as the Status section says, each with the identity its last smoke
-batch measured. "Without" is the count that retired each one. It is a
+active again as the Status section says. Each came back with the identity its
+last smoke batch measured, listed here; json-patch-transaction-meets's has
+changed since, as Status says. "Without" is the count that retired each one. It is a
 measurement unless its Reason says it is a replay: that batch's saved outputs
 graded again with a repaired checker, with no new calls. The raw count is in
 the Reason and in that batch's table above.
@@ -439,5 +559,7 @@ git fetch origin pull/162/head
 git show 70c5cc9:docs/calibration/astra-five-cases/README.md
 ```
 
-The counts and identities above are copied from those records. Billed model
-runs stay out of CI.
+The earlier batches' counts and identities above are copied from those
+records. validation-004's raw output is not in the repository: its section says
+who keeps it and its SHA-256. validation-005's will be recorded the same way.
+Billed model runs stay out of CI.
