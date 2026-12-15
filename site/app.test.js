@@ -1,9 +1,10 @@
 // Offline tests of the dashboard, run by hand or by bench.test.sh: node site/app.test.js
 // The page is built as an HTML string from the database, so these read what it
 // shows, its figures and the points its charts are drawn from, and compare them
-// with SQL queries: on the legacy copy of bench.db, and on made-up databases with
-// bench.py's own schema. Python's sqlite3 stands in for sql.js, behind the same
-// exec, so nothing is fetched.
+// with SQL queries: on the legacy copy of bench.db and of copies of it with a
+// model benchmarked again, and on made-up databases with bench.py's own schema.
+// Python's sqlite3 stands in for sql.js, behind the same exec, so nothing is
+// fetched.
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -18,7 +19,13 @@ const STORED = path.join(__dirname, "bench.db");
 
 let passed = 0;
 let failed = 0;
-function test(name, fn) {
+// A test: run once, or, given databases (LEGACY below), once on each, given
+// it, its name ending with the database it ran on.
+function test(name, fn, on = null) {
+  if (on) {
+    for (const db of on) test(`${name} [${db.label}]`, () => fn(db));
+    return;
+  }
   try {
     fn();
     passed++;
@@ -55,13 +62,6 @@ const query = (file, sql) => pyDb(file).exec(sql).flatMap((r) => r.values);
 
 // A made-up database: bench.py's schema, then the SQL given.
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "app-test-"));
-// Preserve coverage of the pre-migration dashboard on a legacy copy of real rows.
-// The shipped, migrated database is tested separately below for merged versions.
-const COMMITTED = path.join(TMP, "legacy.db");
-execFileSync("python3", ["-c", `import sqlite3, sys
-src = sqlite3.connect(sys.argv[1]); dst = sqlite3.connect(sys.argv[2]); src.backup(dst)
-dst.execute("ALTER TABLE benchmark_runs DROP COLUMN skills_hash"); dst.commit()
-src.close(); dst.close()`, STORED, COMMITTED]);
 let made = 0;
 function madeDb(sql, { schema = true } = {}) {
   const file = path.join(TMP, `db${++made}.db`);
@@ -104,8 +104,20 @@ function cells(html) {
   return out;
 }
 const textOf = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+// The cells of each list by run, built once: the legacy tests look up a cell
+// for each of thousands of rows, on each database they run on.
+const byRun = new WeakMap();
 const cellOf = (cs, o) => {
-  const hit = cs.filter((c) => Object.entries(o).every(([k, v]) => c[k] === String(v)));
+  if (!byRun.has(cs)) {
+    const m = new Map();
+    for (const c of cs) {
+      if (!m.has(c.run)) m.set(c.run, []);
+      m.get(c.run).push(c);
+    }
+    byRun.set(cs, m);
+  }
+  const pool = "run" in o ? byRun.get(cs).get(String(o.run)) || [] : cs;
+  const hit = pool.filter((c) => Object.entries(o).every(([k, v]) => c[k] === String(v)));
   assert.equal(hit.length, 1, `one cell for ${JSON.stringify(o)}, found ${hit.length}`);
   return hit[0];
 };
@@ -153,28 +165,85 @@ test("benchmark runs with no result tables: the runs are shown, and the missing 
 
 // ---- Legacy compatibility using a copy of bench.db ------------------------------------------------------
 
-const committed = loadData(pyDb(COMMITTED));
-// The page opens at the newest commit; each run shows at its own. The cells
-// and detail rows are read from the page at every commit.
-const page = renderPage(committed);
-const SHAS = query(COMMITTED, "SELECT commit_sha FROM benchmark_runs GROUP BY commit_sha ORDER BY min(id)").map((r) => r[0]);
-const pages = SHAS.map((sha) => renderPage(committed, sha));
-const all = pages.join("\n");
-const cs = cells(all);
-const pageAt = (id) => pages[SHAS.indexOf(query(COMMITTED, `SELECT commit_sha FROM benchmark_runs WHERE id = ${id}`)[0][0])];
-const RUNS = new Map(query(COMMITTED, "SELECT id, vendor, model, partial, commit_sha FROM benchmark_runs")
-  .map(([id, vendor, model, partial, sha]) => [String(id), { vendor, model, partial, commit: sha }]));
+// Preserve coverage of the pre-migration dashboard on a legacy copy of real rows:
+// the database without its skills_hash column, so a version is its commit. The
+// shipped, migrated database is tested separately below for merged versions.
+function legacyCopy(src) {
+  const file = path.join(TMP, `legacy${++made}.db`);
+  execFileSync("python3", ["-c", `import sqlite3, sys
+src = sqlite3.connect(sys.argv[1]); dst = sqlite3.connect(sys.argv[2]); src.backup(dst)
+dst.execute("ALTER TABLE benchmark_runs DROP COLUMN skills_hash"); dst.commit()
+src.close(); dst.close()`, src, file]);
+  return file;
+}
+// A copy of bench.db with its newest run's model benchmarked again at that
+// run's commit, the newest, as re-running it before bench.db is committed
+// records it: the run's rows in benchmark_runs, complete_results,
+// follow_results and graders copied as the next id, partial as given, nothing
+// else changed. Returns { file, from, to }, the ids copied from and to.
+function rerun(partial) {
+  const file = path.join(TMP, `rerun${++made}.db`);
+  const [from, to] = JSON.parse(execFileSync("python3", ["-c", `import json, sqlite3, sys
+src = sqlite3.connect(sys.argv[1]); dst = sqlite3.connect(sys.argv[2]); src.backup(dst); src.close()
+old, new = dst.execute("SELECT max(id), max(id) + 1 FROM benchmark_runs").fetchone()
+for table, key in [("benchmark_runs", "id"), ("complete_results", "benchmark_run_id"), ("follow_results", "benchmark_run_id"), ("graders", "benchmark_run_id")]:
+    cols = [r[1] for r in dst.execute(f"PRAGMA table_info({table})")]
+    change = {key: str(new), **({"partial": sys.argv[3]} if table == "benchmark_runs" else {})}
+    values = ", ".join(change.get(c, c) for c in cols)
+    dst.execute(f"INSERT INTO {table} ({', '.join(cols)}) SELECT {values} FROM {table} WHERE {key} = ?", (old,))
+dst.commit(); dst.close()
+print(json.dumps([old, new]))`, STORED, file, String(partial)]).toString());
+  return { file, from, to };
+}
+
+// What the legacy tests read of a database's legacy copy: its page at each
+// commit and their cells, and its runs. RUNS is every run, as the status line
+// counts them and the runs table lists them at their commit; SHOWN the ids of
+// the runs the rate sections, a case's detail, the skill cards and the Partial
+// report show: at each commit, each model's latest run there, picked as
+// latestRuns picks it, its highest id not partial, else its highest id.
+function legacy(src, label) {
+  const COMMITTED = legacyCopy(src);
+  const committed = loadData(pyDb(COMMITTED));
+  // The page opens at the newest commit; each run shows at its own. The cells
+  // and detail rows are read from the page at every commit.
+  const page = renderPage(committed);
+  const SHAS = query(COMMITTED, "SELECT commit_sha FROM benchmark_runs GROUP BY commit_sha ORDER BY min(id)").map((r) => r[0]);
+  const pages = SHAS.map((sha) => renderPage(committed, sha));
+  const all = pages.join("\n");
+  const cs = cells(all);
+  const pageAt = (id) => pages[SHAS.indexOf(query(COMMITTED, `SELECT commit_sha FROM benchmark_runs WHERE id = ${id}`)[0][0])];
+  const RUNS = new Map(query(COMMITTED, "SELECT id, vendor, model, partial, commit_sha FROM benchmark_runs")
+    .map(([id, vendor, model, partial, sha]) => [String(id), { vendor, model, partial, commit: sha }]));
+  const SHOWN = new Set(query(COMMITTED, `SELECT COALESCE(max(CASE WHEN partial = 0 THEN id END), max(id)) FROM benchmark_runs
+    GROUP BY commit_sha, vendor, model`).map((r) => r[0]));
+  const mark = (id) => (RUNS.get(String(id)).partial ? " partial" : "");
+  const detail = (kind, id, skill, c) => `detail-${kind}-${RUNS.get(String(id)).commit}-${skill}-${c}`;
+  const labels = () => [...new Set([...RUNS.values()].map((r) => `${r.model} (${VENDOR[r.vendor]})`))];
+  // complete_results, and what a complete rate cell shows from it: a run's
+  // case, or its skill with c "", each side's rate, and under the Skill side's
+  // the gap, the mean over the shared cases, those with a run that didn't error
+  // on both sides.
+  const COMPLETE = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name, arm, runs, reached, errors FROM complete_results")
+    .map(([id, skill, c, arm, runs, reached, errors]) => ({ id, skill, c, arm, runs, reached, errors }));
+  const completeRows = (id, skill, c) => COMPLETE.filter((r) => r.id === Number(id) && r.skill === skill && (!c || r.c === c));
+  const completeText = (id, skill, c) => sidesText(completeRows(id, skill, c));
+  // A detail row's cell for a run, and for the complete rate a side: its text,
+  // tags and the partial mark left out. The rows are read once, by id.
+  const statRows = new Map([...all.matchAll(/<tr class="detail stat-row[^"]*" id="([^"]+)" hidden>([\s\S]*?)<\/tr>/g)].reverse().map((m) => [m[1], m[2]]));
+  function statCell(rid, run, side = null) {
+    const row = statRows.get(rid);
+    assert.ok(row, rid);
+    const cell = row.match(new RegExp(`<td class="stat[^"]*" data-run="${run}"${side ? ` data-side="${side}"` : ""}>([\\s\\S]*?)</td>`));
+    assert.ok(cell, `${rid}, run ${run}${side ? `, ${side}` : ""}`);
+    return cell[1].replace(/<span class="partial-mark"[^>]*>partial<\/span>/g, "").replace(/<br>/g, " | ").replace(/<span class="sub">/g, " ").replace(/<[^>]*>/g, "");
+  }
+  // The committed page at 4898a79, and at 04ac86b.
+  const AT = SHAS.find((x) => x.startsWith("4898a79"));
+  const BEFORE = SHAS.find((x) => x.startsWith("04ac86b"));
+  return { label, SOURCE: src, COMMITTED, committed, page, SHAS, pages, all, cs, pageAt, RUNS, SHOWN, mark, detail, labels, completeRows, completeText, statCell, AT, BEFORE };
+}
 const VENDOR = { claude: "Claude Code", codex: "Codex" };
-const mark = (id) => (RUNS.get(String(id)).partial ? " partial" : "");
-const detail = (kind, id, skill, c) => `detail-${kind}-${RUNS.get(String(id)).commit}-${skill}-${c}`;
-const labels = () => [...new Set([...RUNS.values()].map((r) => `${r.model} (${VENDOR[r.vendor]})`))];
-// complete_results, and what a complete rate cell shows from it: a run's
-// case, or its skill with c "", each side's rate, and under the Skill side's
-// the gap, the mean over the shared cases, those with a run that didn't error
-// on both sides.
-const COMPLETE = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name, arm, runs, reached, errors FROM complete_results")
-  .map(([id, skill, c, arm, runs, reached, errors]) => ({ id, skill, c, arm, runs, reached, errors }));
-const completeRows = (id, skill, c) => COMPLETE.filter((r) => r.id === Number(id) && r.skill === skill && (!c || r.c === c));
 const sum = (rs, k) => rs.reduce((n, r) => n + r[k], 0);
 function gapOf(rs) {
   const cases = [...new Set(rs.map((r) => r.c))];
@@ -191,10 +260,9 @@ function gapOf(rs) {
   const value = diffs.length ? gapPp(diffs.reduce((a, b) => a + b, 0) / diffs.length) : "–";
   return `${value}${rs.some((r) => r.errors > 0) ? " errors" : ""}`;
 }
-// [Skill, No skill]: each side's rate, the gap under the Skill side's, and no
-// partial mark: the column header carries it.
-function completeText(id, skill, c) {
-  const rs = completeRows(id, skill, c);
+// [Skill, No skill] of a run's complete_results rows: each side's rate, the
+// gap under the Skill side's, and no partial mark: the column header carries it.
+function sidesText(rs) {
   const rate = (arm) => {
     const m = rs.filter((r) => r.arm === arm);
     return m.length ? pct(sum(m, "reached"), sum(m, "runs") - sum(m, "errors")) : "not measured";
@@ -202,22 +270,63 @@ function completeText(id, skill, c) {
   return [`${rate("with")} ${gapOf(rs)}`, rate("without")];
 }
 
-test("on the legacy copy of bench.db, the status line counts its benchmark runs", () => {
+// Each test of the legacy copy runs on the legacy copy of each of these:
+// bench.db; a copy where the newest run's model is benchmarked again at its
+// commit, the newest, so the page shows the run again in the earlier one's
+// place; and a copy where the run again is partial, so the page hides it
+// behind the earlier one. Each test's name ends with the database it ran on.
+const AGAIN = rerun(0);
+const AGAIN_PARTIAL = rerun(1);
+const LEGACY = [
+  legacy(STORED, "bench.db"),
+  legacy(AGAIN.file, `bench.db with run ${AGAIN.from} benchmarked again as run ${AGAIN.to}`),
+  legacy(AGAIN_PARTIAL.file, `bench.db with run ${AGAIN_PARTIAL.from} benchmarked again as run ${AGAIN_PARTIAL.to}, partial`),
+];
+test("each copy of bench.db the legacy tests also run on: its newest run's rows copied as the next id, at the newest commit, partial as given and nothing else changed; the runs the tests take as shown leave out one more there", () => {
+  const hidden = (L) => [...L.RUNS.keys()].map(Number).filter((id) => !L.SHOWN.has(id));
+  const [newest, newestSha, vendor, model] = query(STORED, "SELECT id, commit_sha, vendor, model FROM benchmark_runs ORDER BY id DESC LIMIT 1")[0];
+  for (const [copy, partial, L] of [[AGAIN, 0, LEGACY[1]], [AGAIN_PARTIAL, 1, LEGACY[2]]]) {
+    assert.deepEqual([copy.from, copy.to], [newest, newest + 1]);
+    for (const [table, key] of [["benchmark_runs", "id"], ["complete_results", "benchmark_run_id"], ["follow_results", "benchmark_run_id"], ["graders", "benchmark_run_id"]]) {
+      const cols = query(copy.file, `SELECT name FROM pragma_table_info('${table}')`).map((r) => r[0]).filter((c) => c !== key && c !== "partial");
+      const rows = (file, id) => query(file, `SELECT ${cols.join(", ")} FROM ${table} WHERE ${key} = ${id} ORDER BY ${cols.join(", ")}`);
+      assert.ok(rows(STORED, newest).length > 0, `${table}: run ${newest} has rows`);
+      assert.deepEqual(rows(copy.file, copy.to), rows(STORED, newest), `${table}: run ${copy.to}'s rows are run ${newest}'s`);
+      const others = (file) => query(file, `SELECT * FROM ${table} WHERE ${key} != ${copy.to} ORDER BY rowid`);
+      assert.deepEqual(others(copy.file), others(STORED), `${table}: every other row as it is in bench.db`);
+    }
+    assert.deepEqual(query(copy.file, `SELECT commit_sha, partial FROM benchmark_runs WHERE id = ${copy.to}`)[0], [newestSha, partial]);
+    // SHOWN holds the model's latest run at the commit, its highest id not
+    // partial, else its highest id, and none of its other runs there: with the
+    // copy, one fewer than on bench.db. That the page hides the same runs is
+    // the runs table and rate sections test's, below, to check.
+    const mine = query(copy.file, `SELECT id, partial FROM benchmark_runs WHERE commit_sha = '${newestSha}' AND vendor = '${vendor}' AND model = '${model}' ORDER BY id`);
+    const done = mine.filter(([, p]) => !p);
+    const latest = (done.length ? done : mine).at(-1)[0];
+    const want = [...new Set([...hidden(LEGACY[0]), ...mine.map(([id]) => id).filter((id) => id !== latest)])].sort((a, b) => a - b);
+    assert.deepEqual(hidden(L), want, `${L.label}: run ${latest} shown, its model's other runs at the commit hidden`);
+    assert.equal(hidden(L).length, hidden(LEGACY[0]).length + 1, `${L.label}: one run more hidden than on bench.db`);
+  }
+});
+
+test("on the legacy copy of bench.db, the status line counts its benchmark runs", ({ COMMITTED, committed }) => {
   const n = query(COMMITTED, "SELECT count(*) FROM benchmark_runs")[0][0];
   assert.equal(statusText(committed), `${n} benchmark run${n === 1 ? " is" : "s are"} recorded.`);
   assert.doesNotMatch(statusText(committed), /still to come/);
-});
-test("on the legacy copy of bench.db, every benchmark run is shown, the complete rate section before the follow rate", () => {
+}, LEGACY);
+test("on the legacy copy of bench.db, every benchmark run is in the runs table at its commit, and each run the page shows there in both rate sections, the complete rate section before the follow rate", ({ COMMITTED, page, cs, pageAt, SHOWN }) => {
   const ids = query(COMMITTED, "SELECT id FROM benchmark_runs").map((r) => r[0]);
   assert.ok(ids.length >= 2);
   for (const id of ids) {
     assert.match(pageAt(id), new RegExp(`<tr data-run="${id}"`), `run ${id} in the runs table at its commit`);
-    assert.ok(cs.some((c) => c.figure === "complete" && c.run === String(id)), `run ${id} in the complete rate`);
-    assert.ok(cs.some((c) => c.figure === "follow" && c.run === String(id)), `run ${id} in the follow rate`);
+    // A model's earlier run at a commit is hidden there, in the later one's place.
+    const shown = SHOWN.has(id);
+    assert.equal(cs.some((c) => c.figure === "complete" && c.run === String(id)), shown, `run ${id} ${shown ? "in" : "not in"} the complete rate`);
+    assert.equal(cs.some((c) => c.figure === "follow" && c.run === String(id)), shown, `run ${id} ${shown ? "in" : "not in"} the follow rate`);
   }
   const at = (id) => page.indexOf(`<section id="${id}">`);
   assert.ok(at("skills") >= 0 && at("skills") < at("complete") && at("complete") < at("follow") && at("follow") < at("runs"));
-});
+}, LEGACY);
 // A run's column header in a rate section: its model, and the vendor under it
 // with the partial badge beside it; then the band's id and CLI version.
 const cliOf = (cli, vendor) => cli.replace(` (${VENDOR[vendor]})`, "");
@@ -234,24 +343,25 @@ function headOf(html, kind, id, { model, vendor, cli, partial }) {
   assert.match(thead, new RegExp(`<th scope="colgroup"${span} class="run-id" data-run="${id}">#${id} · ${reEsc(cliOf(cli, vendor))}</th>`), `${kind}: run ${id}'s id and CLI version`);
   return thead;
 }
-test("each benchmark run is headed in both rate sections with its model, its vendor and the partial badge beside it, then its id and CLI version, and no date; every column is in the runs table", () => {
+test("each run the page shows is headed in both rate sections with its model, its vendor and the partial badge beside it, then its id and CLI version, and no date; every column is in the runs table", ({ SOURCE, COMMITTED, page, pageAt, SHOWN }) => {
   for (const [id, vendor, model, cli, sha, partial] of query(COMMITTED, "SELECT id, vendor, model, cli_version, commit_sha, partial FROM benchmark_runs")) {
-    for (const kind of ["complete", "follow"]) {
+    // A run hidden behind its model's later run at its commit has no header there.
+    for (const kind of SHOWN.has(id) ? ["complete", "follow"] : []) {
       const thead = headOf(pageAt(id), kind, id, { model, vendor, cli, partial });
       assert.doesNotMatch(thead, /\d{4}-\d\d-\d\d/, `${kind}: no date in the header`);
       assert.doesNotMatch(thead, /\(Claude Code\)/, `${kind}: the CLI version without its vendor`);
     }
     assert.match(page, new RegExp(`<option value="${sha}"`));
   }
-  // On the legacy copy and on the shipped database, its concurrency column among them.
-  for (const [file, html] of [[COMMITTED, page], [STORED, renderPage(loadData(pyDb(STORED)))]]) {
+  // On the legacy copy and on the database it copies, its concurrency column among them.
+  for (const [file, html] of [[COMMITTED, page], [SOURCE, renderPage(loadData(pyDb(SOURCE)))]]) {
     const cols = query(file, "SELECT name FROM pragma_table_info('benchmark_runs')").map((r) => r[0]);
     const shown = runHeaders(html);
     assert.deepEqual(shown.map((m) => m[0]), RUN_HEADERS);
     assert.deepEqual(shown.flatMap((m) => m[1].split(" ")).sort(), cols.filter((c) => c !== "skills_hash").sort(), "every column of benchmark_runs, each once, but the skills hash, the section's title");
   }
-  assert.ok(query(STORED, "SELECT name FROM pragma_table_info('benchmark_runs')").some((r) => r[0] === "concurrency"));
-});
+  assert.ok(query(SOURCE, "SELECT name FROM pragma_table_info('benchmark_runs')").some((r) => r[0] === "concurrency"));
+}, LEGACY);
 test("the runs table's Time cell: a run's concurrency on a second line beneath its duration, in English and Traditional Chinese, and none for a run that has none; the header as it was", () => {
   const file = madeDb([run(1, "a"), run(2, "b", { concurrency: 4 }), run(3, "c", { concurrency: 1 })].join("\n"));
   const timeOf = (html, id) => [...html.match(new RegExp(`<tr data-run="${id}"[^>]*>([\\s\\S]*?)</tr>`))[1].matchAll(/<td>([\s\S]*?)<\/td>/g)].pop()[1];
@@ -293,7 +403,7 @@ test("the runs table writes each run as the rest of the page does: its time to t
   assert.match(extra, /<th scope="col" data-fields="note">note<\/th><\/tr>/, "a column the table doesn't name, shown as stored, last");
   assert.match(extra, /<td>x&lt;y<\/td><\/tr>/);
 });
-test("the committed runs: those recorded before the sides ran each case without the skill alone, those since ran each on both sides", () => {
+test("the committed runs: those recorded before the sides ran each case without the skill alone, those since ran each on both sides", ({ COMMITTED }) => {
   const arms = query(COMMITTED, "SELECT benchmark_run_id, group_concat(DISTINCT arm) FROM complete_results GROUP BY 1 ORDER BY 1");
   const before = arms.filter(([, a]) => a === "without").map(([id]) => id);
   assert.deepEqual(before, [1, 2, 3], "the runs recorded before the sides");
@@ -302,26 +412,27 @@ test("the committed runs: those recorded before the sides ran each case without 
     assert.deepEqual(query(COMMITTED, `SELECT case_name FROM complete_results WHERE benchmark_run_id = ${id} GROUP BY 1 HAVING count(DISTINCT arm) < 2`), [],
       `run ${id}: every case on both sides`);
   }
-});
-test("each case with an outcome check: a Skill and a No skill cell per run, each side's rate, the gap under the Skill side's, a past run's Skill side and gap not measured", () => {
-  const rs = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name FROM complete_results GROUP BY 1, 2, 3");
+}, LEGACY);
+test("each case with an outcome check: a Skill and a No skill cell per run the page shows, each side's rate, the gap under the Skill side's, a past run's Skill side and gap not measured", ({ COMMITTED, cs, completeText, SHOWN }) => {
+  const rs = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name FROM complete_results GROUP BY 1, 2, 3").filter(([id]) => SHOWN.has(id));
   assert.ok(rs.length);
   for (const [id, skill, c] of rs) {
     assert.deepEqual(sidesOf(cs, { run: id, skill, case: c }), completeText(id, skill, c), `run ${id} ${skill} ${c}`);
   }
   assert.deepEqual(sidesOf(cs, { run: 2, skill: "review-loop", case: "i18n-check-gets-fixed" }), ["not measured not measured", "100%"]);
   assert.ok(!cs.some((c) => c.figure === "complete" && (c.partial || /partial/.test(c.text))), "no partial mark in a complete rate cell");
-});
-test("each skill's All cases row pools each side over its cases, sum(reached) / sum(runs - errors), and its gap is the shared cases' mean; every figure its runs share in the summary line", () => {
-  for (const [id, skill] of query(COMMITTED, "SELECT benchmark_run_id, skill FROM complete_results GROUP BY 1, 2")) {
+}, LEGACY);
+test("each skill's All cases row pools each side over its cases, sum(reached) / sum(runs - errors), and its gap is the shared cases' mean; every figure its runs share in the summary line", ({ COMMITTED, SHAS, pages, cs, completeText, SHOWN }) => {
+  for (const [id, skill] of query(COMMITTED, "SELECT benchmark_run_id, skill FROM complete_results GROUP BY 1, 2").filter(([id]) => SHOWN.has(id))) {
     assert.deepEqual(sidesOf(cs, { run: id, skill, case: "" }), completeText(id, skill, ""), `run ${id} ${skill}`);
   }
+  const ofShown = `c.benchmark_run_id IN (${[...SHOWN].join(", ")})`;
   for (const sha of SHAS) {
     const html = pages[SHAS.indexOf(sha)];
-    for (const [skill, n] of query(COMMITTED, `SELECT skill, count(DISTINCT case_name) FROM complete_results c JOIN benchmark_runs r ON r.id = c.benchmark_run_id WHERE r.commit_sha = '${sha}' GROUP BY 1`)) {
-      // Every committed run at a commit has the same runs, cases and errors.
+    for (const [skill, n] of query(COMMITTED, `SELECT skill, count(DISTINCT case_name) FROM complete_results c JOIN benchmark_runs r ON r.id = c.benchmark_run_id WHERE r.commit_sha = '${sha}' AND ${ofShown} GROUP BY 1`)) {
+      // Every committed run shown at a commit has the same runs, cases and errors.
       const per = query(COMMITTED, `SELECT c.benchmark_run_id, sum(CASE WHEN arm = 'with' THEN runs END), sum(CASE WHEN arm = 'without' THEN runs END), sum(errors) FROM complete_results c
-        JOIN benchmark_runs r ON r.id = c.benchmark_run_id WHERE r.commit_sha = '${sha}' AND c.skill = '${skill}' GROUP BY 1`);
+        JOIN benchmark_runs r ON r.id = c.benchmark_run_id WHERE r.commit_sha = '${sha}' AND c.skill = '${skill}' AND ${ofShown} GROUP BY 1`);
       const [, w, wo, e] = per[0];
       assert.ok(per.every((x) => x[1] === w && x[2] === wo && x[3] === e), `${skill} at ${sha.slice(0, 7)}: its runs share each figure`);
       const line = placeOf(html, "complete", skill).match(/<p class="summary">([^<]*)<\/p>/)[1];
@@ -329,25 +440,25 @@ test("each skill's All cases row pools each side over its cases, sum(reached) / 
       assert.equal(line, `Per model · ${w == null ? "" : `${n}/${n} comparable cases · `}${runs} · ${e} errors`, `${skill} at ${sha.slice(0, 7)}`);
     }
   }
-});
-test("each case shows its follow rate score and its runs passing every grader, as follow_results holds them", () => {
-  const rs = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name, runs, passes, errors, score FROM follow_results");
+}, LEGACY);
+test("each case shows its follow rate score and its runs passing every grader, as follow_results holds them", ({ COMMITTED, cs, mark, SHOWN }) => {
+  const rs = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name, runs, passes, errors, score FROM follow_results").filter(([id]) => SHOWN.has(id));
   assert.ok(rs.length);
   for (const [id, skill, c, runs, passes, errors, score] of rs) {
     const cell = cellOf(cs, { figure: "follow", run: id, skill, case: c });
     assert.equal(cell.text, `${score == null ? "–" : `${Math.round(score * 100)}%`} score${mark(id)} ` +
       `${pct(passes, runs - errors)} passed every grader: ${passes} passed / ${runs} runs · ${errors} errored`);
   }
-});
-test("each skill's follow rate: the mean of its cases' scores, and its passes pooled", () => {
+}, LEGACY);
+test("each skill's follow rate: the mean of its cases' scores, and its passes pooled", ({ COMMITTED, cs, mark, SHOWN }) => {
   for (const [id, skill, runs, passes, errors, score] of query(COMMITTED,
-    "SELECT benchmark_run_id, skill, sum(runs), sum(passes), sum(errors), avg(score) FROM follow_results GROUP BY 1, 2")) {
+    "SELECT benchmark_run_id, skill, sum(runs), sum(passes), sum(errors), avg(score) FROM follow_results GROUP BY 1, 2").filter(([id]) => SHOWN.has(id))) {
     assert.equal(cellOf(cs, { figure: "follow", run: id, skill, case: "" }).text, `${score == null ? "–" : `${Math.round(score * 100)}%`} score${mark(id)} ` +
       `${pct(passes, runs - errors)} passed every grader: ${passes} passed / ${runs} runs · ${errors} errored`);
   }
-});
-test("a case's detail lists each grader's passes of its runs, as graders holds them, in position order", () => {
-  const rs = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name, grader, runs, passes FROM graders");
+}, LEGACY);
+test("a case's detail lists each grader's passes of its runs, as graders holds them, in position order", ({ COMMITTED, page, all, cs, pageAt, SHOWN }) => {
+  const rs = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name, grader, runs, passes FROM graders").filter(([id]) => SHOWN.has(id));
   assert.ok(rs.length);
   for (const [id, skill, c, g, runs, passes] of rs) {
     assert.equal(cellOf(cs, { figure: "grader", run: id, skill, case: c, grader: g }).text, `${passes}/${runs} passed`);
@@ -366,9 +477,9 @@ test("a case's detail lists each grader's passes of its runs, as graders holds t
     "the Details button links the grader's file at the commit its description was read from");
   assert.ok(fs.existsSync(path.join(ROOT, "skills", skill, "tests", "evals", c, "graders", `${order[0]}.md`)), "that file is where the link says");
   assert.match(page, /<dialog id="grader-dialog" aria-labelledby="grader-dialog-title">/);
-});
+}, LEGACY);
 function uniqOrder(xs) { return [...new Set(xs)]; }
-test("a case's detail is rows of the same table under the case, hidden until its button opens them: its graders, then its tokens and time per run, cached and in all", () => {
+test("a case's detail is rows of the same table under the case, hidden until its button opens them: its graders, then its tokens and time per run, cached and in all", ({ COMMITTED, page, pageAt, RUNS, detail }) => {
   const [skill, c] = query(COMMITTED, "SELECT skill, case_name FROM graders WHERE benchmark_run_id = 1 GROUP BY 1, 2 LIMIT 1")[0];
   const id = detail("follow", 1, skill, c);
   const n = query(COMMITTED, `SELECT count(DISTINCT grader) FROM graders WHERE skill = '${skill}' AND case_name = '${c}'`)[0][0];
@@ -387,8 +498,8 @@ test("a case's detail is rows of the same table under the case, hidden until its
     assert.equal((row.match(/<td /g) || []).length, runsShown, `${rid}: a cell under each run's column`);
   }
   assert.doesNotMatch(sectionOf(page, "follow"), /<details>|<summary>|<table class="graders"/, "no table inside the table, so no header of its own");
-});
-test("on the legacy copy of bench.db, every id on the page is its own, and every id a case's button names is a row, at every commit", () => {
+}, LEGACY);
+test("on the legacy copy of bench.db, every id on the page is its own, and every id a case's button names is a row, at every commit", ({ pages }) => {
   for (const one of pages) {
     const ids = [...one.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
     assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), [], "no id twice");
@@ -396,7 +507,7 @@ test("on the legacy copy of bench.db, every id on the page is its own, and every
       for (const x of list.split(" ")) assert.ok(ids.includes(x), x);
     }
   }
-});
+}, LEGACY);
 test("the follow rate's token counts: as counted under a thousand, in Ktokens from a thousand, in Mtokens from a million, never 1000.0 Ktokens", () => {
   const { tokens } = app;
   assert.equal(tokens(null), "–");
@@ -420,22 +531,13 @@ test("the complete rate's token counts per run: as counted under a thousand, the
   assert.equal(tokensShort(999950), "1.00M");
   assert.equal(tokensShort(1234567), "1.23M");
 });
-// A detail row's cell for a run, and for the complete rate a side: its text,
-// tags and the partial mark left out.
-function statCell(rid, run, side = null) {
-  const row = all.match(new RegExp(`<tr class="detail stat-row[^"]*" id="${rid}" hidden>([\\s\\S]*?)</tr>`));
-  assert.ok(row, rid);
-  const cell = row[1].match(new RegExp(`<td class="stat[^"]*" data-run="${run}"${side ? ` data-side="${side}"` : ""}>([\\s\\S]*?)</td>`));
-  assert.ok(cell, `${rid}, run ${run}${side ? `, ${side}` : ""}`);
-  return cell[1].replace(/<span class="partial-mark"[^>]*>partial<\/span>/g, "").replace(/<br>/g, " | ").replace(/<span class="sub">/g, " ").replace(/<[^>]*>/g, "");
-}
 const t = (v) => (v == null || Number.isNaN(v) ? "–" : v >= 999950 ? `${(v / 1e6).toFixed(2)} Mtokens` : v >= 1000 ? `${(v / 1e3).toFixed(1)} Ktokens` : `${v} tokens`);
 const k = (v) => (v == null || Number.isNaN(v) ? "–" : v >= 999950 ? `${(v / 1e6).toFixed(2)}M` : v >= 1000 ? `${(v / 1e3).toFixed(1)}k` : `${v}`);
 const dur = (sec) => (sec < 120 ? `${Math.round(sec)} s` : `${Math.floor(sec / 60)} min ${Math.round(sec % 60)} s`);
 const COMPLETE_DETAIL = ["outcome", "runs", "reached", "missed", "errored", "resources", "time", "input", "output", "cache"];
-test("a follow rate case's detail: its tokens and time per run, its share of input cached, and in all, as each case's row holds them", () => {
+test("a follow rate case's detail: its tokens and time per run, its share of input cached, and in all, as each case's row holds them", ({ COMMITTED, pages, all, detail, statCell, SHOWN }) => {
   for (const [id, skill, c, runs, input, cached, out, secs, usage, timed] of query(COMMITTED,
-    "SELECT benchmark_run_id, skill, case_name, runs, input_tokens, cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs FROM follow_results")) {
+    "SELECT benchmark_run_id, skill, case_name, runs, input_tokens, cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs FROM follow_results").filter(([id]) => SHOWN.has(id))) {
     const base = detail("follow", id, skill, c);
     const from = usage !== runs || timed !== runs ? ` | tokens over ${usage} runs, time over ${timed}` : "";
     const per = (v) => (v == null || !usage ? null : Math.round(v / usage));
@@ -447,10 +549,10 @@ test("a follow rate case's detail: its tokens and time per run, its share of inp
   assert.match(follow, /In \d\.\d\d Mtokens \(/, "some case past a million, in Mtokens");
   assert.match(follow, /In \d{3}\.\d Ktokens \(/, "some case under a million, in Ktokens");
   assert.doesNotMatch(all, /\d,\d{3} tokens/, "no count past a thousand written out");
-});
-test("a complete rate case's detail: outcome counts, then resources per run, a figure per side under each run's two columns, as complete_results holds them", () => {
+}, LEGACY);
+test("a complete rate case's detail: outcome counts, then resources per run, a figure per side under the two columns of each run the page shows, as complete_results holds them", ({ COMMITTED, page, pages, all, detail, completeRows, statCell, SHOWN }) => {
   for (const [id, skill, c, arm, runs, reached, errors, input, cached, out, secs, usage, timed] of query(COMMITTED,
-    "SELECT benchmark_run_id, skill, case_name, arm, runs, reached, errors, input_tokens, cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs FROM complete_results")) {
+    "SELECT benchmark_run_id, skill, case_name, arm, runs, reached, errors, input_tokens, cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs FROM complete_results").filter(([id]) => SHOWN.has(id))) {
     const base = detail("complete", id, skill, c);
     const cell = (row) => statCell(`${base}-${row}`, id, arm);
     assert.equal(cell("runs"), String(runs));
@@ -478,11 +580,11 @@ test("a complete rate case's detail: outcome counts, then resources per run, a f
   assert.match(complete, /<td class="stat" data-run="\d+" data-side="with">\d{3}\.\dk<\/td>/, "a count under a million, in k");
   assert.doesNotMatch(complete, /\d,\d{3}</, "no count past a thousand written out");
   assert.doesNotMatch(sectionOf(page, "follow"), /group-row|Outcome counts/, "the follow rate has no outcome counts");
-});
-test("the skill cards: cold-read has the follow rate alone, test-first-code-review both, a line per model, a point per run", () => {
-  // A model's runs, a point each: each ran at a commit of its own.
-  const runsOf = (label) => [...RUNS.entries()].filter(([, r]) => `${r.model} (${VENDOR[r.vendor]})` === label).map(([id]) => Number(id));
-  const withRuns = query(COMMITTED, "SELECT DISTINCT benchmark_run_id FROM complete_results WHERE arm = 'with' ORDER BY 1").map((r) => r[0]);
+}, LEGACY);
+test("the skill cards: cold-read has the follow rate alone, test-first-code-review both, a line per model, a point per run the page shows", ({ COMMITTED, committed, page, RUNS, SHOWN, labels }) => {
+  // A model's runs the page shows, a point each: its latest at each commit.
+  const runsOf = (label) => [...RUNS.entries()].filter(([id, r]) => SHOWN.has(Number(id)) && `${r.model} (${VENDOR[r.vendor]})` === label).map(([id]) => Number(id));
+  const withRuns = query(COMMITTED, "SELECT DISTINCT benchmark_run_id FROM complete_results WHERE arm = 'with' ORDER BY 1").map((r) => r[0]).filter((id) => SHOWN.has(id));
   const cold = skillCard(committed, "cold-read");
   assert.equal(cold.complete, null);
   assert.deepEqual(cold.follow.series.map((s) => s.label), labels());
@@ -500,9 +602,9 @@ test("the skill cards: cold-read has the follow rate alone, test-first-code-revi
   assert.equal(tfcr.follow.series[0].points[0].value, passes / fscored);
   const card = page.match(/<a class="card" href="#complete-test-first-code-review"[\s\S]*?<\/a>/)[0];
   assert.equal((card.match(/<svg /g) || []).length, 1, "one chart holds both rates");
-  assert.equal((card.match(/<path d="[^"]*" class="pt complete( partial)?"/g) || []).length, RUNS.size, "a triangle per model for the complete rate");
+  assert.equal((card.match(/<path d="[^"]*" class="pt complete( partial)?"/g) || []).length, SHOWN.size, "a triangle per run shown for the complete rate");
   assert.equal((card.match(/class="pt complete-with( partial)?"/g) || []).length, withRuns.length, "a downward triangle per run that measured the skill's side");
-  assert.equal((card.match(/<rect [^>]*class="pt follow/g) || []).length, RUNS.size, "a square per model for the follow rate");
+  assert.equal((card.match(/<rect [^>]*class="pt follow/g) || []).length, SHOWN.size, "a square per run shown for the follow rate");
   assert.doesNotMatch(card, /<rect [^>]*class="pt complete"|<path d="[^"]*" class="pt follow"|<circle/);
   assert.doesNotMatch(card.replace(/<title>[\s\S]*?<\/title>|aria-label="[^"]*"|data-tip="[^"]*"/g, ""), /Complete rate|Follow rate/, "no rate named on the card itself");
   const [r2, s2, e2] = query(COMMITTED, "SELECT sum(reached), sum(runs - errors), sum(errors) FROM complete_results WHERE benchmark_run_id = 2 AND skill = 'test-first-code-review'")[0];
@@ -511,8 +613,8 @@ test("the skill cards: cold-read has the follow rate alone, test-first-code-revi
   const coldCard = page.match(/<a class="card" href="#follow-cold-read"[\s\S]*?<\/a>/)[0];
   assert.doesNotMatch(coldCard, /class="pt complete"/);
   assert.match(coldCard, /class="pt follow"/);
-});
-test("the key above the cards names each model's colour, then each rate's shape, the complete rate first, without the skill then with it", () => {
+}, LEGACY);
+test("the key above the cards names each model's colour, then each rate's shape, the complete rate first, without the skill then with it", ({ page }) => {
   const keys = page.match(/<section id="skills">[\s\S]*?<div class="cards">/)[0];
   assert.match(keys, /claude-sonnet-5-5 \(Claude Code\)[\s\S]*claude-opus-5-5 \(Claude Code\)/);
   const complete = keys.indexOf('data-rate="complete"');
@@ -526,8 +628,8 @@ test("the key above the cards names each model's colour, then each rate's shape,
   const css = fs.readFileSync(path.join(__dirname, "style.css"), "utf8");
   assert.match(css, /svg g\[data-rate="complete-with"\] \.line \{ stroke-dasharray: [^}]+\}/, "its line dashed");
   assert.match(keys.slice(follow), /<rect [^>]*class="pt"\/><\/svg> Follow rate<\/span>/, "a square for the follow rate");
-});
-test("each rate section has a place per skill with a card, one shown at a time, the chosen card's, its heading over its table, and no filter text", () => {
+}, LEGACY);
+test("each rate section has a place per skill with a card, one shown at a time, the chosen card's, its heading over its table, and no filter text", ({ COMMITTED, committed, page, SHAS }) => {
   const skills = cardSkills(page).map((c) => c.skill);
   for (const kind of ["complete", "follow"]) {
     const section = sectionOf(page, kind);
@@ -553,12 +655,10 @@ test("each rate section has a place per skill with a card, one shown at a time, 
   const css = fs.readFileSync(path.join(__dirname, "style.css"), "utf8");
   assert.match(css, /\.skill-block\[hidden\] \{ display: none; \}/);
   assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "app.js"), "utf8"), /filter-text/, "the heading takes the filter text's place");
-});
-// The committed page at 4898a79, test-first-code-review shown.
-const AT = SHAS.find((x) => x.startsWith("4898a79"));
-const BEFORE = SHAS.find((x) => x.startsWith("04ac86b"));
+}, LEGACY);
+// The skill the tests at 4898a79 and at 04ac86b show.
 const TFCR = "test-first-code-review";
-test("at 4898a79, the complete rate table's header names runs #4 to #8: each model, its vendor, its id and CLI version, the partial badge in #7's header and in no cell", () => {
+test("at 4898a79, the complete rate table's header names runs #4 to #8: each model, its vendor, its id and CLI version, the partial badge in #7's header and in no cell", ({ COMMITTED, committed, AT }) => {
   const html = renderPage(committed, AT, TFCR);
   const place = placeOf(html, "complete", TFCR);
   const ids = [...place.matchAll(/<th scope="colgroup" colspan="2" class="run" data-run="(\d+)"/g)].map((m) => Number(m[1]));
@@ -575,8 +675,8 @@ test("at 4898a79, the complete rate table's header names runs #4 to #8: each mod
   assert.equal((thead.match(/partial-mark/g) || []).length, 1, "one partial badge in the header");
   assert.match(thead, /data-run="7" data-partial="1"><span class="model">gpt-6\.2-astra<\/span><span class="vendor">Codex<span class="partial-mark"/, "beside #7's vendor");
   assert.doesNotMatch(place.slice(place.indexOf("</thead>")), /partial/, "in no complete rate cell");
-});
-test("at 4898a79, the complete rate cells: the Skill side's rate with the gap under it, the No skill side's rate", () => {
+}, LEGACY);
+test("at 4898a79, the complete rate cells: the Skill side's rate with the gap under it, the No skill side's rate", ({ committed, AT }) => {
   const c = cells(placeOf(renderPage(committed, AT, TFCR), "complete", TFCR));
   for (const [id, row, skill, gap, without] of [
     [4, "", "96%", "▲ 46 pp", "50%"],
@@ -597,16 +697,16 @@ test("at 4898a79, the complete rate cells: the Skill side's rate with the gap un
   assert.match(css, /\.gap-mark\.down \{ color: var\(--gap-down\); \}/);
   assert.equal((css.match(/--gap-up: #[0-9a-f]{6};/g) || []).length, 2, "a green for light and dark");
   assert.equal((css.match(/--gap-down: #[0-9a-f]{6};/g) || []).length, 2, "a red for light and dark");
-});
-test("at 4898a79, the skill heading: the name in bold, the UTC day its runs started, and the summary line of the figures every model shares", () => {
+}, LEGACY);
+test("at 4898a79, the skill heading: the name in bold, the UTC day its runs started, and the summary line of the figures every model shares", ({ COMMITTED, committed, AT }) => {
   const place = placeOf(renderPage(committed, AT, TFCR), "complete", TFCR);
   assert.match(place, /^data-skill="test-first-code-review"><div class="skill-head"><h3 id="complete-test-first-code-review"><span class="name">test-first-code-review<\/span> <span class="date">December 7, 2026<\/span><\/h3>/);
   assert.deepEqual(query(COMMITTED, `SELECT DISTINCT substr(started_at, 1, 10) FROM benchmark_runs WHERE commit_sha = '${AT}'`), [["2026-12-07"]]);
   assert.match(place, /<p class="summary">Per model · 10\/10 comparable cases · 100 runs with skill, 100 without · 0 errors<\/p><\/div>/);
   const all = cells(place).filter((x) => x.case === "");
   assert.ok(all.length === 10 && all.every((x) => !/runs|errors|over/.test(x.text)), "no shared figure in the All cases row");
-});
-test("at 4898a79, run #4's feature-with-tests-meets opens into its outcome counts and its resources per run, a figure per side", () => {
+}, LEGACY);
+test("at 4898a79, run #4's feature-with-tests-meets opens into its outcome counts and its resources per run, a figure per side", ({ committed, AT, detail }) => {
   const html = renderPage(committed, AT, TFCR);
   const base = detail("complete", 4, TFCR, "feature-with-tests-meets");
   const cell = (row, side) => {
@@ -620,8 +720,8 @@ test("at 4898a79, run #4's feature-with-tests-meets opens into its outcome count
   ]) {
     assert.deepEqual([cell(row, "with"), cell(row, "without")], [[label, skill], [label, without]], row);
   }
-});
-test("the complete rate section holds no In all row, no reached / runs text, no gap row, no pts and no Ktokens, at any commit", () => {
+}, LEGACY);
+test("the complete rate section holds no In all row, no reached / runs text, no gap row, no pts and no Ktokens, at any commit", ({ pages }) => {
   for (const html of pages) {
     const section = sectionOf(html, "complete");
     assert.doesNotMatch(section, />In all</);
@@ -630,8 +730,8 @@ test("the complete rate section holds no In all row, no reached / runs text, no 
     assert.doesNotMatch(section, /pts/);
     assert.doesNotMatch(section, /Ktokens|Mtokens/);
   }
-});
-test("at 04ac86b, runs #1 to #3 show not measured in their Skill column, in the case rows and the detail rows, and for their gap", () => {
+}, LEGACY);
+test("at 04ac86b, runs #1 to #3 show not measured in their Skill column, in the case rows and the detail rows, and for their gap", ({ committed, BEFORE }) => {
   const html = renderPage(committed, BEFORE, TFCR);
   const place = placeOf(html, "complete", TFCR);
   const c = cells(place);
@@ -645,8 +745,8 @@ test("at 04ac86b, runs #1 to #3 show not measured in their Skill column, in the 
     }
   }
   assert.match(place, /<p class="summary">Per model · 100 runs without skill · 0 errors<\/p>/, "the line where no model has a with-skill side");
-});
-test("at 4898a79, the follow rate section heads its runs as the complete rate does, its skill heading has the name and the day and no summary line, and its first row is All cases", () => {
+}, LEGACY);
+test("at 4898a79, the follow rate section heads its runs as the complete rate does, its skill heading has the name and the day and no summary line, and its first row is All cases", ({ COMMITTED, committed, AT }) => {
   const html = renderPage(committed, AT, TFCR);
   const place = placeOf(html, "follow", TFCR);
   for (const [id, vendor, model, cli, partial] of query(COMMITTED, "SELECT id, vendor, model, cli_version, partial FROM benchmark_runs WHERE id BETWEEN 4 AND 8")) {
@@ -657,8 +757,8 @@ test("at 4898a79, the follow rate section heads its runs as the complete rate do
   assert.match(place, /^data-skill="test-first-code-review"><div class="skill-head"><h3 id="follow-test-first-code-review"><span class="name">test-first-code-review<\/span> <span class="date">December 7, 2026<\/span><\/h3><\/div>/,
     "the name and the day, no summary line");
   assert.match(place, /<tbody data-skill="test-first-code-review"><tr class="skill"><th scope="row">All cases<\/th><td class="fig" data-figure="follow"/);
-});
-test("with test-first-code-review chosen, its name is once above the complete rate table, in the heading the card links to; with cold-read chosen at 4898a79, its name and the note, no table", () => {
+}, LEGACY);
+test("with test-first-code-review chosen, its name is once above the complete rate table, in the heading the card links to; with cold-read chosen at 4898a79, its name and the note, no table", ({ committed, AT }) => {
   const html = renderPage(committed, AT, TFCR);
   const section = sectionOf(html, "complete");
   const shown = section.match(/<div class="skill-block" data-skill="test-first-code-review">([\s\S]*?)<table/)[1];
@@ -672,8 +772,8 @@ test("with test-first-code-review chosen, its name is once above the complete ra
   assert.equal(app.notShownText("complete"), "Not applicable: none of this skill's cases has an outcome check.");
   assert.match(cold, /<a class="card" href="#follow-cold-read" data-skill="cold-read">/);
   assert.match(placeOf(cold, "follow", "cold-read"), /<table class="rates follow">/);
-});
-test("a skill with no outcome check: no rows in the complete rate section, at any commit", () => {
+}, LEGACY);
+test("a skill with no outcome check: no rows in the complete rate section, at any commit", ({ COMMITTED, committed, SHAS }) => {
   const none = query(COMMITTED, "SELECT DISTINCT skill FROM follow_results WHERE skill NOT IN (SELECT skill FROM complete_results)").map((r) => r[0]);
   assert.ok(none.includes("cold-read"));
   for (const sha of SHAS) {
@@ -683,8 +783,8 @@ test("a skill with no outcome check: no rows in the complete rate section, at an
       assert.doesNotMatch(placeOf(html, "complete", s), /<table|<tbody/, `${s} has no rows to show there`);
     }
   }
-});
-test("every skill in follow_results has a card, and each card leads to its skill in the rate sections", () => {
+}, LEGACY);
+test("every skill in follow_results has a card, and each card leads to its skill in the rate sections", ({ COMMITTED, committed, SHAS }) => {
   for (const sha of SHAS) {
     const skills = query(COMMITTED, `SELECT DISTINCT f.skill FROM follow_results f JOIN benchmark_runs r ON r.id=f.benchmark_run_id WHERE r.commit_sha='${sha}'`).flat();
     for (const s of skills) {
@@ -695,9 +795,9 @@ test("every skill in follow_results has a card, and each card leads to its skill
       assert.ok(html.includes(` id="follow-${s}"`), `${s} in the follow rate`);
     }
   }
-});
+}, LEGACY);
 
-test("on the legacy copy of bench.db, skills-replay, since removed, has its card and its follow rate rows at 04ac86b and at 4898a79, as follow_results holds them", () => {
+test("on the legacy copy of bench.db, skills-replay, since removed, has its card and its follow rate rows at 04ac86b and at 4898a79, as follow_results holds them", ({ COMMITTED, committed, SHAS, mark }) => {
   for (const short of ["04ac86b", "4898a79"]) {
     const sha = SHAS.find((x) => x.startsWith(short));
     assert.ok(sha, `a commit ${short}`);
@@ -716,7 +816,7 @@ test("on the legacy copy of bench.db, skills-replay, since removed, has its card
       assert.ok(cell.text.includes(`${passes} passed / ${runs} runs · ${errors} errored`), `${short} run ${id} ${c}: ${cell.text}`);
     }
   }
-});
+}, LEGACY);
 
 // ---- Made-up databases -----------------------------------------------------------
 
@@ -1111,15 +1211,17 @@ test("index.html holds the status line and the container app.js fills in, and lo
 
 // ---- The Partial report ----------------------------------------------------------
 
-test("on the legacy copy of bench.db, the Partial report lists each partial shown run's cases that errored or fell short, as the result tables hold them", () => {
-  // Each partial run is shown at its own commit, beside the other runs there.
-  const partial = query(COMMITTED, "SELECT id FROM benchmark_runs WHERE partial = 1 ORDER BY id").map((r) => r[0]);
+test("on the legacy copy of bench.db, the Partial report lists each partial shown run's cases that errored or fell short, as the result tables hold them", ({ COMMITTED, committed, pageAt, SHOWN }) => {
+  // Each partial run the page shows is reported at its own commit, beside the
+  // other runs shown there; one hidden behind its model's later run is not.
+  const partial = query(COMMITTED, "SELECT id FROM benchmark_runs WHERE partial = 1 ORDER BY id").map((r) => r[0]).filter((id) => SHOWN.has(id));
   assert.ok(partial.includes(3));
   const commitOf = (id) => query(COMMITTED, `SELECT commit_sha FROM benchmark_runs WHERE id = ${id}`)[0][0];
   for (const id of partial) {
     const report = app.partialReport(committed, app.blockAt(committed, commitOf(id)));
+    assert.deepEqual(report.map((p) => p.run.id), partial.filter((x) => commitOf(x) === commitOf(id)), `the partial runs shown at ${commitOf(id).slice(0, 7)}`);
     const { run, items } = report.find((p) => p.run.id === id);
-    const others = query(COMMITTED, `SELECT id FROM benchmark_runs WHERE commit_sha = '${commitOf(id)}' AND id != ${id}`).map((r) => r[0]);
+    const others = query(COMMITTED, `SELECT id FROM benchmark_runs WHERE commit_sha = '${commitOf(id)}' AND id != ${id}`).map((r) => r[0]).filter((x) => SHOWN.has(x));
     const want = [];
     for (const kind of ["complete", "follow"]) {
       const arm = kind === "complete" ? "arm" : "NULL";
@@ -1153,7 +1255,7 @@ test("on the legacy copy of bench.db, the Partial report lists each partial show
   const [skill, c, runs, errors, usage] = query(COMMITTED, "SELECT skill, case_name, runs, errors, usage_runs FROM follow_results WHERE benchmark_run_id = 3 AND errors > 0 ORDER BY skill, case_name LIMIT 1")[0];
   assert.ok(section.includes(`<tr data-rate="follow" data-skill="${skill}" data-case="${c}"><td>Follow rate</td><td>${skill}</td><td>${c}</td>` +
     `<td>${runs} of 3</td><td>${errors}</td><td>${usage} of ${runs}</td></tr>`));
-});
+}, LEGACY);
 test("the Partial report: a case another run at the commit has and it lacks, a partial run no case explains, and none with no partial run shown", () => {
   const file = madeDb([
     run(1, "a"), run(2, "b", { partial: 1 }), run(3, "c", { partial: 1, commit: "d".repeat(40) }), run(4, "e", { partial: 1 }),
@@ -1252,7 +1354,7 @@ test("the page's language: ?lang= first, then the one chosen before, then the br
   assert.equal(pickLang("?lang=xx", "zh-TW", ["en"]), "zh-TW", "a ?lang= the page doesn't offer is passed over");
   assert.equal(app.setLang("xx"), "en", "setLang falls back to English");
 });
-test("in Traditional Chinese the legacy copy of bench.db's page has the same figures, in Chinese, and no English of its own", () => {
+test("in Traditional Chinese the legacy copy of bench.db's page has the same figures, in Chinese, and no English of its own", ({ COMMITTED, committed, page, SHAS, cs, RUNS, detail, AT, BEFORE }) => {
   app.setLang("zh-TW");
   try {
     const zh = SHAS.map((sha) => renderPage(committed, sha)).join("\n");
@@ -1300,7 +1402,7 @@ test("in Traditional Chinese the legacy copy of bench.db's page has the same fig
     app.setLang("en");
   }
   assert.equal(renderPage(committed), page, "back in English, the page is as it was");
-});
+}, LEGACY);
 
 test("the fonts style.css names are in site/fonts, served from there, each family with its licence", () => {
   const css = fs.readFileSync(path.join(__dirname, "style.css"), "utf8");
@@ -1319,6 +1421,7 @@ test("the fonts style.css names are in site/fonts, served from there, each famil
 
 // Content identity: the actual shipped database and cross-commit fixtures.
 test("the shipped database merges identical skills across commits, retaining all executions and selecting each model's representative", () => {
+  const { completeText } = LEGACY.find((L) => L.SOURCE === STORED);
   const data = loadData(pyDb(STORED));
   const groups = query(STORED, "SELECT skills_hash, count(*), count(DISTINCT commit_sha) FROM benchmark_runs GROUP BY skills_hash ORDER BY max(id)");
   assert.ok(groups.some(([, , commits]) => commits > 1), "identical skills span source commits");
