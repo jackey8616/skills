@@ -1,16 +1,27 @@
 """What both evaluators share: their command line, the cases they select,
-running those cases one or several at once, an interruption, and report.json.
+running those cases' runs one or several at once, an interruption, and
+report.json.
 
 Each evaluator is a `Rate`: the runs a case takes by default, which cases it
-selects, the sides it runs each one on, how it runs one, what a run that
-never ran or couldn't is, and how its report sums the runs.
+selects, the sides it runs each one on, how it runs one run, the fields a
+case's record holds beside its runs, what a run that never ran or couldn't
+is, and how its report sums the runs.
 
-A unit is what runs at once, is interrupted, kept or left pending on its
-own: a case, or, for a rate with sides (the complete rate's without and with
-the skill), each side of a case, in selection order, each case's sides in
-the rate's order. A case's record then holds each side's runs under the
-side's name. follow_rate_evaluator.py and
-complete_rate_evaluator.py beside this package, in evaluator/, each hand theirs to `main`.
+A run is what runs at once, is interrupted, kept or left pending on its own:
+each run of a case, or, for a rate with sides (the complete rate's without
+and with the skill), each run of each side of a case. --concurrency counts
+runs: a run holds its slot from the moment it starts, before it sets up
+what is its own (its directory, a copy of the skills, a case's scaffold),
+through its agent, to the end of the last judge it starts once that agent
+ends. They start in selection order, each case's sides in the rate's order,
+each side's runs in run order, and the report keeps that order whatever
+order they finish in.
+A case's record holds its runs, or each side's runs under the side's name;
+report.json is rewritten each time a run finishes, and one line is printed
+for a case, or a side of one, when its last run has. Each run writes only
+under its own case-NNN[-side]/run-N/. follow_rate_evaluator.py and
+complete_rate_evaluator.py beside this package, in evaluator/, each hand
+theirs to `main`.
 """
 import argparse
 import concurrent.futures
@@ -35,8 +46,8 @@ class Rate:
     """One evaluator. Subclasses fill in each method."""
     name = ''        # 'follow-rate' or 'complete-rate'
     runs = 1         # runs of each case, by default
-    # The sides each case runs on, each a unit of its own and a record of its
-    # own under the case; (None,) for none, the case's record its runs.
+    # The sides each case runs on, each with runs and a record of its own
+    # under the case; (None,) for none, the case's record its runs.
     sides = (None,)
     description = ''
     model_help = 'the model under test'
@@ -48,10 +59,17 @@ class Rate:
         """Why the case can't run on `vendor`, as --catalog lists it."""
         return []
 
-    def execute(self, case, repo, dest, runs, model, vendor, side=None):
-        """The case's runs, on `side` for a rate with sides: a dict with at
-        least `runs`. A rate with no sides is never passed one."""
+    def run(self, case, repo, dest, number, model, vendor, side=None):
+        """The case's run `number`, from 1, on `side` for a rate with sides:
+        its record. It writes only under dest/run-<number>, dest being the
+        case's directory, or its side's. A rate with no sides is never
+        passed one."""
         raise NotImplementedError
+
+    def fields(self, case, runs, vendor, side=None):
+        """The fields of a case's record, or its side's, beside its runs,
+        read from those runs in run order."""
+        return {}
 
     def unable(self, case, category, reason):
         """A run that never ran (category not_run) or couldn't be judged."""
@@ -120,10 +138,10 @@ def main(rate, argv=None):
     parser.add_argument('--runs', type=int, default=rate.runs,
                         help=f'runs of each case, 1 to 50 (default {rate.runs})')
     parser.add_argument('--concurrency', '-j', type=int, default=1,
-                        help=('cases run at once, 1 to 8; each keeps its own directory, and the report keeps selection order'
-                              if rate.sides == (None,) else
-                              "cases' sides run at once, 1 to 8; each keeps its own directory, and the report keeps "
-                              'selection order'))
+                        help=('the most runs alive at once, 1 to 8: ' +
+                              ('each run of each case, with the judges it starts once its agent ends,'
+                               if rate.sides == (None,) else 'each run of each side of each case') +
+                              ' is one; each run keeps its own directory, and the report keeps selection and run order'))
     parser.add_argument('--model', help=rate.model_help)
     args = parser.parse_args(argv)
     repo = Path(__file__).resolve().parents[2]
@@ -145,7 +163,7 @@ def main(rate, argv=None):
     started = time.monotonic()
     report = {'schema_version': 2, 'evaluator': rate.name, 'vendor': args.vendor,
               'vendor_version': version(args.vendor), 'revision': revision, 'runs_per_case': args.runs,
-              'selection': args.selection, 'mode': 'catalog' if args.catalog else 'run', 'model': args.model,
+              'concurrency': args.concurrency, 'selection': args.selection, 'mode': 'catalog' if args.catalog else 'run', 'model': args.model,
               'started_at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%fZ'),
               **rate.header(args.vendor), 'interrupted': False, 'cases': []}
     if output:
@@ -175,95 +193,109 @@ def main(rate, argv=None):
         else:
             record.update({side: pending() for side in sides})
         report['cases'].append(record)
+    # Each case, or each side of each case, each case's sides in order: its
+    # runs are kept together, and a line is printed when the last finishes.
+    groups = [(number, case, side) for number, case in enumerate(cases) for side in sides]
     # What runs at once, is interrupted, kept or left pending on its own:
-    # each case, or each side of each case, each case's sides in order.
-    units = [(number, case, side) for number, case in enumerate(cases) for side in sides]
+    # each run of each group, the groups in order, each group's runs in order.
+    units = [(group, run) for group in range(len(groups)) for run in range(1, args.runs + 1)]
     write()
     halted = threading.Event()
 
-    def slot(unit):
-        """The unit's record as it stands: the case's, or its side's."""
-        number, _, side = units[unit]
+    def record_of(group):
+        """The group's record as it stands: the case's, or its side's."""
+        number, _, side = groups[group]
         return report['cases'][number] if side is None else report['cases'][number][side]
 
-    def name_of(unit):
-        number, _, side = units[unit]
+    def name_of(group):
+        number, _, side = groups[group]
         return report['cases'][number]['id'] + ('' if side is None else f' ({side} the skill)')
 
-    def run_case(unit):
-        """One unit's record and whether an interruption stopped it, or None
-        for a unit not started because an interruption came first."""
+    def tidy(runs):
+        for result in runs:
+            result.setdefault('execution_model', None)
+            result.setdefault('duration_seconds', None)
+            result.setdefault('usage', None)
+        return runs
+
+    def run_one(unit):
+        """(one run's record, whether an interruption stopped it, whether
+        the rate returned it), or None for a run not started because an
+        interruption came first."""
         if halted.is_set():
             return None
-        number, case, side = units[unit]
-        record = dict(slot(unit))
-        interrupted = False
-        if args.catalog:
-            reasons = rate.catalog_reasons(case, args.vendor)
-            record['runs'] = runs_of(case, 'not_run', '; '.join(reasons) or 'Catalog only; execution not requested')
-            return record, False
-        dest = output / (f'case-{number:03d}' if side is None else f'case-{number:03d}-{side}')
-        dest.mkdir()
+        group, run = units[unit]
+        number, case, side = groups[group]
         try:
+            dest = output / (f'case-{number:03d}' if side is None else f'case-{number:03d}-{side}')
+            dest.mkdir(exist_ok=True)
             if report['vendor_version'] != BACKEND_VERSIONS[args.vendor]:
                 raise ValueError(f"Unsupported {args.vendor} version {report['vendor_version']}; "
                                  f"the measured adapter requires {BACKEND_VERSIONS[args.vendor]}")
             more = () if side is None else (side,)
-            record.update(rate.execute(case, repo, dest, args.runs, args.model, args.vendor, *more))
-            if len(record['runs']) != args.runs:
-                raise ValueError(f"The adapter returned {len(record['runs'])} runs, not {args.runs}")
+            return rate.run(case, repo, dest, run, args.model, args.vendor, *more), False, True
         except KeyboardInterrupt:
             halted.set()
-            interrupted = True
-            record['runs'] = runs_of(case, 'execution', 'Interrupted by operator')
+            return rate.unable(case, 'execution', 'Interrupted by operator'), True, False
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
-            record['runs'] = runs_of(case, 'execution', str(exc))
-        return record, interrupted
+            return rate.unable(case, 'execution', str(exc)), False, False
 
     write_lock = threading.Lock()
+    # The runs stored of each group, and the groups whose line is printed.
+    stored = {group: set() for group in range(len(groups))}
+    printed = set()
 
-    def record_case(unit, record):
-        number, _, side = units[unit]
-        for result in record['runs']:
-            result.setdefault('execution_model', None)
-            result.setdefault('duration_seconds', None)
-            result.setdefault('usage', None)
+    def record_run(unit, got):
+        """Store a run, as run_one gives it, in its group's record, in its
+        place, and rewrite the report: with the group's fields read again
+        when the rate returned the run, and the group's line printed once
+        each of its runs is stored."""
+        result, _, returned = got
+        group, run = units[unit]
+        _, case, side = groups[group]
+        tidy([result])
         with write_lock:
-            if side is None:
-                report['cases'][number] = record
-            else:
-                report['cases'][number] = {**report['cases'][number], side: record}
+            record = record_of(group)
+            record['runs'][run - 1] = result
+            if returned:
+                record.update(rate.fields(case, record['runs'], args.vendor, *(() if side is None else (side,))))
+            stored[group].add(run)
             write()
-        if args.catalog:
-            print(f"{name_of(unit)}: {len(record['runs'])} runs", flush=True)
-        else:
-            print(f"{name_of(unit)}: {', '.join(rate.status(r) for r in record['runs'])}", flush=True)
+            done = len(stored[group]) == args.runs and group not in printed
+            printed.update([group] if done else [])
+        if done:
+            print(f"{name_of(group)}: {', '.join(rate.status(r) for r in record['runs'])}", flush=True)
 
-    def interrupted_record(unit):
-        return dict(slot(unit), runs=runs_of(units[unit][1], 'execution', 'Interrupted by operator'))
+    def interrupted_run(unit):
+        return rate.unable(groups[units[unit][0]][1], 'execution', 'Interrupted by operator'), True, False
 
-    if args.concurrency == 1 or args.catalog:
+    if args.catalog:
+        # Nothing runs: each group's runs are recorded as not run, and why.
+        for group, (_, case, _) in enumerate(groups):
+            reasons = rate.catalog_reasons(case, args.vendor)
+            record_of(group)['runs'] = tidy(runs_of(case, 'not_run', '; '.join(reasons) or 'Catalog only; execution not requested'))
+            write()
+            print(f"{name_of(group)}: {len(record_of(group)['runs'])} runs", flush=True)
+    elif args.concurrency == 1:
         for unit in range(len(units)):
-            result = None
+            got = None
             try:
-                result = run_case(unit)
-                record_case(unit, result[0])
+                got = run_one(unit)
+                record_run(unit, got)
             except KeyboardInterrupt:
-                # A Ctrl-C outside the unit's execution, while it is stored
-                # say: a finished unit keeps its result, else it was running.
-                if result is None:
-                    result = (interrupted_record(unit), True)
-                record_case(unit, result[0])
+                # A Ctrl-C outside the run's execution, while it is stored
+                # say: a finished run keeps its result, else it was running.
+                record_run(unit, got or interrupted_run(unit))
                 halted.set()
                 break
-            if result[1]:
+            if got[1]:
                 break
     else:
-        # Units run on worker threads; a terminal's Ctrl-C reaches only this
-        # thread, which stops every child and records each unit it caught
-        # running as interrupted. Units not yet started stay pending.
+        # Runs go to worker threads; a terminal's Ctrl-C reaches only this
+        # thread, which stops every child and records each run it caught
+        # running as interrupted. Runs not yet started stay pending.
         pool = concurrent.futures.ThreadPoolExecutor(max_workers=args.concurrency)
-        futures = {pool.submit(run_case, unit): unit for unit in range(len(units))}
+        futures = {pool.submit(run_one, unit): unit for unit in range(len(units))}
         stopped = False
         recorded = set()
         try:
@@ -271,12 +303,11 @@ def main(rate, argv=None):
                 if future.result() is None:
                     recorded.add(future)
                     continue
-                record, interrupted = future.result()
-                record_case(futures[future], record)
+                record_run(futures[future], future.result())
                 # Only once stored: a Ctrl-C while storing leaves it to the
                 # stop below, which stores its result again.
                 recorded.add(future)
-                if interrupted:
+                if future.result()[1]:
                     stopped = True
                     break
         except KeyboardInterrupt:
@@ -294,12 +325,13 @@ def main(rate, argv=None):
                     continue
                 unit = futures[future]
                 if future in running:
-                    record = interrupted_record(unit)
+                    # Running when the stop came: interrupted, whatever it
+                    # returned once its children were stopped.
+                    record_run(unit, interrupted_run(unit))
                 else:
                     # Finished before the stop, but not yet yielded to this
                     # thread: its result is the one it finished with.
-                    record = future.result()[0]
-                record_case(unit, record)
+                    record_run(unit, future.result())
         else:
             pool.shutdown(wait=True)
     after = {str(p.relative_to(repo)): manifest(p) for p in repo.glob('skills/*/tests/evals')}

@@ -59,6 +59,10 @@ check "its three runs recorded before the sides intact, 14 complete rate rows ea
   '[ "$(q "$ROOT/site/bench.db" "select group_concat(id || \":\" || n || \":\" || arms, \" \") from (select b.id, count(c.case_name) n, group_concat(distinct c.arm) arms from benchmark_runs b left join complete_results c on c.benchmark_run_id = b.id where b.id <= 3 group by b.id order by b.id)")" = "1:14:without 2:14:without 3:14:without" ]'
 check "each run recorded since, every case with an outcome check on both sides" \
   '[ "$(q "$ROOT/site/bench.db" "select count(*) from (select benchmark_run_id, case_name from complete_results where benchmark_run_id > 3 group by 1, 2 having group_concat(distinct arm) not in (\"with,without\", \"without,with\"))")" = 0 ] && [ "$(q "$ROOT/site/bench.db" "select count(*) from benchmark_runs b where id > 3 and (select count(distinct case_name) from complete_results c where c.benchmark_run_id = b.id) != 14")" = 0 ]'
+# The concurrency column came in with runs 1 to 15 in the database; a run
+# recorded since has the --concurrency it ran with.
+check "no past run's concurrency: none was recorded before the column" \
+  '[ "$(q "$ROOT/site/bench.db" "select count(*) || \":\" || count(concurrency) from benchmark_runs where id <= 15")" = "15:0" ]'
 check "the schema bench.py writes, column for column" \
   '[ "$(q "$ROOT/site/bench.db" "select group_concat(def) from (select m.name || \"|\" || c.name || \"|\" || c.type || \"|\" || c.\"notnull\" || \"|\" || c.pk def from sqlite_master m join pragma_table_info(m.name) c where m.type=\"table\" order by m.name,c.cid)")" = "$(cd "$WORK" && python3 -c "import sys; sys.path.insert(0, \"$ROOT/bench\"); import bench; bench.connect(\"fresh.db\").close()" && q "$WORK/fresh.db" "select group_concat(def) from (select m.name || \"|\" || c.name || \"|\" || c.type || \"|\" || c.\"notnull\" || \"|\" || c.pk def from sqlite_master m join pragma_table_info(m.name) c where m.type=\"table\" order by m.name,c.cid)")" ]'
 
@@ -342,6 +346,8 @@ check "no votes for a grader with no judge" '[ "$(q "$PDB" "select count(*) from
 check "no grader text, explanation, evidence, outcome log or unable reason in the database" '! grep -a -q -e SECRET "$PDB"'
 check "never a Claude or Codex CLI called by bench.py itself but for its version" '! grep -q "^fake " "$CALLS"'
 
+check "the concurrency it ran with, bench.py's default 4" '[ "$(q "$PDB" "select concurrency from benchmark_runs")" = 4 ]'
+
 check "new runs record the full skills tree hash" \
   '[ "$(q "$PDB" "select skills_hash from benchmark_runs")" = "$(git -C "$REPO" rev-parse HEAD:skills)" ]'
 
@@ -359,16 +365,19 @@ check "the first benchmark run's rows unchanged" '[ "$before" = "$after" ]'
 
 echo "an old schema is refused before billed work, without migration"
 cp "$PDB" "$WORK/current.db"
-python3 - "$PDB" <<'OLD_DB'
+for column in skills_hash concurrency; do
+  cp "$WORK/current.db" "$PDB"
+  python3 - "$PDB" "$column" <<'OLD_DB'
 import sqlite3, sys
 with sqlite3.connect(sys.argv[1]) as con:
-    con.execute('ALTER TABLE benchmark_runs DROP COLUMN skills_hash')
+    con.execute(f'ALTER TABLE benchmark_runs DROP COLUMN {sys.argv[2]}')
 OLD_DB
-cp "$PDB" "$WORK/old.db"
-: > "$CALLS"
-out="$(bench y --model m)"; rc=$?
-check "an old database is refused with a migration command before asking or launching evaluators" \
-  '[ $rc -ne 0 ] && [[ "$out" == *"bench/migrate.py --db"* ]] && [[ "$out" != *"Run them?"* ]] && [ ! -s "$CALLS" ] && cmp -s "$PDB" "$WORK/old.db"'
+  cp "$PDB" "$WORK/old.db"
+  : > "$CALLS"
+  out="$(bench y --model m)"; rc=$?
+  check "a database without $column is refused with a migration command before asking or launching evaluators" \
+    '[ $rc -ne 0 ] && [[ "$out" == *"bench/migrate.py --db"* ]] && [[ "$out" != *"Run them?"* ]] && [ ! -s "$CALLS" ] && cmp -s "$PDB" "$WORK/old.db"'
+done
 cp "$WORK/current.db" "$PDB"
 
 echo "an evaluator that fails as a whole or is interrupted: nothing recorded"
@@ -475,6 +484,7 @@ echo "--concurrency"
 out="$(bench y --model m --concurrency 2)"; rc=$?
 check "passed to both evaluators" '[ $rc -eq 0 ] && [ "$(grep -c -- "--concurrency 2 " "$CALLS")" = 2 ]'
 check "said in the question" '[[ "$out" == *"2 at once"* ]]'
+check "recorded with the benchmark run" '[ "$(q "$PDB" "select concurrency from benchmark_runs where id=$(last)")" = 2 ]'
 for n in 0 9; do
   : > "$CALLS"; before="$(runs)"
   out="$(bench y --model m --concurrency $n)"; rc=$?
@@ -566,6 +576,7 @@ old = work / 'legacy-custom.db'
 src = sqlite3.connect(root / 'site/bench.db')
 c = sqlite3.connect(old); src.backup(c); src.close()
 c.execute('ALTER TABLE benchmark_runs DROP COLUMN skills_hash')
+c.execute('ALTER TABLE benchmark_runs DROP COLUMN concurrency')
 c.execute('UPDATE benchmark_runs SET commit_sha=?', ('f' * 40,))
 c.execute('UPDATE benchmark_runs SET commit_sha=? WHERE id=1', (base,))
 c.execute('UPDATE benchmark_runs SET commit_sha=? WHERE id=2', (variants['outside'],))
@@ -588,6 +599,9 @@ for check in (bench.check_database, bench.connect):
 assert migrate.migrate(old) == (3, missing_count)
 c = sqlite3.connect(old)
 assert rows(c) == before
+# Both columns added last, in the schema's order; no past run's concurrency.
+assert [r[1] for r in c.execute('PRAGMA table_info(benchmark_runs)')] == columns['benchmark_runs'] + ['skills_hash', 'concurrency']
+assert c.execute('SELECT count(concurrency) FROM benchmark_runs').fetchone() == (0,)
 hashes = dict(c.execute('SELECT id, skills_hash FROM benchmark_runs'))
 assert hashes[1] == hashes[2] == first
 assert hashes[3] == bench.skills_hash(variants['skill']) != first
@@ -604,7 +618,7 @@ for name in ('__init__.py', 'pins.py'): shutil.copyfile(root / 'evaluator/eval_r
 (repo / 'site').mkdir(exist_ok=True)
 def legacy_at(target):
     con = sqlite3.connect(target)
-    con.executescript(bench.SCHEMA.replace(',\n  skills_hash TEXT', ''))
+    con.executescript(bench.SCHEMA.replace(',\n  skills_hash TEXT,\n  concurrency INTEGER', ''))
     # Minimal row with a real local skills tree; all result tables stay empty.
     con.execute("INSERT INTO benchmark_runs VALUES (1,'date','claude','model','cli',?,0,'judge','model',3,10,1,1,1,1)", (base,))
     con.commit(); con.close()

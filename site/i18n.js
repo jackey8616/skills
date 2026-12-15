@@ -138,6 +138,7 @@ const STRINGS = {
     "runs.cached": (t) => `${t} cached`,
     "runs.output": "Output",
     "runs.time": "Time",
+    "runs.concurrency": (n) => `${n} run${Number(n) === 1 ? "" : "s"} at once`,
 
     "partialReport.title": "Partial report",
     "partialReport.note": "What went short in each partial run shown above: the cases whose runs errored or fell short " +
@@ -274,6 +275,7 @@ const STRINGS = {
     "runs.cached": (t) => `快取 ${t}`,
     "runs.output": "輸出",
     "runs.time": "時間",
+    "runs.concurrency": (n) => `同時 ${n} 次 run`,
 
     "partialReport.title": "不完整報告",
     "partialReport.note": "上方顯示的每筆不完整 run 缺了什麼：run 出錯或少於每個 case 應跑次數的 case，以及同一個 skills 版本 " +

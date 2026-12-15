@@ -107,7 +107,9 @@ python3 bench/migrate.py --db /path/to/bench.db  # a custom database
 ```
 
 Migration adds `skills_hash` and backfills missing values using local Git trees only;
-it never fetches history or changes existing scores. Runs whose sources are unavailable
+it never fetches history or changes existing scores. It also adds `concurrency`, the
+most runs each evaluator had alive at once, after it; a past run's stays empty, as
+nothing recorded it, and the dashboard shows none for it. Runs whose sources are unavailable
 stay in separate legacy commit groups. It is safe to repeat the operation, including
 after making missing history available locally. New databases already use this schema.
 The benchmark recorder refuses an old schema before any billed work and names the
@@ -157,7 +159,7 @@ It prints how many billed runs it will make and asks once. Then commit `site/ben
 <summary>How a run works</summary>
 
 - `bench.py` runs [`complete_rate_evaluator.py`](evaluator/complete_rate_evaluator.py) first: ten runs on each side of each case with an outcome check, twenty a case. Then [`follow_rate_evaluator.py`](evaluator/follow_rate_evaluator.py): three runs for every case.
-- Up to four cases (or complete rate sides) run at once. `--concurrency <n>` (1 to 8) changes that for both evaluators. They share your account's rate limit, so lower it if runs start failing.
+- Up to four runs are alive at once, from one case or several: each run of a case, or of a complete rate side, takes one slot. `--concurrency <n>` (1 to 8) changes that for both evaluators, and the benchmark run records it. They share your account's rate limit, so lower it if runs start failing.
 - If the first evaluator fails as a whole or is interrupted, the second never starts.
 - A run is recorded only when both evaluators finished and wrote their `report.json`. One with an errored run, or a case or side short of its runs, is recorded and marked partial.
 - `--only complete-rate` or `--only follow-rate` runs one evaluator and records nothing.
@@ -178,7 +180,7 @@ It prints how many billed runs it will make and asks once. Then commit `site/ben
 <details>
 <summary>What the database records</summary>
 
-- Each benchmark run: vendor, model, CLI version, source commit, skills hash, judge, token counts (input, cached input, output, over every run) and duration.
+- Each benchmark run: vendor, model, CLI version, source commit, skills hash, judge, token counts (input, cached input, output, over every run), duration and `concurrency`, the `--concurrency` it ran with (empty for a run recorded before it was).
 - A row per side of each complete rate case: its `arm` (`with` or `without` the skill), runs, runs that reached the outcome, errors, tokens and duration.
 - A row per follow rate case: runs, passes, errors and score. A case's score is the mean of its scored runs.
 - A row per grader: runs that passed it, its type and config, its file's prose at the commit, and an LLM judge's votes per run.
@@ -277,7 +279,7 @@ Exit status: `0` all passed or reached · `1` one failed or missed · `2` a run 
 <summary>More on output, isolation and Ctrl-C</summary>
 
 - `--output` refuses, before writing anything: an absolute path, one climbing out with `..`, one that exists, and a `TMPDIR` that is unset or inside the repo. The evaluator prints the report's path when it ends.
-- `--concurrency`: each case, or each complete rate side, gets its own directory. Runs at once share the rate limit. Ctrl-C stops every running child: running cases are recorded interrupted, the rest pending.
+- `--concurrency`: counts runs, each run of a case (or of a complete rate side) one; `report.json` records it. Each run keeps its own directory, `case-NNN[-side]/run-N/`, and the report keeps selection and run order. Runs at once share the rate limit. `report.json` is rewritten each time a run finishes, and a case's (or side's) line is printed when its last run has. Ctrl-C stops every running child: runs still going are recorded interrupted, finished ones kept, the rest pending.
 - Each output holds `report.json`, a before-and-after SHA-256 manifest of the cases' source files (which must match), and a directory per case with its runs' evidence.
 - Follow rate reports keep source identities, judgments, raw execution evidence, scores and coverage. Codex runs through its app-server, which records Skill and Agent calls and the selected Stop hook. Judgments it can't make stay unable.
 - Complete rate reports keep each run's outcome, on each side of a case.

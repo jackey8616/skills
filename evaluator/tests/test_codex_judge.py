@@ -164,20 +164,21 @@ class CodexTransportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, patch('eval_runner.codex_app.AppServer', Server), \
                 patch('eval_runner.codex_app.transform', lambda *a, **k: dict(evidence)), \
                 patch('eval_runner.codex_app.grade', side_effect=grade_with):
-            result = codex_app.execute(case, REPO, Path(temp), 1, None)
-        self.assertEqual(result['runs'][0]['status'], 'passed')
+            result = codex_app.one_run(case, REPO, Path(temp), 1, None)
+        self.assertEqual(result['status'], 'passed')
         self.assertEqual(len(judges), len(case['graders']))
         self.assertTrue(all(isinstance(j, CodexJudge) for j in judges))
         self.assertEqual({j.profile['model'] for j in judges}, {CODEX_JUDGE_MODEL})
-        self.assertEqual((result['judge']['transport'], result['judge']['model']), ('codex', CODEX_JUDGE_MODEL))
+        judge = codex_app.fields([result])['judge']
+        self.assertEqual((judge['transport'], judge['model']), ('codex', CODEX_JUDGE_MODEL))
 
     def test_report_names_the_codex_judge(self):
-        def execute(case, repo, dest, runs, model, **kwargs):
+        def one_run(case, repo, dest, number, model, **kwargs):
             self.assertEqual(kwargs, {})
-            return {'runs': [{'status': 'unable', 'score': None, 'judgments': []}] * runs, 'execution_model': [None] * runs}
+            return {'status': 'unable', 'score': None, 'judgments': []}
         with tempfile.TemporaryDirectory() as temp:
             with patch.dict(os.environ, {'TMPDIR': temp}), patch('eval_runner.runner.version', return_value=BACKEND_VERSIONS['codex']), \
-                    patch('eval_runner.codex_app.execute', side_effect=execute):
+                    patch('eval_runner.codex_app.one_run', side_effect=one_run):
                 runner.main(FollowRate(), ['skills/deepen', '--vendor', 'codex', '--output', 'run'])
             report = json.loads(Path(temp, 'run/report.json').read_text())
         self.assertEqual(report['judge'], {'transport': 'codex', 'model': CODEX_JUDGE_MODEL})

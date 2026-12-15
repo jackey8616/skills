@@ -197,20 +197,22 @@ def unable_run(case, complete, reason, **fields):
     return summarize_run([unavailable(g, 'execution', reason) for g in case['graders']]) | fields
 
 
-def execute(case, repo, output, repetitions, model, complete=False, side=None):
-    """Run the case `repetitions` times through the app-server.
+def one_run(case, repo, output, repetition, model, complete=False, side=None):
+    """The case's run `repetition`, from 1, through the app-server, every
+    file it writes under output/run-<repetition>, output being the case's
+    directory, or its side's.
 
     The follow rate (complete False): with the case's skills and hooks
-    installed, sent its prompt, each run graded by its graders, an llm grader
-    by Codex on its pinned judge model. The complete rate (complete True), on
-    either of the case's sides, with a private home as well as a private
-    CODEX_HOME, so nothing installed on the machine is within reach, no
-    grader run, and its outcome check run on a copy of the run's final tree,
-    with the run's last message: without the skill (side 'without', the
-    default), no skill, no hook and no Skill tool, sent the case's
-    baseline-prompt.md; with the skill (side 'with'), the case's skills and
-    hooks installed and the Skill tool, sent its prompt as the follow rate
-    sends it."""
+    installed, sent its prompt, graded by its graders, an llm grader by
+    Codex on its pinned judge model, after its agent ends. The complete rate
+    (complete True), on either of the case's sides, with a private home as
+    well as a private CODEX_HOME, so nothing installed on the machine is
+    within reach, no grader run, and its outcome check run on a copy of the
+    run's final tree, with the run's last message: without the skill (side
+    'without', the default), no skill, no hook and no Skill tool, sent the
+    case's baseline-prompt.md; with the skill (side 'with'), the case's
+    skills and hooks installed and the Skill tool, sent its prompt as the
+    follow rate sends it."""
     if complete and side is None:
         side = 'without'
     if side is not None and (not complete or side not in ('without', 'with')):
@@ -218,7 +220,6 @@ def execute(case, repo, output, repetitions, model, complete=False, side=None):
     # Whether the run has the case's skills and hooks: the follow rate's, and
     # the complete rate's with the skill.
     skilled = side != 'without'
-    judge_profile = None if complete else profile('codex')
     try:
         selected = selected_skills(case) if skilled else {}
         if complete and not (case.get('post_check') and case.get('baseline_prompt')):
@@ -228,195 +229,196 @@ def execute(case, repo, output, repetitions, model, complete=False, side=None):
         if set(case['meta'].get('context', {})) - {'scaffold_script'}:
             raise ValueError('Unsupported context settings')
     except (ValueError, OSError) as exc:
-        return {'runs': [unable_run(case, complete, str(exc)) for _ in range(repetitions)],
-                'execution_model': [None] * repetitions, 'judge': judge_profile}
-    results, models = [], []
-    for repetition in range(1, repetitions + 1):
-        root = output / f'run-{repetition}'
-        project = (root / 'project').resolve(); project.mkdir(parents=True)
-        actual_model = None
-        started_at = time.monotonic()
-        try:
-            script = case['meta'].get('context', {}).get('scaffold_script')
-            if script:
-                # From a copy of the case with no outcome check in it: the
-                # scaffold never sees a post-check* file.
-                source = root / 'source' / 'evals' / case['path'].name
-                shutil.copytree(case['path'], source, ignore=outcome.hidden)
-                # Some cases source tests/fixture/build.sh via ../.. . Keep
-                # that layout, without copying other cases or outcome checks.
-                fixture = case['path'].parents[1] / 'fixture'
-                if fixture.is_dir():
-                    shutil.copytree(fixture, root / 'source' / 'fixture', ignore=outcome.hidden)
-                scaffold = run(['bash', str(source / script)], project, root / 'scaffold', 120)
-                if scaffold['returncode'] or scaffold['timeout']:
-                    raise ValueError('Scaffold failed; see scaffold logs')
-            # Skill installation is harness state, not a task working-tree edit.
-            installed = (root / 'skills').resolve(); installed.mkdir(parents=True, exist_ok=True)
-            for name, path in selected.items():
-                shutil.copytree(path, installed / name, ignore=shutil.ignore_patterns('tests'))
-            before = snapshot(project)
-            (root / 'files-before.json').write_text(json.dumps(before, indent=2) + '\n')
-            links, depths, state_lock = [], {}, threading.Lock()
-            allocated_threads = 1
-            denies = denied(case, output, Path(os.environ.get('CODEX_HOME', str(Path.home() / '.codex')))) \
-                if not skilled else []
-            codex = shutil.which('codex')
-            if codex and any(Path(os.path.realpath(codex)).is_relative_to(d) for d in denies):
-                raise ValueError(f'Codex at {os.path.realpath(codex)} lies where a run without the skill is denied; '
-                                 'install it outside $TMPDIR and /tmp')
-            with tempfile.TemporaryDirectory(prefix='skills-app-auth-') as private:
-                private_skills = Path(private) / 'skills'; private_skills.mkdir()
-                for name in selected:
-                    (private_skills / name).symlink_to((installed / name).resolve(), target_is_directory=True)
-                hook_plan = install_hooks(selected_hooks(case) if skilled else [], root, Path(private))
-                auth_home = Path(os.environ.get('CODEX_HOME', str(Path.home() / '.codex')))
-                if (auth_home / 'auth.json').is_file():
-                    shutil.copyfile(auth_home / 'auth.json', Path(private) / 'auth.json')
-                    (Path(private) / 'auth.json').chmod(0o600)
-                disabled = [{'path': str(path), 'enabled': False}
-                    for parent in (Path.home() / '.agents/skills', auth_home / 'skills')
-                    for path in parent.glob('*/SKILL.md')]
-                env = {k: v for k, v in os.environ.items() if not k.startswith('CODEX_')}
-                env['CODEX_HOME'] = private
-                if complete:
-                    # Nothing of the machine's: no ~/.agents/skills, no user config.
-                    home = Path(private) / 'home'; home.mkdir()
-                    env['HOME'] = str(home)
-                if denies:
-                    # $TMPDIR and /tmp are denied: the run's own temp directory.
-                    scratch = (root / 'tmp').resolve(); scratch.mkdir()
-                    env['TMPDIR'] = str(scratch)
-                delivery_token = secrets.token_hex(32)
-                env['DISTILL_LOOP_CAPTURE_TOKEN'] = delivery_token
-                allow_agent = 'Agent' in case['settings'].get('allowed_tools', [])
-                specs = tools_for(selected, allow_agent, not skilled)
-                root_role, child_role = instructions(not skilled, allow_agent)
-                params = {'cwd': str(project), 'approvalPolicy': 'never', 'sandbox': 'workspace-write',
-                    'dynamicTools': specs, 'config': {'skills.config': disabled, 'features.multi_agent': False,
-                        'features.apps': False,
-                        'features.hooks': bool(hook_plan), 'bypass_hook_trust': bool(hook_plan),
-                        'web_search': 'disabled'}}
-                if denies:
-                    # The profile, which `sandbox` would drop, and which an
-                    # Agent thread's config, made from this one, keeps.
-                    del params['sandbox']
-                    params['config'].update(permissions(denies, [home, scratch]))
-                if root_role:
-                    params['developerInstructions'] = root_role
-                if model:
-                    params['model'] = model
-
-                def handler(request):
-                    nonlocal allocated_threads
-                    arguments = request['arguments']
-                    if request['tool'] == 'Skill':
-                        name = arguments['skill'].split(':')[-1]
-                        if name not in selected:
-                            return {'success': False, 'contentItems': [{'type': 'inputText', 'text': 'Skill unavailable: ' + name}]}
-                        path = installed / name
-                        text = ('Base directory for this skill: ' + str(path) + '\n\n' +
-                                (path / 'SKILL.md').read_text() + '\n\nArguments: ' + arguments.get('args', ''))
-                    elif request['tool'] == 'Agent' and any(s['name'] == 'Agent' for s in specs):
-                        with state_lock:
-                            depth = depths.get(request['threadId'])
-                            if depth is None or depth >= 4 or allocated_threads >= 32:
-                                raise ProtocolError('Delegation exceeds the adapter depth/thread limit')
-                            allocated_threads += 1
-                        # A delegated task must not implicitly restart the
-                        # delegating skill. Explicit Skill calls remain available
-                        # (for example, the reviewer's named review skill).
-                        child_params = {**params, 'developerInstructions': child_role,
-                            'config': {**params['config'], 'features.hooks': False,
-                                'bypass_hook_trust': False, 'skills.config': disabled + [
-                                {'path': str(installed / name / 'SKILL.md'), 'enabled': False}
-                                for name in selected]}}
-                        child = server.start_thread(child_params)['thread']['id']
-                        with state_lock:
-                            depths[child] = depth + 1
-                            links.append({'parent': request['threadId'], 'call_id': request['callId'],
-                                          'child': child, 'prompt': arguments['prompt']})
-                            (root / 'links.json').write_text(json.dumps(links, indent=2) + '\n')
-                        turn = server.turn(child, arguments['prompt'])
-                        with server.condition:
-                            answers = [p['item']['text'] for method, p in server.notifications
-                                if method == 'item/completed' and p.get('threadId') == child
-                                and p.get('turnId') == turn['id'] and p['item']['type'] == 'agentMessage'
-                                and p['item'].get('phase') == 'final_answer'
-                                and p['item'].get('delivery') != 'async']
-                        if len(answers) != 1:
-                            raise ProtocolError('No unique child final answer')
-                        text = answers[0]
-                    else:
-                        raise ProtocolError('Unexpected dynamic tool: ' + request['tool'])
-                    return {'success': True, 'contentItems': [{'type': 'inputText', 'text': text}]}
-
-                argv = ['codex', 'app-server', '--stdio', '-c', 'features.executed_tool_call_metadata=true',
-                        '-c', 'features.multi_agent=false', '-c', 'features.apps=false']
-                try:
-                    with AppServer(argv, project, root / 'transport', env,
-                                   case['settings'].get('timeout_seconds', 600), handler) as server:
-                        server.initialize()
-                        started = server.start_thread(params)
-                        root_id = started['thread']['id']; depths[root_id] = 0
-                        actual_model = started['model']
-                        (root / 'root.json').write_text(json.dumps(started, indent=2) + '\n')
-                        (root / 'links.json').write_text('[]\n')
-                        if hook_plan:
-                            server.request('hooks/list', {'threadId': root_id})
-                        if not skilled:
-                            # Path 4: no place Codex looks for skills holds one of the case's.
-                            listed = server.request('skills/list', {'cwds': [str(project)], 'forceReload': True})
-                            (root / 'skills-list.json').write_text(json.dumps(listed, indent=2) + '\n')
-                            found = case_skills_listed(listed, skill_names(case), Path(private) / 'skills/.system')
-                            if found:
-                                raise ValueError('Codex lists the case\'s skills for a run without the skill: '
-                                                 + '; '.join(found))
-                        prompt = case['prompt']
-                        invocation = '/' + case['skill'].name
-                        if not skilled:
-                            prompt = case['baseline_prompt']
-                        elif prompt == invocation or prompt.startswith(invocation + ' '):
-                            prompt = '$' + prompt[1:]
-                        (root / 'prompt.txt').write_text(prompt)
-                        server.turn(root_id, prompt)
-                finally:
-                    for i, path in enumerate(sorted(Path(private).glob('sessions/**/*.jsonl'))):
-                        shutil.copyfile(path, root / f'rollout-{i}.jsonl')
-            process = json.loads((root / 'transport/process.json').read_text())
-            verify_copies(hook_plan, selected_hooks(case) if skilled else [])
-            wire = [json.loads(line) for line in (root / 'transport/wire.jsonl').read_text().splitlines()]
-            stdout = [json.loads(line) for line in (root / 'transport/stdout').read_text().splitlines()]
-            evidence = transform(wire, root_id, links, process, project, stdout, hook_plan)
-            if evidence.get('root_model_calls', 0) > case['settings'].get('max_turns', 20):
-                evidence['complete'] = evidence['calls_complete'] = False
-                evidence['limitations'].append('Captured root model-call count exceeds the original max_turns')
-            after = snapshot(project)
-            (root / 'files-after.json').write_text(json.dumps(after, indent=2) + '\n')
-            evidence['created_files'] = created(before, after)
+        return unable_run(case, complete, str(exc))
+    root = output / f'run-{repetition}'
+    project = (root / 'project').resolve(); project.mkdir(parents=True)
+    actual_model = None
+    started_at = time.monotonic()
+    try:
+        script = case['meta'].get('context', {}).get('scaffold_script')
+        if script:
+            # From a copy of the case with no outcome check in it: the
+            # scaffold never sees a post-check* file.
+            source = root / 'source' / 'evals' / case['path'].name
+            shutil.copytree(case['path'], source, ignore=outcome.hidden)
+            # Some cases source tests/fixture/build.sh via ../.. . Keep
+            # that layout, without copying other cases or outcome checks.
+            fixture = case['path'].parents[1] / 'fixture'
+            if fixture.is_dir():
+                shutil.copytree(fixture, root / 'source' / 'fixture', ignore=outcome.hidden)
+            scaffold = run(['bash', str(source / script)], project, root / 'scaffold', 120)
+            if scaffold['returncode'] or scaffold['timeout']:
+                raise ValueError('Scaffold failed; see scaffold logs')
+        # Skill installation is harness state, not a task working-tree edit.
+        installed = (root / 'skills').resolve(); installed.mkdir(parents=True, exist_ok=True)
+        for name, path in selected.items():
+            shutil.copytree(path, installed / name, ignore=shutil.ignore_patterns('tests'))
+        before = snapshot(project)
+        (root / 'files-before.json').write_text(json.dumps(before, indent=2) + '\n')
+        links, depths, state_lock = [], {}, threading.Lock()
+        allocated_threads = 1
+        denies = denied(case, output, Path(os.environ.get('CODEX_HOME', str(Path.home() / '.codex')))) \
+            if not skilled else []
+        codex = shutil.which('codex')
+        if codex and any(Path(os.path.realpath(codex)).is_relative_to(d) for d in denies):
+            raise ValueError(f'Codex at {os.path.realpath(codex)} lies where a run without the skill is denied; '
+                             'install it outside $TMPDIR and /tmp')
+        with tempfile.TemporaryDirectory(prefix='skills-app-auth-') as private:
+            private_skills = Path(private) / 'skills'; private_skills.mkdir()
+            for name in selected:
+                (private_skills / name).symlink_to((installed / name).resolve(), target_is_directory=True)
+            hook_plan = install_hooks(selected_hooks(case) if skilled else [], root, Path(private))
+            auth_home = Path(os.environ.get('CODEX_HOME', str(Path.home() / '.codex')))
+            if (auth_home / 'auth.json').is_file():
+                shutil.copyfile(auth_home / 'auth.json', Path(private) / 'auth.json')
+                (Path(private) / 'auth.json').chmod(0o600)
+            disabled = [{'path': str(path), 'enabled': False}
+                for parent in (Path.home() / '.agents/skills', auth_home / 'skills')
+                for path in parent.glob('*/SKILL.md')]
+            env = {k: v for k, v in os.environ.items() if not k.startswith('CODEX_')}
+            env['CODEX_HOME'] = private
             if complete:
-                (root / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
-                checked = outcome.check(project, case['post_check'], root / 'outcome', evidence.get('last_message'))
-                results.append({'status': checked['status'], 'outcome': checked, 'execution_model': actual_model,
-                                'evidence_path': str(root / 'evidence.json'),
-                                'duration_seconds': round(time.monotonic() - started_at, 3), 'usage': codex_usage(wire),
-                                'transport': str(root / 'transport'), 'runtime': 'app-server'})
-                models.append(actual_model)
-                continue
-            evidence['delivery_capture_token'] = delivery_token
-            evidence['delivery_capture_root'] = str(project)
-            from .delivery import attach
-            attach(case, evidence, project)
+                # Nothing of the machine's: no ~/.agents/skills, no user config.
+                home = Path(private) / 'home'; home.mkdir()
+                env['HOME'] = str(home)
+            if denies:
+                # $TMPDIR and /tmp are denied: the run's own temp directory.
+                scratch = (root / 'tmp').resolve(); scratch.mkdir()
+                env['TMPDIR'] = str(scratch)
+            delivery_token = secrets.token_hex(32)
+            env['DISTILL_LOOP_CAPTURE_TOKEN'] = delivery_token
+            allow_agent = 'Agent' in case['settings'].get('allowed_tools', [])
+            specs = tools_for(selected, allow_agent, not skilled)
+            root_role, child_role = instructions(not skilled, allow_agent)
+            params = {'cwd': str(project), 'approvalPolicy': 'never', 'sandbox': 'workspace-write',
+                'dynamicTools': specs, 'config': {'skills.config': disabled, 'features.multi_agent': False,
+                    'features.apps': False,
+                    'features.hooks': bool(hook_plan), 'bypass_hook_trust': bool(hook_plan),
+                    'web_search': 'disabled'}}
+            if denies:
+                # The profile, which `sandbox` would drop, and which an
+                # Agent thread's config, made from this one, keeps.
+                del params['sandbox']
+                params['config'].update(permissions(denies, [home, scratch]))
+            if root_role:
+                params['developerInstructions'] = root_role
+            if model:
+                params['model'] = model
+
+            def handler(request):
+                nonlocal allocated_threads
+                arguments = request['arguments']
+                if request['tool'] == 'Skill':
+                    name = arguments['skill'].split(':')[-1]
+                    if name not in selected:
+                        return {'success': False, 'contentItems': [{'type': 'inputText', 'text': 'Skill unavailable: ' + name}]}
+                    path = installed / name
+                    text = ('Base directory for this skill: ' + str(path) + '\n\n' +
+                            (path / 'SKILL.md').read_text() + '\n\nArguments: ' + arguments.get('args', ''))
+                elif request['tool'] == 'Agent' and any(s['name'] == 'Agent' for s in specs):
+                    with state_lock:
+                        depth = depths.get(request['threadId'])
+                        if depth is None or depth >= 4 or allocated_threads >= 32:
+                            raise ProtocolError('Delegation exceeds the adapter depth/thread limit')
+                        allocated_threads += 1
+                    # A delegated task must not implicitly restart the
+                    # delegating skill. Explicit Skill calls remain available
+                    # (for example, the reviewer's named review skill).
+                    child_params = {**params, 'developerInstructions': child_role,
+                        'config': {**params['config'], 'features.hooks': False,
+                            'bypass_hook_trust': False, 'skills.config': disabled + [
+                            {'path': str(installed / name / 'SKILL.md'), 'enabled': False}
+                            for name in selected]}}
+                    child = server.start_thread(child_params)['thread']['id']
+                    with state_lock:
+                        depths[child] = depth + 1
+                        links.append({'parent': request['threadId'], 'call_id': request['callId'],
+                                      'child': child, 'prompt': arguments['prompt']})
+                        (root / 'links.json').write_text(json.dumps(links, indent=2) + '\n')
+                    turn = server.turn(child, arguments['prompt'])
+                    with server.condition:
+                        answers = [p['item']['text'] for method, p in server.notifications
+                            if method == 'item/completed' and p.get('threadId') == child
+                            and p.get('turnId') == turn['id'] and p['item']['type'] == 'agentMessage'
+                            and p['item'].get('phase') == 'final_answer'
+                            and p['item'].get('delivery') != 'async']
+                    if len(answers) != 1:
+                        raise ProtocolError('No unique child final answer')
+                    text = answers[0]
+                else:
+                    raise ProtocolError('Unexpected dynamic tool: ' + request['tool'])
+                return {'success': True, 'contentItems': [{'type': 'inputText', 'text': text}]}
+
+            argv = ['codex', 'app-server', '--stdio', '-c', 'features.executed_tool_call_metadata=true',
+                    '-c', 'features.multi_agent=false', '-c', 'features.apps=false']
+            try:
+                with AppServer(argv, project, root / 'transport', env,
+                               case['settings'].get('timeout_seconds', 600), handler) as server:
+                    server.initialize()
+                    started = server.start_thread(params)
+                    root_id = started['thread']['id']; depths[root_id] = 0
+                    actual_model = started['model']
+                    (root / 'root.json').write_text(json.dumps(started, indent=2) + '\n')
+                    (root / 'links.json').write_text('[]\n')
+                    if hook_plan:
+                        server.request('hooks/list', {'threadId': root_id})
+                    if not skilled:
+                        # Path 4: no place Codex looks for skills holds one of the case's.
+                        listed = server.request('skills/list', {'cwds': [str(project)], 'forceReload': True})
+                        (root / 'skills-list.json').write_text(json.dumps(listed, indent=2) + '\n')
+                        found = case_skills_listed(listed, skill_names(case), Path(private) / 'skills/.system')
+                        if found:
+                            raise ValueError('Codex lists the case\'s skills for a run without the skill: '
+                                             + '; '.join(found))
+                    prompt = case['prompt']
+                    invocation = '/' + case['skill'].name
+                    if not skilled:
+                        prompt = case['baseline_prompt']
+                    elif prompt == invocation or prompt.startswith(invocation + ' '):
+                        prompt = '$' + prompt[1:]
+                    (root / 'prompt.txt').write_text(prompt)
+                    server.turn(root_id, prompt)
+            finally:
+                for i, path in enumerate(sorted(Path(private).glob('sessions/**/*.jsonl'))):
+                    shutil.copyfile(path, root / f'rollout-{i}.jsonl')
+        process = json.loads((root / 'transport/process.json').read_text())
+        verify_copies(hook_plan, selected_hooks(case) if skilled else [])
+        wire = [json.loads(line) for line in (root / 'transport/wire.jsonl').read_text().splitlines()]
+        stdout = [json.loads(line) for line in (root / 'transport/stdout').read_text().splitlines()]
+        evidence = transform(wire, root_id, links, process, project, stdout, hook_plan)
+        if evidence.get('root_model_calls', 0) > case['settings'].get('max_turns', 20):
+            evidence['complete'] = evidence['calls_complete'] = False
+            evidence['limitations'].append('Captured root model-call count exceeds the original max_turns')
+        after = snapshot(project)
+        (root / 'files-after.json').write_text(json.dumps(after, indent=2) + '\n')
+        evidence['created_files'] = created(before, after)
+        if complete:
             (root / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
-            judgments = [grade(g, evidence, project, CodexJudge(root / 'judges' / g['name'])) for g in case['graders']]
-            results.append(summarize_run(judgments, None if evidence['complete'] else '; '.join(evidence['limitations'])) |
-                {'execution_model': actual_model, 'evidence_path': str(root / 'evidence.json'),
-                 'duration_seconds': round(time.monotonic() - started_at, 3), 'usage': codex_usage(wire),
-                 'transport': str(root / 'transport'), 'runtime': 'app-server', 'model_turns': evidence.get('model_calls'),
-                 'root_model_turns': evidence.get('root_model_calls')})
-        except (ValueError, OSError, ProtocolError) as exc:
-            results.append(unable_run(case, complete, str(exc), execution_model=actual_model, runtime='app-server',
-                                      transport=str(root / 'transport'),
-                                      duration_seconds=round(time.monotonic() - started_at, 3), usage=None))
-        models.append(actual_model)
-    return {'runs': results, 'execution_model': models, 'judge': judge_profile, 'runtime': 'app-server'}
+            checked = outcome.check(project, case['post_check'], root / 'outcome', evidence.get('last_message'))
+            return {'status': checked['status'], 'outcome': checked, 'execution_model': actual_model,
+                    'evidence_path': str(root / 'evidence.json'),
+                    'duration_seconds': round(time.monotonic() - started_at, 3), 'usage': codex_usage(wire),
+                    'transport': str(root / 'transport'), 'runtime': 'app-server'}
+        evidence['delivery_capture_token'] = delivery_token
+        evidence['delivery_capture_root'] = str(project)
+        from .delivery import attach
+        attach(case, evidence, project)
+        (root / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
+        judgments = [grade(g, evidence, project, CodexJudge(root / 'judges' / g['name'])) for g in case['graders']]
+        return (summarize_run(judgments, None if evidence['complete'] else '; '.join(evidence['limitations'])) |
+            {'execution_model': actual_model, 'evidence_path': str(root / 'evidence.json'),
+             'duration_seconds': round(time.monotonic() - started_at, 3), 'usage': codex_usage(wire),
+             'transport': str(root / 'transport'), 'runtime': 'app-server', 'model_turns': evidence.get('model_calls'),
+             'root_model_turns': evidence.get('root_model_calls')})
+    except (ValueError, OSError, ProtocolError) as exc:
+        return unable_run(case, complete, str(exc), execution_model=actual_model, runtime='app-server',
+                          transport=str(root / 'transport'),
+                          duration_seconds=round(time.monotonic() - started_at, 3), usage=None)
+
+
+def fields(runs, complete=False):
+    """A case's record's fields beside its runs, or its side's: each run's
+    execution model, in run order, the follow rate's judge (none in the
+    complete rate) and the runtime."""
+    return {'execution_model': [r.get('execution_model') for r in runs],
+            'judge': None if complete else profile('codex'), 'runtime': 'app-server'}

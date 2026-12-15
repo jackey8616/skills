@@ -30,10 +30,11 @@ Codex (`--vendor codex`), bench.py:
      case, and FOLLOW_RUNS for every case, and asks once, yes or no;
   5. runs complete_rate_evaluator.py, then follow_rate_evaluator.py, each
      once, from the repo root, with `skills --vendor <vendor> --model <id>
-     --concurrency <n>` (default CONCURRENCY, 1 to 8) and its --output
-     bench-<id>/complete-rate or bench-<id>/follow-rate, which each
-     evaluator takes as a directory under TMPDIR; each runs its own number
-     of runs a case. When
+     --concurrency <n>` (default CONCURRENCY, 1 to 8: the most runs each
+     evaluator has alive at once, each run of a case, or of a side of one,
+     one) and its --output bench-<id>/complete-rate or
+     bench-<id>/follow-rate, which each evaluator takes as a directory under
+     TMPDIR; each runs its own number of runs a case. When
      the first fails as a whole (no report.json, an exit status other than
      0, 1 or 2) or is interrupted, the second never starts and nothing is
      recorded; likewise when the second does;
@@ -41,7 +42,8 @@ Codex (`--vendor codex`), bench.py:
      runs per case, for the complete rate on each side, and a summary of
      each side) and the follow rate's judge (each vendor judges itself), and
      writes one benchmark run: its vendor, model, CLI version, commit, skills hash, judge,
-     and the tokens and duration of every run, both sides' included; a
+     the tokens and duration of every run, both sides' included, and the
+     --concurrency it ran with; a
      `complete_results` row per side of each case with an outcome check, its
      `arm` `without` or `with`, its runs, how many reached the outcome and
      how many errored; a `follow_results` row per case, its runs, passes, errors and
@@ -52,8 +54,10 @@ Codex (`--vendor codex`), bench.py:
 writes nothing to the database: a benchmark run holds both rates.
 
 Existing databases need the explicit offline `python3 bench/migrate.py` migration
-before recording. It backfills local skills tree IDs without running evaluators.
-New databases include skills_hash from creation.
+before recording. It adds the skills_hash and concurrency columns a database
+lacks and backfills local skills tree IDs without running evaluators; a past
+run's concurrency stays NULL, as nothing recorded it. New databases include
+skills_hash and concurrency from creation.
 
 An evaluator exiting 1 (a run failed or missed) or 2 (a run it couldn't judge)
 has finished: what its report.json holds is recorded. A case missing from
@@ -126,7 +130,8 @@ CREATE TABLE IF NOT EXISTS benchmark_runs (
   cached_input_tokens INTEGER,
   output_tokens INTEGER,
   duration_seconds REAL,
-  skills_hash TEXT
+  skills_hash TEXT,
+  concurrency INTEGER
 );
 CREATE TABLE IF NOT EXISTS complete_results (
   benchmark_run_id INTEGER NOT NULL REFERENCES benchmark_runs(id),
@@ -205,7 +210,7 @@ def check_database(db):
     con = sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)
     try:
         columns = {r[1] for r in con.execute("PRAGMA table_info(benchmark_runs)")}
-        if columns and "skills_hash" not in columns:
+        if columns and not {"skills_hash", "concurrency"} <= columns:
             raise ValueError("database needs an explicit migration: python3 bench/migrate.py --db " + str(db))
     finally:
         con.close()
@@ -457,7 +462,7 @@ def read_report(path, rate, commit=None):
 
 
 def write_benchmark_run(db, *, started_at, vendor, model, cli_version, commit, partial, judge,
-                        follow, complete, graders, tokens, duration):
+                        follow, complete, graders, tokens, duration, concurrency):
     """One benchmark run, its follow and complete rate rows and its graders,
     in one transaction. Returns its id."""
     for field, value in (("model", model), ("CLI version", cli_version), ("commit", commit), ("date", started_at),
@@ -476,9 +481,10 @@ def write_benchmark_run(db, *, started_at, vendor, model, cli_version, commit, p
             cur = con.execute(
                 "INSERT INTO benchmark_runs (started_at, vendor, model, cli_version, commit_sha, partial,"
                 " judge_transport, judge_model, follow_runs_per_case, complete_runs_per_case, input_tokens,"
-                " cached_input_tokens, output_tokens, duration_seconds, skills_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " cached_input_tokens, output_tokens, duration_seconds, skills_hash, concurrency)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (started_at, vendor, model, cli_version, commit, int(partial), *judge, FOLLOW_RUNS, COMPLETE_RUNS,
-                 *(tokens.get(k) for k in TOKENS), duration, digest),
+                 *(tokens.get(k) for k in TOKENS), duration, digest, concurrency),
             )
             bid = cur.lastrowid
             con.executemany(
@@ -622,7 +628,8 @@ def main(argv=None):
     p.add_argument("--vendor", choices=VENDORS, default="claude",
                    help="claude runs Claude Code, codex runs Codex through its app-server (default claude)")
     p.add_argument("--concurrency", "-j", type=int, default=CONCURRENCY,
-                   help=f"cases each evaluator runs at once, 1 to 8 (default {CONCURRENCY})")
+                   help=f"the most runs each evaluator has alive at once, 1 to 8, each run of a case (or of a side of "
+                        f"one) one, recorded with the benchmark run (default {CONCURRENCY})")
     p.add_argument("--only", choices=("follow-rate", "complete-rate"),
                    help="run that evaluator alone, and record nothing: a benchmark run holds both rates")
     p.add_argument("--db", default=str(DEFAULT_DB), help="the database a benchmark run is recorded in (default site/bench.db)")
@@ -652,7 +659,8 @@ def main(argv=None):
     for name, c in skills.items():
         print(f"bench: {name}: {len(c)} cases")
     outcome = [(s, c) for s, c in cases if has_outcome(s, c)]
-    # The complete rate's units are each side of each case with an outcome check.
+    # What each rate is run on, its runs counted by RUNS: the complete rate each side
+    # of each case with an outcome check, the follow rate each case.
     selected = {"complete-rate": [(s, c, arm) for s, c in outcome for arm in SIDES], "follow-rate": cases}
     parts = {"complete-rate": f"complete rate {len(outcome)} cases with an outcome check x {len(SIDES)} sides "
                               f"x {COMPLETE_RUNS} runs",
@@ -713,7 +721,7 @@ def main(argv=None):
             cli_version=cmeta["cli_version"], commit=commit, partial=partial, judge=fmeta["judge"],
             follow=follow, complete=complete, graders=fmeta["graders"],
             tokens={k: sum(t[k] for t in tokens) for k in TOKENS} if tokens else None,
-            duration=sum(durations) if None not in durations else None)
+            duration=sum(durations) if None not in durations else None, concurrency=args.concurrency)
     except (ValueError, sqlite3.Error) as e:
         die(f"{e}; nothing recorded")
     print(f"bench: benchmark run {bid}: {len(complete)} of {len(selected['complete-rate'])} complete rate case sides, "

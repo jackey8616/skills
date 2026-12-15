@@ -92,8 +92,8 @@ class RouteTests(unittest.TestCase):
                 # The actual delivery collector is never mocked here.
                 with patch('eval_runner.codex_app.AppServer', Server), patch('eval_runner.codex_app.transform', transform), \
                         patch('eval_runner.evidence.judge.grade', return_value={'passed': True}) as judged:
-                    result = codex_app.execute(case, ROOT, output, 1, 'fixture')
-                self.assert_state(result['runs'][0], state, captured['block'])
+                    result = codex_app.one_run(case, ROOT, output, 1, 'fixture')
+                self.assert_state(result, state, captured['block'])
                 self.assertEqual(judged.call_count, int(STATES[state][1] is True))
                 saved = json.loads((output / 'run-1/evidence.json').read_text())
                 self.assertEqual(saved['delivery']['reason'], STATES[state][2])
@@ -108,7 +108,8 @@ class RouteTests(unittest.TestCase):
                     # The real adapter's disposable scaffold wrapper locates
                     # each native project. Stand in for execution, not collection.
                     self.assertTrue(kwargs.get('env', {}).get('DISTILL_LOOP_CAPTURE_TOKEN'))
-                    baselines = output / 'baselines'; baselines.mkdir(exist_ok=True)
+                    # The run's own directory, where the scaffold's wrapper records each baseline.
+                    baselines = process_output.parent / 'baselines'; baselines.mkdir(exist_ok=True)
                     arms = {}
                     for arm in ('with',):
                         project = output / arm / 'home/cwd'
@@ -124,11 +125,14 @@ class RouteTests(unittest.TestCase):
                     Path(argv[argv.index('--json') + 1]).write_text(json.dumps({'cases': [{'name': case['path'].name, 'arms': arms}]}))
                     return {'returncode': 0}
                 with patch('eval_runner.claude.run', native), patch('eval_runner.evidence.judge.grade', return_value={'passed': True}):
-                    result = claude.execute(case, ROOT, output, 1, 'fixture')
-                self.assertTrue((output / 'instrumentation.json').is_file())
+                    result = claude.one_run(case, ROOT, output, 1, 'fixture')
+                self.assertTrue((output / 'run-1/instrumentation.json').is_file())
+                self.assertEqual(json.loads((output / 'run-1/instrumentation.json').read_text())['wrapper'].count(
+                    str(output / 'run-1/baselines')), 1)
                 self.assertNotIn('runs_without', result)
-                self.assert_state(result['runs'][0], state, blocks['with'])
-                self.assertEqual(result['runs'][0]['native_normalized']['judgments'][0]['status'], 'unable')
+                self.assert_state(result, state, blocks['with'])
+                self.assertEqual(result['native_normalized']['judgments'][0]['status'], 'unable')
+                self.assertEqual(result['delivery_evidence_path'], str(output / 'run-1/delivery.json'))
 
 
 if __name__ == '__main__':

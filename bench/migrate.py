@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Explicit, offline skills-identity migration; never starts an evaluation.
+"""Explicit, offline migration of an existing benchmark database; never starts an evaluation.
 
     python3 bench/migrate.py [--db <path>]
 
-Adds skills_hash to the existing benchmark schema and backfills missing hashes
-from local Git trees. Unavailable revisions retain NULL and their legacy commit
-groups. Repeating the migration can fill these after history is made available.
+Adds the columns bench.py's schema has and the database lacks, each last in
+benchmark_runs, in the schema's order: skills_hash, then concurrency.
+Backfills missing skills hashes from local Git trees. Unavailable revisions
+retain NULL and their legacy commit groups; repeating the migration can fill
+these after history is made available. A past run's concurrency stays NULL:
+nothing recorded it, and no other row or column is changed.
 """
 
 import argparse
@@ -25,6 +28,8 @@ def migrate(db):
             raise ValueError("not a benchmark database: benchmark_runs needs id and commit_sha")
         if "skills_hash" not in columns:
             con.execute("ALTER TABLE benchmark_runs ADD COLUMN skills_hash TEXT")
+        if "concurrency" not in columns:
+            con.execute("ALTER TABLE benchmark_runs ADD COLUMN concurrency INTEGER")
         pending = con.execute(
             "SELECT DISTINCT commit_sha FROM benchmark_runs WHERE skills_hash IS NULL").fetchall()
         updated = 0

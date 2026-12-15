@@ -28,10 +28,15 @@ class FollowRate(Rate):
         judge = profile('codex') if vendor == 'codex' else PROFILE
         return {'judge': {'transport': SELF_JUDGE_TRANSPORT[vendor], 'model': judge['model']}}
 
-    def execute(self, case, repo, dest, runs, model, vendor):
+    def run(self, case, repo, dest, number, model, vendor):
         if vendor == 'codex':
-            return codex_app.execute(case, repo, dest, runs, model)
-        return claude.execute(case, repo, dest, runs, model)
+            return codex_app.one_run(case, repo, dest, number, model)
+        return claude.one_run(case, repo, dest, number, model)
+
+    def fields(self, case, runs, vendor):
+        if vendor == 'codex':
+            return codex_app.fields(runs)
+        return claude.fields(runs)
 
     def unable(self, case, category, reason):
         return summarize_run([unavailable(g, category, reason) for g in case['graders']])

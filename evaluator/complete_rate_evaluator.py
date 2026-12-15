@@ -7,9 +7,8 @@ baseline-prompt.md beside its case.yaml) on its two sides, --runs times each
 on the machine within reach, sent the case's baseline-prompt.md; with the
 skill, with the case's skill, the skills its plugins: list and their hooks
 and nothing else, sent its prompt.md as a user of the skill types it. Each
-case's side is a unit of its own: --concurrency counts sides, and an
-interruption leaves each side interrupted, kept or pending on its own. On
-both, it runs the same outcome check on a copy of each run's final tree,
+run of each side is one of --concurrency's slots, and an interruption leaves
+each run interrupted, kept or pending on its own. On both, it runs the same outcome check on a copy of each run's final tree,
 with the run's last message in the file EVAL_LAST_MESSAGE names: each run
 reached the outcome, missed it, or was unable to be checked. Claude Code runs
 as `claude -p` in its own sandbox, never through `claude plugin eval`; Codex
