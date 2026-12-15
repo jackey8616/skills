@@ -24,6 +24,7 @@ from eval_runner.pins import BACKEND_VERSIONS
 
 REPO = Path(__file__).resolve().parents[2]
 AS_COMPLETED = concurrent.futures.as_completed
+START = process.start
 FOLLOW_CASE = 'skills/deepen/tests/evals/empty-arguments-asks'
 # A case with an outcome check, so the complete rate runs it.
 OUTCOME_CASE = 'skills/review-loop/tests/evals/skipping-a-test-never-passes'
@@ -200,26 +201,32 @@ class InterruptionTests(FakedRuns):
             with self.subTest(rate=rate.name, vendor=vendor):
                 case = discover(REPO, selection)[0]
                 # Runs 3 and 4 start once runs 1 and 2 have finished, two at
-                # once; the operator's Ctrl-C comes while they run.
-                running = threading.Barrier(3, timeout=20)
+                # once, each a child; the operator's Ctrl-C comes once both
+                # children are alive.
+                alive = threading.Barrier(3, timeout=20)
                 children, late = [], []
+
+                def started(argv, **kwargs):
+                    child = START(argv, **kwargs)
+                    alive.wait()
+                    return child
 
                 def one_run(case, repo, dest, number, model, *args, **kwargs):
                     side = side_of(args, kwargs)
                     if (side, number) in ((None, 3), (None, 4), ('without', 3), ('without', 4)):
-                        running.wait()
                         children.append(process.run(['sleep', '60'], dest, dest / f'child-{number}', 120))
                     elif number > 2 or side == 'with':
                         late.append((side, number))
                     return made_run(rate, case, side, number)
 
                 def operator():
-                    running.wait()
+                    alive.wait()
                     os.kill(os.getpid(), signal.SIGINT)
 
                 threading.Thread(target=operator, daemon=True).start()
-                rc, report, printed, _ = self.evaluate(rate, vendor, selection, target, one_run,
-                                                       '--runs', '8', '--concurrency', '2')
+                with patch('eval_runner.process.start', side_effect=started):
+                    rc, report, printed, _ = self.evaluate(rate, vendor, selection, target, one_run,
+                                                           '--runs', '8', '--concurrency', '2')
                 self.assertEqual(rc, runner.INTERRUPTED)
                 self.assertTrue(report['interrupted'])
                 self.assertEqual(late, [])
@@ -231,7 +238,9 @@ class InterruptionTests(FakedRuns):
                                  ['Interrupted by operator'] * 2 + ['Execution pending'] * 4)
                 for _, _, record in rest:
                     self.assertEqual({reason_of(r) for r in record['runs']}, {'Execution pending'})
-                self.assertTrue(all(c['returncode'] != 0 for c in children))
+                # Both children were alive when the Ctrl-C came, and stopped.
+                self.assertEqual(len(children), 2)
+                self.assertTrue(all(c['returncode'] != 0 for c in children), children)
                 # No case or side finished, so none has its line.
                 self.assertFalse([line for line in printed if line.startswith(case['id'])])
 

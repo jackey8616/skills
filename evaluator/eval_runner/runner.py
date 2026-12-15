@@ -324,10 +324,14 @@ def main(rate, argv=None):
                 if future in recorded or future.cancelled() or future.result() is None:
                     continue
                 unit = futures[future]
-                # Running when the stop came, or finished before it but not
-                # yet yielded to this thread: its result is the one it
-                # finished with.
-                record_run(unit, interrupted_run(unit) if future in running else future.result())
+                if future in running:
+                    # Running when the stop came: interrupted, whatever it
+                    # returned once its children were stopped.
+                    record_run(unit, interrupted_run(unit))
+                else:
+                    # Finished before the stop, but not yet yielded to this
+                    # thread: its result is the one it finished with.
+                    record_run(unit, future.result())
         else:
             pool.shutdown(wait=True)
     after = {str(p.relative_to(repo)): manifest(p) for p in repo.glob('skills/*/tests/evals')}
