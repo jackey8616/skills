@@ -164,6 +164,39 @@ check "a plugin with a manifest in the case's own folder loads beside the skills
 bad_after "plugins that aren't a list" \
   "sed -i.bak 's|^plugins: .*|plugins: ../../..|' tests/evals/repo-case/case.yaml" "plugins isn't a list of paths"
 bad_after "a case named for something the CLI keeps" "mv tests/evals/plain-case tests/evals/files && sed -i.bak 's/plain-case/files/' tests/evals/files/case.yaml tests/evals/llm-graders.txt" "bad case name"
+# The complete rate's retired cases: each line `<case>: <why>`, once, naming
+# a case with an outcome check, a post-check.sh with a baseline-prompt.md.
+copy="$WORK/ce-retired/widget"
+mkdir -p "$(dirname "$copy")" && cp -R "$skill" "$copy" && cp -R "$WORK/skills/helper" "$(dirname "$copy")/"
+echo 'Do the repo-case thing.' > "$copy/tests/evals/repo-case/baseline-prompt.md"
+printf '# retired\n\nrepo-case: 10/10 without the skill\n' > "$copy/tests/evals/complete-rate-retired.txt"
+ce "$copy"
+check "a retired case with an outcome check passes, its own ok line" \
+  '[ "$RC" -eq 0 ] && printf "%s\n" "$CE" | grep -qx "ok|complete-rate-retired.txt" && ! printf "%s" "$CE" | grep -q "^bad"' "exit $RC: $CE"
+retired_after() {
+  local copy="$WORK/ce-$pass-$fail/widget"
+  mkdir -p "$(dirname "$copy")" && cp -R "$skill" "$copy" && cp -R "$WORK/skills/helper" "$(dirname "$copy")/"
+  echo 'Do the repo-case thing.' > "$copy/tests/evals/repo-case/baseline-prompt.md"
+  printf 'repo-case: 10/10 without the skill\n' > "$copy/tests/evals/complete-rate-retired.txt"
+  printf '%s\n' "$2" >> "$copy/tests/evals/complete-rate-retired.txt"
+  ce "$copy"
+  WANT="$3"
+  check "$1" '[ "$RC" -eq 1 ] && [ "$(printf "%s\n" "$CE" | grep -c "^bad|")" = 1 ] && printf "%s\n" "$CE" | grep "^bad|" | grep -qF -- "$WANT"' "exit $RC, want \"$3\": $CE"
+}
+retired_after "a retired line with no why" "free-case:" "complete-rate-retired.txt|line 2 is not \`<case>: <why>\`"
+retired_after "a retired line with no colon" "free-case" "complete-rate-retired.txt|line 2 is not \`<case>: <why>\`"
+retired_after "a retired case listed twice" "repo-case: again" "complete-rate-retired.txt|repo-case is listed twice"
+retired_after "a retired case that isn't one" "gone-case: 10/10" "complete-rate-retired.txt|gone-case is not a case of this skill"
+retired_after "a retired results/ directory" "results: 10/10" "complete-rate-retired.txt|results is not a case of this skill"
+retired_after "a retired case with no outcome check" "plain-case: 10/10" "complete-rate-retired.txt|plain-case has no outcome check to retire"
+# repo-case's post-check.sh alone, its baseline prompt gone, is claude plugin
+# eval's own check, no outcome check.
+copy="$WORK/ce-retired-alone/widget"
+mkdir -p "$(dirname "$copy")" && cp -R "$skill" "$copy" && cp -R "$WORK/skills/helper" "$(dirname "$copy")/"
+printf 'repo-case: 10/10 without the skill\n' > "$copy/tests/evals/complete-rate-retired.txt"
+ce "$copy"
+check "a retired case with a post-check.sh alone" \
+  '[ "$RC" -eq 1 ] && [ "$(printf "%s\n" "$CE" | grep -c "^bad|")" = 1 ] && printf "%s\n" "$CE" | grep -qxF "bad|complete-rate-retired.txt|repo-case has no outcome check to retire"' "exit $RC: $CE"
 mkdir -p "$WORK/none/widget/tests/evals" && cp "$skill/SKILL.md" "$WORK/none/widget/"
 ce "$WORK/none/widget"
 check "no cases is bad, exit 1" '[ "$RC" -eq 1 ] && [ "$CE" = "bad|at least one case|no case folders" ]' "exit $RC: $CE"

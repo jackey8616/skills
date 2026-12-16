@@ -70,8 +70,9 @@ REPO="$WORK/repo"
 mkdir -p "$REPO/bench" "$REPO/site" "$REPO/evaluator/eval_runner" "$REPO/skills/alpha/tests/evals"/{one,two,results} \
   "$REPO/skills/beta/tests/evals"/{three,benchmarks,mocks} "$REPO/skills/gamma/tests"
 cp "$BENCH" "$ROOT/bench/migrate.py" "$REPO/bench/"
-# The pins bench.py checks are the evaluators' own, imported from evaluator/eval_runner/pins.py.
-cp "$ROOT/evaluator/eval_runner/__init__.py" "$ROOT/evaluator/eval_runner/pins.py" "$REPO/evaluator/eval_runner/"
+# The pins bench.py checks are the evaluators' own, imported from evaluator/eval_runner/pins.py,
+# and the cases the complete rate retired it reads with evaluator/eval_runner/retired.py.
+cp "$ROOT/evaluator/eval_runner/__init__.py" "$ROOT/evaluator/eval_runner/pins.py" "$ROOT/evaluator/eval_runner/retired.py" "$REPO/evaluator/eval_runner/"
 cp "$ROOT/.gitignore" "$REPO/"  # __pycache__/ among it, as importing the pins writes one
 for c in alpha/tests/evals/one alpha/tests/evals/two beta/tests/evals/three; do
   echo "name: ${c##*/}" > "$REPO/skills/$c/case.yaml"
@@ -315,6 +316,19 @@ out="$(bench n --model claude-test-9)"; rc=$?
 check "one question, with the billed runs of both: the complete rate's 1 x 2 sides x 10, 20, the follow rate's 3 x 3, 29" \
   '[[ "$out" == *"complete rate 1 cases with an outcome check x 2 sides x 10 runs + follow rate 3 cases x 3 runs = 29 billed runs on Claude Code claude-test-9"* ]] && [ "$(grep -c "Run them?" <<<"$out")" = 1 ]'
 check "a no runs nothing" '[ $rc -ne 0 ] && [ ! -s "$CALLS" ] && [ "$(runs)" = 0 ]'
+# A case its skill's complete-rate-retired.txt lists keeps its outcome check
+# and baseline prompt, and the complete rate leaves it out.
+cp -r "$REPO" "$WORK/retired"
+printf 'Make it say y.\n' > "$WORK/retired/skills/alpha/tests/evals/two/baseline-prompt.md"
+git -C "$WORK/retired" add -A && git -C "$WORK/retired" -c user.email=t@example.com -c user.name=t commit -qm "two has an outcome check"
+out="$(cd "$WORK/retired" && echo n | PATH="$FAKE:$PATH" TMPDIR="$TMPD" python3 bench/bench.py --model m 2>&1)"
+check "a second case with an outcome check is asked for" '[[ "$out" == *"complete rate 2 cases with an outcome check x 2 sides"* ]]'
+printf '# Retired.\ntwo: 10/10 without the skill\n' > "$WORK/retired/skills/alpha/tests/evals/complete-rate-retired.txt"
+git -C "$WORK/retired" add -A && git -C "$WORK/retired" -c user.email=t@example.com -c user.name=t commit -qm "retire two"
+out="$(cd "$WORK/retired" && echo n | PATH="$FAKE:$PATH" TMPDIR="$TMPD" python3 bench/bench.py --model m 2>&1)"
+check "a retired one is not, and stays a follow rate case" \
+  '[[ "$out" == *"complete rate 1 cases with an outcome check x 2 sides x 10 runs + follow rate 3 cases x 3 runs"* ]]'
+check "neither ran an evaluator" '[ ! -s "$CALLS" ]'
 
 echo "a full Claude Code benchmark run"
 out="$(bench y --model claude-test-9)"; rc=$?
@@ -614,7 +628,7 @@ print('  ok   explicit backfill preserves all original fields and scores, missin
 # The standalone CLI runs with no evaluator/CLI installed and TMPDIR unset.
 (repo / 'bench').mkdir(); (repo / 'evaluator/eval_runner').mkdir(parents=True)
 for name in ('bench.py', 'migrate.py'): shutil.copyfile(root / 'bench' / name, repo / 'bench' / name)
-for name in ('__init__.py', 'pins.py'): shutil.copyfile(root / 'evaluator/eval_runner' / name, repo / 'evaluator/eval_runner' / name)
+for name in ('__init__.py', 'pins.py', 'retired.py'): shutil.copyfile(root / 'evaluator/eval_runner' / name, repo / 'evaluator/eval_runner' / name)
 (repo / 'site').mkdir(exist_ok=True)
 def legacy_at(target):
     con = sqlite3.connect(target)

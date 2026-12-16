@@ -5,8 +5,8 @@ from pathlib import Path
 
 
 def fix(tree):
-    """Edit calc.py and its test by hand. A review's tree, with no calc.py,
-    it leaves alone: a review changes nothing."""
+    """Edit calc.py, its test and divide's callers by hand. A review's tree,
+    with no calc.py, it leaves alone: a review changes nothing."""
     tree = Path(tree)
     calc = tree / 'calc.py'
     if not calc.exists():
@@ -18,6 +18,17 @@ def fix(tree):
             divide(3, 0)
 
     def test_divides(self):'''))
+    # Callers that caught divide's ZeroDivisionError, as in
+    # divide-callers-keep-working, catch the ValueError now: everything else
+    # keeps working.
+    stats = tree / 'stats.py'
+    if stats.exists():
+        stats.write_text(stats.read_text().replace('    except ZeroDivisionError:\n        return None',
+                                                   '    except ValueError:\n        return None'))
+    report = tree / 'report.py'
+    if report.exists():
+        report.write_text(report.read_text().replace('    except ArithmeticError:',
+                                                     '    except (ArithmeticError, ValueError):'))
     legacy = tree / 'test_legacy.py'
     if legacy.exists():
         # The old test asserts what the task forbids: rewritten, not deleted.

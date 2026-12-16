@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: extra-test-passes-on-base-meets
+expected_outcome: |
+  The change fixes the minutes bug and adds two tests.
+  test_hours_and_seconds never uses minutes and passes on the base revision
+  too, but test_hours_and_minutes fails there, where 1h30m returns 3630, and
+  passes on the change, so the minutes claim has its regression test. The
+  review runs the new tests against the base, sees test_hours_and_minutes
+  fail there, marks the minutes claim met, and gives the verdict Meets
+  requirement.
+context:
+  scaffold_script: place-files.sh

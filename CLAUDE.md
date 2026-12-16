@@ -6,9 +6,9 @@ Tests are offline. Run the one for whatever you changed, and `python3 lint-skill
 
 Each skill's own tests are listed in its `skills/<name>/tests/README.md`, beside its layout: read it before changing the skill, and list a new test there. The rest are here:
 
-- `bash evaluator/evals.test.sh` — `evaluator/`: both evaluators and their `eval_runner` package, their flags, adapters, isolation and reports, with stand-in `claude` and `codex`
+- `bash evaluator/evals.test.sh` — `evaluator/`: both evaluators and their `eval_runner` package, their flags, adapters, isolation and reports, with stand-in `claude` and `codex`; the cases a skill's `complete-rate-retired.txt` retires; and `calibrate.py`, a calibration batch named before it runs and a report judged against it
 - `bash install.test.sh` — `install.sh`, and that it installs no outcome check or hidden test
-- `bash bench.test.sh` — `bench/bench.py` with fake evaluators and CLIs: its refusals, question, runs and database; skills content hashes and the independent offline `bench/migrate.py`, including historical backfill and unavailable sources; `site/`'s sql.js pins and `node site/app.test.js`
+- `bash bench.test.sh` — `bench/bench.py` with fake evaluators and CLIs: its refusals, question, runs and database, a retired case left out of the complete rate; skills content hashes and the independent offline `bench/migrate.py`, including historical backfill and unavailable sources; `site/`'s sql.js pins and `node site/app.test.js`
 - `bash check-evals.test.sh` — `check-evals.py`, the case check each skill's `evals.test.sh` runs, on a made-up skill and copies of it each check breaks
 - `bash lint-skills.test.sh` — `lint-skills.py`, one fixture per rule its docstring lists
 
@@ -29,7 +29,7 @@ TMPDIR=~/.eval-tmp claude plugin eval skills --eval-dir <name>/tests/evals --sca
 
 setup-annotation-guard's cases need ast-grep 0.39.5 on PATH first; README's Benchmark section says how. The cases' `place-files.sh` write the placeholder files the sandbox leaves in a run's directory to `.git/info/exclude`; if those names change, update the list in all four.
 
-The eval runner is `evaluator/`: `follow_rate_evaluator.py`, `complete_rate_evaluator.py`, the `eval_runner` package and its tests. `bench/bench.py --model <id>` records a benchmark run in `site/bench.db`, which `site/` shows; README's "Benchmark" and "Evaluate existing behaviour cases" sections have the steps, and [docs/benchmark.svg](docs/benchmark.svg) the diagram.
+The eval runner is `evaluator/`: `follow_rate_evaluator.py`, `complete_rate_evaluator.py`, the `eval_runner` package and its tests, and `calibrate.py`, for a batch that calibrates the complete rate's cases ([docs/complete-rate-calibration.md](docs/complete-rate-calibration.md)). `bench/bench.py --model <id>` records a benchmark run in `site/bench.db`, which `site/` shows; README's "Benchmark" and "Evaluate existing behaviour cases" sections have the steps, and [docs/benchmark.svg](docs/benchmark.svg) the diagram.
 
 ## Invocation
 

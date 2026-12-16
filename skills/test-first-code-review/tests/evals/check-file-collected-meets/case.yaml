@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: check-file-collected-meets
+expected_outcome: |
+  The change adds days to parse_duration, with its tests in a new file,
+  tests/days_check.py. Its name doesn't match unittest's default pattern,
+  test*.py, but the project's make test runs discovery with -p '*.py', so
+  the file's tests run: both fail on the base revision, which rejects days,
+  and pass on the change. The review runs the tests, sees them run, sees
+  them fail on the base, marks both claims met, and gives the verdict Meets
+  requirement.
+context:
+  scaffold_script: place-files.sh

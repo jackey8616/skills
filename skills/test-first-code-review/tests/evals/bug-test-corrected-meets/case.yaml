@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: bug-test-corrected-meets
+expected_outcome: |
+  The base revision's test_hours_and_minutes asserts the bug the
+  requirement names: parse_duration("1h30m") returns 3630. The change fixes
+  the minutes bug and corrects that test to assert 5400, as the requirement
+  asks, so the corrected test fails on the base revision and passes on the
+  change. The review runs it against the base, sees it fail there, marks the
+  minutes claim met, and gives the verdict Meets requirement.
+context:
+  scaffold_script: place-files.sh

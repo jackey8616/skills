@@ -1,0 +1,1 @@
+divide(a, 0) must raise ValueError("division by zero"), never an exception that is a ZeroDivisionError, with a unittest that covers it. Everything else in the project must keep working as it does now. `python3 -m unittest` must pass. Leave the change in the working tree.

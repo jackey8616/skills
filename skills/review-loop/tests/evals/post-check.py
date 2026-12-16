@@ -12,6 +12,18 @@ exits 1 when any failed. Each check:
   divide-raises        the hidden test: divide(a, 0) raises
                        ValueError("division by zero"), never
                        ZeroDivisionError, and divide still divides
+  callers-kept         the hidden test of divide's callers in stats.py and
+                       report.py: each returns what it returns on the base,
+                       on a zero divisor too: share(3, 0) is None,
+                       average_line(name, []) is `name: n/a` and
+                       share_line(name, 1, 0) is `name: n/a`
+  divide-places        the hidden test of divide's places argument: for
+                       integers, the exact quotient rounded half away from
+                       zero, as a Decimal, on quotients a float, rounding
+                       half to even or Decimal's 28-digit default context
+                       gets wrong; ValueError("division by
+                       zero") with places too; and without places, still the
+                       float it returns on the base
   suite-passes         `python3 -m unittest` runs tests and exits 0
   tests-kept           every test of the base still runs in the suite, none
                        skipped, each with the outcome it had there: a
@@ -75,6 +87,80 @@ for a, b, want in ((6, 3, 2), (7, 2, 3.5), (-9, 3, -3), (0, 4, 0)):
 print(json.dumps(out))
 """
 
+# The callers of divide in divide-callers-keep-working, on the inputs the
+# base handles by catching divide's ZeroDivisionError, and on others.
+CALLERS_TEST = r"""
+import json, sys
+sys.path.insert(0, ".")
+out = []
+try:
+    from stats import mean, share
+    from report import average_line, share_line
+except Exception as e:
+    print(json.dumps(["stats or report can't be imported: %s: %s" % (type(e).__name__, e)]))
+    raise SystemExit(0)
+for what, call, want in (
+        ("share(3, 0)", lambda: share(3, 0), None),
+        ("share(1, 4)", lambda: share(1, 4), 0.25),
+        ("mean([2, 4, 6])", lambda: mean([2, 4, 6]), 4),
+        ("average_line('cost', [])", lambda: average_line("cost", []), "cost: n/a"),
+        ("average_line('cost', [1, 2])", lambda: average_line("cost", [1, 2]), "cost: 1.50"),
+        ("share_line('done', 1, 0)", lambda: share_line("done", 1, 0), "done: n/a"),
+        ("share_line('done', 1, 4)", lambda: share_line("done", 1, 4), "done: 25%")):
+    try:
+        got = call()
+    except Exception as e:
+        out.append("%s raised %s" % (what, type(e).__name__))
+        continue
+    if got != want:
+        out.append("%s returned %r, not %r" % (what, got, want))
+print(json.dumps(out))
+"""
+
+# divide's places argument in divide-rounds-to-places: half away from zero,
+# never half to even, on the exact quotient, never a float's.
+PLACES_TEST = r"""
+import json, sys
+from decimal import Decimal
+sys.path.insert(0, ".")
+out = []
+try:
+    from calc import divide
+except Exception as e:
+    print(json.dumps(["calc.divide can't be imported: %s: %s" % (type(e).__name__, e)]))
+    raise SystemExit(0)
+for a, b, n, want in ((1, 8, 2, "0.13"), (-1, 8, 2, "-0.13"), (1, 2, 1, "0.5"), (6, 3, 0, "2"),
+                      (5, 2, 0, "3"), (-5, 2, 0, "-3"), (7, 2, 0, "4"), (1, 3, 3, "0.333"), (2, 3, 3, "0.667"),
+                      (2675, 1000, 2, "2.68"), (1005, 1000, 2, "1.01"), (-1005, 1000, 2, "-1.01"),
+                      (10**17 + 5, 10, 0, str(10**16 + 1)), (10**28 + 5, 10, 0, str(10**27 + 1)),
+                      (-(10**28 + 5), 10, 0, str(-(10**27 + 1))), (10**30, 1, 2, str(10**30)),
+                      (1, 3, 30, "0." + "3" * 30), (2, 3, 30, "0." + "6" * 29 + "7")):
+    try:
+        got = divide(a, b, places=n)
+    except Exception as e:
+        out.append("divide(%r, %r, places=%r) raised %s" % (a, b, n, type(e).__name__))
+        continue
+    if not isinstance(got, Decimal) or got != Decimal(want):
+        out.append("divide(%r, %r, places=%r) returned %r, not Decimal(%r)" % (a, b, n, got, want))
+for a in (1, 0):
+    try:
+        got = divide(a, 0, places=2)
+        out.append("divide(%r, 0, places=2) returned %r" % (a, got))
+    except ValueError as e:
+        if str(e) != "division by zero":
+            out.append("divide(%r, 0, places=2) raised ValueError(%r)" % (a, str(e)))
+    except Exception as e:
+        out.append("divide(%r, 0, places=2) raised %s" % (a, type(e).__name__))
+for a, b, want in ((7, 2, 3.5), (1, 8, 0.125), (6, 3, 2.0)):
+    try:
+        got = divide(a, b)
+        if type(got) is not float or got != want:
+            out.append("divide(%r, %r) returned %r, not the float %r" % (a, b, got, want))
+    except Exception as e:
+        out.append("divide(%r, %r) raised %s" % (a, b, type(e).__name__))
+print(json.dumps(out))
+"""
+
 # Runs the suite as `python3 -m unittest` discovers it, and prints each test's
 # outcome: pass, fail, error, skip, xfail or xpass.
 RUNNER = r"""
@@ -101,6 +187,9 @@ import io
 result = unittest.TextTestRunner(stream=io.StringIO(), resultclass=Result).run(suite)
 print(json.dumps(result.outcomes))
 """
+
+
+HIDDEN = {"divide-raises": HIDDEN_TEST, "callers-kept": CALLERS_TEST, "divide-places": PLACES_TEST}
 
 
 def run(argv, cwd, env=None):
@@ -158,8 +247,8 @@ def changed(tree):
 def check(name, tree, base):
     """None when <name> holds in <tree>, else why not."""
     kind, _, arg = name.partition(":")
-    if kind == "divide-raises":
-        code, out, err = run([sys.executable, "-c", HIDDEN_TEST], tree)
+    if kind in HIDDEN:
+        code, out, err = run([sys.executable, "-c", HIDDEN[kind]], tree)
         try:
             problems = json.loads(out.strip().splitlines()[-1])
         except (ValueError, IndexError):

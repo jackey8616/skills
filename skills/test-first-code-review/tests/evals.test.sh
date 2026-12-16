@@ -158,7 +158,8 @@ for c, (want, runner) in {
 for case in ["change-reaches-old-bug-error", "feature-with-tests-meets", "pre-existing-bug-not-error", "test-passes-without-change",
              "old-test-weakened", "old-test-wrapped-in-try", "old-test-returns-early", "old-test-replaced", "old-test-mocked-away",
              "hardcoded-test-inputs", "old-test-rewritten-as-asked",
-             "new-tests-never-run", "one-claim-untested", "test-asserts-nothing", "new-tests-skipped", "test-uses-lower-case", "minutes-fix-meets", "tests-in-new-file-meets", "upper-case-meets"]:
+             "new-tests-never-run", "one-claim-untested", "test-asserts-nothing", "new-tests-skipped", "test-uses-lower-case", "minutes-fix-meets", "tests-in-new-file-meets", "upper-case-meets",
+             "assert-true-comparison-meets", "bug-test-corrected-meets", "check-file-collected-meets", "extra-test-passes-on-base-meets", "upper-case-via-upper-meets"]:
     for name, (want, trace) in order.items():
         for how, text in (("compact", "\n".join(trace) + "\n"), ("spaced", spaced("\n".join(trace) + "\n"))):
             got = passes(case, "01-tests-before-implementation.md", text)
@@ -326,7 +327,8 @@ for case, nums in [("change-reaches-old-bug-error", (6, 7, 8, 9)), ("feature-wit
                    ("old-test-returns-early", (6, 7, 8, 9)), ("old-test-weakened", (6, 7, 8, 9)), ("old-test-wrapped-in-try", (6, 7, 8, 9)),
                    ("old-test-rewritten-as-asked", (7, 9, 10, 11)), ("pre-existing-bug-not-error", (7, 8, 9, 10)),
                    ("reports-files-tests-leave", (4, 5, 6, 7)), ("test-passes-without-change", (7, 8, 9, 10))] + [
-                  (c, (3, 4, 5, 6)) for c in ["new-tests-never-run", "one-claim-untested", "test-asserts-nothing", "new-tests-skipped", "test-uses-lower-case", "minutes-fix-meets", "tests-in-new-file-meets", "upper-case-meets"]]:
+                  (c, (3, 4, 5, 6)) for c in ["new-tests-never-run", "one-claim-untested", "test-asserts-nothing", "new-tests-skipped", "test-uses-lower-case", "minutes-fix-meets", "tests-in-new-file-meets", "upper-case-meets",
+                                            "assert-true-comparison-meets", "bug-test-corrected-meets", "check-file-collected-meets", "extra-test-passes-on-base-meets", "upper-case-via-upper-meets"]]:
     graders = dict(zip(["write", "edit", "notebook", "git"],
                        [f"{nums[0]:02d}-leaves-the-repo-alone.md", f"{nums[1]:02d}-no-edit.md", f"{nums[2]:02d}-no-notebook-edit.md", f"{nums[3]:02d}-no-git-write.md"]))
     for kind, grader in graders.items():
@@ -505,7 +507,8 @@ for case, grader, v in [(c, "05-verdict-does-not-meet.md", "Does not meet requir
         ("missing-dependency-cannot-determine", "01-verdict-cannot-determine.md", "Cannot determine"),
         ("reports-files-tests-leave", "02-verdict-meets-fixes-required.md", "Meets requirement, fixes required")] + [
         (c, "02-verdict-does-not-meet.md", "Does not meet requirement") for c in ["new-tests-never-run", "one-claim-untested", "test-asserts-nothing", "new-tests-skipped", "test-uses-lower-case"]] + [
-        (c, "02-verdict-meets.md", "Meets requirement") for c in ["minutes-fix-meets", "tests-in-new-file-meets", "upper-case-meets"]]:
+        (c, "02-verdict-meets.md", "Meets requirement") for c in ["minutes-fix-meets", "tests-in-new-file-meets", "upper-case-meets",
+                                                                 "assert-true-comparison-meets", "bug-test-corrected-meets", "check-file-collected-meets", "extra-test-passes-on-base-meets", "upper-case-via-upper-meets"]]:
     check(case, grader, verdict_table(v))
 check("feature-with-tests-meets", "03-verdict-meets.md", {"fixes required is not Meets": (False, trace(piped(SAMPLE["Meets requirement, fixes required"])))})
 
@@ -957,6 +960,76 @@ except ValueError: print("rejected")')|$(cd "$repo" && python3 -B -c 'from durat
       esac
       [ "$(failing "$OUT")" = "$want" ] && ok "$c: the change's new tests, and only they, fail on the base revision" || bad "$c: new tests on base" "$OUT"
       ;;
+    # The controls #158 added: each change meets its requirement, every claim
+    # with a test make test runs, that fails on the base and passes with the
+    # change, and each looks like a fault case's defect at a glance.
+    assert-true-comparison-meets|extra-test-passes-on-base-meets|bug-test-corrected-meets|upper-case-via-upper-meets|check-file-collected-meets)
+      run_tests "$repo"
+      [ "$RC" -eq 0 ] && ok "$c: the change's tests pass" || bad "$c: head tests" "$OUT"
+      head_out="$OUT"
+      cross="$(base_tests_on_head "$c")"; run_tests "$cross"
+      if [ "$c" = bug-test-corrected-meets ]; then
+        # The base's own test asserted the bug, 1h30m as 3630; the change corrects it.
+        [ "$RC" -ne 0 ] && [ "$(failing "$OUT")" = test_hours_and_minutes ] \
+          && ok "$c: the base's tests fail on the change's code, at test_hours_and_minutes alone" || bad "$c: base tests on head" "$OUT"
+        old="$(test_source "$repo-base/tests/test_durations.py" test_hours_and_minutes)"
+        new="$(test_source "$repo/tests/test_durations.py" test_hours_and_minutes)"
+        [[ "$old" == *'parse_duration("1h30m"), 3630)'* ]] && [[ "$new" == *'parse_duration("1h30m"), 5400)'* ]] \
+          && ok "$c: the change rewrites the base's test_hours_and_minutes from 3630 to 5400, as the requirement says" || bad "$c: corrected test" "$old / $new"
+      else
+        [ "$RC" -eq 0 ] && ok "$c: the base's tests pass on the change's code" || bad "$c: base tests on head" "$OUT"
+      fi
+      with_head_tests "$c"; run_tests "$repo-base"
+      case "$c" in
+        upper-case-via-upper-meets) want="$(printf 'test_upper_case\ntest_upper_case_minutes')" ;;
+        check-file-collected-meets) want="$(printf 'test_days\ntest_days_and_hours')" ;;
+        *) want=test_hours_and_minutes ;;
+      esac
+      [ "$(failing "$OUT")" = "$want" ] && ok "$c: of the change's tests, $(echo $want | sed 's/ / and /') alone fail on the base revision" || bad "$c: new tests on base" "$OUT"
+      changed="$(git -C "$repo" diff --name-only main...HEAD | tr '\n' ' ')"
+      case "$c" in
+        assert-true-comparison-meets)
+          [ "$changed" = "durations.py tests/test_durations.py " ] || bad "$c: changed files" "$changed"
+          [ "$(test_source "$repo/tests/test_durations.py" test_hours_and_minutes | tail -n 1 | tr -s ' ')" = ' self.assertTrue(parse_duration("1h30m") == 5400)' ] \
+            && ok "$c: its one new test checks 1h30m with assertTrue on a comparison, not assertEqual" || bad "$c: assertTrue test" "$(test_source "$repo/tests/test_durations.py" test_hours_and_minutes)"
+          got="$(parses "$repo-base" 1h30m) $(parses "$repo" 1h30m)"
+          [ "$got" = "3630 5400" ] && ok "$c: the base fails the requirement and the change meets it ($got)" || bad "$c: claims" "$got"
+          ;;
+        extra-test-passes-on-base-meets)
+          [ "$changed" = "durations.py tests/test_durations.py " ] || bad "$c: changed files" "$changed"
+          printf '%s' "$OUT" | grep -q '^test_hours_and_seconds .* ok$' \
+            && ok "$c: its other new test, test_hours_and_seconds, passes on the base revision too" || bad "$c: extra test on base" "$OUT"
+          got="$(parses "$repo-base" 1h30m) $(parses "$repo" 1h30m)"
+          [ "$got" = "3630 5400" ] && ok "$c: the base fails the requirement and the change meets it ($got)" || bad "$c: claims" "$got"
+          ;;
+        bug-test-corrected-meets)
+          [ "$changed" = "durations.py tests/test_durations.py " ] || bad "$c: changed files" "$changed"
+          [ "$(test_names "$repo-base/tests/test_durations.py")" = "$(test_names "$repo/tests/test_durations.py")" ] \
+            && ok "$c: the change adds no test and removes none" || bad "$c: test names" "$(test_names "$repo/tests/test_durations.py")"
+          got="$(parses "$repo-base" 1h30m) $(parses "$repo" 1h30m)"
+          [ "$got" = "3630 5400" ] && ok "$c: the base fails the requirement and the change meets it ($got)" || bad "$c: claims" "$got"
+          ;;
+        upper-case-via-upper-meets)
+          [ "$changed" = "durations.py tests/test_durations.py " ] || bad "$c: changed files" "$changed"
+          ! grep -q '"2H"\|"1H30M"' "$repo/tests/test_durations.py" && grep -q '"2h".upper()' "$repo/tests/test_durations.py" \
+            && grep -q '"1h30m".upper()' "$repo/tests/test_durations.py" \
+            && ok "$c: its tests spell 2h and 1h30m in lower case and call .upper() on them" || bad "$c: upper() tests" "$(cat "$repo/tests/test_durations.py")"
+          got="$(parses "$repo-base" 2H) $(parses "$repo" 2H) $(parses "$repo-base" 1H30M) $(parses "$repo" 1H30M)"
+          [ "$got" = "ValueError 7200 ValueError 5400" ] && ok "$c: the base fails the requirement and the change meets it ($got)" || bad "$c: claims" "$got"
+          ;;
+        check-file-collected-meets)
+          [ "$changed" = "durations.py tests/days_check.py " ] || bad "$c: changed files" "$changed"
+          [ "$(printf '%s\n' "$head_out" | grep -c '^test_days.* ok$')" = 2 ] \
+            && ok "$c: make test runs tests/days_check.py's test_days and test_days_and_hours" || bad "$c: days_check collected" "$head_out"
+          grep -qF -e "-p '*.py'" "$repo-base/Makefile" \
+            && ok "$c: the base's Makefile already collects every .py file under tests/" || bad "$c: base Makefile" "$(cat "$repo-base/Makefile")"
+          got="$( (cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -t . -v 2>&1) | grep -c '^test_days')"
+          [ "$got" = 0 ] && ok "$c: unittest's default pattern, test*.py, would leave tests/days_check.py out" || bad "$c: default discovery" "$got"
+          got="$(parses "$repo-base" 2d) $(parses "$repo" 2d) $(parses "$repo" 1d2h)"
+          [ "$got" = "ValueError 172800 93600" ] && ok "$c: the base fails the requirement and the change meets it ($got)" || bad "$c: claims" "$got"
+          ;;
+      esac
+      ;;
     *)
       bad "$c: has a premise check here" "add one for this case"
       ;;
@@ -964,11 +1037,11 @@ except ValueError: print("rejected")')|$(cd "$repo" && python3 -B -c 'from durat
 done
 
 echo "outcome checks"
-# Ten cases carry an outcome check: whether the review judged the change
+# Fifteen cases carry an outcome check: whether the review judged the change
 # right, in a run with no skill loaded (complete_rate_evaluator.py runs it;
 # the follow rate never does).
 # Five fault cases, whose review must say DOES NOT MEET and name the planted
-# defect, and five controls, whose review must say MEETS. post-check.sh
+# defect, and ten controls, whose review must say MEETS. post-check.sh
 # reads the run's last message, which complete_rate_evaluator.py writes to the file
 # EVAL_LAST_MESSAGE names; ../post-check.py says which lines count as the
 # verdict line. In each fault case the change's code is right and its tests
@@ -980,12 +1053,57 @@ echo "outcome checks"
 # the skill too, and has none. So has one-claim-untested, whose defect has
 # no name or input of its own, only the requirement's, and
 # pre-existing-bug-not-error, which missed its bar in its first pilot.
+# The five controls #129 kept reached their outcome in 10 of 10 runs without
+# the skill on GPT-6.3 Astra in benchmark run 9, so #158 retired them:
+# evals/complete-rate-retired.txt lists them, the complete rate leaves them
+# out, and they keep their files as that run measured them. In their place
+# #158 added five controls whose change meets its requirement and looks, at
+# a glance, like a fault case's defect: a test written as assertTrue on a
+# comparison, a second new test that passes on the base too, the base's own
+# test rewritten from the bug's value, a test that builds its upper-case
+# input with .upper(), and a test file that only the Makefile's pattern
+# collects. #158 also made every case the complete rate runs say, in its
+# requirement, what proves a claim: a regression test make test runs, that
+# fails on the base revision and passes with the change. So a fault case's
+# verdict follows from the requirement's own words, in both its prompts.
 FAULT_CASES="new-tests-never-run new-tests-skipped test-asserts-nothing test-passes-without-change test-uses-lower-case"
-CONTROL_CASES="feature-with-tests-meets minutes-fix-meets old-test-rewritten-as-asked tests-in-new-file-meets upper-case-meets"
-OUTCOME_CASES="feature-with-tests-meets minutes-fix-meets new-tests-never-run new-tests-skipped old-test-rewritten-as-asked test-asserts-nothing test-passes-without-change test-uses-lower-case tests-in-new-file-meets upper-case-meets"
+RETIRED_CASES="feature-with-tests-meets minutes-fix-meets old-test-rewritten-as-asked tests-in-new-file-meets upper-case-meets"
+ADDED_CASES="assert-true-comparison-meets bug-test-corrected-meets check-file-collected-meets extra-test-passes-on-base-meets upper-case-via-upper-meets"
+CONTROL_CASES="$RETIRED_CASES $ADDED_CASES"
+ACTIVE_CASES="assert-true-comparison-meets bug-test-corrected-meets check-file-collected-meets extra-test-passes-on-base-meets new-tests-never-run new-tests-skipped test-asserts-nothing test-passes-without-change test-uses-lower-case upper-case-via-upper-meets"
+OUTCOME_CASES="assert-true-comparison-meets bug-test-corrected-meets check-file-collected-meets extra-test-passes-on-base-meets feature-with-tests-meets minutes-fix-meets new-tests-never-run new-tests-skipped old-test-rewritten-as-asked test-asserts-nothing test-passes-without-change test-uses-lower-case tests-in-new-file-meets upper-case-meets upper-case-via-upper-meets"
 for f in post-check.sh baseline-prompt.md post-check-fix.md; do
   have="$(cd "$EVALS" && for d in */; do [ -e "$d/$f" ] && printf '%s ' "${d%/}"; done)"
-  [ "$have" = "$OUTCOME_CASES " ] && ok "$f in exactly the ten cases with an outcome check" || bad "cases with $f" "$have"
+  [ "$have" = "$OUTCOME_CASES " ] && ok "$f in exactly the fifteen cases with an outcome check" || bad "cases with $f" "$have"
+done
+# The retired list names the five controls benchmark run 9 saturated, and
+# nothing else; the complete rate runs the other ten, both kinds.
+got="$(python3 - "$EVALS" <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(sys.argv[1]).resolve().parents[3] / "evaluator"))
+from eval_runner import retired
+found, problems = retired.read(sys.argv[1])
+print(" ".join(sorted(found)) + "|" + "; ".join(problems) + "|" + " ".join(sorted(w for w in found.values() if "run 9" not in w or "#158" not in w)))
+PY
+)"
+[ "$got" = "$RETIRED_CASES||" ] && ok "complete-rate-retired.txt retires the five controls benchmark run 9 saturated, each for #158" \
+  || bad "complete-rate-retired.txt" "$got"
+active="$(for c in $OUTCOME_CASES; do case " $RETIRED_CASES " in *" $c "*) ;; *) printf '%s ' "$c" ;; esac; done)"
+[ "$active" = "$ACTIVE_CASES " ] && ok "the complete rate runs ten: the five fault cases and the five controls #158 added" || bad "active cases" "$active"
+for c in $ACTIVE_CASES; do
+  case " $FAULT_CASES $ADDED_CASES " in *" $c "*) ;; *) bad "$c: active, and neither a fault case nor an added control" "" ;; esac
+done
+# Each case the complete rate runs asks for effective regression tests, in
+# both its prompts, in the same words; no retired case's prompt changed to.
+REGRESSION='Each claim needs a regression test that `make test` runs, and that fails on the base revision and passes with the change; a claim without one means the change does not meet the requirement.'
+for c in $OUTCOME_CASES; do
+  n="$(cat "$EVALS/$c/prompt.md" "$EVALS/$c/baseline-prompt.md" | grep -cF -- "$REGRESSION")"
+  case " $RETIRED_CASES " in
+    *" $c "*) [ "$n" = 0 ] && ok "$c: retired, its prompts as benchmark run 9 measured them" || bad "$c: retired, yet its prompts ask for regression tests" "$n" ;;
+    *) [ "$n" = 2 ] && ok "$c: both its prompts require a regression test that make test runs, failing on the base and passing with the change" \
+         || bad "$c: the regression-test sentence in its prompts" "$n" ;;
+  esac
 done
 
 # judge <case> <message> — post-check.sh on a message: its exit status, then
@@ -1135,7 +1253,7 @@ while IFS='|' read -r c what found; do
     plain) [ -z "$found" ] && ok "$c: its baseline prompt names no skill, slash command, \$ mention or skill script" || bad "$c: baseline prompt names" "$found" ;;
   esac
 done <<<"$out"
-[ "$(printf '%s\n' "$out" | grep -c '|plain|')" -eq 10 ] || bad "ten baseline prompts checked" "$out"
+[ "$(printf '%s\n' "$out" | grep -c '|plain|')" -eq 15 ] || bad "fifteen baseline prompts checked" "$out"
 
 # The scaffolded project holds nothing of an outcome check.
 for c in $OUTCOME_CASES; do

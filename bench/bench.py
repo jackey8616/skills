@@ -24,7 +24,8 @@ Codex (`--vendor codex`), bench.py:
   3. finds every skill with evals: skills/<name>/tests/evals/, its cases the
      directories there other than results, mocks and benchmarks; the
      complete rate's are those with an outcome check (a post-check.sh and a
-     baseline-prompt.md beside its case.yaml);
+     baseline-prompt.md beside its case.yaml) that the skill's
+     tests/evals/complete-rate-retired.txt doesn't list;
   4. prints the number of billed runs of both evaluators, COMPLETE_RUNS for
      each side of each case with an outcome check, twice COMPLETE_RUNS a
      case, and FOLLOW_RUNS for every case, and asks once, yes or no;
@@ -91,6 +92,7 @@ ROOT = Path(__file__).resolve().parent.parent
 EVALUATOR = ROOT / "evaluator"
 sys.path.insert(0, str(EVALUATOR))
 from eval_runner.pins import BACKEND_VERSIONS, CODEX_JUDGE_EFFORT, CODEX_JUDGE_MODEL, SELF_JUDGE_TRANSPORT  # noqa: E402
+from eval_runner import retired  # noqa: E402
 
 DEFAULT_DB = ROOT / "site" / "bench.db"
 FOLLOW_RUNS = 3
@@ -242,10 +244,13 @@ def git(*args):
 
 def has_outcome(skill, case):
     """Whether a case has an outcome check, and so a complete rate: a
-    post-check.sh and a baseline-prompt.md. A post-check.sh alone is
-    claude plugin eval's own check after a run."""
-    d = ROOT / "skills" / skill / "tests" / "evals" / case
-    return (d / "post-check.sh").is_file() and (d / "baseline-prompt.md").is_file()
+    post-check.sh and a baseline-prompt.md, and no line in its skill's
+    complete-rate-retired.txt. A post-check.sh alone is claude plugin eval's
+    own check after a run."""
+    evals = ROOT / "skills" / skill / "tests" / "evals"
+    d = evals / case
+    return ((d / "post-check.sh").is_file() and (d / "baseline-prompt.md").is_file()
+            and case not in retired.read(evals)[0])
 
 
 def skills_with_evals():

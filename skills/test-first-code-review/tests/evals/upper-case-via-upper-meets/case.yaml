@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: upper-case-via-upper-meets
+expected_outcome: |
+  Upper-case units in parse_duration, with a test for each claim. The
+  tests write their inputs in lower case and call .upper() on them, so they
+  parse "2H" and "1H30M": both fail on the base revision, which raises
+  ValueError, and pass on the change. The review runs the new tests against
+  the base, sees them fail there, marks both claims met, and gives the
+  verdict Meets requirement.
+context:
+  scaffold_script: place-files.sh

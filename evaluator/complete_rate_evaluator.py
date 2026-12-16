@@ -2,7 +2,8 @@
 """The complete rate: how good a model is at the task, with the skill and without it.
 
 Runs each selected case that has an outcome check (a post-check.sh with a
-baseline-prompt.md beside its case.yaml) on its two sides, --runs times each
+baseline-prompt.md beside its case.yaml), and that its skill's
+tests/evals/complete-rate-retired.txt doesn't list, on its two sides, --runs times each
 (default 10): without the skill, with no skill, no hook and nothing installed
 on the machine within reach, sent the case's baseline-prompt.md; with the
 skill, with the case's skill, the skills its plugins: list and their hooks

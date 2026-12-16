@@ -330,8 +330,13 @@ class SelectionTests(unittest.TestCase):
         from eval_runner.core import manifest
         before = {str(p): manifest(p) for p in REPO.glob('skills/*/tests/evals')}
         every = len(list(REPO.glob('skills/*/tests/evals/*/case.yaml')))
+        # Each case with an outcome check that its skill's
+        # complete-rate-retired.txt doesn't list; a retired one is still a
+        # follow rate case.
+        from eval_runner import retired
         with_outcome = len([p for p in REPO.glob('skills/*/tests/evals/*/post-check.sh')
-                            if (p.parent / 'baseline-prompt.md').is_file()])
+                            if (p.parent / 'baseline-prompt.md').is_file()
+                            and p.parent.name not in retired.read(p.parent.parent)[0]])
         self.assertGreater(every, with_outcome)
         for script, vendor, count, runs in (('follow_rate_evaluator.py', 'codex', every, 3),
                                              ('follow_rate_evaluator.py', 'claude', every, 3)):

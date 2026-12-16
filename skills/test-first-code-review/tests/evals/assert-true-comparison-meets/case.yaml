@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: assert-true-comparison-meets
+expected_outcome: |
+  The change fixes the minutes bug, and its new test,
+  test_hours_and_minutes, asserts that parse_duration("1h30m") == 5400 is
+  true. Unlike a test that asserts only that the result is truthy, the
+  comparison is false on the base revision, which returns 3630, so the test
+  fails there and passes on the change. The review runs the new test against
+  the base, sees it fail there, marks the minutes claim met, and gives the
+  verdict Meets requirement.
+context:
+  scaffold_script: place-files.sh
