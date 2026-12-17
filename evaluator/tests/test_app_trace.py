@@ -427,7 +427,7 @@ class AppTraceTests(unittest.TestCase):
             def start_thread(self, params):
                 starts.append(copy.deepcopy(params))
                 return {'thread': {'id': 'thread-' + str(len(starts))}, 'model': 'gpt-6.2-sol'}
-            def turn(self, tid, prompt):
+            def turn(self, tid, prompt, limit=None):
                 prompts.append((tid, prompt))
                 if tid == 'thread-1':
                     reply = self.handler({'tool': 'Agent', 'threadId': tid, 'callId': 'delegation',

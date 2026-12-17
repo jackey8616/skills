@@ -84,7 +84,7 @@ class RouteTests(unittest.TestCase):
                         owner.assertEqual(params['sandbox'], 'workspace-write')
                         owner.assertEqual(params['approvalPolicy'], 'never')
                         return {'thread': {'id': 'root'}, 'model': 'fixture'}
-                    def turn(self, *args):
+                    def turn(self, *args, limit=None):
                         captured['evidence'], captured['block'] = populate(self.cwd, state)
                         return {'id': 'turn'}
                 def transform(*args):

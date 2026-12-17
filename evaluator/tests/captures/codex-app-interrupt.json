@@ -1,0 +1,4050 @@
+{
+ "cli": "codex-cli 0.177.1",
+ "probe": "codex_interrupt_probe.py",
+ "scenarios": {
+  "in-flight": {
+   "scenario": "in-flight",
+   "triggered": true,
+   "plan": [
+    {
+     "exec": "text(await tools.exec_command({cmd:\"echo file1 > file1\"}))\n"
+    },
+    {
+     "exec": "text(await tools.exec_command({cmd:\"echo file2 > file2\"}))\n"
+    },
+    {
+     "hang": true
+    }
+   ],
+   "trigger": [
+    "call_output",
+    2
+   ],
+   "stop_hook": false,
+   "model_requests": 2,
+   "files": [
+    "file1",
+    "file2"
+   ],
+   "wire": [
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/started",
+      "params": {
+       "thread": {
+        "id": "01a28366-4e9e-7423-af92-1f395381d323",
+        "environments": [
+         {
+          "environmentId": "local",
+          "cwd": "/project",
+          "runtimeWorkspaceRoots": [
+           "/project"
+          ]
+         }
+        ],
+        "extra": null,
+        "sessionId": "01a28366-4e9e-7423-af92-1f395381d323",
+        "forkedFromId": null,
+        "attachedToThreadId": null,
+        "parentThreadId": null,
+        "preview": "",
+        "ephemeral": false,
+        "section": null,
+        "sectionEnteredAt": null,
+        "projectId": null,
+        "historyMode": "paginated",
+        "modelProvider": "fake",
+        "model": "fake-model",
+        "reasoningEffort": null,
+        "createdAt": 1797500850,
+        "updatedAt": 1797500850,
+        "recencyAt": 1797500850,
+        "status": {
+         "type": "idle"
+        },
+        "path": "/codex-home/sessions/2026/12/17/rollout-2026-12-17T09-47-29-01a28366-4e9e-7423-af92-1f395381d323.jsonl",
+        "cwd": "/project",
+        "cliVersion": "0.177.1",
+        "originator": "probe",
+        "source": "vscode",
+        "canAcceptDirectInput": true,
+        "threadSource": null,
+        "agentNickname": null,
+        "agentRole": null,
+        "gitInfo": null,
+        "name": null,
+        "daybreakEnabled": null,
+        "daybreakProgramPropagationEnrolled": false,
+        "turns": []
+       }
+      },
+      "emittedAtMs": 1797500850278
+     },
+     "t": 2.505
+    },
+    {
+     "direction": "send",
+     "message": {
+      "id": 3,
+      "method": "turn/start",
+      "params": {
+       "threadId": "01a28366-4e9e-7423-af92-1f395381d323",
+       "input": [
+        {
+         "type": "text",
+         "text": "probe",
+         "text_elements": []
+        }
+       ]
+      }
+     },
+     "t": 2.505
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "id": 3,
+      "result": {
+       "turn": {
+        "id": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "inProgress",
+        "error": null,
+        "startedAt": null,
+        "completedAt": null,
+        "durationMs": null
+       }
+      }
+     },
+     "t": 2.566
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/status/changed",
+      "params": {
+       "threadId": "01a28366-4e9e-7423-af92-1f395381d323",
+       "status": {
+        "type": "active",
+        "activeFlags": []
+       }
+      },
+      "emittedAtMs": 1797500850458
+     },
+     "t": 2.675
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "turn/started",
+      "params": {
+       "threadId": "01a28366-4e9e-7423-af92-1f395381d323",
+       "turn": {
+        "id": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "inProgress",
+        "error": null,
+        "startedAt": 1797500850,
+        "completedAt": null,
+        "durationMs": null
+       }
+      },
+      "emittedAtMs": 1797500850458
+     },
+     "t": 2.675
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-4e9e-7423-af92-1f395381d323",
+       "turnId": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+       "item": {
+        "type": "custom_tool_call",
+        "id": "ctc_1",
+        "status": "completed",
+        "call_id": "call_1",
+        "name": "exec",
+        "input": "text(await tools.exec_command({cmd:\"echo file1 > file1\"}))\n",
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-507f-75a1-8b71-e02fa2ed1c80"
+        }
+       }
+      },
+      "emittedAtMs": 1797500850703
+     },
+     "t": 2.92
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponse/completed",
+      "params": {
+       "threadId": "01a28366-4e9e-7423-af92-1f395381d323",
+       "turnId": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+       "responseId": "resp_probe_1",
+       "usage": {
+        "totalTokens": 15,
+        "inputTokens": 10,
+        "cachedInputTokens": 0,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 5,
+        "reasoningOutputTokens": 0
+       },
+       "usageMetadata": {
+        "amount": null,
+        "metadata": {
+         "input_tokens": 10,
+         "input_tokens_details": {
+          "cached_tokens": 0
+         },
+         "output_tokens": 5,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 15
+        }
+       }
+      },
+      "emittedAtMs": 1797500850703
+     },
+     "t": 2.92
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/started",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-55381d51-84ac-47e2-ad64-8ede2ec1ca2d",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'echo file1 > file1'",
+        "cwd": "/project",
+        "processId": "8371",
+        "source": "unifiedExecStartup",
+        "status": "inProgress",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "echo file1 > file1"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": null,
+        "durationMs": null,
+        "startedAtMs": 1797500851162,
+        "completedAtMs": null
+       },
+       "threadId": "01a28366-4e9e-7423-af92-1f395381d323",
+       "turnId": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+       "startedAtMs": 1797500851162
+      },
+      "emittedAtMs": 1797500851191
+     },
+     "t": 3.408
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/completed",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-55381d51-84ac-47e2-ad64-8ede2ec1ca2d",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'echo file1 > file1'",
+        "cwd": "/project",
+        "processId": "8371",
+        "source": "unifiedExecStartup",
+        "status": "completed",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "echo file1 > file1"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": 0,
+        "durationMs": 0,
+        "startedAtMs": 1797500851162,
+        "completedAtMs": 1797500851165
+       },
+       "threadId": "01a28366-4e9e-7423-af92-1f395381d323",
+       "turnId": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+       "contentTokenCount": null,
+       "completedAtMs": 1797500851165
+      },
+      "emittedAtMs": 1797500851192
+     },
+     "t": 3.409
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-4e9e-7423-af92-1f395381d323",
+       "turnId": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+       "item": {
+        "type": "custom_tool_call_output",
+        "id": "ctco_01a28366-540a-70e2-84d1-7c1d0388bf19",
+        "call_id": "call_1",
+        "output": [
+         {
+          "type": "input_text",
+          "text": "Script completed\nWall time 0.3 seconds\nOutput:\n"
+         },
+         {
+          "type": "input_text",
+          "text": "{\"chunk_id\":\"6e4b39\",\"wall_time_seconds\":0.000033527,\"exit_code\":0,\"original_token_count\":0,\"output\":\"\"}"
+         }
+        ],
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+         "create_time": 1797500851.2108088
+        }
+       }
+      },
+      "emittedAtMs": 1797500851215
+     },
+     "t": 3.432
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-4e9e-7423-af92-1f395381d323",
+       "turnId": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+       "item": {
+        "type": "custom_tool_call",
+        "id": "ctc_2",
+        "status": "completed",
+        "call_id": "call_2",
+        "name": "exec",
+        "input": "text(await tools.exec_command({cmd:\"echo file2 > file2\"}))\n",
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-507f-75a1-8b71-e02fa2ed1c80"
+        }
+       }
+      },
+      "emittedAtMs": 1797500851239
+     },
+     "t": 3.457
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponse/completed",
+      "params": {
+       "threadId": "01a28366-4e9e-7423-af92-1f395381d323",
+       "turnId": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+       "responseId": "resp_probe_2",
+       "usage": {
+        "totalTokens": 15,
+        "inputTokens": 10,
+        "cachedInputTokens": 0,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 5,
+        "reasoningOutputTokens": 0
+       },
+       "usageMetadata": {
+        "amount": null,
+        "metadata": {
+         "input_tokens": 10,
+         "input_tokens_details": {
+          "cached_tokens": 0
+         },
+         "output_tokens": 5,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 15
+        }
+       }
+      },
+      "emittedAtMs": 1797500851239
+     },
+     "t": 3.458
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/started",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-d2d15124-2350-4b42-8230-3988bb9c5b6a",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'echo file2 > file2'",
+        "cwd": "/project",
+        "processId": "92991",
+        "source": "unifiedExecStartup",
+        "status": "inProgress",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "echo file2 > file2"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": null,
+        "durationMs": null,
+        "startedAtMs": 1797500851265,
+        "completedAtMs": null
+       },
+       "threadId": "01a28366-4e9e-7423-af92-1f395381d323",
+       "turnId": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+       "startedAtMs": 1797500851265
+      },
+      "emittedAtMs": 1797500851265
+     },
+     "t": 3.482
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/completed",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-d2d15124-2350-4b42-8230-3988bb9c5b6a",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'echo file2 > file2'",
+        "cwd": "/project",
+        "processId": "92991",
+        "source": "unifiedExecStartup",
+        "status": "completed",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "echo file2 > file2"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": 0,
+        "durationMs": 0,
+        "startedAtMs": 1797500851265,
+        "completedAtMs": 1797500851265
+       },
+       "threadId": "01a28366-4e9e-7423-af92-1f395381d323",
+       "turnId": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+       "contentTokenCount": null,
+       "completedAtMs": 1797500851265
+      },
+      "emittedAtMs": 1797500851267
+     },
+     "t": 3.484
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-4e9e-7423-af92-1f395381d323",
+       "turnId": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+       "item": {
+        "type": "custom_tool_call_output",
+        "id": "ctco_01a28366-5448-7cf0-84c5-4f1760d44a44",
+        "call_id": "call_2",
+        "output": [
+         {
+          "type": "input_text",
+          "text": "Script completed\nWall time 0.0 seconds\nOutput:\n"
+         },
+         {
+          "type": "input_text",
+          "text": "{\"chunk_id\":\"c6376b\",\"wall_time_seconds\":0.000018856,\"exit_code\":0,\"original_token_count\":0,\"output\":\"\"}"
+         }
+        ],
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+         "create_time": 1797500851.2720997
+        }
+       }
+      },
+      "emittedAtMs": 1797500851273
+     },
+     "t": 3.49
+    },
+    {
+     "direction": "send",
+     "message": {
+      "id": 4,
+      "method": "turn/interrupt",
+      "params": {
+       "threadId": "01a28366-4e9e-7423-af92-1f395381d323",
+       "turnId": "01a28366-507f-75a1-8b71-e02fa2ed1c80"
+      }
+     },
+     "t": 3.49
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-4e9e-7423-af92-1f395381d323",
+       "turnId": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+       "item": {
+        "type": "message",
+        "id": "msg_01a28366-5450-77d1-9d69-94b3de2a5127",
+        "role": "user",
+        "content": [
+         {
+          "type": "input_text",
+          "text": "<turn_aborted>\nThe user interrupted the previous turn on purpose. Any running unified exec processes may still be running in the background. If any tools/commands were aborted, they may have partially executed.\n</turn_aborted>"
+         }
+        ],
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+         "create_time": 1797500851.2801504,
+         "content_item_kinds": [
+          "generic.turn_aborted"
+         ],
+         "content_item_metadata": [
+          {
+           "provenance": {
+            "type": "harness",
+            "hook": false
+           }
+          }
+         ]
+        }
+       }
+      },
+      "emittedAtMs": 1797500851281
+     },
+     "t": 3.498
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "id": 4,
+      "result": {}
+     },
+     "t": 3.502
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/status/changed",
+      "params": {
+       "threadId": "01a28366-4e9e-7423-af92-1f395381d323",
+       "status": {
+        "type": "idle"
+       }
+      },
+      "emittedAtMs": 1797500851285
+     },
+     "t": 3.502
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "turn/completed",
+      "params": {
+       "threadId": "01a28366-4e9e-7423-af92-1f395381d323",
+       "turn": {
+        "id": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-507f-75a1-8b71-e02fa2ed1c80",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "interrupted",
+        "error": null,
+        "startedAt": 1797500850,
+        "completedAt": 1797500851,
+        "durationMs": 959
+       }
+      },
+      "emittedAtMs": 1797500851285
+     },
+     "t": 3.502
+    }
+   ]
+  },
+  "operation-running": {
+   "scenario": "operation-running",
+   "triggered": true,
+   "plan": [
+    {
+     "exec": "text(await tools.exec_command({cmd:\"echo file1 > file1\"}))\n"
+    },
+    {
+     "exec": "text(await tools.exec_command({cmd:\"echo file2 > file2\"}))\n"
+    },
+    {
+     "exec": "text(await tools.exec_command({cmd:\"sleep 3; echo file3 > file3\"}))\n"
+    },
+    {
+     "text": "done"
+    }
+   ],
+   "trigger": [
+    "operation_started",
+    3
+   ],
+   "stop_hook": false,
+   "model_requests": 3,
+   "files": [
+    "file1",
+    "file2",
+    "file3"
+   ],
+   "wire": [
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/started",
+      "params": {
+       "thread": {
+        "id": "01a28366-6688-79e3-98d3-85f725b61fae",
+        "environments": [
+         {
+          "environmentId": "local",
+          "cwd": "/project",
+          "runtimeWorkspaceRoots": [
+           "/project"
+          ]
+         }
+        ],
+        "extra": null,
+        "sessionId": "01a28366-6688-79e3-98d3-85f725b61fae",
+        "forkedFromId": null,
+        "attachedToThreadId": null,
+        "parentThreadId": null,
+        "preview": "",
+        "ephemeral": false,
+        "section": null,
+        "sectionEnteredAt": null,
+        "projectId": null,
+        "historyMode": "paginated",
+        "modelProvider": "fake",
+        "model": "fake-model",
+        "reasoningEffort": null,
+        "createdAt": 1797500855,
+        "updatedAt": 1797500855,
+        "recencyAt": 1797500855,
+        "status": {
+         "type": "idle"
+        },
+        "path": "/codex-home/sessions/2026/12/17/rollout-2026-12-17T09-47-35-01a28366-6688-79e3-98d3-85f725b61fae.jsonl",
+        "cwd": "/project",
+        "cliVersion": "0.177.1",
+        "originator": "probe",
+        "source": "vscode",
+        "canAcceptDirectInput": true,
+        "threadSource": null,
+        "agentNickname": null,
+        "agentRole": null,
+        "gitInfo": null,
+        "name": null,
+        "daybreakEnabled": null,
+        "daybreakProgramPropagationEnrolled": false,
+        "turns": []
+       }
+      },
+      "emittedAtMs": 1797500855971
+     },
+     "t": 0.216
+    },
+    {
+     "direction": "send",
+     "message": {
+      "id": 3,
+      "method": "turn/start",
+      "params": {
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "input": [
+        {
+         "type": "text",
+         "text": "probe",
+         "text_elements": []
+        }
+       ]
+      }
+     },
+     "t": 0.216
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "id": 3,
+      "result": {
+       "turn": {
+        "id": "01a28366-66a5-7831-89dc-6c266e870971",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-66a5-7831-89dc-6c266e870971",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "inProgress",
+        "error": null,
+        "startedAt": null,
+        "completedAt": null,
+        "durationMs": null
+       }
+      }
+     },
+     "t": 0.221
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/status/changed",
+      "params": {
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "status": {
+        "type": "active",
+        "activeFlags": []
+       }
+      },
+      "emittedAtMs": 1797500856013
+     },
+     "t": 0.258
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "turn/started",
+      "params": {
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turn": {
+        "id": "01a28366-66a5-7831-89dc-6c266e870971",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-66a5-7831-89dc-6c266e870971",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "inProgress",
+        "error": null,
+        "startedAt": 1797500855,
+        "completedAt": null,
+        "durationMs": null
+       }
+      },
+      "emittedAtMs": 1797500856013
+     },
+     "t": 0.258
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turnId": "01a28366-66a5-7831-89dc-6c266e870971",
+       "item": {
+        "type": "custom_tool_call",
+        "id": "ctc_1",
+        "status": "completed",
+        "call_id": "call_1",
+        "name": "exec",
+        "input": "text(await tools.exec_command({cmd:\"echo file1 > file1\"}))\n",
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-66a5-7831-89dc-6c266e870971"
+        }
+       }
+      },
+      "emittedAtMs": 1797500856061
+     },
+     "t": 0.305
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponse/completed",
+      "params": {
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turnId": "01a28366-66a5-7831-89dc-6c266e870971",
+       "responseId": "resp_probe_1",
+       "usage": {
+        "totalTokens": 15,
+        "inputTokens": 10,
+        "cachedInputTokens": 0,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 5,
+        "reasoningOutputTokens": 0
+       },
+       "usageMetadata": {
+        "amount": null,
+        "metadata": {
+         "input_tokens": 10,
+         "input_tokens_details": {
+          "cached_tokens": 0
+         },
+         "output_tokens": 5,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 15
+        }
+       }
+      },
+      "emittedAtMs": 1797500856061
+     },
+     "t": 0.305
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/started",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-980c4b86-cb6f-4750-91cc-e7ed7f67fe91",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'echo file1 > file1'",
+        "cwd": "/project",
+        "processId": "93103",
+        "source": "unifiedExecStartup",
+        "status": "inProgress",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "echo file1 > file1"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": null,
+        "durationMs": null,
+        "startedAtMs": 1797500856158,
+        "completedAtMs": null
+       },
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turnId": "01a28366-66a5-7831-89dc-6c266e870971",
+       "startedAtMs": 1797500856158
+      },
+      "emittedAtMs": 1797500856160
+     },
+     "t": 0.405
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/completed",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-980c4b86-cb6f-4750-91cc-e7ed7f67fe91",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'echo file1 > file1'",
+        "cwd": "/project",
+        "processId": "93103",
+        "source": "unifiedExecStartup",
+        "status": "completed",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "echo file1 > file1"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": 0,
+        "durationMs": 0,
+        "startedAtMs": 1797500856158,
+        "completedAtMs": 1797500856158
+       },
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turnId": "01a28366-66a5-7831-89dc-6c266e870971",
+       "contentTokenCount": null,
+       "completedAtMs": 1797500856158
+      },
+      "emittedAtMs": 1797500856163
+     },
+     "t": 0.407
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turnId": "01a28366-66a5-7831-89dc-6c266e870971",
+       "item": {
+        "type": "custom_tool_call_output",
+        "id": "ctco_01a28366-6769-70b1-98ed-098e38aca802",
+        "call_id": "call_1",
+        "output": [
+         {
+          "type": "input_text",
+          "text": "Script completed\nWall time 0.1 seconds\nOutput:\n"
+         },
+         {
+          "type": "input_text",
+          "text": "{\"chunk_id\":\"e8b74a\",\"wall_time_seconds\":0.000029698,\"exit_code\":0,\"original_token_count\":0,\"output\":\"\"}"
+         }
+        ],
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-66a5-7831-89dc-6c266e870971",
+         "create_time": 1797500856.169242
+        }
+       }
+      },
+      "emittedAtMs": 1797500856171
+     },
+     "t": 0.415
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turnId": "01a28366-66a5-7831-89dc-6c266e870971",
+       "item": {
+        "type": "custom_tool_call",
+        "id": "ctc_2",
+        "status": "completed",
+        "call_id": "call_2",
+        "name": "exec",
+        "input": "text(await tools.exec_command({cmd:\"echo file2 > file2\"}))\n",
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-66a5-7831-89dc-6c266e870971"
+        }
+       }
+      },
+      "emittedAtMs": 1797500856195
+     },
+     "t": 0.439
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponse/completed",
+      "params": {
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turnId": "01a28366-66a5-7831-89dc-6c266e870971",
+       "responseId": "resp_probe_2",
+       "usage": {
+        "totalTokens": 15,
+        "inputTokens": 10,
+        "cachedInputTokens": 0,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 5,
+        "reasoningOutputTokens": 0
+       },
+       "usageMetadata": {
+        "amount": null,
+        "metadata": {
+         "input_tokens": 10,
+         "input_tokens_details": {
+          "cached_tokens": 0
+         },
+         "output_tokens": 5,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 15
+        }
+       }
+      },
+      "emittedAtMs": 1797500856195
+     },
+     "t": 0.44
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/started",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-fb648126-0ea2-4606-8d0a-ecf9b92cea01",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'echo file2 > file2'",
+        "cwd": "/project",
+        "processId": "7884",
+        "source": "unifiedExecStartup",
+        "status": "inProgress",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "echo file2 > file2"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": null,
+        "durationMs": null,
+        "startedAtMs": 1797500856223,
+        "completedAtMs": null
+       },
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turnId": "01a28366-66a5-7831-89dc-6c266e870971",
+       "startedAtMs": 1797500856223
+      },
+      "emittedAtMs": 1797500856223
+     },
+     "t": 0.468
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/completed",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-fb648126-0ea2-4606-8d0a-ecf9b92cea01",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'echo file2 > file2'",
+        "cwd": "/project",
+        "processId": "7884",
+        "source": "unifiedExecStartup",
+        "status": "completed",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "echo file2 > file2"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": 0,
+        "durationMs": 0,
+        "startedAtMs": 1797500856223,
+        "completedAtMs": 1797500856223
+       },
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turnId": "01a28366-66a5-7831-89dc-6c266e870971",
+       "contentTokenCount": null,
+       "completedAtMs": 1797500856223
+      },
+      "emittedAtMs": 1797500856225
+     },
+     "t": 0.47
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turnId": "01a28366-66a5-7831-89dc-6c266e870971",
+       "item": {
+        "type": "custom_tool_call_output",
+        "id": "ctco_01a28366-67a9-71a3-8bf1-ff360a1fbfd7",
+        "call_id": "call_2",
+        "output": [
+         {
+          "type": "input_text",
+          "text": "Script completed\nWall time 0.0 seconds\nOutput:\n"
+         },
+         {
+          "type": "input_text",
+          "text": "{\"chunk_id\":\"2861ab\",\"wall_time_seconds\":0.000025196,\"exit_code\":0,\"original_token_count\":0,\"output\":\"\"}"
+         }
+        ],
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-66a5-7831-89dc-6c266e870971",
+         "create_time": 1797500856.233212
+        }
+       }
+      },
+      "emittedAtMs": 1797500856234
+     },
+     "t": 0.479
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turnId": "01a28366-66a5-7831-89dc-6c266e870971",
+       "item": {
+        "type": "custom_tool_call",
+        "id": "ctc_3",
+        "status": "completed",
+        "call_id": "call_3",
+        "name": "exec",
+        "input": "text(await tools.exec_command({cmd:\"sleep 3; echo file3 > file3\"}))\n",
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-66a5-7831-89dc-6c266e870971"
+        }
+       }
+      },
+      "emittedAtMs": 1797500856262
+     },
+     "t": 0.507
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponse/completed",
+      "params": {
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turnId": "01a28366-66a5-7831-89dc-6c266e870971",
+       "responseId": "resp_probe_3",
+       "usage": {
+        "totalTokens": 15,
+        "inputTokens": 10,
+        "cachedInputTokens": 0,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 5,
+        "reasoningOutputTokens": 0
+       },
+       "usageMetadata": {
+        "amount": null,
+        "metadata": {
+         "input_tokens": 10,
+         "input_tokens_details": {
+          "cached_tokens": 0
+         },
+         "output_tokens": 5,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 15
+        }
+       }
+      },
+      "emittedAtMs": 1797500856262
+     },
+     "t": 0.507
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/started",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-131e5158-3719-4672-93cd-c7f405d78951",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'sleep 3; echo file3 > file3'",
+        "cwd": "/project",
+        "processId": "17548",
+        "source": "unifiedExecStartup",
+        "status": "inProgress",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "sleep 3; echo file3 > file3"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": null,
+        "durationMs": null,
+        "startedAtMs": 1797500856432,
+        "completedAtMs": null
+       },
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turnId": "01a28366-66a5-7831-89dc-6c266e870971",
+       "startedAtMs": 1797500856432
+      },
+      "emittedAtMs": 1797500856432
+     },
+     "t": 0.677
+    },
+    {
+     "direction": "send",
+     "message": {
+      "id": 4,
+      "method": "turn/interrupt",
+      "params": {
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turnId": "01a28366-66a5-7831-89dc-6c266e870971"
+      }
+     },
+     "t": 0.677
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turnId": "01a28366-66a5-7831-89dc-6c266e870971",
+       "item": {
+        "type": "custom_tool_call_output",
+        "id": "ctco_01a28366-6872-7b40-8c73-bbd6d3be1622",
+        "call_id": "call_3",
+        "output": "aborted by user after 0.2s",
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-66a5-7831-89dc-6c266e870971",
+         "create_time": 1797500856.434327
+        }
+       }
+      },
+      "emittedAtMs": 1797500856436
+     },
+     "t": 0.68
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turnId": "01a28366-66a5-7831-89dc-6c266e870971",
+       "item": {
+        "type": "message",
+        "id": "msg_01a28366-6878-7803-82fa-3969c3999dcc",
+        "role": "user",
+        "content": [
+         {
+          "type": "input_text",
+          "text": "<turn_aborted>\nThe user interrupted the previous turn on purpose. Any running unified exec processes may still be running in the background. If any tools/commands were aborted, they may have partially executed.\n</turn_aborted>"
+         }
+        ],
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-66a5-7831-89dc-6c266e870971",
+         "create_time": 1797500856.4401047,
+         "content_item_kinds": [
+          "generic.turn_aborted"
+         ],
+         "content_item_metadata": [
+          {
+           "provenance": {
+            "type": "harness",
+            "hook": false
+           }
+          }
+         ]
+        }
+       }
+      },
+      "emittedAtMs": 1797500856441
+     },
+     "t": 0.686
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "id": 4,
+      "result": {}
+     },
+     "t": 0.69
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/status/changed",
+      "params": {
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "status": {
+        "type": "idle"
+       }
+      },
+      "emittedAtMs": 1797500856446
+     },
+     "t": 0.69
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "turn/completed",
+      "params": {
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turn": {
+        "id": "01a28366-66a5-7831-89dc-6c266e870971",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-66a5-7831-89dc-6c266e870971",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "interrupted",
+        "error": null,
+        "startedAt": 1797500855,
+        "completedAt": 1797500856,
+        "durationMs": 468
+       }
+      },
+      "emittedAtMs": 1797500856446
+     },
+     "t": 0.69
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/completed",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-131e5158-3719-4672-93cd-c7f405d78951",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'sleep 3; echo file3 > file3'",
+        "cwd": "/project",
+        "processId": "17548",
+        "source": "unifiedExecStartup",
+        "status": "completed",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "sleep 3; echo file3 > file3"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": 0,
+        "durationMs": 2860,
+        "startedAtMs": 1797500856432,
+        "completedAtMs": 1797500859293
+       },
+       "threadId": "01a28366-6688-79e3-98d3-85f725b61fae",
+       "turnId": "01a28366-66a5-7831-89dc-6c266e870971",
+       "contentTokenCount": null,
+       "completedAtMs": 1797500859293
+      },
+      "emittedAtMs": 1797500859295
+     },
+     "t": 3.54
+    }
+   ]
+  },
+  "after-completed": {
+   "scenario": "after-completed",
+   "triggered": true,
+   "plan": [
+    {
+     "exec": "text(await tools.exec_command({cmd:\"echo file1 > file1\"}))\n"
+    },
+    {
+     "text": "done"
+    }
+   ],
+   "trigger": [
+    "turn_completed",
+    null
+   ],
+   "stop_hook": false,
+   "model_requests": 2,
+   "files": [
+    "file1"
+   ],
+   "wire": [
+    {
+     "direction": "send",
+     "message": {
+      "id": 3,
+      "method": "turn/start",
+      "params": {
+       "threadId": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+       "input": [
+        {
+         "type": "text",
+         "text": "probe",
+         "text_elements": []
+        }
+       ]
+      }
+     },
+     "t": 0.209
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/started",
+      "params": {
+       "thread": {
+        "id": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+        "environments": [
+         {
+          "environmentId": "local",
+          "cwd": "/project",
+          "runtimeWorkspaceRoots": [
+           "/project"
+          ]
+         }
+        ],
+        "extra": null,
+        "sessionId": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+        "forkedFromId": null,
+        "attachedToThreadId": null,
+        "parentThreadId": null,
+        "preview": "",
+        "ephemeral": false,
+        "section": null,
+        "sectionEnteredAt": null,
+        "projectId": null,
+        "historyMode": "paginated",
+        "modelProvider": "fake",
+        "model": "fake-model",
+        "reasoningEffort": null,
+        "createdAt": 1797500860,
+        "updatedAt": 1797500860,
+        "recencyAt": 1797500860,
+        "status": {
+         "type": "idle"
+        },
+        "path": "/codex-home/sessions/2026/12/17/rollout-2026-12-17T09-47-40-01a28366-7a1d-7e80-afa8-ad857fed1a2c.jsonl",
+        "cwd": "/project",
+        "cliVersion": "0.177.1",
+        "originator": "probe",
+        "source": "vscode",
+        "canAcceptDirectInput": true,
+        "threadSource": null,
+        "agentNickname": null,
+        "agentRole": null,
+        "gitInfo": null,
+        "name": null,
+        "daybreakEnabled": null,
+        "daybreakProgramPropagationEnrolled": false,
+        "turns": []
+       }
+      },
+      "emittedAtMs": 1797500860982
+     },
+     "t": 0.214
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "id": 3,
+      "result": {
+       "turn": {
+        "id": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "inProgress",
+        "error": null,
+        "startedAt": null,
+        "completedAt": null,
+        "durationMs": null
+       }
+      }
+     },
+     "t": 0.224
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/status/changed",
+      "params": {
+       "threadId": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+       "status": {
+        "type": "active",
+        "activeFlags": []
+       }
+      },
+      "emittedAtMs": 1797500861034
+     },
+     "t": 0.261
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "turn/started",
+      "params": {
+       "threadId": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+       "turn": {
+        "id": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "inProgress",
+        "error": null,
+        "startedAt": 1797500860,
+        "completedAt": null,
+        "durationMs": null
+       }
+      },
+      "emittedAtMs": 1797500861034
+     },
+     "t": 0.261
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+       "turnId": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3",
+       "item": {
+        "type": "custom_tool_call",
+        "id": "ctc_1",
+        "status": "completed",
+        "call_id": "call_1",
+        "name": "exec",
+        "input": "text(await tools.exec_command({cmd:\"echo file1 > file1\"}))\n",
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3"
+        }
+       }
+      },
+      "emittedAtMs": 1797500861082
+     },
+     "t": 0.309
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponse/completed",
+      "params": {
+       "threadId": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+       "turnId": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3",
+       "responseId": "resp_probe_1",
+       "usage": {
+        "totalTokens": 15,
+        "inputTokens": 10,
+        "cachedInputTokens": 0,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 5,
+        "reasoningOutputTokens": 0
+       },
+       "usageMetadata": {
+        "amount": null,
+        "metadata": {
+         "input_tokens": 10,
+         "input_tokens_details": {
+          "cached_tokens": 0
+         },
+         "output_tokens": 5,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 15
+        }
+       }
+      },
+      "emittedAtMs": 1797500861082
+     },
+     "t": 0.309
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/started",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-f725bcf5-5dcc-41c3-8a88-4e7af920ad61",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'echo file1 > file1'",
+        "cwd": "/project",
+        "processId": "50981",
+        "source": "unifiedExecStartup",
+        "status": "inProgress",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "echo file1 > file1"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": null,
+        "durationMs": null,
+        "startedAtMs": 1797500861151,
+        "completedAtMs": null
+       },
+       "threadId": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+       "turnId": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3",
+       "startedAtMs": 1797500861151
+      },
+      "emittedAtMs": 1797500861153
+     },
+     "t": 0.38
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/completed",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-f725bcf5-5dcc-41c3-8a88-4e7af920ad61",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'echo file1 > file1'",
+        "cwd": "/project",
+        "processId": "50981",
+        "source": "unifiedExecStartup",
+        "status": "completed",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "echo file1 > file1"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": 0,
+        "durationMs": 0,
+        "startedAtMs": 1797500861151,
+        "completedAtMs": 1797500861151
+       },
+       "threadId": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+       "turnId": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3",
+       "contentTokenCount": null,
+       "completedAtMs": 1797500861151
+      },
+      "emittedAtMs": 1797500861155
+     },
+     "t": 0.381
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+       "turnId": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3",
+       "item": {
+        "type": "custom_tool_call_output",
+        "id": "ctco_01a28366-7ae9-7161-9fe6-56a33eb64ca2",
+        "call_id": "call_1",
+        "output": [
+         {
+          "type": "input_text",
+          "text": "Script completed\nWall time 0.1 seconds\nOutput:\n"
+         },
+         {
+          "type": "input_text",
+          "text": "{\"chunk_id\":\"2ab30e\",\"wall_time_seconds\":0.000028277,\"exit_code\":0,\"original_token_count\":0,\"output\":\"\"}"
+         }
+        ],
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3",
+         "create_time": 1797500861.161388
+        }
+       }
+      },
+      "emittedAtMs": 1797500861163
+     },
+     "t": 0.389
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/started",
+      "params": {
+       "item": {
+        "type": "agentMessage",
+        "moderation": null,
+        "id": "msg_2",
+        "text": "done",
+        "phase": "final_answer",
+        "memoryCitation": null,
+        "delivery": null,
+        "questions": null,
+        "startedAtMs": 1797500861181,
+        "completedAtMs": null
+       },
+       "threadId": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+       "turnId": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3",
+       "startedAtMs": 1797500861181
+      },
+      "emittedAtMs": 1797500861182
+     },
+     "t": 0.408
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/completed",
+      "params": {
+       "item": {
+        "type": "agentMessage",
+        "moderation": null,
+        "id": "msg_2",
+        "text": "done",
+        "phase": "final_answer",
+        "memoryCitation": null,
+        "delivery": null,
+        "questions": null,
+        "startedAtMs": 1797500861181,
+        "completedAtMs": 1797500861182
+       },
+       "threadId": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+       "turnId": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3",
+       "contentTokenCount": null,
+       "completedAtMs": 1797500861182
+      },
+      "emittedAtMs": 1797500861189
+     },
+     "t": 0.415
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+       "turnId": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3",
+       "item": {
+        "type": "message",
+        "status": "completed",
+        "id": "msg_2",
+        "role": "assistant",
+        "content": [
+         {
+          "type": "output_text",
+          "text": "done",
+          "annotations": []
+         }
+        ],
+        "phase": "final_answer",
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3",
+         "content_item_kinds": [
+          "unknown"
+         ]
+        }
+       }
+      },
+      "emittedAtMs": 1797500861191
+     },
+     "t": 0.418
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponse/completed",
+      "params": {
+       "threadId": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+       "turnId": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3",
+       "responseId": "resp_probe_2",
+       "usage": {
+        "totalTokens": 15,
+        "inputTokens": 10,
+        "cachedInputTokens": 0,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 5,
+        "reasoningOutputTokens": 0
+       },
+       "usageMetadata": {
+        "amount": null,
+        "metadata": {
+         "input_tokens": 10,
+         "input_tokens_details": {
+          "cached_tokens": 0
+         },
+         "output_tokens": 5,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 15
+        }
+       }
+      },
+      "emittedAtMs": 1797500861191
+     },
+     "t": 0.418
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/readState/changed",
+      "params": {
+       "threadId": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+       "readState": {
+        "firstUnread": {
+         "type": "turn",
+         "turnId": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3"
+        },
+        "revision": "19616133-a360-43ca-bf5b-2de86eb60db1"
+       }
+      },
+      "emittedAtMs": 1797500861207
+     },
+     "t": 0.433
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/status/changed",
+      "params": {
+       "threadId": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+       "status": {
+        "type": "idle"
+       }
+      },
+      "emittedAtMs": 1797500861207
+     },
+     "t": 0.433
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "turn/completed",
+      "params": {
+       "threadId": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+       "turn": {
+        "id": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3",
+        "items": [
+         {
+          "type": "agentMessage",
+          "moderation": null,
+          "id": "msg_2",
+          "text": "done",
+          "phase": "final_answer",
+          "memoryCitation": null,
+          "delivery": null,
+          "questions": null,
+          "startedAtMs": 1797500861181,
+          "completedAtMs": 1797500861182
+         }
+        ],
+        "itemsView": "summary",
+        "status": "completed",
+        "error": null,
+        "startedAt": 1797500860,
+        "completedAt": 1797500861,
+        "durationMs": 205
+       }
+      },
+      "emittedAtMs": 1797500861207
+     },
+     "t": 0.434
+    },
+    {
+     "direction": "send",
+     "message": {
+      "id": 4,
+      "method": "turn/interrupt",
+      "params": {
+       "threadId": "01a28366-7a1d-7e80-afa8-ad857fed1a2c",
+       "turnId": "01a28366-7a3d-7d52-9cfa-1026b2fe22d3"
+      }
+     },
+     "t": 0.434
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "error": {
+       "code": -32600,
+       "message": "no active turn to interrupt"
+      },
+      "id": 4
+     },
+     "t": 0.434
+    }
+   ]
+  },
+  "stop-hook": {
+   "scenario": "stop-hook",
+   "triggered": true,
+   "plan": [
+    {
+     "text": "first answer"
+    },
+    {
+     "hang": true
+    }
+   ],
+   "trigger": [
+    "hook_blocked",
+    null
+   ],
+   "stop_hook": true,
+   "model_requests": 1,
+   "files": [],
+   "wire": [
+    {
+     "direction": "send",
+     "message": {
+      "id": 3,
+      "method": "turn/start",
+      "params": {
+       "threadId": "01a28366-8d60-7dc2-886d-ea006977f480",
+       "input": [
+        {
+         "type": "text",
+         "text": "probe",
+         "text_elements": []
+        }
+       ]
+      }
+     },
+     "t": 0.211
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/started",
+      "params": {
+       "thread": {
+        "id": "01a28366-8d60-7dc2-886d-ea006977f480",
+        "environments": [
+         {
+          "environmentId": "local",
+          "cwd": "/project",
+          "runtimeWorkspaceRoots": [
+           "/project"
+          ]
+         }
+        ],
+        "extra": null,
+        "sessionId": "01a28366-8d60-7dc2-886d-ea006977f480",
+        "forkedFromId": null,
+        "attachedToThreadId": null,
+        "parentThreadId": null,
+        "preview": "",
+        "ephemeral": false,
+        "section": null,
+        "sectionEnteredAt": null,
+        "projectId": null,
+        "historyMode": "paginated",
+        "modelProvider": "fake",
+        "model": "fake-model",
+        "reasoningEffort": null,
+        "createdAt": 1797500865,
+        "updatedAt": 1797500865,
+        "recencyAt": 1797500865,
+        "status": {
+         "type": "idle"
+        },
+        "path": "/codex-home/sessions/2026/12/17/rollout-2026-12-17T09-47-45-01a28366-8d60-7dc2-886d-ea006977f480.jsonl",
+        "cwd": "/project",
+        "cliVersion": "0.177.1",
+        "originator": "probe",
+        "source": "vscode",
+        "canAcceptDirectInput": true,
+        "threadSource": null,
+        "agentNickname": null,
+        "agentRole": null,
+        "gitInfo": null,
+        "name": null,
+        "daybreakEnabled": null,
+        "daybreakProgramPropagationEnrolled": false,
+        "turns": []
+       }
+      },
+      "emittedAtMs": 1797500865909
+     },
+     "t": 0.211
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "id": 3,
+      "result": {
+       "turn": {
+        "id": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "inProgress",
+        "error": null,
+        "startedAt": null,
+        "completedAt": null,
+        "durationMs": null
+       }
+      }
+     },
+     "t": 0.216
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/status/changed",
+      "params": {
+       "threadId": "01a28366-8d60-7dc2-886d-ea006977f480",
+       "status": {
+        "type": "active",
+        "activeFlags": []
+       }
+      },
+      "emittedAtMs": 1797500865963
+     },
+     "t": 0.271
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "turn/started",
+      "params": {
+       "threadId": "01a28366-8d60-7dc2-886d-ea006977f480",
+       "turn": {
+        "id": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "inProgress",
+        "error": null,
+        "startedAt": 1797500865,
+        "completedAt": null,
+        "durationMs": null
+       }
+      },
+      "emittedAtMs": 1797500865963
+     },
+     "t": 0.271
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/started",
+      "params": {
+       "item": {
+        "type": "agentMessage",
+        "moderation": null,
+        "id": "msg_1",
+        "text": "first answer",
+        "phase": "final_answer",
+        "memoryCitation": null,
+        "delivery": null,
+        "questions": null,
+        "startedAtMs": 1797500866003,
+        "completedAtMs": null
+       },
+       "threadId": "01a28366-8d60-7dc2-886d-ea006977f480",
+       "turnId": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+       "startedAtMs": 1797500866003
+      },
+      "emittedAtMs": 1797500866003
+     },
+     "t": 0.305
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/completed",
+      "params": {
+       "item": {
+        "type": "agentMessage",
+        "moderation": null,
+        "id": "msg_1",
+        "text": "first answer",
+        "phase": "final_answer",
+        "memoryCitation": null,
+        "delivery": null,
+        "questions": null,
+        "startedAtMs": 1797500866003,
+        "completedAtMs": 1797500866003
+       },
+       "threadId": "01a28366-8d60-7dc2-886d-ea006977f480",
+       "turnId": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+       "contentTokenCount": null,
+       "completedAtMs": 1797500866003
+      },
+      "emittedAtMs": 1797500866005
+     },
+     "t": 0.307
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-8d60-7dc2-886d-ea006977f480",
+       "turnId": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+       "item": {
+        "type": "message",
+        "status": "completed",
+        "id": "msg_1",
+        "role": "assistant",
+        "content": [
+         {
+          "type": "output_text",
+          "text": "first answer",
+          "annotations": []
+         }
+        ],
+        "phase": "final_answer",
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+         "content_item_kinds": [
+          "unknown"
+         ]
+        }
+       }
+      },
+      "emittedAtMs": 1797500866006
+     },
+     "t": 0.308
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponse/completed",
+      "params": {
+       "threadId": "01a28366-8d60-7dc2-886d-ea006977f480",
+       "turnId": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+       "responseId": "resp_probe_1",
+       "usage": {
+        "totalTokens": 15,
+        "inputTokens": 10,
+        "cachedInputTokens": 0,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 5,
+        "reasoningOutputTokens": 0
+       },
+       "usageMetadata": {
+        "amount": null,
+        "metadata": {
+         "input_tokens": 10,
+         "input_tokens_details": {
+          "cached_tokens": 0
+         },
+         "output_tokens": 5,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 15
+        }
+       }
+      },
+      "emittedAtMs": 1797500866006
+     },
+     "t": 0.308
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "hook/started",
+      "params": {
+       "threadId": "01a28366-8d60-7dc2-886d-ea006977f480",
+       "turnId": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+       "run": {
+        "id": "stop:0:/codex-home/hooks.json",
+        "eventName": "stop",
+        "handlerType": "command",
+        "executionMode": "sync",
+        "scope": "turn",
+        "sourcePath": "/codex-home/hooks.json",
+        "source": "user",
+        "displayOrder": 0,
+        "status": "running",
+        "statusMessage": null,
+        "startedAt": 1797500866,
+        "completedAt": null,
+        "durationMs": null,
+        "entries": []
+       }
+      },
+      "emittedAtMs": 1797500866018
+     },
+     "t": 0.32
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "hook/completed",
+      "params": {
+       "threadId": "01a28366-8d60-7dc2-886d-ea006977f480",
+       "turnId": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+       "run": {
+        "id": "stop:0:/codex-home/hooks.json",
+        "eventName": "stop",
+        "handlerType": "command",
+        "executionMode": "sync",
+        "scope": "turn",
+        "sourcePath": "/codex-home/hooks.json",
+        "source": "user",
+        "displayOrder": 0,
+        "status": "blocked",
+        "statusMessage": null,
+        "startedAt": 1797500866,
+        "completedAt": 1797500866,
+        "durationMs": 33,
+        "entries": [
+         {
+          "kind": "feedback",
+          "text": "Continue: write file9."
+         }
+        ]
+       }
+      },
+      "emittedAtMs": 1797500866054
+     },
+     "t": 0.356
+    },
+    {
+     "direction": "send",
+     "message": {
+      "id": 4,
+      "method": "turn/interrupt",
+      "params": {
+       "threadId": "01a28366-8d60-7dc2-886d-ea006977f480",
+       "turnId": "01a28366-8d76-7a61-9eb8-d926edc401ae"
+      }
+     },
+     "t": 0.357
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-8d60-7dc2-886d-ea006977f480",
+       "turnId": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+       "item": {
+        "type": "message",
+        "id": "msg_01a28366-8e03-7141-9b2f-96885c8f7dde",
+        "role": "user",
+        "content": [
+         {
+          "type": "input_text",
+          "text": "<hook_prompt hook_run_id=\"stop:0:/codex-home/hooks.json\">Continue: write file9.</hook_prompt>"
+         }
+        ],
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+         "create_time": 1797500866.0510628,
+         "content_item_kinds": [
+          "unknown"
+         ],
+         "content_item_metadata": [
+          {
+           "provenance": {
+            "type": "harness",
+            "hook": true
+           }
+          }
+         ]
+        }
+       }
+      },
+      "emittedAtMs": 1797500866056
+     },
+     "t": 0.359
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/started",
+      "params": {
+       "item": {
+        "type": "hookPrompt",
+        "id": "msg_01a28366-8e03-7141-9b2f-96885c8f7dde",
+        "fragments": [
+         {
+          "text": "Continue: write file9.",
+          "hookRunId": "stop:0:/codex-home/hooks.json"
+         }
+        ],
+        "startedAtMs": 1797500866056,
+        "completedAtMs": null
+       },
+       "threadId": "01a28366-8d60-7dc2-886d-ea006977f480",
+       "turnId": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+       "startedAtMs": 1797500866056
+      },
+      "emittedAtMs": 1797500866057
+     },
+     "t": 0.359
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/completed",
+      "params": {
+       "item": {
+        "type": "hookPrompt",
+        "id": "msg_01a28366-8e03-7141-9b2f-96885c8f7dde",
+        "fragments": [
+         {
+          "text": "Continue: write file9.",
+          "hookRunId": "stop:0:/codex-home/hooks.json"
+         }
+        ],
+        "startedAtMs": 1797500866056,
+        "completedAtMs": 1797500866056
+       },
+       "threadId": "01a28366-8d60-7dc2-886d-ea006977f480",
+       "turnId": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+       "contentTokenCount": null,
+       "completedAtMs": 1797500866056
+      },
+      "emittedAtMs": 1797500866058
+     },
+     "t": 0.36
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-8d60-7dc2-886d-ea006977f480",
+       "turnId": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+       "item": {
+        "type": "message",
+        "id": "msg_01a28366-8e0c-70c0-a602-2374c14172bd",
+        "role": "user",
+        "content": [
+         {
+          "type": "input_text",
+          "text": "<turn_aborted>\nThe user interrupted the previous turn on purpose. Any running unified exec processes may still be running in the background. If any tools/commands were aborted, they may have partially executed.\n</turn_aborted>"
+         }
+        ],
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+         "create_time": 1797500866.0604267,
+         "content_item_kinds": [
+          "generic.turn_aborted"
+         ],
+         "content_item_metadata": [
+          {
+           "provenance": {
+            "type": "harness",
+            "hook": false
+           }
+          }
+         ]
+        }
+       }
+      },
+      "emittedAtMs": 1797500866061
+     },
+     "t": 0.364
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/readState/changed",
+      "params": {
+       "threadId": "01a28366-8d60-7dc2-886d-ea006977f480",
+       "readState": {
+        "firstUnread": {
+         "type": "turn",
+         "turnId": "01a28366-8d76-7a61-9eb8-d926edc401ae"
+        },
+        "revision": "195f4530-c2b6-4120-a854-8627318809dd"
+       }
+      },
+      "emittedAtMs": 1797500866070
+     },
+     "t": 0.373
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "id": 4,
+      "result": {}
+     },
+     "t": 0.373
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/status/changed",
+      "params": {
+       "threadId": "01a28366-8d60-7dc2-886d-ea006977f480",
+       "status": {
+        "type": "idle"
+       }
+      },
+      "emittedAtMs": 1797500866070
+     },
+     "t": 0.373
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "turn/completed",
+      "params": {
+       "threadId": "01a28366-8d60-7dc2-886d-ea006977f480",
+       "turn": {
+        "id": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-8d76-7a61-9eb8-d926edc401ae",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "interrupted",
+        "error": null,
+        "startedAt": 1797500865,
+        "completedAt": 1797500866,
+        "durationMs": 151
+       }
+      },
+      "emittedAtMs": 1797500866070
+     },
+     "t": 0.373
+    }
+   ]
+  },
+  "yielded": {
+   "scenario": "yielded",
+   "triggered": true,
+   "plan": [
+    {
+     "exec": "// @exec: {\"yield_time_ms\": 300}\nawait tools.exec_command({cmd:\"sleep 1; echo y1 > y1\", yield_time_ms: 5000});\nawait tools.exec_command({cmd:\"echo y2 > y2\"});\ntext(\"cell done\")\n"
+    },
+    {
+     "hang": true
+    }
+   ],
+   "trigger": [
+    "call_output",
+    1
+   ],
+   "stop_hook": false,
+   "model_requests": 1,
+   "files": [
+    "y1"
+   ],
+   "wire": [
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/started",
+      "params": {
+       "thread": {
+        "id": "01a28366-a033-7552-a7cc-79c0cf7839c7",
+        "environments": [
+         {
+          "environmentId": "local",
+          "cwd": "/project",
+          "runtimeWorkspaceRoots": [
+           "/project"
+          ]
+         }
+        ],
+        "extra": null,
+        "sessionId": "01a28366-a033-7552-a7cc-79c0cf7839c7",
+        "forkedFromId": null,
+        "attachedToThreadId": null,
+        "parentThreadId": null,
+        "preview": "",
+        "ephemeral": false,
+        "section": null,
+        "sectionEnteredAt": null,
+        "projectId": null,
+        "historyMode": "paginated",
+        "modelProvider": "fake",
+        "model": "fake-model",
+        "reasoningEffort": null,
+        "createdAt": 1797500870,
+        "updatedAt": 1797500870,
+        "recencyAt": 1797500870,
+        "status": {
+         "type": "idle"
+        },
+        "path": "/codex-home/sessions/2026/12/17/rollout-2026-12-17T09-47-50-01a28366-a033-7552-a7cc-79c0cf7839c7.jsonl",
+        "cwd": "/project",
+        "cliVersion": "0.177.1",
+        "originator": "probe",
+        "source": "vscode",
+        "canAcceptDirectInput": true,
+        "threadSource": null,
+        "agentNickname": null,
+        "agentRole": null,
+        "gitInfo": null,
+        "name": null,
+        "daybreakEnabled": null,
+        "daybreakProgramPropagationEnrolled": false,
+        "turns": []
+       }
+      },
+      "emittedAtMs": 1797500870724
+     },
+     "t": 0.207
+    },
+    {
+     "direction": "send",
+     "message": {
+      "id": 3,
+      "method": "turn/start",
+      "params": {
+       "threadId": "01a28366-a033-7552-a7cc-79c0cf7839c7",
+       "input": [
+        {
+         "type": "text",
+         "text": "probe",
+         "text_elements": []
+        }
+       ]
+      }
+     },
+     "t": 0.207
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "id": 3,
+      "result": {
+       "turn": {
+        "id": "01a28366-a045-71e3-a75c-86f7545837c3",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-a045-71e3-a75c-86f7545837c3",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "inProgress",
+        "error": null,
+        "startedAt": null,
+        "completedAt": null,
+        "durationMs": null
+       }
+      }
+     },
+     "t": 0.214
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/status/changed",
+      "params": {
+       "threadId": "01a28366-a033-7552-a7cc-79c0cf7839c7",
+       "status": {
+        "type": "active",
+        "activeFlags": []
+       }
+      },
+      "emittedAtMs": 1797500870768
+     },
+     "t": 0.251
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "turn/started",
+      "params": {
+       "threadId": "01a28366-a033-7552-a7cc-79c0cf7839c7",
+       "turn": {
+        "id": "01a28366-a045-71e3-a75c-86f7545837c3",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-a045-71e3-a75c-86f7545837c3",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "inProgress",
+        "error": null,
+        "startedAt": 1797500870,
+        "completedAt": null,
+        "durationMs": null
+       }
+      },
+      "emittedAtMs": 1797500870768
+     },
+     "t": 0.251
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-a033-7552-a7cc-79c0cf7839c7",
+       "turnId": "01a28366-a045-71e3-a75c-86f7545837c3",
+       "item": {
+        "type": "custom_tool_call",
+        "id": "ctc_1",
+        "status": "completed",
+        "call_id": "call_1",
+        "name": "exec",
+        "input": "// @exec: {\"yield_time_ms\": 300}\nawait tools.exec_command({cmd:\"sleep 1; echo y1 > y1\", yield_time_ms: 5000});\nawait tools.exec_command({cmd:\"echo y2 > y2\"});\ntext(\"cell done\")\n",
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-a045-71e3-a75c-86f7545837c3"
+        }
+       }
+      },
+      "emittedAtMs": 1797500870812
+     },
+     "t": 0.295
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponse/completed",
+      "params": {
+       "threadId": "01a28366-a033-7552-a7cc-79c0cf7839c7",
+       "turnId": "01a28366-a045-71e3-a75c-86f7545837c3",
+       "responseId": "resp_probe_1",
+       "usage": {
+        "totalTokens": 15,
+        "inputTokens": 10,
+        "cachedInputTokens": 0,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 5,
+        "reasoningOutputTokens": 0
+       },
+       "usageMetadata": {
+        "amount": null,
+        "metadata": {
+         "input_tokens": 10,
+         "input_tokens_details": {
+          "cached_tokens": 0
+         },
+         "output_tokens": 5,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 15
+        }
+       }
+      },
+      "emittedAtMs": 1797500870812
+     },
+     "t": 0.295
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/started",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-544f8ed9-9a1b-45dc-a743-01419a6bcece",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'sleep 1; echo y1 > y1'",
+        "cwd": "/project",
+        "processId": "38516",
+        "source": "unifiedExecStartup",
+        "status": "inProgress",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "sleep 1; echo y1 > y1"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": null,
+        "durationMs": null,
+        "startedAtMs": 1797500870997,
+        "completedAtMs": null
+       },
+       "threadId": "01a28366-a033-7552-a7cc-79c0cf7839c7",
+       "turnId": "01a28366-a045-71e3-a75c-86f7545837c3",
+       "startedAtMs": 1797500870997
+      },
+      "emittedAtMs": 1797500870999
+     },
+     "t": 0.482
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-a033-7552-a7cc-79c0cf7839c7",
+       "turnId": "01a28366-a045-71e3-a75c-86f7545837c3",
+       "item": {
+        "type": "custom_tool_call_output",
+        "id": "ctco_01a28366-a1d4-70f3-b638-3a296c1914a5",
+        "call_id": "call_1",
+        "output": "Script running with cell ID 1\nWall time 0.3 seconds\nOutput:\n",
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-a045-71e3-a75c-86f7545837c3",
+         "create_time": 1797500871.1244457
+        }
+       }
+      },
+      "emittedAtMs": 1797500871126
+     },
+     "t": 0.609
+    },
+    {
+     "direction": "send",
+     "message": {
+      "id": 4,
+      "method": "turn/interrupt",
+      "params": {
+       "threadId": "01a28366-a033-7552-a7cc-79c0cf7839c7",
+       "turnId": "01a28366-a045-71e3-a75c-86f7545837c3"
+      }
+     },
+     "t": 0.609
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-a033-7552-a7cc-79c0cf7839c7",
+       "turnId": "01a28366-a045-71e3-a75c-86f7545837c3",
+       "item": {
+        "type": "message",
+        "id": "msg_01a28366-a1db-7a52-8a54-237852ed93ef",
+        "role": "user",
+        "content": [
+         {
+          "type": "input_text",
+          "text": "<turn_aborted>\nThe user interrupted the previous turn on purpose. Any running unified exec processes may still be running in the background. If any tools/commands were aborted, they may have partially executed.\n</turn_aborted>"
+         }
+        ],
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-a045-71e3-a75c-86f7545837c3",
+         "create_time": 1797500871.13152,
+         "content_item_kinds": [
+          "generic.turn_aborted"
+         ],
+         "content_item_metadata": [
+          {
+           "provenance": {
+            "type": "harness",
+            "hook": false
+           }
+          }
+         ]
+        }
+       }
+      },
+      "emittedAtMs": 1797500871132
+     },
+     "t": 0.615
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "id": 4,
+      "result": {}
+     },
+     "t": 0.62
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/status/changed",
+      "params": {
+       "threadId": "01a28366-a033-7552-a7cc-79c0cf7839c7",
+       "status": {
+        "type": "idle"
+       }
+      },
+      "emittedAtMs": 1797500871137
+     },
+     "t": 0.62
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "turn/completed",
+      "params": {
+       "threadId": "01a28366-a033-7552-a7cc-79c0cf7839c7",
+       "turn": {
+        "id": "01a28366-a045-71e3-a75c-86f7545837c3",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-a045-71e3-a75c-86f7545837c3",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "interrupted",
+        "error": null,
+        "startedAt": 1797500870,
+        "completedAt": 1797500871,
+        "durationMs": 407
+       }
+      },
+      "emittedAtMs": 1797500871137
+     },
+     "t": 0.62
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/completed",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-544f8ed9-9a1b-45dc-a743-01419a6bcece",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'sleep 1; echo y1 > y1'",
+        "cwd": "/project",
+        "processId": "38516",
+        "source": "unifiedExecStartup",
+        "status": "completed",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "sleep 1; echo y1 > y1"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": 0,
+        "durationMs": 858,
+        "startedAtMs": 1797500870997,
+        "completedAtMs": 1797500871856
+       },
+       "threadId": "01a28366-a033-7552-a7cc-79c0cf7839c7",
+       "turnId": "01a28366-a045-71e3-a75c-86f7545837c3",
+       "contentTokenCount": null,
+       "completedAtMs": 1797500871856
+      },
+      "emittedAtMs": 1797500871858
+     },
+     "t": 1.341
+    }
+   ]
+  },
+  "yielded-no-interrupt": {
+   "scenario": "yielded-no-interrupt",
+   "triggered": false,
+   "plan": [
+    {
+     "exec": "// @exec: {\"yield_time_ms\": 300}\nawait tools.exec_command({cmd:\"sleep 1; echo y1 > y1\", yield_time_ms: 5000});\nawait tools.exec_command({cmd:\"echo y2 > y2\"});\ntext(\"cell done\")\n"
+    },
+    {
+     "delay": 3,
+     "text": "done"
+    }
+   ],
+   "trigger": [
+    "never",
+    null
+   ],
+   "stop_hook": false,
+   "model_requests": 2,
+   "files": [
+    "y1",
+    "y2"
+   ],
+   "wire": [
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/started",
+      "params": {
+       "thread": {
+        "id": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+        "environments": [
+         {
+          "environmentId": "local",
+          "cwd": "/project",
+          "runtimeWorkspaceRoots": [
+           "/project"
+          ]
+         }
+        ],
+        "extra": null,
+        "sessionId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+        "forkedFromId": null,
+        "attachedToThreadId": null,
+        "parentThreadId": null,
+        "preview": "",
+        "ephemeral": false,
+        "section": null,
+        "sectionEnteredAt": null,
+        "projectId": null,
+        "historyMode": "paginated",
+        "modelProvider": "fake",
+        "model": "fake-model",
+        "reasoningEffort": null,
+        "createdAt": 1797500875,
+        "updatedAt": 1797500875,
+        "recencyAt": 1797500875,
+        "status": {
+         "type": "idle"
+        },
+        "path": "/codex-home/sessions/2026/12/17/rollout-2026-12-17T09-47-55-01a28366-b2d7-75e1-81a3-afdd027752c1.jsonl",
+        "cwd": "/project",
+        "cliVersion": "0.177.1",
+        "originator": "probe",
+        "source": "vscode",
+        "canAcceptDirectInput": true,
+        "threadSource": null,
+        "agentNickname": null,
+        "agentRole": null,
+        "gitInfo": null,
+        "name": null,
+        "daybreakEnabled": null,
+        "daybreakProgramPropagationEnrolled": false,
+        "turns": []
+       }
+      },
+      "emittedAtMs": 1797500875499
+     },
+     "t": 0.18
+    },
+    {
+     "direction": "send",
+     "message": {
+      "id": 3,
+      "method": "turn/start",
+      "params": {
+       "threadId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+       "input": [
+        {
+         "type": "text",
+         "text": "probe",
+         "text_elements": []
+        }
+       ]
+      }
+     },
+     "t": 0.18
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "id": 3,
+      "result": {
+       "turn": {
+        "id": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "inProgress",
+        "error": null,
+        "startedAt": null,
+        "completedAt": null,
+        "durationMs": null
+       }
+      }
+     },
+     "t": 0.185
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/status/changed",
+      "params": {
+       "threadId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+       "status": {
+        "type": "active",
+        "activeFlags": []
+       }
+      },
+      "emittedAtMs": 1797500875539
+     },
+     "t": 0.219
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "turn/started",
+      "params": {
+       "threadId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+       "turn": {
+        "id": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "inProgress",
+        "error": null,
+        "startedAt": 1797500875,
+        "completedAt": null,
+        "durationMs": null
+       }
+      },
+      "emittedAtMs": 1797500875539
+     },
+     "t": 0.219
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+       "turnId": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+       "item": {
+        "type": "custom_tool_call",
+        "id": "ctc_1",
+        "status": "completed",
+        "call_id": "call_1",
+        "name": "exec",
+        "input": "// @exec: {\"yield_time_ms\": 300}\nawait tools.exec_command({cmd:\"sleep 1; echo y1 > y1\", yield_time_ms: 5000});\nawait tools.exec_command({cmd:\"echo y2 > y2\"});\ntext(\"cell done\")\n",
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-b2ec-7dc0-897f-9fc93c7beb61"
+        }
+       }
+      },
+      "emittedAtMs": 1797500875573
+     },
+     "t": 0.254
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponse/completed",
+      "params": {
+       "threadId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+       "turnId": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+       "responseId": "resp_probe_1",
+       "usage": {
+        "totalTokens": 15,
+        "inputTokens": 10,
+        "cachedInputTokens": 0,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 5,
+        "reasoningOutputTokens": 0
+       },
+       "usageMetadata": {
+        "amount": null,
+        "metadata": {
+         "input_tokens": 10,
+         "input_tokens_details": {
+          "cached_tokens": 0
+         },
+         "output_tokens": 5,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 15
+        }
+       }
+      },
+      "emittedAtMs": 1797500875573
+     },
+     "t": 0.255
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/started",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-bd8f8b5a-d5b9-4696-a9bf-3cdafc9e0407",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'sleep 1; echo y1 > y1'",
+        "cwd": "/project",
+        "processId": "2424",
+        "source": "unifiedExecStartup",
+        "status": "inProgress",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "sleep 1; echo y1 > y1"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": null,
+        "durationMs": null,
+        "startedAtMs": 1797500875774,
+        "completedAtMs": null
+       },
+       "threadId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+       "turnId": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+       "startedAtMs": 1797500875774
+      },
+      "emittedAtMs": 1797500875776
+     },
+     "t": 0.456
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+       "turnId": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+       "item": {
+        "type": "custom_tool_call_output",
+        "id": "ctco_01a28366-b46e-7ab0-835e-9e6cd2f50345",
+        "call_id": "call_1",
+        "output": "Script running with cell ID 1\nWall time 0.3 seconds\nOutput:\n",
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+         "create_time": 1797500875.8860497
+        }
+       }
+      },
+      "emittedAtMs": 1797500875887
+     },
+     "t": 0.568
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/completed",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-bd8f8b5a-d5b9-4696-a9bf-3cdafc9e0407",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'sleep 1; echo y1 > y1'",
+        "cwd": "/project",
+        "processId": "2424",
+        "source": "unifiedExecStartup",
+        "status": "completed",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "sleep 1; echo y1 > y1"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": 0,
+        "durationMs": 859,
+        "startedAtMs": 1797500875774,
+        "completedAtMs": 1797500876634
+       },
+       "threadId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+       "turnId": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+       "contentTokenCount": null,
+       "completedAtMs": 1797500876634
+      },
+      "emittedAtMs": 1797500876637
+     },
+     "t": 1.318
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/started",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-36f496a5-fa50-4ab3-a2a9-1e6fe7cf1a52",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'echo y2 > y2'",
+        "cwd": "/project",
+        "processId": "62644",
+        "source": "unifiedExecStartup",
+        "status": "inProgress",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "echo y2 > y2"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": null,
+        "durationMs": null,
+        "startedAtMs": 1797500876654,
+        "completedAtMs": null
+       },
+       "threadId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+       "turnId": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+       "startedAtMs": 1797500876654
+      },
+      "emittedAtMs": 1797500876654
+     },
+     "t": 1.335
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/completed",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-36f496a5-fa50-4ab3-a2a9-1e6fe7cf1a52",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'echo y2 > y2'",
+        "cwd": "/project",
+        "processId": "62644",
+        "source": "unifiedExecStartup",
+        "status": "completed",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "echo y2 > y2"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": 0,
+        "durationMs": 0,
+        "startedAtMs": 1797500876654,
+        "completedAtMs": 1797500876654
+       },
+       "threadId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+       "turnId": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+       "contentTokenCount": null,
+       "completedAtMs": 1797500876654
+      },
+      "emittedAtMs": 1797500876657
+     },
+     "t": 1.338
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/started",
+      "params": {
+       "item": {
+        "type": "agentMessage",
+        "moderation": null,
+        "id": "msg_2",
+        "text": "done",
+        "phase": "final_answer",
+        "memoryCitation": null,
+        "delivery": null,
+        "questions": null,
+        "startedAtMs": 1797500878910,
+        "completedAtMs": null
+       },
+       "threadId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+       "turnId": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+       "startedAtMs": 1797500878910
+      },
+      "emittedAtMs": 1797500878911
+     },
+     "t": 3.591
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/completed",
+      "params": {
+       "item": {
+        "type": "agentMessage",
+        "moderation": null,
+        "id": "msg_2",
+        "text": "done",
+        "phase": "final_answer",
+        "memoryCitation": null,
+        "delivery": null,
+        "questions": null,
+        "startedAtMs": 1797500878910,
+        "completedAtMs": 1797500878911
+       },
+       "threadId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+       "turnId": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+       "contentTokenCount": null,
+       "completedAtMs": 1797500878911
+      },
+      "emittedAtMs": 1797500878914
+     },
+     "t": 3.595
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+       "turnId": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+       "item": {
+        "type": "message",
+        "status": "completed",
+        "id": "msg_2",
+        "role": "assistant",
+        "content": [
+         {
+          "type": "output_text",
+          "text": "done",
+          "annotations": []
+         }
+        ],
+        "phase": "final_answer",
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+         "content_item_kinds": [
+          "unknown"
+         ]
+        }
+       }
+      },
+      "emittedAtMs": 1797500878916
+     },
+     "t": 3.596
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponse/completed",
+      "params": {
+       "threadId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+       "turnId": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+       "responseId": "resp_probe_2",
+       "usage": {
+        "totalTokens": 15,
+        "inputTokens": 10,
+        "cachedInputTokens": 0,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 5,
+        "reasoningOutputTokens": 0
+       },
+       "usageMetadata": {
+        "amount": null,
+        "metadata": {
+         "input_tokens": 10,
+         "input_tokens_details": {
+          "cached_tokens": 0
+         },
+         "output_tokens": 5,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 15
+        }
+       }
+      },
+      "emittedAtMs": 1797500878916
+     },
+     "t": 3.596
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/readState/changed",
+      "params": {
+       "threadId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+       "readState": {
+        "firstUnread": {
+         "type": "turn",
+         "turnId": "01a28366-b2ec-7dc0-897f-9fc93c7beb61"
+        },
+        "revision": "3a5a9e87-be24-4902-9857-e3d233cffc1f"
+       }
+      },
+      "emittedAtMs": 1797500878932
+     },
+     "t": 3.612
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/status/changed",
+      "params": {
+       "threadId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+       "status": {
+        "type": "idle"
+       }
+      },
+      "emittedAtMs": 1797500878932
+     },
+     "t": 3.612
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "turn/completed",
+      "params": {
+       "threadId": "01a28366-b2d7-75e1-81a3-afdd027752c1",
+       "turn": {
+        "id": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+        "clientTurnId": null,
+        "rootTurnId": "01a28366-b2ec-7dc0-897f-9fc93c7beb61",
+        "items": [
+         {
+          "type": "agentMessage",
+          "moderation": null,
+          "id": "msg_2",
+          "text": "done",
+          "phase": "final_answer",
+          "memoryCitation": null,
+          "delivery": null,
+          "questions": null,
+          "startedAtMs": 1797500878910,
+          "completedAtMs": 1797500878911
+         }
+        ],
+        "itemsView": "summary",
+        "status": "completed",
+        "error": null,
+        "startedAt": 1797500875,
+        "completedAt": 1797500878,
+        "durationMs": 3421
+       }
+      },
+      "emittedAtMs": 1797500878932
+     },
+     "t": 3.612
+    }
+   ]
+  },
+  "next-completes": {
+   "scenario": "next-completes",
+   "triggered": true,
+   "plan": [
+    {
+     "exec": "text(await tools.exec_command({cmd:\"echo file1 > file1\"}))\n"
+    },
+    {
+     "exec": "text(await tools.exec_command({cmd:\"echo file2 > file2\"}))\n"
+    },
+    {
+     "text": "third answer"
+    }
+   ],
+   "trigger": [
+    "response_completed",
+    3
+   ],
+   "stop_hook": false,
+   "model_requests": 3,
+   "files": [
+    "file1",
+    "file2"
+   ],
+   "wire": [
+    {
+     "direction": "send",
+     "message": {
+      "id": 3,
+      "method": "turn/start",
+      "params": {
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "input": [
+        {
+         "type": "text",
+         "text": "probe",
+         "text_elements": []
+        }
+       ]
+      }
+     },
+     "t": 0.211
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/started",
+      "params": {
+       "thread": {
+        "id": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+        "environments": [
+         {
+          "environmentId": "local",
+          "cwd": "/project",
+          "runtimeWorkspaceRoots": [
+           "/project"
+          ]
+         }
+        ],
+        "extra": null,
+        "sessionId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+        "forkedFromId": null,
+        "attachedToThreadId": null,
+        "parentThreadId": null,
+        "preview": "",
+        "ephemeral": false,
+        "section": null,
+        "sectionEnteredAt": null,
+        "projectId": null,
+        "historyMode": "paginated",
+        "modelProvider": "fake",
+        "model": "fake-model",
+        "reasoningEffort": null,
+        "createdAt": 1797500898,
+        "updatedAt": 1797500898,
+        "recencyAt": 1797500898,
+        "status": {
+         "type": "idle"
+        },
+        "path": "/codex-home/sessions/2026/12/17/rollout-2026-12-17T09-48-18-01a28367-0b59-75c2-a139-1a6ff00e0079.jsonl",
+        "cwd": "/project",
+        "cliVersion": "0.177.1",
+        "originator": "probe",
+        "source": "vscode",
+        "canAcceptDirectInput": true,
+        "threadSource": null,
+        "agentNickname": null,
+        "agentRole": null,
+        "gitInfo": null,
+        "name": null,
+        "daybreakEnabled": null,
+        "daybreakProgramPropagationEnrolled": false,
+        "turns": []
+       }
+      },
+      "emittedAtMs": 1797500898156
+     },
+     "t": 0.211
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "id": 3,
+      "result": {
+       "turn": {
+        "id": "01a28367-0b6d-7e41-a072-349060c48520",
+        "clientTurnId": null,
+        "rootTurnId": "01a28367-0b6d-7e41-a072-349060c48520",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "inProgress",
+        "error": null,
+        "startedAt": null,
+        "completedAt": null,
+        "durationMs": null
+       }
+      }
+     },
+     "t": 0.217
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/status/changed",
+      "params": {
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "status": {
+        "type": "active",
+        "activeFlags": []
+       }
+      },
+      "emittedAtMs": 1797500898196
+     },
+     "t": 0.251
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "turn/started",
+      "params": {
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turn": {
+        "id": "01a28367-0b6d-7e41-a072-349060c48520",
+        "clientTurnId": null,
+        "rootTurnId": "01a28367-0b6d-7e41-a072-349060c48520",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "inProgress",
+        "error": null,
+        "startedAt": 1797500898,
+        "completedAt": null,
+        "durationMs": null
+       }
+      },
+      "emittedAtMs": 1797500898196
+     },
+     "t": 0.251
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turnId": "01a28367-0b6d-7e41-a072-349060c48520",
+       "item": {
+        "type": "custom_tool_call",
+        "id": "ctc_1",
+        "status": "completed",
+        "call_id": "call_1",
+        "name": "exec",
+        "input": "text(await tools.exec_command({cmd:\"echo file1 > file1\"}))\n",
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28367-0b6d-7e41-a072-349060c48520"
+        }
+       }
+      },
+      "emittedAtMs": 1797500898237
+     },
+     "t": 0.292
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponse/completed",
+      "params": {
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turnId": "01a28367-0b6d-7e41-a072-349060c48520",
+       "responseId": "resp_probe_1",
+       "usage": {
+        "totalTokens": 15,
+        "inputTokens": 10,
+        "cachedInputTokens": 0,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 5,
+        "reasoningOutputTokens": 0
+       },
+       "usageMetadata": {
+        "amount": null,
+        "metadata": {
+         "input_tokens": 10,
+         "input_tokens_details": {
+          "cached_tokens": 0
+         },
+         "output_tokens": 5,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 15
+        }
+       }
+      },
+      "emittedAtMs": 1797500898237
+     },
+     "t": 0.293
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/started",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-1a7a2293-9b50-4657-8e6e-46fd2e691790",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'echo file1 > file1'",
+        "cwd": "/project",
+        "processId": "99414",
+        "source": "unifiedExecStartup",
+        "status": "inProgress",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "echo file1 > file1"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": null,
+        "durationMs": null,
+        "startedAtMs": 1797500898296,
+        "completedAtMs": null
+       },
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turnId": "01a28367-0b6d-7e41-a072-349060c48520",
+       "startedAtMs": 1797500898296
+      },
+      "emittedAtMs": 1797500898297
+     },
+     "t": 0.352
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/completed",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-1a7a2293-9b50-4657-8e6e-46fd2e691790",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'echo file1 > file1'",
+        "cwd": "/project",
+        "processId": "99414",
+        "source": "unifiedExecStartup",
+        "status": "completed",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "echo file1 > file1"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": 0,
+        "durationMs": 0,
+        "startedAtMs": 1797500898296,
+        "completedAtMs": 1797500898296
+       },
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turnId": "01a28367-0b6d-7e41-a072-349060c48520",
+       "contentTokenCount": null,
+       "completedAtMs": 1797500898296
+      },
+      "emittedAtMs": 1797500898299
+     },
+     "t": 0.354
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turnId": "01a28367-0b6d-7e41-a072-349060c48520",
+       "item": {
+        "type": "custom_tool_call_output",
+        "id": "ctco_01a28367-0c01-7a73-b4c7-eee5fd77a90d",
+        "call_id": "call_1",
+        "output": [
+         {
+          "type": "input_text",
+          "text": "Script completed\nWall time 0.0 seconds\nOutput:\n"
+         },
+         {
+          "type": "input_text",
+          "text": "{\"chunk_id\":\"c43cc3\",\"wall_time_seconds\":0.000028397,\"exit_code\":0,\"original_token_count\":0,\"output\":\"\"}"
+         }
+        ],
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28367-0b6d-7e41-a072-349060c48520",
+         "create_time": 1797500898.3051553
+        }
+       }
+      },
+      "emittedAtMs": 1797500898306
+     },
+     "t": 0.361
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turnId": "01a28367-0b6d-7e41-a072-349060c48520",
+       "item": {
+        "type": "custom_tool_call",
+        "id": "ctc_2",
+        "status": "completed",
+        "call_id": "call_2",
+        "name": "exec",
+        "input": "text(await tools.exec_command({cmd:\"echo file2 > file2\"}))\n",
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28367-0b6d-7e41-a072-349060c48520"
+        }
+       }
+      },
+      "emittedAtMs": 1797500898330
+     },
+     "t": 0.385
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponse/completed",
+      "params": {
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turnId": "01a28367-0b6d-7e41-a072-349060c48520",
+       "responseId": "resp_probe_2",
+       "usage": {
+        "totalTokens": 15,
+        "inputTokens": 10,
+        "cachedInputTokens": 0,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 5,
+        "reasoningOutputTokens": 0
+       },
+       "usageMetadata": {
+        "amount": null,
+        "metadata": {
+         "input_tokens": 10,
+         "input_tokens_details": {
+          "cached_tokens": 0
+         },
+         "output_tokens": 5,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 15
+        }
+       }
+      },
+      "emittedAtMs": 1797500898330
+     },
+     "t": 0.385
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/started",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-43da762f-b99a-473c-b015-328c4fb74200",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'echo file2 > file2'",
+        "cwd": "/project",
+        "processId": "37632",
+        "source": "unifiedExecStartup",
+        "status": "inProgress",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "echo file2 > file2"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": null,
+        "durationMs": null,
+        "startedAtMs": 1797500898354,
+        "completedAtMs": null
+       },
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turnId": "01a28367-0b6d-7e41-a072-349060c48520",
+       "startedAtMs": 1797500898354
+      },
+      "emittedAtMs": 1797500898354
+     },
+     "t": 0.409
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/completed",
+      "params": {
+       "item": {
+        "type": "commandExecution",
+        "id": "exec-43da762f-b99a-473c-b015-328c4fb74200",
+        "pluginId": null,
+        "scriptPath": null,
+        "command": "/bin/bash -lc 'echo file2 > file2'",
+        "cwd": "/project",
+        "processId": "37632",
+        "source": "unifiedExecStartup",
+        "status": "completed",
+        "commandActions": [
+         {
+          "type": "unknown",
+          "command": "echo file2 > file2"
+         }
+        ],
+        "aggregatedOutput": null,
+        "exitCode": 0,
+        "durationMs": 0,
+        "startedAtMs": 1797500898354,
+        "completedAtMs": 1797500898354
+       },
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turnId": "01a28367-0b6d-7e41-a072-349060c48520",
+       "contentTokenCount": null,
+       "completedAtMs": 1797500898354
+      },
+      "emittedAtMs": 1797500898356
+     },
+     "t": 0.411
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turnId": "01a28367-0b6d-7e41-a072-349060c48520",
+       "item": {
+        "type": "custom_tool_call_output",
+        "id": "ctco_01a28367-0c38-76c2-972d-20791836c355",
+        "call_id": "call_2",
+        "output": [
+         {
+          "type": "input_text",
+          "text": "Script completed\nWall time 0.0 seconds\nOutput:\n"
+         },
+         {
+          "type": "input_text",
+          "text": "{\"chunk_id\":\"9e1c41\",\"wall_time_seconds\":0.000023767,\"exit_code\":0,\"original_token_count\":0,\"output\":\"\"}"
+         }
+        ],
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28367-0b6d-7e41-a072-349060c48520",
+         "create_time": 1797500898.3609083
+        }
+       }
+      },
+      "emittedAtMs": 1797500898362
+     },
+     "t": 0.417
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/started",
+      "params": {
+       "item": {
+        "type": "agentMessage",
+        "moderation": null,
+        "id": "msg_3",
+        "text": "third answer",
+        "phase": "final_answer",
+        "memoryCitation": null,
+        "delivery": null,
+        "questions": null,
+        "startedAtMs": 1797500898380,
+        "completedAtMs": null
+       },
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turnId": "01a28367-0b6d-7e41-a072-349060c48520",
+       "startedAtMs": 1797500898380
+      },
+      "emittedAtMs": 1797500898380
+     },
+     "t": 0.435
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "item/completed",
+      "params": {
+       "item": {
+        "type": "agentMessage",
+        "moderation": null,
+        "id": "msg_3",
+        "text": "third answer",
+        "phase": "final_answer",
+        "memoryCitation": null,
+        "delivery": null,
+        "questions": null,
+        "startedAtMs": 1797500898380,
+        "completedAtMs": 1797500898380
+       },
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turnId": "01a28367-0b6d-7e41-a072-349060c48520",
+       "contentTokenCount": null,
+       "completedAtMs": 1797500898380
+      },
+      "emittedAtMs": 1797500898382
+     },
+     "t": 0.437
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turnId": "01a28367-0b6d-7e41-a072-349060c48520",
+       "item": {
+        "type": "message",
+        "status": "completed",
+        "id": "msg_3",
+        "role": "assistant",
+        "content": [
+         {
+          "type": "output_text",
+          "text": "third answer",
+          "annotations": []
+         }
+        ],
+        "phase": "final_answer",
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28367-0b6d-7e41-a072-349060c48520",
+         "content_item_kinds": [
+          "unknown"
+         ]
+        }
+       }
+      },
+      "emittedAtMs": 1797500898384
+     },
+     "t": 0.439
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponse/completed",
+      "params": {
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turnId": "01a28367-0b6d-7e41-a072-349060c48520",
+       "responseId": "resp_probe_3",
+       "usage": {
+        "totalTokens": 15,
+        "inputTokens": 10,
+        "cachedInputTokens": 0,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 5,
+        "reasoningOutputTokens": 0
+       },
+       "usageMetadata": {
+        "amount": null,
+        "metadata": {
+         "input_tokens": 10,
+         "input_tokens_details": {
+          "cached_tokens": 0
+         },
+         "output_tokens": 5,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 15
+        }
+       }
+      },
+      "emittedAtMs": 1797500898384
+     },
+     "t": 0.439
+    },
+    {
+     "direction": "send",
+     "message": {
+      "id": 4,
+      "method": "turn/interrupt",
+      "params": {
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turnId": "01a28367-0b6d-7e41-a072-349060c48520"
+      }
+     },
+     "t": 0.439
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "rawResponseItem/completed",
+      "params": {
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turnId": "01a28367-0b6d-7e41-a072-349060c48520",
+       "item": {
+        "type": "message",
+        "id": "msg_01a28367-0c54-7953-8a7e-c33857c2461f",
+        "role": "user",
+        "content": [
+         {
+          "type": "input_text",
+          "text": "<turn_aborted>\nThe user interrupted the previous turn on purpose. Any running unified exec processes may still be running in the background. If any tools/commands were aborted, they may have partially executed.\n</turn_aborted>"
+         }
+        ],
+        "internal_chat_message_metadata_passthrough": {
+         "turn_id": "01a28367-0b6d-7e41-a072-349060c48520",
+         "create_time": 1797500898.3889887,
+         "content_item_kinds": [
+          "generic.turn_aborted"
+         ],
+         "content_item_metadata": [
+          {
+           "provenance": {
+            "type": "harness",
+            "hook": false
+           }
+          }
+         ]
+        }
+       }
+      },
+      "emittedAtMs": 1797500898390
+     },
+     "t": 0.445
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/readState/changed",
+      "params": {
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "readState": {
+        "firstUnread": {
+         "type": "turn",
+         "turnId": "01a28367-0b6d-7e41-a072-349060c48520"
+        },
+        "revision": "e63b48d9-3214-4d12-ad49-ad323a7567f7"
+       }
+      },
+      "emittedAtMs": 1797500898397
+     },
+     "t": 0.452
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "id": 4,
+      "result": {}
+     },
+     "t": 0.452
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "thread/status/changed",
+      "params": {
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "status": {
+        "type": "idle"
+       }
+      },
+      "emittedAtMs": 1797500898397
+     },
+     "t": 0.452
+    },
+    {
+     "direction": "receive",
+     "message": {
+      "method": "turn/completed",
+      "params": {
+       "threadId": "01a28367-0b59-75c2-a139-1a6ff00e0079",
+       "turn": {
+        "id": "01a28367-0b6d-7e41-a072-349060c48520",
+        "clientTurnId": null,
+        "rootTurnId": "01a28367-0b6d-7e41-a072-349060c48520",
+        "items": [],
+        "itemsView": "notLoaded",
+        "status": "interrupted",
+        "error": null,
+        "startedAt": 1797500898,
+        "completedAt": 1797500898,
+        "durationMs": 232
+       }
+      },
+      "emittedAtMs": 1797500898397
+     },
+     "t": 0.452
+    }
+   ]
+  }
+ }
+}

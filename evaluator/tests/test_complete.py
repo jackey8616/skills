@@ -464,7 +464,7 @@ class FakeApp:
                  'enabled': True, 'description': name} for name in ('imagegen', 'skill-creator')]}]}
         return {}
 
-    def turn(self, thread, prompt):
+    def turn(self, thread, prompt, limit=None):
         FakeApp.started[-1].update(prompt=prompt, hidden=hidden_in(self.cwd) + hidden_in(self.cwd.parent))
         fix(self.cwd)
         return {'id': 'turn'}

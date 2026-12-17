@@ -35,6 +35,11 @@ class AppServer:
         self.requests = set()
         self.workers = []
         self.next_id = 0
+        # Each turn's limit (turn_limit.TurnLimit), fed every message received,
+        # and each turn/interrupt the evaluator sent: its request id, to the
+        # thread and turn it stops.
+        self.watchers = []
+        self.interrupts = {}
         self.failure = None
         self.closing = False
         output.mkdir(parents=True, exist_ok=False)
@@ -95,15 +100,25 @@ class AppServer:
                 self._fail(ProtocolError('Codex app-server input closed'))
                 raise self.failure from exc
 
-    def request(self, method, params):
+    def _post(self, method, params, stops=None):
+        """Send a request and return its id and its reply's future, unawaited.
+        stops: for a turn/interrupt, the (thread, turn) it stops, kept before
+        it is sent, so its reply is read knowing it."""
         with self.condition:
             self._check()
             self.next_id += 1
             request_id = self.next_id
             future = concurrent.futures.Future()
             self.pending[request_id] = future
+            if stops:
+                self.interrupts[request_id] = stops
+        self._send({'id': request_id, 'method': method, 'params': params})
+        return request_id, future
+
+    def request(self, method, params):
+        request_id = None
         try:
-            self._send({'id': request_id, 'method': method, 'params': params})
+            request_id, future = self._post(method, params)
             try:
                 return future.result(timeout=self.remaining())
             except concurrent.futures.TimeoutError as exc:
@@ -129,7 +144,19 @@ class AppServer:
             raise failure
         return result
 
-    def turn(self, thread_id, prompt):
+    def turn(self, thread_id, prompt, limit=None):
+        """Run one turn of thread_id to its end, its turn/completed's turn.
+
+        With a limit (turn_limit.TurnLimit), the limit watches every message
+        received while the turn goes, and once it says the turn is due to stop,
+        the turn is sent one turn/interrupt. A turn stopped that way may end
+        `interrupted`; any other turn that doesn't end `completed`, with no
+        error, fails the run, as before. A turn/interrupt that reaches a turn
+        that had already completed gets an error reply, which doesn't fail the
+        run either (_read)."""
+        if limit is not None:
+            with self.condition:
+                self.watchers.append(limit)
         result = self.request('turn/start', {'threadId': thread_id,
             'input': [{'type': 'text', 'text': prompt, 'text_elements': []}]})
         turn_id = result.get('turn', {}).get('id')
@@ -137,23 +164,42 @@ class AppServer:
             failure = ProtocolError('turn/start returned no turn identity')
             self._fail(failure)
             raise failure
-        with self.condition:
-            while True:
+        interrupt = None
+        while True:
+            with self.condition:
                 self._check()
-                matching = [p for method, p in self.notifications if method == 'turn/completed'
-                            and p.get('threadId') == thread_id and p.get('turn', {}).get('id') == turn_id]
-                if matching:
-                    if len(matching) != 1:
-                        failure = ProtocolError('Duplicate turn completion')
-                        self._fail(failure)
-                        raise failure
-                    completed = matching[0]['turn']
-                    if completed.get('status') != 'completed' or completed.get('error'):
-                        failure = ProtocolError('Codex turn did not complete successfully: ' + json.dumps(completed))
-                        self._fail(failure)
-                        raise failure
-                    return completed
-                self.condition.wait(timeout=self.remaining())
+                if limit is None or interrupt is not None or not limit.due:
+                    matching = [p for method, p in self.notifications if method == 'turn/completed'
+                                and p.get('threadId') == thread_id and p.get('turn', {}).get('id') == turn_id]
+                    if matching:
+                        if len(matching) != 1:
+                            failure = ProtocolError('Duplicate turn completion')
+                            self._fail(failure)
+                            raise failure
+                        completed = matching[0]['turn']
+                        stopped = interrupt is not None and completed.get('status') == 'interrupted'
+                        if (completed.get('status') != 'completed' and not stopped) or completed.get('error'):
+                            failure = ProtocolError('Codex turn did not complete successfully: ' + json.dumps(completed))
+                            self._fail(failure)
+                            raise failure
+                        if interrupt is None:
+                            return completed
+                    else:
+                        self.condition.wait(timeout=self.remaining())
+                        continue
+            if interrupt is None:
+                # Sent outside the condition: _send takes the write lock first.
+                _, interrupt = self._post('turn/interrupt', {'threadId': thread_id, 'turnId': turn_id},
+                                          (thread_id, turn_id))
+                continue
+            # The interrupt's own reply, before the turn is handed back.
+            try:
+                interrupt.result(timeout=self.remaining())
+            except concurrent.futures.TimeoutError as exc:
+                failure = TimeoutError('Codex app-server request deadline exceeded: turn/interrupt')
+                self._fail(failure)
+                raise failure from exc
+            return completed
 
     def _tool(self, message):
         try:
@@ -199,7 +245,10 @@ class AppServer:
                         future = self.pending.get(message['id'])
                         if future is None or future.done():
                             raise ProtocolError('Unmatched or repeated app-server response')
-                        if 'error' in message:
+                        if 'error' in message and self._finished(message['id']):
+                            # A turn/interrupt that reached a turn already completed.
+                            future.set_result({'error': message['error']})
+                        elif 'error' in message:
                             self._fail(ProtocolError(json.dumps(message['error'])))
                         elif 'result' in message:
                             future.set_result(message['result'])
@@ -209,12 +258,21 @@ class AppServer:
                         self.notifications.append((message['method'], message.get('params', {})))
                     else:
                         raise ProtocolError('Unrecognized app-server message')
+                    for watcher in self.watchers:
+                        watcher.observe(message)
                     self.condition.notify_all()
             if not self.closing:
                 raise ProtocolError('Codex app-server exited before transport shutdown')
         except BaseException as exc:
             if not self.closing:
                 self._fail(exc)
+
+    def _finished(self, request_id):
+        """Whether request_id is a turn/interrupt whose turn had completed."""
+        stopped = self.interrupts.get(request_id)
+        return stopped is not None and any(
+            method == 'turn/completed' and p.get('threadId') == stopped[0]
+            and p.get('turn', {}).get('id') == stopped[1] for method, p in self.notifications)
 
     def close(self):
         with self.condition:

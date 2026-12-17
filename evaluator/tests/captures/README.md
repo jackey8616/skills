@@ -58,6 +58,38 @@ regrade tests add explicitly synthetic child response boundaries, then move
 them to the root, to check both sides of the original limit. No fixture variant
 is represented as a live evaluation.
 
+`codex-app-interrupt.json` records an offline codex-cli 0.177.1 probe on
+2026-12-17 of the app-server's answer to `turn/interrupt` (#167), with no real
+model: `codex_interrupt_probe.py`, beside it, ran `codex app-server --stdio`
+against a local stand-in Responses endpoint, `CODEX_HOME` a fresh directory
+whose `config.toml` named that endpoint as the model provider, and wrote this
+file. Each stand-in response is an `exec` cell whose one `exec_command` writes
+a file, or a final answer; the run enables Codex's code mode, which a real
+model gets from its catalog entry, and runs with `danger-full-access`, as this
+Linux container has no sandbox. The scenarios: an interrupt sent once the 2nd
+response's call has its output, while the 3rd model request is in flight
+(`in-flight`); while a command of the 3rd response's call runs
+(`operation-running`); to a turn that already completed (`after-completed`);
+at a Stop hook's `blocked` completion of the first final answer (`stop-hook`);
+at the output of a cell that yielded while its command ran (`yielded`, with
+`yielded-no-interrupt`, the same cell left to run, for comparison); and once a
+3rd response, a final answer, completed (`next-completes`). What 0.177.1 did:
+it replied `{}` and ended the turn `interrupted`, with no error, after a
+`<turn_aborted>` user message; it sent no further model request; a command
+already running ran on, its `item/completed` after the turn's end, and its
+cell's output was `aborted by user`; the yielded cell started no further
+command; after a Stop hook's block, the hook's prompt and `hookPrompt` item
+still came, then the turn ended `interrupted`; to a completed turn it replied
+with error -32600, "no active turn to interrupt". Each scenario keeps its
+plan, its trigger, the files the project held after it, how many model
+requests reached the endpoint, and the wire from `turn/start` on, each record
+with its time in seconds. Reduction removes setup notices, token-usage and
+streaming notifications, the turn's opening context messages (Codex's
+instructions and the prompt) and the initialize and thread/start exchange;
+the project and Codex home are renamed `/project` and `/codex-home`; nothing
+else is changed. `test_turn_limit.py` checks that its stand-in app-server
+sends, after a `turn/interrupt`, what each scenario recorded.
+
 `codex-app-questions.json` contains the actual call, native message start and
 completion, and tool result for `request_user_input_async` in the 2026-12-03
 `setup-annotation-guard/asks-once-with-counts` execution. The native message has

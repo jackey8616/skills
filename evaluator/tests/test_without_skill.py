@@ -112,7 +112,7 @@ class App:
                  'enabled': True, 'description': name} for name in ('imagegen', 'skill-creator')]}]}
         return {}
 
-    def turn(self, thread, prompt):
+    def turn(self, thread, prompt, limit=None):
         App.turns.append(thread)
         turn = {'id': f'turn-{len(App.turns)}'}
         if thread == 'thread-1':
