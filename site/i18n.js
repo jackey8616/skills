@@ -38,9 +38,9 @@ const STRINGS = {
     "rate.complete-with": "Complete rate with the skill",
     "lede.complete": "Runs that reached the case's outcome, of the runs that didn't error, on each side: with the skill, " +
       "sent the prompt a user of the skill types, and without it, sent the same request in plain words with no skill " +
-      "loaded; and the gap, with minus without, in percentage points. A skill's gap is the mean of its cases' gaps, " +
-      "each case weighted alike, over the cases with a run that didn't error on both sides, and says how many of its " +
-      "cases those were; with none, it has no gap. Only cases with an outcome check have one. A " +
+      "loaded; and the gap, with minus without, in percentage points. A skill's gap is the mean of the gaps of its " +
+      "cases that aren't controls, each case weighted alike, over those with a run that didn't error on both sides, and " +
+      "says how many of them those were; with none, it has no gap. Only cases with an outcome check have one. A " +
       "benchmark run recorded before the sides were measured ran without the skill alone: its with-skill side and gap " +
       "are not measured.",
     "side.with": "With the skill",
@@ -75,6 +75,9 @@ const STRINGS = {
     "table.runIdCli": "Run ID · CLI version",
     "table.runId": (id, cli) => `#${id} · ${cli}`,
     "table.allCases": "All cases",
+    "table.controls": "Controls",
+    "chip.control": "control",
+    "control.falseAlarms": (n, of) => `${n} of ${of} false alarm${of === 1 ? "" : "s"}`,
     "table.none": "None recorded.",
     "section.at": (title, commit) => `${title} @ ${commit}`,
     "version.label": "Skills version",
@@ -181,8 +184,8 @@ const STRINGS = {
     "rate.complete-without": "完成率（不載入 skill）",
     "rate.complete-with": "完成率（載入 skill）",
     "lede.complete": "兩側各自達成 case 結果的 run 占未出錯 run 的比例：載入 skill 時送出 skill 使用者會輸入的提示，" +
-      "不載入 skill 時以白話送出同樣的要求；以及差距，載入減不載入，單位為百分點。一個 skill 的差距是其 case 差距的平均，" +
-      "每個 case 權重相同，只計兩側都有未出錯 run 的 case，並註明是幾個 case 中的幾個；一個都沒有則不算差距。只有具備 outcome check 的 case " +
+      "不載入 skill 時以白話送出同樣的要求；以及差距，載入減不載入，單位為百分點。一個 skill 的差距是其非對照 case 差距的平均，" +
+      "每個 case 權重相同，只計其中兩側都有未出錯 run 的 case，並註明是幾個 case 中的幾個；一個都沒有則不算差距。只有具備 outcome check 的 case " +
       "才有完成率。分兩側量測之前記錄的 benchmark run 只跑了不載入 skill 的一側：其載入 skill 的一側與差距顯示為未量測。",
     "side.with": "載入 skill",
     "side.without": "不載入 skill",
@@ -214,6 +217,9 @@ const STRINGS = {
     "table.runIdCli": "Run 編號 · CLI 版本",
     "table.runId": (id, cli) => `#${id} · ${cli}`,
     "table.allCases": "所有 case",
+    "table.controls": "對照組",
+    "chip.control": "對照",
+    "control.falseAlarms": (n, of) => `${of}\u00a0次中誤報 ${n}\u00a0次`,
     "table.none": "沒有紀錄。",
     "section.at": (title, commit) => `${title} @ ${commit}`,
     "version.label": "Skills 版本",

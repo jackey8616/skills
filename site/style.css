@@ -188,6 +188,8 @@ thead th { font-weight: 600; }
 /* All cases: its label in bold, a size above the case names. */
 .rates tr.skill > th { font-weight: 700; font-size: 1.07em; }
 .rates tr.case th { padding-left: 24px; font-weight: normal; }
+/* Controls: a skill's controls pooled, under All cases, its label as All cases' is set. */
+.rates tr.case.controls > th { padding-left: 10px; font-weight: 600; }
 .fig b { font-size: 1.05em; }
 .fig.none { color: var(--text-secondary); }
 

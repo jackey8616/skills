@@ -45,8 +45,10 @@ Codex (`--vendor codex`), bench.py:
      the tokens and duration of every run, both sides' included, and the
      --concurrency it ran with; a
      `complete_results` row per side of each case with an outcome check, its
-     `arm` `without` or `with`, its runs, how many reached the outcome and
-     how many errored; a `follow_results` row per case, its runs, passes, errors and
+     `arm` `without` or `with`, its runs, how many reached the outcome, how
+     many errored, and `control`: 1 for a control, a case whose post-check.sh
+     says `# a control case:` at the recorded skills tree, 0 for any other,
+     one that states no kind among them (docs/writing-cases.md); a `follow_results` row per case, its runs, passes, errors and
      score; and a `graders` row per grader of each case, how many runs it
      passed in.
 
@@ -54,10 +56,12 @@ Codex (`--vendor codex`), bench.py:
 writes nothing to the database: a benchmark run holds both rates.
 
 Existing databases need the explicit offline `python3 bench/migrate.py` migration
-before recording. It adds the skills_hash and concurrency columns a database
-lacks and backfills local skills tree IDs without running evaluators; a past
-run's concurrency stays NULL, as nothing recorded it. New databases include
-skills_hash and concurrency from creation.
+before recording. It adds the skills_hash and concurrency columns and
+complete_results' control column a database lacks, backfills local skills
+tree IDs, and marks each complete_results row a control or not from its
+run's skills tree, without running evaluators; a past run's concurrency
+stays NULL, as nothing recorded it, and so does the control of a row whose
+tree isn't in the clone. New databases include all three from creation.
 
 An evaluator exiting 1 (a run failed or missed) or 2 (a run it couldn't judge)
 has finished: what its report.json holds is recorded. A case missing from
@@ -147,6 +151,7 @@ CREATE TABLE IF NOT EXISTS complete_results (
   duration_seconds REAL,
   usage_runs INTEGER NOT NULL,
   timed_runs INTEGER NOT NULL,
+  control INTEGER,
   PRIMARY KEY (benchmark_run_id, skill, case_name, arm)
 );
 CREATE TABLE IF NOT EXISTS follow_results (
@@ -210,7 +215,8 @@ def check_database(db):
     con = sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)
     try:
         columns = {r[1] for r in con.execute("PRAGMA table_info(benchmark_runs)")}
-        if columns and not {"skills_hash", "concurrency"} <= columns:
+        results = {r[1] for r in con.execute("PRAGMA table_info(complete_results)")}
+        if (columns and not {"skills_hash", "concurrency"} <= columns) or (results and "control" not in results):
             raise ValueError("database needs an explicit migration: python3 bench/migrate.py --db " + str(db))
     finally:
         con.close()
@@ -234,6 +240,42 @@ def skills_hash(commit):
     result = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", ref],
                             env=env, capture_output=True, text=True)
     return result.stdout.strip() if result.returncode == 0 else None
+
+
+# check-evals.py, beside bench/, holds the one reading of a case's statement
+# of its kind. Found from this file, so a test that points ROOT at another
+# repo still reads it.
+CHECK_EVALS = Path(__file__).resolve().parent.parent / "check-evals.py"
+
+
+def _check_evals():
+    spec = importlib.util.spec_from_file_location("check_evals", CHECK_EVALS)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def controls(tree, cases):
+    """{(skill, case): 1 or 0} for each case of `cases`, read from the
+    skills tree `tree` (a skills_hash) in the local Git objects: 1 when the
+    case's post-check.sh says it is a control, `# a control case:` and no
+    other kind, 0 when it doesn't, or can't be read there. None when the tree
+    itself isn't in the clone. Nothing is fetched, as in skills_hash()."""
+    if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", str(tree)):
+        return None
+    env = {**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_NO_REPLACE_OBJECTS": "1"}
+    kind = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-t", tree], env=env, capture_output=True, text=True)
+    if kind.returncode or kind.stdout.strip() != "tree":
+        return None
+    is_control = _check_evals().is_control
+    out = {}
+    for skill, case in cases:
+        blob = subprocess.run(["git", "-C", str(ROOT), "cat-file", "blob",
+                               f"{tree}:{skill}/tests/evals/{case}/post-check.sh"],
+                              env=env, capture_output=True)
+        text = blob.stdout.decode("utf-8", "replace") if blob.returncode == 0 else ""
+        out[(skill, case)] = int(is_control(text))
+    return out
 
 
 def git(*args):
@@ -475,6 +517,9 @@ def write_benchmark_run(db, *, started_at, vendor, model, cli_version, commit, p
     digest = skills_hash(commit)
     if digest is None:
         raise ValueError("the benchmark run's skills tree is unavailable locally")
+    # Each row's control, read from the tree just recorded, as migrate.py
+    # reads a past run's.
+    control = controls(digest, sorted({(r[0], r[1]) for r in complete})) or {}
     con = connect(db)
     try:
         with con:
@@ -489,8 +534,9 @@ def write_benchmark_run(db, *, started_at, vendor, model, cli_version, commit, p
             bid = cur.lastrowid
             con.executemany(
                 "INSERT INTO complete_results (benchmark_run_id, skill, case_name, arm, runs, reached, errors,"
-                " input_tokens, cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [(bid, *r) for r in complete])
+                " input_tokens, cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs, control)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [(bid, *r, control.get((r[0], r[1]), 0)) for r in complete])
             con.executemany(
                 "INSERT INTO follow_results (benchmark_run_id, skill, case_name, runs, passes, errors, score, input_tokens,"
                 " cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs)"

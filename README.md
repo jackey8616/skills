@@ -116,6 +116,23 @@ The benchmark recorder refuses an old schema before any billed work and names th
 migration command; it does not migrate automatically. The dashboard can also display
 an unmigrated database using its legacy commit groups.
 
+Migration also adds `control` to each complete rate row: 1 for a control, a case whose
+`post-check.sh` says `# a control case:` ([docs/writing-cases.md](docs/writing-cases.md)),
+0 for any other. It reads each row's case from its run's own skills tree, by
+`skills_hash`, in the local Git objects, so a run keeps its controls marked whatever
+later commits do to its cases; a row whose run has no skills hash, or whose tree isn't
+in the clone, stays empty until a later migration finds the tree. `bench.py` marks the
+rows it records the same way, from the tree it ran. A row with no mark is not a control.
+
+The dashboard keeps a skill's controls out of its gap, its All cases row, its summary
+line and its card's complete rate points: a control's right outcome needs no skill, so
+both sides reach it, and averaging it in would about halve the gap. It shows them apart:
+a Controls row right after All cases, each side's rate over the controls pooled and its
+false alarms, the runs that missed a control of those that didn't error, with no gap;
+and after the other cases, each control's own row, marked `control`. A skills version
+whose outcome cases are all controls shows its All cases row and summary line as not
+measured. The follow rate counts controls as any case.
+
 </details>
 
 Record a run from the repo root, with a clean working tree:
