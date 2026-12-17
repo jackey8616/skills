@@ -7,6 +7,8 @@ from pathlib import Path
 
 import yaml
 
+from . import retired
+
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -23,6 +25,14 @@ def manifest(root):
                                       'mode': p.lstat().st_mode & 0o777,
                                       'link': str(p.readlink()) if p.is_symlink() else None}
             for p in sorted(root.rglob('*')) if p.is_file()}
+
+
+def content(root):
+    """manifest(root) without __pycache__/, the bytecode Python writes
+    beside a module it imports: derived from the files beside it and
+    ignored by git, so running a skill's scripts or tests, or a case's,
+    leaves the identity of its content as it was."""
+    return {k: v for k, v in manifest(root).items() if '__pycache__' not in Path(k).parts}
 
 
 def js_number(value):
@@ -81,15 +91,17 @@ def load_case(path, repo):
     # and the prompt the complete rate sends it, the user's request in plain words.
     # It takes both: a post-check.sh alone is only claude plugin eval's own
     # check after a run, written for a run with the skill, as a few cases
-    # outside review-loop have.
+    # outside review-loop have. One its skill's complete-rate-retired.txt
+    # lists keeps both, as measured, and the complete rate leaves it out.
     post_check = path / 'post-check.sh'
     baseline = path / 'baseline-prompt.md'
     return {'id': f'{skill.name}/{path.name}', 'path': path, 'skill': skill,
             'plugins': plugins, 'meta': meta, 'settings': settings,
-            'prompt': prompt, 'graders': graders, 'identity': identity(manifest(path)),
+            'prompt': prompt, 'graders': graders, 'identity': identity(content(path)),
             'post_check': post_check if post_check.is_file() and baseline.is_file() else None,
             'baseline_prompt': baseline.read_text().strip() if baseline.is_file() else None,
-            'skills': {p.name: identity({k: v for k, v in manifest(p).items()
+            'retired': retired.read(path.parent)[0].get(path.name),
+            'skills': {p.name: identity({k: v for k, v in content(p).items()
                                         if not k.startswith('tests/')}) for p in plugins}}
 
 

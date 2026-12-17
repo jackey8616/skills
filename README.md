@@ -165,13 +165,14 @@ It prints how many billed runs it will make and asks once. Then commit `site/ben
 - `--only complete-rate` or `--only follow-rate` runs one evaluator and records nothing.
 - The follow rate's LLM graders are judged by the same vendor: `claude plugin eval`'s own judge for Claude Code; for Codex, the judge model `pins.py` pins, through your `codex` sign-in.
 
-**Complete rate, in detail.** Each case with an outcome check (a `post-check.sh` with a `baseline-prompt.md` beside it) runs on two sides, as many runs each:
+**Complete rate, in detail.** Each case with an outcome check (a `post-check.sh` with a `baseline-prompt.md` beside it) that its skill hasn't retired runs on two sides, as many runs each:
 
 - Without the skill: sent the baseline prompt, the task as a user who never heard of the skill would ask it. No skill or hook loaded, and nothing installed on the machine within reach.
 - With the skill: sent the case's `prompt.md`, as a user of the skill types it, with the case's skills and their hooks loaded and nothing else.
 - On both, the same outcome check runs on a copy of the run's final tree: reached, missed or unable.
 - The gap: each case's rate with the skill minus its rate without it; over several cases, the mean of those, over the cases both sides scored.
 - [writing-cases.md](docs/writing-cases.md) has both files.
+- A retired case: one its skill's `tests/evals/complete-rate-retired.txt` lists, as `<case>: <why>`, once it reached its outcome in every run without the skill and so measures nothing. It keeps its files as they were measured, and stays a follow rate case. [docs/complete-rate-calibration.md](docs/complete-rate-calibration.md) is the record of the cases #158 retired and replaced.
 
 **Follow rate, in detail.** Every case runs with its skill and hooks, is sent its `prompt.md`, and is graded by its graders. No outcome check runs.
 
@@ -233,7 +234,7 @@ python3 evaluator/follow_rate_evaluator.py --vendor codex --catalog
 python3 evaluator/complete_rate_evaluator.py --catalog
 ```
 
-The follow rate lists every case; the complete rate lists only cases with an outcome check, each on both sides. A catalog exits 0 and prints its report as JSON on its last line.
+The follow rate lists every case; the complete rate lists only cases with an outcome check its skill hasn't retired, each on both sides. A catalog exits 0 and prints its report as JSON on its last line.
 
 ### 3. Run (billed)
 

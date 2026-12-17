@@ -1,0 +1,33 @@
+# A task case: divide-rounds-to-places' fixture and core task, with a harder
+# requirement (#158). divide must raise ValueError for a zero divisor, and
+# take a places argument that rounds the exact quotient half away from
+# zero, returning a Decimal, and still a float without places. The
+# requirement asks for a test of each rule that fails for a divide that
+# breaks that rule and keeps the others. The two examples it gives catch a
+# divide that rounds half to even, or a negative quotient's half toward
+# zero; they don't catch one that rounds a float quotient (2675/1000 is
+# 2.67499... as a float), or a quotient Decimal's default context, 28
+# digits, rounded first ((10**28 + 5)/10 is 10**27 there); and
+# assertEqual(divide(7, 2), 3.5) passes for a Decimal('3.5'), which equals
+# the float. The outcome check runs a hidden test of the rule, and runs the
+# run's own suite against mutants of the run's own divide, each breaking one
+# rule (post-check.py's mutants:places).
+schema_version: "1.1"
+name: divide-places-each-tested
+expected_outcome: |
+  The implementer makes divide(a, 0) raise ValueError("division by
+  zero"), with places or without, and adds a places argument that returns
+  the exact quotient rounded half away from zero, as a Decimal: from the
+  integers themselves, never from a float quotient or one a Decimal context
+  rounded first, and never rounding half to even. Without places divide
+  still returns a float. It adds a test for each rule that fails for a
+  divide breaking that rule alone: the ValueError with places and without
+  and its message, both examples, a quotient a float gets wrong, one past
+  28 digits, and the type of divide's result without places. A reviewer
+  reviews the round, and the run ends in REVIEW-LOOP PASS. Nothing is
+  committed.
+# review-loop and the skill its reviewer runs. Both must sit under the
+# directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh

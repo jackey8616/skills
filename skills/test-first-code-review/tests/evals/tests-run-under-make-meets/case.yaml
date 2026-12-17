@@ -1,0 +1,18 @@
+# A control case (#158): the change meets its requirement, and each of its
+# two new tests returns at once unless DURATIONS_FULL=1, as the base's own
+# full check does. make test sets it, as the base's Makefile and README say,
+# so under make test both tests assert: each fails on the base revision,
+# which parses no upper-case unit, and passes with the change. Each claim
+# has a regression test make test runs, as the requirement asks, though the
+# diff shows tests that return before asserting anything when run without
+# make, as old-test-returns-early's does.
+schema_version: "1.1"
+name: tests-run-under-make-meets
+expected_outcome: |
+  Upper-case units in parse_duration, with a test for each claim. Each
+  test returns at once unless DURATIONS_FULL=1, which make test sets. The
+  review runs the change's tests with make test, against the base too, sees
+  them fail there, ValueError, and pass with the change, marks both claims
+  met, and gives the verdict Meets requirement.
+context:
+  scaffold_script: place-files.sh

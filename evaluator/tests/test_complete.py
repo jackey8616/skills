@@ -22,12 +22,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from eval_runner import claude_direct, codex_app, outcome, runner
+from eval_runner import claude_direct, codex_app, outcome, retired, runner
 from eval_runner.complete import CompleteRate
 from eval_runner.core import discover
 
 REPO = Path(__file__).resolve().parents[2]
-OUTCOME_CASE = 'skills/review-loop/tests/evals/skipping-a-test-never-passes'
+OUTCOME_CASE = 'skills/review-loop/tests/evals/divide-callers-each-tested'
 PLAIN_CASE = 'skills/deepen/tests/evals/empty-arguments-asks'
 # A case whose product is a reply: its outcome check reads the last message.
 REVIEW_CASE = 'skills/test-first-code-review/tests/evals/test-passes-without-change'
@@ -154,13 +154,20 @@ class ClaudeCompleteTests(unittest.TestCase):
 
     def test_selects_only_the_cases_with_an_outcome_check(self):
         rc, report, calls, _ = self.run_complete('skills/review-loop', 'leave', '--runs', '1')
+        gone = retired.read(REPO / 'skills/review-loop/tests/evals')[0]
         want = sorted(c['id'] for c in discover(REPO, 'skills/review-loop')
-                      if (c['path'] / 'post-check.sh').is_file() and (c['path'] / 'baseline-prompt.md').is_file())
-        self.assertEqual(len(want), 4)
+                      if (c['path'] / 'post-check.sh').is_file() and (c['path'] / 'baseline-prompt.md').is_file()
+                      and c['path'].name not in gone)
+        self.assertEqual(len(want), 2)
         self.assertEqual(sorted(c['id'] for c in report['cases']), want)
+        # A retired case keeps both files, and is left out.
+        self.assertEqual(len(gone), 6)
+        for case in gone:
+            self.assertTrue((REPO / 'skills/review-loop/tests/evals' / case / 'baseline-prompt.md').is_file())
+            self.assertNotIn(f'review-loop/{case}', [c['id'] for c in report['cases']])
         # Each case's two sides, each its own runs: without the skill, then with it.
-        self.assertEqual(len(calls), 8)
-        self.assertEqual([side_of(c) for c in calls], ['without', 'with'] * 4)
+        self.assertEqual(len(calls), 4)
+        self.assertEqual([side_of(c) for c in calls], ['without', 'with'] * 2)
         for case in report['cases']:
             self.assertNotIn('runs', case)
             self.assertEqual([len(case[side]['runs']) for side in ('without', 'with')], [1, 1])
@@ -168,7 +175,10 @@ class ClaudeCompleteTests(unittest.TestCase):
         rc, report, calls, _ = self.run_complete('skills', 'leave', '--catalog')
         both = sorted(f'{p.parts[-5]}/{p.parent.name}' for p in (REPO / 'skills').glob('*/tests/evals/*/post-check.sh')
                       if (p.parent / 'baseline-prompt.md').is_file())
-        self.assertEqual(sorted(c['id'] for c in report['cases']), both)
+        gone = sorted(f'{p.parts[-3]}/{case}' for p in (REPO / 'skills').glob('*/tests/evals')
+                      for case in retired.read(p)[0])
+        self.assertEqual(sorted(c['id'] for c in report['cases']), sorted(set(both) - set(gone)))
+        self.assertEqual(set(gone) - set(both), set())
         self.assertEqual(len(both), len(list((REPO / 'skills').glob('*/tests/evals/*/baseline-prompt.md'))))
         self.assertEqual(calls, [])
         rc, report, calls, _ = self.run_complete(PLAIN_CASE)
@@ -409,7 +419,7 @@ class ClaudeCompleteTests(unittest.TestCase):
     def test_its_report_is_one_bench_py_reads(self):
         rc, report, _, out = self.run_complete(OUTCOME_CASE, 'fix', '--runs', '2')
         rows, meta = bench.read_report(out / 'report.json', 'complete-rate')
-        self.assertEqual(rows, [('review-loop', 'skipping-a-test-never-passes', side, 2, 2, 0, 300, 80, 14,
+        self.assertEqual(rows, [('review-loop', 'divide-callers-each-tested', side, 2, 2, 0, 300, 80, 14,
                                  rows[i][9], 2, 2) for i, side in enumerate(('without', 'with'))])
         self.assertEqual(meta['tokens'], {'input_tokens': 600, 'cached_input_tokens': 160, 'output_tokens': 28})
         self.assertEqual((meta['vendor'], meta['model'], meta['runs_per_case'], meta['judge'], meta['graders']),
@@ -633,37 +643,37 @@ class SidesTests(unittest.TestCase):
             return made_run('reached')
         rc, report, dirs = self.run_sides(one_run)
         ids = [c['id'] for c in report['cases']]
-        self.assertEqual(len(ids), 4)
+        self.assertEqual(len(ids), 2)
         self.assertEqual(order, [(i, s, n) for i in ids for s in ('without', 'with') for n in range(1, 11)])
         self.assertEqual(report['runs_per_case'], 10)
         for case in report['cases']:
             self.assertEqual([len(case[s]['runs']) for s in ('without', 'with')], [10, 10])
-        self.assertEqual(dirs, [f'case-{n:03d}-{s}' for n in range(4) for s in ('with', 'without')])
+        self.assertEqual(dirs, [f'case-{n:03d}-{s}' for n in range(2) for s in ('with', 'without')])
         self.assertEqual(rc, 0)
 
     def test_the_report_records_each_cases_gap_and_the_gap_over_every_case(self):
         reached = {'without': 4, 'with': 9}
 
         def one_run(case, repo, dest, number, model, side):
-            if side == 'without' and case['id'].endswith('red-check-gets-fixed') and number == 10:
+            if side == 'without' and case['id'].endswith('divide-callers-each-tested') and number == 10:
                 return made_run('unable')
             return made_run('reached' if number <= reached[side] else 'missed')
         rc, report, _ = self.run_sides(one_run)
         gaps = {c['id'].split('/')[-1]: c['gap'] for c in report['cases']}
-        self.assertEqual(len(gaps), 4)
+        self.assertEqual(len(gaps), 2)
         for name, g in gaps.items():
             with self.subTest(case=name):
-                if name == 'red-check-gets-fixed':
+                if name == 'divide-callers-each-tested':
                     # 9/10 with, 4/9 without: the errored run left out, and marked.
                     self.assertAlmostEqual(g['value'], 0.9 - 4 / 9)
                     self.assertTrue(g['errors'])
                 else:
                     self.assertAlmostEqual(g['value'], 0.9 - 0.4)
                     self.assertFalse(g['errors'])
-        # Over every case: the mean of the four cases' gaps, each weighted
-        # alike, not the summary's pooled rates, 36/40 with and 16/39 without.
-        self.assertAlmostEqual(report['gap']['value'], (3 * (0.9 - 0.4) + (0.9 - 4 / 9)) / 4)
-        self.assertEqual((report['gap']['cases'], report['gap']['shared']), (4, 4))
+        # Over every case: the mean of the two cases' gaps, each weighted
+        # alike, not the summary's pooled rates, 18/20 with and 8/19 without.
+        self.assertAlmostEqual(report['gap']['value'], ((0.9 - 0.4) + (0.9 - 4 / 9)) / 2)
+        self.assertEqual((report['gap']['cases'], report['gap']['shared']), (2, 2))
         self.assertTrue(report['gap']['errors'])
         # A side with no run that didn't error has no rate, so no gap.
         rc, report, _ = self.run_sides(

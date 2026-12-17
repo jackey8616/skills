@@ -36,12 +36,22 @@ exits 1 if any is bad. A case passes when:
 The allowlist, tests/evals/llm-graders.txt, has one line per `llm` grader,
 `<case>/<grader file>: <why it can't be deterministic>`; blank lines and
 lines starting with # are skipped.
+
+The complete rate's retired cases, tests/evals/complete-rate-retired.txt, if
+the skill has one, pass when each line is `<case>: <why>`, no case is listed
+twice, and each names a case of the skill that has an outcome check to
+retire: a post-check.sh with a baseline-prompt.md beside it.
+evaluator/eval_runner/retired.py reads it, for this check and for both the
+complete rate's evaluator and bench/bench.py, which leave those cases out.
 """
 import re
 import sys
 from pathlib import Path
 
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "evaluator"))
+from eval_runner import retired  # noqa: E402
 
 SETTINGS = {"tags", "max_turns", "timeout_seconds", "allowed_tools"}
 RESERVED = {"results", "mocks", "node_modules", "files", "true", "false", "null"}
@@ -196,6 +206,16 @@ def main(argv):
             problems.append(f"{key} is not an llm grader")
     if (evals / ALLOWLIST).is_file():
         print(f"ok|{ALLOWLIST}" if not problems else f"bad|{ALLOWLIST}|{'; '.join(problems)}")
+        bad += bool(problems)
+    gone, problems = retired.read(evals)
+    for case in gone:
+        d = evals / case
+        if case in NOT_CASES or not (d / "case.yaml").is_file():
+            problems.append(f"{case} is not a case of this skill")
+        elif not ((d / "post-check.sh").is_file() and (d / "baseline-prompt.md").is_file()):
+            problems.append(f"{case} has no outcome check to retire")
+    if (evals / retired.FILE).is_file():
+        print(f"ok|{retired.FILE}" if not problems else f"bad|{retired.FILE}|{'; '.join(problems)}")
         bad += bool(problems)
     sys.exit(1 if bad else 0)
 

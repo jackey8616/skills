@@ -1,7 +1,8 @@
-"""The complete rate's evaluator: each case with an outcome check, run on
-both its sides and judged by its outcome check alone: without the skill, no
-skill and no hook loaded, sent its baseline prompt; with the skill, its skill,
-the skills its plugins: list and their hooks loaded, sent its prompt.md."""
+"""The complete rate's evaluator: each case with an outcome check that its
+skill hasn't retired, run on both its sides and judged by its outcome check
+alone: without the skill, no skill and no hook loaded, sent its baseline
+prompt; with the skill, its skill, the skills its plugins: list and their
+hooks loaded, sent its prompt.md."""
 from . import claude_direct, codex_app, outcome
 from .runner import Rate
 
@@ -17,9 +18,10 @@ class CompleteRate(Rate):
         self.description = description
 
     def select(self, cases):
-        """Only the cases with an outcome check: a post-check.sh with a
-        baseline-prompt.md beside it."""
-        return [c for c in cases if c['post_check'] and c['baseline_prompt']]
+        """Only the cases with an outcome check, a post-check.sh with a
+        baseline-prompt.md beside it, that their skill's
+        complete-rate-retired.txt doesn't list."""
+        return [c for c in cases if c['post_check'] and c['baseline_prompt'] and not c['retired']]
 
     def run(self, case, repo, dest, number, model, vendor, side='without'):
         if vendor == 'codex':

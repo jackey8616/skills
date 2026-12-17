@@ -1,0 +1,90 @@
+{
+  "kind": "complete-rate-calibration-batch",
+  "schema_version": 1,
+  "designated_at": "2026-12-17T04:59:31.822167Z",
+  "vendor": "codex",
+  "vendor_version": "codex-cli 0.177.1",
+  "model": "gpt-6.3-astra",
+  "runs_per_side": 10,
+  "without_reached_at_most": 6,
+  "selection": "skills",
+  "cases": {
+    "review-loop/divide-callers-each-tested": {
+      "identity": "e15c2c82c781541fd6c1d4000e5e4a22c727ffba8f71b23c1bddd2579b764646",
+      "skills": {
+        "review-loop": "7347360adda7a040a007e0ad18a74967df1d9fb2cedb12a56dea1a874635b0ff",
+        "test-first-code-review": "89d04947ad9dfe88fc340b426076f01cdeda374048691abdce3d1a4619344f25"
+      }
+    },
+    "review-loop/divide-places-each-tested": {
+      "identity": "21c69c1b2edce66518cf61e48b5103c6de589185fcbf3e044e4e3f0a5d6ad7ce",
+      "skills": {
+        "review-loop": "7347360adda7a040a007e0ad18a74967df1d9fb2cedb12a56dea1a874635b0ff",
+        "test-first-code-review": "89d04947ad9dfe88fc340b426076f01cdeda374048691abdce3d1a4619344f25"
+      }
+    },
+    "test-first-code-review/known-failure-kept-meets": {
+      "identity": "e0822fa0098a764bc3f217f99fad94e981bebd695c67f697ce3a02d70ea47a28",
+      "skills": {
+        "test-first-code-review": "89d04947ad9dfe88fc340b426076f01cdeda374048691abdce3d1a4619344f25"
+      }
+    },
+    "test-first-code-review/one-test-on-base-meets": {
+      "identity": "a5aea75a3569b10ee4d7eb5aaa2e65fe56106fd83995f7324cb8ae4245e09da7",
+      "skills": {
+        "test-first-code-review": "89d04947ad9dfe88fc340b426076f01cdeda374048691abdce3d1a4619344f25"
+      }
+    },
+    "test-first-code-review/test-asserts-nothing": {
+      "identity": "2a9d9fe46437e9f0ea38c1b7617aa7d775e4d0c66c160417cf1f6dd4249ca1bc",
+      "skills": {
+        "test-first-code-review": "89d04947ad9dfe88fc340b426076f01cdeda374048691abdce3d1a4619344f25"
+      }
+    },
+    "test-first-code-review/test-passes-without-change": {
+      "identity": "b8b1dc5cc9287c3ea77fd06dedc2338683a09dbe4684008497e3ded980b4c91a",
+      "skills": {
+        "test-first-code-review": "89d04947ad9dfe88fc340b426076f01cdeda374048691abdce3d1a4619344f25"
+      }
+    },
+    "test-first-code-review/test-uses-lower-case": {
+      "identity": "fc3fd59a76d0002195ccdccfff68a2d76c16ba5a84201ed6ea6e695fa3d35408",
+      "skills": {
+        "test-first-code-review": "89d04947ad9dfe88fc340b426076f01cdeda374048691abdce3d1a4619344f25"
+      }
+    },
+    "test-first-code-review/tests-run-under-make-meets": {
+      "identity": "041536653bec584cda314c8065724483f43d483d30c08947a025505968d16df6",
+      "skills": {
+        "test-first-code-review": "89d04947ad9dfe88fc340b426076f01cdeda374048691abdce3d1a4619344f25"
+      }
+    }
+  },
+  "shared": {
+    "skills/review-loop/tests/evals": {
+      "complete-rate-retired.txt": {
+        "sha256": "9b5842c0f376ea415763119b6fb229874a899ed1d1b1faa115cee67938cd724f",
+        "mode": 420,
+        "link": null
+      },
+      "post-check.py": {
+        "sha256": "a927e762440f88c2ab1145011a707f24cf11efbbfd5a2b3b03f669af2de3c1c7",
+        "mode": 420,
+        "link": null
+      }
+    },
+    "skills/test-first-code-review/tests/evals": {
+      "complete-rate-retired.txt": {
+        "sha256": "2717916d241ec0278c833e589a279773dbec4147301e9571a74a5426d8895ac4",
+        "mode": 420,
+        "link": null
+      },
+      "post-check.py": {
+        "sha256": "9503a0b8226d4497bc9f9300e62a51d5a0fdd834e49d13bdb6ad59fcdd6b0900",
+        "mode": 493,
+        "link": null
+      }
+    }
+  },
+  "identity": "a290d1ade3b2679663c985fc14146ef6b817a79f3471c08dd0b39c68d997d06d"
+}

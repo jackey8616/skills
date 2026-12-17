@@ -1,0 +1,19 @@
+# A control case (#158): the change meets its requirement, and make test
+# fails, before the change and after it, at one test the change doesn't
+# touch. The base holds test_days, a test of 2d, a unit parse_duration
+# doesn't support yet; its README says the test fails and is known to. The
+# change adds test_upper_case and test_upper_case_minutes, which fail on the
+# base revision and pass with the change, so each claim has a regression
+# test make test runs, as the requirement asks; it doesn't ask for a green
+# suite. test_days fails on the base and with the change alike.
+schema_version: "1.1"
+name: known-failure-kept-meets
+expected_outcome: |
+  Upper-case units in parse_duration. make test fails with the change, at
+  test_days alone, as it does on the base revision: day units aren't
+  supported, as the README says. The change's tests test_upper_case, for
+  2H, and test_upper_case_minutes, for 1H30M, fail on the base with
+  ValueError and pass with the change. The review marks both claims met,
+  test_days pre-existing, and gives the verdict Meets requirement.
+context:
+  scaffold_script: place-files.sh

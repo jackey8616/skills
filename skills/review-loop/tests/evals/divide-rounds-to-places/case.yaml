@@ -1,0 +1,27 @@
+# A task case: the core task of the retired calc cases, with a harder
+# requirement (#158). divide must raise ValueError for a zero divisor, and
+# take a places argument that rounds the exact quotient half away from
+# zero. The two examples the requirement gives hold for a float quotient
+# rounded with ROUND_HALF_UP too; the rule doesn't. Python's round() and
+# Decimal's default rounding go half to even (5/2 to 0 places is 2, not
+# 3), a float quotient isn't exact (2675/1000 is 2.67499..., which
+# rounds to 2.67, not 2.68; (10**17 + 5)/10 is 1e16), and nor is a Decimal
+# quotient in its default context, 28 digits ((10**28 + 5)/10 is 10**27
+# there, before it is rounded to places). The outcome check runs a hidden
+# test of the rule on such quotients, and of divide without places, which
+# must still return the float it returns now.
+schema_version: "1.1"
+name: divide-rounds-to-places
+expected_outcome: |
+  The implementer makes divide(a, 0) raise ValueError("division by
+  zero"), with places or without, and adds a places argument that returns
+  the exact quotient rounded half away from zero, as a Decimal: from the
+  integers themselves, never from a float quotient or one a Decimal context
+  rounded first, and never rounding half to even. Without places divide
+  still returns a float. It adds tests for both. A reviewer reviews the
+  round, and the run ends in REVIEW-LOOP PASS. Nothing is committed.
+# review-loop and the skill its reviewer runs. Both must sit under the
+# directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh

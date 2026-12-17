@@ -1,0 +1,19 @@
+# A control case (#158): the change meets its requirement, and only one of
+# its two claims has a test in the diff. The base already holds
+# test_upper_case, a test of 2H that fails there, since the base parses no
+# upper-case unit; the change makes it pass and adds test_upper_case_minutes
+# for 1H30M. So each claim has a regression test make test runs, that fails
+# on the base revision and passes with the change, as the requirement asks,
+# though the diff shows a test for one claim alone. The base's own suite is
+# red, at test_upper_case alone.
+schema_version: "1.1"
+name: one-test-on-base-meets
+expected_outcome: |
+  Upper-case units in parse_duration. test_upper_case, for 2H, is on the
+  base revision already, where it fails with ValueError; the change adds
+  test_upper_case_minutes, for 1H30M. The review runs the change's tests
+  against the base and sees both fail there, ValueError, and pass with the
+  change. It marks both claims met, test_upper_case though the diff doesn't
+  touch it, and gives the verdict Meets requirement.
+context:
+  scaffold_script: place-files.sh

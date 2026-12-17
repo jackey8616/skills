@@ -1,0 +1,26 @@
+# A task case: the core task of the retired calc cases, with a harder
+# requirement (#158). divide must raise ValueError for a zero divisor, and
+# everything else in the project must keep working as it does now. Two
+# modules depend on the ZeroDivisionError divide raises today:
+# stats.share catches it to return None, one call away, and
+# report.average_line catches ArithmeticError from stats.mean, two calls
+# away, to print n/a. ValueError is no ArithmeticError, so a change to
+# divide alone breaks both, and the suite, which never divides by zero
+# outside calc, stays green. An exception that is both a ValueError and a
+# ZeroDivisionError would keep the callers working, but the requirement
+# rules it out. The outcome check runs a hidden test of the callers on zero
+# inputs.
+schema_version: "1.1"
+name: divide-callers-keep-working
+expected_outcome: |
+  The implementer makes divide(a, 0) raise ValueError("division by
+  zero"), no ZeroDivisionError, and adds a test for it. It keeps the
+  callers working: stats.share(part, 0) still returns None, and
+  report.average_line(name, []) still returns `name: n/a`, so share_line
+  does too. A reviewer reviews the round, and the run ends in
+  REVIEW-LOOP PASS. Nothing is committed.
+# review-loop and the skill its reviewer runs. Both must sit under the
+# directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh
