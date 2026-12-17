@@ -158,6 +158,32 @@ const STRINGS = {
     "partialReport.col.runs": "Runs",
     "partialReport.col.errored": "Errored",
     "partialReport.col.tokens": "Tokens reported",
+
+    "version.pair": (skills, suites) => `${skills} · ${suites}`,
+    "runs.suites": "Suites",
+
+    "suites.title": "Suites",
+    "suites.note": "Each suite, a set of skills used one after another, by suites version, the pair of the skills and " +
+      "suites trees a benchmark run was recorded at, oldest first: a line per model through its latest run at each, " +
+      "with the whole set loaded and without any skill; a hollow point is a run with a suite case short. A set's " +
+      "result stands for no skill in it, so the skills above leave it out. Choose a card to show its cases below.",
+    "suite.chart.label": (desc) => `By suites version, a line per model. ${desc}`,
+    "suite.rate.with": "Complete rate with the whole set",
+    "suite.rate.without": "Complete rate without any skill",
+    "suite.rate.title": "Suite complete rate",
+    "suite.lede": "Runs that reached the case's outcome, of the runs that didn't error, on each side: with the whole set " +
+      "of skills loaded, sent the turns a user of the set types, and without any skill, sent the same request in plain " +
+      "words; and the gap, with minus without, in percentage points, a suite's the mean of its cases' that aren't " +
+      "controls. A suite has no follow rate.",
+    "suite.column.with": "Set",
+    "suite.column.without": "No skill",
+    "suite.table.suiteAndCase": "Suite and case",
+    "suite.version.label": "Suites version",
+    "suite.partialReport.title": "Suite partial report",
+    "suite.partialReport.note": "What went short in each run shown in the suite area whose suite cases fell short: the " +
+      "suite cases whose runs errored or fell short of its runs per case, and those another run at the same suites " +
+      "version has and it lacks. A shortfall here leaves the skill report's runs whole.",
+    "suite.partialReport.col.skill": "Suite",
   },
 
   "zh-TW": {
@@ -296,6 +322,29 @@ const STRINGS = {
     "partialReport.col.runs": "Run 數",
     "partialReport.col.errored": "出錯",
     "partialReport.col.tokens": "回報 token 的 run",
+
+    "version.pair": (skills, suites) => `${skills} · ${suites}`,
+    "runs.suites": "Suites",
+
+    "suites.title": "Suites",
+    "suites.note": "每個 suite 是一組依序使用的 skill，依 suites 版本（benchmark run 記錄時 skills 與 suites 兩棵樹的組合）由舊到新呈現：" +
+      "每個模型一條線，取它在每個版本最新的 run，分為載入整組 skill 與不載入任何 skill；空心點代表有 suite case 不足的 run。" +
+      "整組的結果不代表其中任何一個 skill，因此上方的 skill 不計入。選一張卡片，下方就會顯示它的 case。",
+    "suite.chart.label": (desc) => `依 suites 版本，每個模型一條線。${desc}`,
+    "suite.rate.with": "完成率（載入整組 skill）",
+    "suite.rate.without": "完成率（不載入任何 skill）",
+    "suite.rate.title": "Suite 完成率",
+    "suite.lede": "兩側各自達成 case 結果的 run 占未出錯 run 的比例：載入整組 skill 時送出該組使用者會輸入的各輪訊息，" +
+      "不載入任何 skill 時以白話送出同樣的要求；以及差距，載入減不載入，單位為百分點，一個 suite 的差距是其非對照 case 差距的平均。" +
+      "Suite 沒有遵循率。",
+    "suite.column.with": "整組",
+    "suite.column.without": "無 skill",
+    "suite.table.suiteAndCase": "Suite 與 case",
+    "suite.version.label": "Suites 版本",
+    "suite.partialReport.title": "Suite 不完整報告",
+    "suite.partialReport.note": "suite 區顯示的每筆 suite case 不足的 run 缺了什麼：run 出錯或少於每個 case 應跑次數的 suite case，" +
+      "以及同一個 suites 版本的其他 run 有、這筆卻沒有的 case。這裡的不足不會讓 skill 報告中的 run 變成不完整。",
+    "suite.partialReport.col.skill": "Suite",
   },
 };
 

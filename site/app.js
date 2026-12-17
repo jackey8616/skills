@@ -56,6 +56,21 @@
 // into each grader's passes, its description a dialog away, then its tokens and
 // time per run, cached and in all, in Ktokens and Mtokens.
 //
+// A suite, a set of skills measured together (suites/<name>/tests/evals/),
+// has complete_results rows of its own, their suite its name. They are kept
+// apart at load: the skill report above reads only the rows with no suite,
+// and its runs' partial flag, so a suite never counts in a skill's card, its
+// All cases row or its gap, and a change under suites/ alone adds no version
+// to its picker. With any suite row, the suite area follows the skill
+// report's partial report, mirroring its complete rate part: a card per suite
+// charting each model across suites versions, each the pair of a run's skills
+// and suites hashes, a line with the whole set and one without any skill; the
+// chosen suite's complete rate table, as a skill's, its All cases and Controls
+// rows included; its own menu of versions, only those some run recorded suite
+// rows at; and its own partial report, read from the runs' suites_partial. It
+// has no follow rate: a suite has no graders. With no suite row, the page has
+// no suite area and the runs table no Suites column.
+//
 // No build step: plain JS, sql.js from a pinned CDN URL, its WASM fetched from
 // the same version with an SRI check. The page is built as one HTML string, so
 // node can test what it shows (site/app.test.js) with no DOM.
@@ -110,17 +125,21 @@ function countRuns(db) {
 
 const RESULT_TABLES = ["complete_results", "follow_results", "graders"];
 
-// Everything the page shows: { runs, complete, follow, graders, missing }.
-// runs is null with no benchmark_runs table; missing names each result table
-// the database lacks, whose rows are then [].
+// Everything the page shows: { runs, complete, suites, follow, graders,
+// missing }. runs is null with no benchmark_runs table; missing names each
+// result table the database lacks, whose rows are then []. complete holds the
+// complete_results rows of skills, those whose suite is NULL (every row, in a
+// database without the column), suites the others, the suite area's.
 function loadData(db) {
   const tables = new Set(rows(db, "SELECT name FROM sqlite_master WHERE type = 'table'").map((r) => r.name));
-  if (!tables.has("benchmark_runs")) return { runs: null, complete: [], follow: [], graders: [], missing: [] };
+  if (!tables.has("benchmark_runs")) return { runs: null, complete: [], suites: [], follow: [], graders: [], missing: [] };
   const missing = RESULT_TABLES.filter((t) => !tables.has(t));
   const read = (t, order) => (tables.has(t) ? rows(db, `SELECT * FROM ${t} ORDER BY ${order}`) : []);
+  const complete = read("complete_results", "benchmark_run_id, skill, case_name");
   return {
     runs: rows(db, "SELECT * FROM benchmark_runs ORDER BY id"),
-    complete: read("complete_results", "benchmark_run_id, skill, case_name"),
+    complete: complete.filter((r) => r.suite == null),
+    suites: complete.filter((r) => r.suite != null),
     follow: read("follow_results", "benchmark_run_id, skill, case_name"),
     graders: read("graders", "benchmark_run_id, skill, case_name, position"),
     missing,
@@ -352,27 +371,27 @@ const sidesOf = (kind) => (kind === "complete" ? SIDES.length : 1);
 // bold with its vendor under it, the partial badge beside the vendor; then a
 // band of each run's id and CLI version; and for the complete rate each side's
 // column, Skill then No skill.
-function headRows(kind, runs) {
+function headRows(kind, runs, area = null) {
   const span = sidesOf(kind) > 1 ? ` colspan="${sidesOf(kind)}"` : "";
   const model = runs.map((run) => `<th scope="colgroup"${span} class="run" data-run="${run.id}"${run.partial ? ' data-partial="1"' : ""}>` +
     `<span class="model">${esc(run.model ?? "–")}</span><span class="vendor">${esc(vendorName(run.vendor))}${run.partial ? partialMark() : ""}</span></th>`);
   const band = runs.map((run) => `<th scope="colgroup"${span} class="run-id" data-run="${run.id}">${t("table.runId", run.id, esc(cliOf(run)))}</th>`);
   const rows = [
-    `<tr class="models"><th scope="col">${t("table.skillAndCase")}</th>${model.join("")}</tr>`,
+    `<tr class="models"><th scope="col">${t(area ? "suite.table.suiteAndCase" : "table.skillAndCase")}</th>${model.join("")}</tr>`,
     `<tr class="band"><th scope="row">${t("table.runIdCli")}</th>${band.join("")}</tr>`,
   ];
   if (kind === "complete") {
     rows.push(`<tr class="sides"><th scope="row">${t("rate.complete")}</th>${runs.map((run) =>
-      SIDES.map((arm) => `<th scope="col" class="side" data-run="${run.id}" data-side="${arm}">${t(`column.${arm}`)}</th>`).join("")).join("")}</tr>`);
+      SIDES.map((arm) => `<th scope="col" class="side" data-run="${run.id}" data-side="${arm}">${t(`${area ? "suite." : ""}column.${arm}`)}</th>`).join("")).join("")}</tr>`);
   }
   return rows.join("");
 }
 
 // A rate table, its columns grouped by run, scrolling sideways inside its
 // section when its runs don't fit the page.
-function rateTable(kind, runs, body) {
+function rateTable(kind, runs, body, area = null) {
   const cols = `<colgroup><col></colgroup>${runs.map(() => `<colgroup span="${sidesOf(kind)}"></colgroup>`).join("")}`;
-  return `<div class="scroll"><table class="rates ${kind}">${cols}<thead>${headRows(kind, runs)}</thead>${body}</table></div>`;
+  return `<div class="scroll"><table class="rates ${kind}">${cols}<thead>${headRows(kind, runs, area)}</thead>${body}</table></div>`;
 }
 
 const attrs = (o) => Object.entries(o).map(([k, v]) => ` data-${k}="${esc(v)}"`).join("");
@@ -671,8 +690,10 @@ function notShownText(kind) {
 // complete rate, the note that says so in place of the table. The heading
 // carries the id the skill's card links to. The section shows one skill at a
 // time: every other skill's place is hidden, `shown` the one shown until a
-// card is chosen.
-function skillBlock(kind, skill, block, data, shown) {
+// card is chosen. area "suite": a suite's place in the suite area, its ids
+// and headers its own.
+function skillBlock(kind, skill, block, data, shown, area = null) {
+  const idKind = area || kind;
   const runs = block.runs;
   const rs = (kind === "complete" ? data.complete : data.follow).filter((r) => r.skill === skill && runs.some((run) => run.id === r.benchmark_run_id));
   const mineOf = (run, c, from = rs) => from.filter((r) => r.benchmark_run_id === run.id && (c === "" || r.case_name === c));
@@ -681,7 +702,7 @@ function skillBlock(kind, skill, block, data, shown) {
   const controls = kind === "complete" ? controlsOf(rs) : [];
   const summary = kind === "complete" ? skillSummary(runs, measured, rs.length > 0) : { line: "", own: null };
   const date = daysOf(runs);
-  const head = `<div class="skill-head"><h3 id="${kind}-${slug(skill)}"><span class="name">${esc(skill)}</span>` +
+  const head = `<div class="skill-head"><h3 id="${idKind}-${slug(skill)}"><span class="name">${esc(skill)}</span>` +
     `${date ? ` <span class="date">${date}</span>` : ""}</h3>${summary.line ? `<p class="summary">${summary.line}</p>` : ""}</div>`;
   let body;
   if (!rs.length) body = `<p class="note">${notShownText(kind)}</p>`;
@@ -691,7 +712,7 @@ function skillBlock(kind, skill, block, data, shown) {
       : followCell(run, skill, c, mineOf(run, c)))).join("");
     const all = `<tr class="skill"><th scope="row">${t("table.allCases")}</th>${cellsOf("", summary.own)}</tr>`;
     const cases = casesOf(measured, skill).map((c) => {
-      const id = detailId(kind, block, skill, c);
+      const id = detailId(idKind, block, skill, c);
       const caseRs = measured.filter((r) => r.case_name === c);
       const rows = kind === "complete" ? completeStatRows(runs, caseRs, id)
         : [...graderRows(runs, data.graders, skill, c, id), ...followStatRows(runs, caseRs, id)];
@@ -700,27 +721,44 @@ function skillBlock(kind, skill, block, data, shown) {
     let pooled = "";
     if (controls.length) {
       // A case name never starts with -, so this id is no case's.
-      const id = `${detailId(kind, block, skill, "")}-controls`;
+      const id = `${detailId(idKind, block, skill, "")}-controls`;
       const cells = runs.map((run) => controlCells(run, skill, "", mineOf(run, "", controls))).join("");
       pooled = caseRow("", cells, completeStatRows(runs, pooledControls(controls), id, true),
         { label: t("table.controls"), cls: "case controls" });
     }
     const own = casesOf(controls, skill).map((c) => {
-      const id = detailId(kind, block, skill, c);
+      const id = detailId(idKind, block, skill, c);
       const caseRs = controls.filter((r) => r.case_name === c);
       const cells = runs.map((run) => controlCells(run, skill, c, mineOf(run, c, controls))).join("");
       return caseRow(c, cells, completeStatRows(runs, caseRs, id), { after: chip(t("chip.control")), cls: "case control" });
     });
-    body = rateTable(kind, runs, `<tbody data-skill="${esc(skill)}">${all}${pooled}${cases.join("")}${own.join("")}</tbody>`);
+    body = rateTable(kind, runs, `<tbody data-skill="${esc(skill)}">${all}${pooled}${cases.join("")}${own.join("")}</tbody>`, area);
   }
   return `<div class="skill-block" data-skill="${esc(skill)}"${skill === shown ? "" : " hidden"}>${head}${body}</div>`;
 }
 
 // Full grouping keys distinguish content versions from legacy source commits.
-const versionKey = (run) => run.skills_hash ? `sk-${run.skills_hash}` : String(run.commit_sha);
-const versionLabel = (version, full = false) => String(version).startsWith("sk-")
-  ? (full ? String(version) : `sk-${String(version).slice(3, 10)}`)
-  : t("version.legacy", full ? String(version) : String(version).slice(0, 7));
+// A run in the suite area (suiteView) carries its suites version, the pair of
+// its skills version and its suites hash, as "<skills version>/su-<hash>".
+const PAIR = Symbol("suites version");
+const skillsKey = (run) => run.skills_hash ? `sk-${run.skills_hash}` : String(run.commit_sha);
+const versionKey = (run) => run[PAIR] ?? skillsKey(run);
+const pairKey = (run) => `${skillsKey(run)}/su-${run.suites_hash ?? "none"}`;
+function versionLabel(version, full = false) {
+  const v = String(version);
+  const at = v.indexOf("/su-");
+  if (at >= 0) return t("version.pair", versionLabel(v.slice(0, at), full), `su-${full ? v.slice(at + 4) : v.slice(at + 4, at + 11)}`);
+  return v.startsWith("sk-") ? (full ? v : `sk-${v.slice(3, 10)}`) : t("version.legacy", full ? v : v.slice(0, 7));
+}
+// A version under a chart's axis: a suites version shortened further, as
+// sk-abcd/su-1234, so the first and last fit side by side.
+function axisLabel(version) {
+  const v = String(version);
+  const at = v.indexOf("/su-");
+  if (at < 0) return versionLabel(v);
+  const sk = v.slice(0, at);
+  return `${sk.startsWith("sk-") ? sk.slice(0, 7) : sk.slice(0, 4)}/su-${v.slice(at + 4, at + 8)}`;
+}
 const titleAt = (title, version) => t("section.at", title,
   `<code title="${esc(versionLabel(version, true))}">${esc(versionLabel(version))}</code>`);
 
@@ -742,7 +780,12 @@ const RATES = [
   { rate: "complete-with", shape: "triangle-down" },
   { rate: "follow", shape: "square" },
 ];
-const rateName = (r) => t(r.rate === "complete" ? "rate.complete-without" : `rate.${r.rate}`);
+const rateName = (r) => r.name ?? t(r.rate === "complete" ? "rate.complete-without" : `rate.${r.rate}`);
+// A suite card's lines, named for a set: with the whole set, without any skill.
+const suiteRates = () => [
+  { rate: "complete", shape: "triangle", name: t("suite.rate.without") },
+  { rate: "complete-with", shape: "triangle-down", name: t("suite.rate.with") },
+];
 
 // A marker's SVG at (cx, cy): a triangle, up or down, or a square, about 9 units across.
 function marker(shape, cx, cy, attrs) {
@@ -761,7 +804,8 @@ function marker(shape, cx, cy, attrs) {
 // line per model in the model's colour, its points in the rate's shape, hollow
 // for a partial run, the models at one skills version set a little apart. layers: [{ rate, name, shape, series }], the
 // complete rate first; each series is cardSeries' result, all on the same slots.
-function chartSvg(layers, colors) {
+// suite: a suite card's, by suites version.
+function chartSvg(layers, colors, suite = false) {
   const W = 260, H = 120, L = 32, R = 10, T = 10, B = 18;
   const slots = layers[0].series.slots;
   const n = slots.length;
@@ -770,6 +814,7 @@ function chartSvg(layers, colors) {
   const order = [...colors.keys()];
   const dodge = (m) => (order.indexOf(m) - (order.length - 1) / 2) * 9;
   const short = (version) => esc(versionLabel(version));
+  const axis = (version) => esc(axisLabel(version));
   const y = (v) => T + (1 - v) * (H - T - B);
   let s = "";
   for (const v of [0, 0.5, 1]) {
@@ -777,8 +822,8 @@ function chartSvg(layers, colors) {
     s += `<text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${pct(v)}</text>`;
   }
   if (n) {
-    s += `<text x="${n === 1 ? x(0) : L}" y="${H - 4}" text-anchor="${n === 1 ? "middle" : "start"}">${short(slots[0].version)}</text>`;
-    if (n > 1) s += `<text x="${W - R}" y="${H - 4}" text-anchor="end">${short(slots[n - 1].version)}</text>`;
+    s += `<text x="${n === 1 ? x(0) : L}" y="${H - 4}" text-anchor="${n === 1 ? "middle" : "start"}">${axis(slots[0].version)}</text>`;
+    if (n > 1) s += `<text x="${W - R}" y="${H - 4}" text-anchor="end">${axis(slots[n - 1].version)}</text>`;
   }
   const desc = [];
   // Drawn follow rate first, so the complete rate's triangles sit on top.
@@ -803,7 +848,7 @@ function chartSvg(layers, colors) {
       desc.push(`${rateName(layer)}, ${line.label}: ${line.points.map((p) => `${short(p.version)} #${p.run} ${pct(p.value)}${p.partial ? ` ${t("chart.partial")}` : ""}`).join(", ")}`);
     }
   }
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t("chart.label", desc.join(". ")))}">${s}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t(suite ? "suite.chart.label" : "chart.label", desc.join(". ")))}">${s}</svg>`;
 }
 
 // What a point's pop-up says: the rate, the model and run, and the rate's
@@ -816,12 +861,12 @@ function pointTip(layer, line, p) {
 
 // The key above the cards: each model's colour, then each rate's shape, the
 // complete rate first, without the skill then with it.
-function cardKey(data, colors) {
+function cardKey(data, colors, rates = RATES) {
   const models = [...colors].map(([m, c]) => {
     const run = data.runs.find((r) => modelKey(r) === m);
     return `<span class="key"><span class="sw" style="--c: ${c}" aria-hidden="true"></span> ${esc(modelLabel(run))}</span>`;
   });
-  const shapes = RATES.map((r) => `<span class="key" data-rate="${r.rate}"><svg class="shape" viewBox="0 0 12 12" aria-hidden="true">` +
+  const shapes = rates.map((r) => `<span class="key" data-rate="${r.rate}"><svg class="shape" viewBox="0 0 12 12" aria-hidden="true">` +
     `${marker(r.shape, 6, r.shape === "triangle-down" ? 5.5 : 6.5, ` class="pt"/>`)}</svg> ${esc(rateName(r))}</span>`);
   return `<div class="keys">${models.join("")}</div><div class="keys">${shapes.join("")}</div>`;
 }
@@ -879,16 +924,19 @@ function partialReport(data, block) {
   return out;
 }
 
-function partialSection(data, block) {
+// area "suite": the suite area's, of its runs' suites_partial flag.
+function partialSection(data, block, area = null) {
   const report = partialReport(data, block);
+  const pre = area ? "suite-" : "";
+  const key = (k) => t(area && `suite.${k}` in I18N.STRINGS[I18N.DEFAULT_LANG] ? `suite.${k}` : k);
   if (!report.length) return "";
   // A row per partial run, its button showing the cases it fell short on in a
   // table of their own under it, as a case's button shows its detail rows.
   const cols = ["rate", "skill", "case", "runs", "errored", "tokens"];
   const rows = report.map(({ run, items }) => {
-    const id = `partial-run-${run.id}`;
+    const id = `${pre}partial-run-${run.id}`;
     const inner = items.length
-      ? `<table class="partial-cases"><thead><tr>${cols.map((k) => `<th scope="col">${t(`partialReport.col.${k}`)}</th>`).join("")}</tr></thead><tbody>` +
+      ? `<table class="partial-cases"><thead><tr>${cols.map((k) => `<th scope="col">${key(`partialReport.col.${k}`)}</th>`).join("")}</tr></thead><tbody>` +
         items.map((i) => `<tr data-rate="${i.kind}" data-skill="${esc(i.skill)}" data-case="${esc(i.case)}">` +
           `<td>${t(`rate.${i.kind}`)}</td><td>${esc(i.skill)}</td><td>${esc(i.case)}${i.arm ? `<span class="sub" data-side="${i.arm}">${t(`side.${i.arm}`)}</span>` : ""}</td>` +
           (i.missing
@@ -903,9 +951,9 @@ function partialSection(data, block) {
       `<tr class="detail" id="${id}" hidden><td colspan="3">${inner}</td></tr>`;
   });
   const head = ["#", t("runs.model"), t("partialReport.col.short")].map((h) => `<th scope="col">${h}</th>`).join("");
-  const title = titleAt(t("partialReport.title"), block.version);
+  const title = titleAt(key("partialReport.title"), block.version);
   const tables = [`<div class="scroll"><table class="partial-runs"><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`];
-  return `<section id="partial"><h2>${title}</h2><p class="note">${t("partialReport.note")}</p>${tables.join("")}</section>`;
+  return `<section id="${pre}partial"><h2>${title}</h2><p class="note">${key("partialReport.note")}</p>${tables.join("")}</section>`;
 }
 
 // The runs table's columns: each its heading, the benchmark_runs columns it
@@ -934,12 +982,20 @@ const RUN_COLUMNS = [
     cell: (r) => `${duration(r.duration_seconds)}${r.concurrency == null ? "" : `<span class="sub">${t("runs.concurrency", esc(r.concurrency))}</span>`}` },
 ];
 
+// A run's suites hash, with the partial mark of its suites_partial, after
+// its source commit: shown only when some run recorded suite rows.
+const SUITES_COLUMN = { head: () => t("runs.suites"), fields: ["suites_hash", "suites_partial"],
+  cell: (r) => (r.suites_hash == null ? "–" : `<code title="${esc(r.suites_hash)}">su-${esc(String(r.suites_hash).slice(0, 7))}</code>`) +
+    (r.suites_partial ? partialMark() : "") };
+
 function runsSection(data, version) {
   const have = data.runs.length ? Object.keys(data.runs[0]) : [];
   // The version is the section's title: every run in it is at that one.
-  const named = new Set([...RUN_COLUMNS.flatMap((c) => c.fields), "skills_hash"]);
+  const named = new Set([...RUN_COLUMNS.flatMap((c) => c.fields), ...SUITES_COLUMN.fields, "skills_hash"]);
+  const withSuites = (data.suites || []).length > 0;
   const columns = [
-    ...RUN_COLUMNS.filter((c) => c.fields.some((f) => have.includes(f))),
+    ...RUN_COLUMNS.flatMap((c) => (withSuites && c.fields.includes("commit_sha") ? [c, SUITES_COLUMN] : [c]))
+      .filter((c) => c.fields.some((f) => have.includes(f))),
     ...have.filter((f) => !named.has(f)).map((f) => ({ head: () => f, fields: [f], cell: (r) => esc(r[f] == null ? "–" : r[f]) })),
   ];
   const head = `<tr>${columns.map((c) => `<th scope="col" data-fields="${c.fields.join(" ")}">${esc(c.head())}</th>`).join("")}</tr>`;
@@ -950,21 +1006,66 @@ function runsSection(data, version) {
 
 // The menu of skills versions the sections below it show, newest first: each with the
 // day of its latest run and how many runs are at it, with the full ID available.
-function versionPicker(data, version) {
+// area "suite": the suite area's, of suites versions.
+function versionPicker(data, version, area = null) {
   const options = versionsOf(data.runs).map((b) => {
     const last = b.runs[b.runs.length - 1];
     return `<option value="${esc(b.version)}" title="${esc(versionLabel(b.version, true))}"${b.version === version ? " selected" : ""}>` +
       `${esc(t("version.option", versionLabel(b.version), String(last.started_at ?? "").slice(0, 10), b.runs.length))}</option>`;
   }).join("");
-  return `<div class="version-pick"><label>${t("version.label")} <select id="version">${options}</select></label>` +
+  return `<div class="version-pick"><label>${t(area ? "suite.version.label" : "version.label")} <select id="${area ? "suite-version" : "version"}">${options}</select></label>` +
     `<details><summary>${t("version.full")}</summary><code>${esc(versionLabel(version, true))}</code></details></div>`;
+}
+
+// The suite area's data, read as the skill report's is: its runs those with
+// suite rows, each at its suites version, partial its suites_partial; its
+// complete rows the suite rows, each suite's name in skill; no follow rate.
+function suiteView(data) {
+  const ids = new Set(data.suites.map((r) => r.benchmark_run_id));
+  const runs = data.runs.filter((r) => ids.has(r.id)).map((r) => ({ ...r, partial: r.suites_partial ? 1 : 0, [PAIR]: pairKey(r) }));
+  return { runs, complete: data.suites, suites: [], follow: [], graders: [], missing: [] };
+}
+
+// A card per suite measured at the block's suites version, each charting its
+// whole history: without any skill, then with the whole set.
+function suiteCardsSection(view, block, colors) {
+  const cards = block.skills.map((suite) => {
+    const card = skillCard(view, suite);
+    let layers = suiteRates().filter((r) => card[r.rate]).map((r) => ({ ...r, series: card[r.rate] }));
+    // A suite whose runs measured its controls alone: its slots, no line.
+    if (!layers.length) layers = [{ ...suiteRates()[0], series: cardSeries(view.runs, [], suite, completeFigure) }];
+    return `<a class="card suite" href="#suite-${slug(suite)}" data-suite="${esc(suite)}"><div class="name">${esc(suite)}</div>${chartSvg(layers, colors, true)}</a>`;
+  }).join("");
+  return `<section id="suites"><h2>${t("suites.title")}</h2><p class="note">${t("suites.note")}</p>` +
+    `${cardKey(view, colors, suiteRates())}<div class="cards">${cards}</div></section>`;
+}
+
+// The suite area, or "" with no suite row: its cards, its menu of suites
+// versions, the newest unless `version` names another, the complete rate of
+// `suite`, else the first card's, and its partial report.
+function suiteArea(data, version, suite) {
+  if (!data.suites || !data.suites.length) return "";
+  const view = suiteView(data);
+  const block = blockAt(view, version);
+  const shown = block.skills.includes(suite) ? suite : block.skills[0];
+  // Each model in the colour it has in the skill report.
+  const models = new Set(view.runs.map(modelKey));
+  const colors = new Map([...colorsOf(data.runs)].filter(([m]) => models.has(m)));
+  const places = block.skills.map((s) => skillBlock("complete", s, block, view, shown, "suite")).join("");
+  return [
+    suiteCardsSection(view, block, colors),
+    versionPicker(view, block.version, "suite"),
+    `<section id="suite-complete"><h2>${titleAt(t("suite.rate.title"), block.version)}</h2><p class="note">${t("suite.lede")}</p>${places}</section>`,
+    partialSection(view, block, "suite"),
+  ].join("");
 }
 
 // The whole page below the header, or "" with no benchmark run: the cards of
 // the skills measured at one version, the newest unless `version` names another,
 // each across every run, then the sections at that version, showing `skill`
-// when it has a card there, else the first card's.
-function renderPage(data, version, skill) {
+// when it has a card there, else the first card's; then the suite area, at
+// `suiteVersion`, showing `suite`, as suiteArea has them.
+function renderPage(data, version, skill, suiteVersion, suite) {
   if (!data || !data.runs || !data.runs.length) return "";
   const block = blockAt(data, version);
   const shown = block.skills.includes(skill) ? skill : block.skills[0];
@@ -974,6 +1075,7 @@ function renderPage(data, version, skill) {
     rateSection("complete", data, block, shown),
     rateSection("follow", data, block, shown),
     partialSection(data, block),
+    suiteArea(data, suiteVersion, suite),
     runsSection(data, block.version),
     graderDialogHtml(),
   ].join("");
@@ -997,16 +1099,21 @@ async function load() {
   return new SQL.Database(new Uint8Array(buf));
 }
 
-// Shows only `skill` in both rate sections, its heading and its table or
-// note, and marks its card chosen.
-function select(skill) {
-  for (const card of document.querySelectorAll(".card")) {
-    card.classList.toggle("selected", card.dataset.skill === skill);
-    if (card.dataset.skill === skill) card.setAttribute("aria-current", "true");
+// Each area's cards and the sections they choose what to show in.
+const AREAS = { skills: ["complete", "follow"], suites: ["suite-complete"] };
+const nameOf = (card) => card.dataset.skill ?? card.dataset.suite;
+
+// Shows only `skill` in the rate sections of `area`, the skill report's or
+// the suite area's, its heading and its table or note, and marks its card
+// chosen.
+function select(skill, area = "skills") {
+  for (const card of document.querySelectorAll(`#${area} .card`)) {
+    card.classList.toggle("selected", nameOf(card) === skill);
+    if (nameOf(card) === skill) card.setAttribute("aria-current", "true");
     else card.removeAttribute("aria-current");
   }
-  for (const kind of ["complete", "follow"]) {
-    for (const place of document.getElementById(kind).querySelectorAll(".skill-block")) place.hidden = place.dataset.skill !== skill;
+  for (const kind of AREAS[area]) {
+    for (const place of document.getElementById(kind)?.querySelectorAll(".skill-block") || []) place.hidden = place.dataset.skill !== skill;
   }
 }
 
@@ -1022,7 +1129,7 @@ function skillShown(cards, hash, before) {
   return cards.length ? cards[0].skill : null;
 }
 
-const cardsOnPage = () => [...document.querySelectorAll(".card")].map((c) => ({ skill: c.dataset.skill, href: c.getAttribute("href") }));
+const cardsOnPage = (area = "skills") => [...document.querySelectorAll(`#${area} .card`)].map((c) => ({ skill: nameOf(c), href: c.getAttribute("href") }));
 
 // The rate sections show one skill at a time: at first the one the page's
 // address names, so a link to a skill opens on it, else the first card's; then
@@ -1035,22 +1142,23 @@ function cards(root) {
     if (!card || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     history.replaceState(null, "", card.getAttribute("href"));
-    select(card.dataset.skill);
+    select(nameOf(card), card.closest("#suites") ? "suites" : "skills");
   });
   // The address naming a skill, on opening the page or edited after: its
   // card chosen and its section brought into view.
-  const follow = () => {
-    const named = cardsOnPage().find((c) => location.hash && c.href === location.hash);
+  const follow = (area) => {
+    const named = cardsOnPage(area).find((c) => location.hash && c.href === location.hash);
     if (named) {
-      select(named.skill);
+      select(named.skill, area);
       document.getElementById(location.hash.slice(1))?.scrollIntoView();
     }
     return named;
   };
-  window.addEventListener("hashchange", follow);
-  if (!follow()) {
-    const skill = skillShown(cardsOnPage(), location.hash, null);
-    if (skill) select(skill);
+  window.addEventListener("hashchange", () => { follow("skills"); follow("suites"); });
+  for (const area of Object.keys(AREAS)) {
+    if (follow(area)) continue;
+    const skill = skillShown(cardsOnPage(area), location.hash, null);
+    if (skill) select(skill, area);
   }
 }
 
@@ -1126,21 +1234,25 @@ function header() {
     { value: l, textContent: I18N.STRINGS[l]["lang.name"], selected: l === LANG })));
 }
 
-// The skills version the sections show; the newest until one is chosen.
+// The skills version the sections show, and the suites version the suite
+// area shows; the newest until one is chosen.
 let VERSION;
+let SUITE_VERSION;
 
 // Fills the page in for `data` in the page's language at VERSION. When the
 // language or the skills version changes, the cases open stay, and so does the skill
 // shown, unless the version chosen has no card of it: then the one the address
 // names, else the first card's.
 function render(data) {
-  const shown = document.querySelector(".card.selected");
+  const shown = Object.fromEntries(Object.keys(AREAS).map((area) => [area, document.querySelector(`#${area} .card.selected`)]));
   const open = [...document.querySelectorAll('.case-toggle[aria-expanded="true"]')].map((b) => b.getAttribute("aria-controls"));
   header();
   document.getElementById("status").textContent = statusText(data);
-  document.getElementById("page").innerHTML = renderPage(data, VERSION);
-  const skill = shown ? skillShown(cardsOnPage(), location.hash, shown.dataset.skill) : null;
-  if (skill) select(skill);
+  document.getElementById("page").innerHTML = renderPage(data, VERSION, undefined, SUITE_VERSION);
+  for (const area of Object.keys(AREAS)) {
+    const skill = shown[area] ? skillShown(cardsOnPage(area), location.hash, nameOf(shown[area])) : null;
+    if (skill) select(skill, area);
+  }
   for (const b of document.querySelectorAll(".case-toggle")) {
     if (!open.includes(b.getAttribute("aria-controls"))) continue;
     b.setAttribute("aria-expanded", "true");
@@ -1169,8 +1281,9 @@ async function main() {
     });
     // The version menu is part of the page, made again on each render.
     page.addEventListener("change", (e) => {
-      if (e.target.id !== "version") return;
-      VERSION = e.target.value;
+      if (e.target.id === "version") VERSION = e.target.value;
+      else if (e.target.id === "suite-version") SUITE_VERSION = e.target.value;
+      else return;
       again();
     });
   } catch (e) {
@@ -1183,6 +1296,6 @@ if (typeof document !== "undefined") main();
 else if (typeof module !== "undefined") {
   module.exports = {
     setLang, t, notShownText, tokens, tokensShort, statusText, countRuns, loadData, rows, completeFigure, gapFigure, points, followFigure, latestRuns, compareBlocks, versionsOf, blockAt,
-    cardSeries, skillCard, partialReport, renderPage, skillShown, versionKey, versionLabel, esc,
+    cardSeries, skillCard, partialReport, renderPage, skillShown, versionKey, versionLabel, esc, suiteView,
   };
 }

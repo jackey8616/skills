@@ -4,8 +4,10 @@
     python3 bench/migrate.py [--db <path>]
 
 Adds the columns bench.py's schema has and the database lacks, each last in
-its table, in the schema's order: benchmark_runs' skills_hash, then
-concurrency, then complete_results' control.
+its table, in the schema's order: benchmark_runs' skills_hash, concurrency,
+suites_hash and suites_partial, then complete_results' control and suite.
+A past run's suites_hash, suites_partial and every past row's suite stay
+NULL: no suites/ existed, and a NULL suite is a skill's row.
 Backfills missing skills hashes from local Git trees. Unavailable revisions
 retain NULL and their legacy commit groups; repeating the migration can fill
 these after history is made available. A past run's concurrency stays NULL:
@@ -46,8 +48,14 @@ def migrate(db):
             con.execute("ALTER TABLE benchmark_runs ADD COLUMN skills_hash TEXT")
         if "concurrency" not in columns:
             con.execute("ALTER TABLE benchmark_runs ADD COLUMN concurrency INTEGER")
+        if "suites_hash" not in columns:
+            con.execute("ALTER TABLE benchmark_runs ADD COLUMN suites_hash TEXT")
+        if "suites_partial" not in columns:
+            con.execute("ALTER TABLE benchmark_runs ADD COLUMN suites_partial INTEGER")
         if results and "control" not in results:
             con.execute("ALTER TABLE complete_results ADD COLUMN control INTEGER")
+        if results and "suite" not in results:
+            con.execute("ALTER TABLE complete_results ADD COLUMN suite TEXT")
         pending = con.execute(
             "SELECT DISTINCT commit_sha FROM benchmark_runs WHERE skills_hash IS NULL").fetchall()
         updated = 0

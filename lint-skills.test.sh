@@ -190,7 +190,7 @@ expect_fail "an empty single-quoted display_name" "no interface.display_name" \
   "sed -i.bak \"s/display_name: .*/display_name: ''/\" skills/alpha/agents/openai.yaml"
 expect_fail "openai.yaml that isn't valid YAML" "skills/alpha/agents/openai.yaml: not valid YAML" \
   "printf 'interface: [\n' > skills/alpha/agents/openai.yaml"
-expect_fail "a skill's test outside tests/" "skills/beta/other/x.test.sh: tests sit at the repo root, in evaluator/ or in skills/<name>/tests/" \
+expect_fail "a skill's test outside tests/" "skills/beta/other/x.test.sh: tests sit at the repo root, in evaluator/, in skills/<name>/tests/ or in suites/<name>/tests/" \
   "mkdir skills/beta/other && touch skills/beta/other/x.test.sh && echo '- \`bash skills/beta/other/x.test.sh\`' >> skills/beta/tests/README.md"
 
 expect_fail "a description on the line after the key" "description must be on the description: line" \
@@ -203,13 +203,13 @@ expect_fail "a description from a merge key" "description must be on the descrip
   "sed -i.bak 's/^description: .*/d: \&d {description: Do the alpha thing.}\n<<: *d/' skills/alpha/SKILL.md"
 expect_fail "frontmatter that isn't a mapping" "frontmatter: must be a YAML mapping" \
   "printf -- '---\n- a\n- b\n---\n' > skills/alpha/SKILL.md"
-expect_fail "a test outside the root, evaluator/ and skills/<name>/tests/" "tools/x.test.sh: tests sit at the repo root, in evaluator/ or in skills/<name>/tests/" \
+expect_fail "a test outside the root, evaluator/ and skills/<name>/tests/" "tools/x.test.sh: tests sit at the repo root, in evaluator/, in skills/<name>/tests/ or in suites/<name>/tests/" \
   "mkdir tools && touch tools/x.test.sh && echo '- \`bash tools/x.test.sh\`' >> CLAUDE.md"
 expect_pass "a test in evaluator/, listed in CLAUDE.md" \
   "mkdir evaluator && touch evaluator/x.test.sh && echo '- \`bash evaluator/x.test.sh\`' >> CLAUDE.md"
 expect_fail "a test in evaluator/ not listed in CLAUDE.md" "evaluator/x.test.sh: not listed" \
   "mkdir evaluator && touch evaluator/x.test.sh"
-expect_fail "a test nested below evaluator/" "evaluator/tests/x.test.sh: tests sit at the repo root, in evaluator/ or in skills/<name>/tests/" \
+expect_fail "a test nested below evaluator/" "evaluator/tests/x.test.sh: tests sit at the repo root, in evaluator/, in skills/<name>/tests/ or in suites/<name>/tests/" \
   "mkdir -p evaluator/tests && touch evaluator/tests/x.test.sh && echo '- \`bash evaluator/tests/x.test.sh\`' >> CLAUDE.md"
 expect_fail "a skill linked in prose but not in a table row" "skills/beta: no row in README.md" \
   "sed -i.bak '/beta/d' README.md && echo 'See [\`beta\`](skills/beta/SKILL.md) in prose.' >> README.md"
@@ -222,9 +222,9 @@ expect_fail "a key written twice under policy:" "policy.allow_implicit_invocatio
   "sed -i.bak 's/  allow_implicit_invocation: false/  allow_implicit_invocation: true\n&/' skills/alpha/agents/openai.yaml"
 expect_fail "a key written twice under a frontmatter mapping" "metadata.a: appears twice" \
   "sed -i.bak 's/^name: alpha/&\nmetadata:\n  a: 1\n  a: 2/' skills/alpha/SKILL.md"
-expect_fail "a hidden test file CI's glob skips" ".hidden.test.sh: tests sit at the repo root, in evaluator/ or in skills/<name>/tests/" \
+expect_fail "a hidden test file CI's glob skips" ".hidden.test.sh: tests sit at the repo root, in evaluator/, in skills/<name>/tests/ or in suites/<name>/tests/" \
   "touch .hidden.test.sh && echo '- \`bash .hidden.test.sh\`' >> CLAUDE.md"
-expect_fail "a test nested below tests/" "skills/beta/tests/sub/x.test.sh: tests sit at the repo root, in evaluator/ or in skills/<name>/tests/" \
+expect_fail "a test nested below tests/" "skills/beta/tests/sub/x.test.sh: tests sit at the repo root, in evaluator/, in skills/<name>/tests/ or in suites/<name>/tests/" \
   "mkdir skills/beta/tests/sub && touch skills/beta/tests/sub/x.test.sh && echo '- \`bash skills/beta/tests/sub/x.test.sh\`' >> skills/beta/tests/README.md"
 expect_fail "a skill linked in a row's second column" "skills/beta: no row in README.md" \
   "sed -i.bak '/beta/d' README.md && echo '| Beta | [\`beta\`](skills/beta/SKILL.md) |' >> README.md"
@@ -252,6 +252,51 @@ expect_pass "a requirement pinned to a version and its sha256s" \
   "printf '# c\\npyyaml==6.0.3 \\\\\\n    --hash=sha256:%064d \\\\\\n    --hash=sha256:%064d\\n' 0 1 > skills/alpha/requirements.txt"
 expect_pass "an eval fixture's requirements file is another project's: left alone" \
   "mkdir -p skills/alpha/tests/evals/c/files && printf 'requests\\n' > skills/alpha/tests/evals/c/files/requirements.txt"
+
+# A suite, suites/<name>/, beside skills/: its tests sit in its tests/ and
+# are listed in its tests/README.md, as a skill's are.
+suite_test="mkdir -p suites/pair/tests && echo true > suites/pair/tests/evals.test.sh"
+expect_pass "a suite's test listed in its tests/README.md" \
+  "$suite_test && echo '- \`bash suites/pair/tests/evals.test.sh\`' > suites/pair/tests/README.md"
+expect_fail "a suite's test not listed in its tests/README.md" \
+  "suites/pair/tests/evals.test.sh: not listed under the tests in suites/pair/tests/README.md" "$suite_test"
+expect_fail "a suite's test listed only in CLAUDE.md" \
+  "suites/pair/tests/evals.test.sh: not listed under the tests in suites/pair/tests/README.md" \
+  "$suite_test && echo '- \`bash suites/pair/tests/evals.test.sh\`' > CLAUDE.md"
+expect_fail "a suite's test outside its tests/" "suites/pair/x.test.sh: tests sit at the repo root" \
+  "mkdir -p suites/pair/tests && touch suites/pair/x.test.sh && echo '- \`bash suites/pair/x.test.sh\`' > suites/pair/tests/README.md"
+expect_fail "a suite named as a skill" "suites/alpha: a suite named as the skill skills/alpha" \
+  "mkdir -p suites/alpha/tests/evals"
+expect_pass "a suite's eval fixture's requirements file is another project's: left alone" \
+  "mkdir -p suites/pair/tests/evals/c/files && printf 'requests\\n' > suites/pair/tests/evals/c/files/requirements.txt"
+
+# --list-tests: every *.test.sh in a place the lint accepts, a line each,
+# sorted, a suite's included, and none it refuses or hides.
+r="$WORK/list"
+fixture "$r"
+mkdir -p "$r/suites/pair/tests" "$r/evaluator/tests" "$r/tools" "$r/.hidden"
+for t in a.test.sh evaluator/e.test.sh suites/pair/tests/s.test.sh evaluator/tests/nested.test.sh tools/x.test.sh \
+         .hidden/h.test.sh .dot.test.sh suites/pair/loose.test.sh; do touch "$r/$t"; done
+got="$(python3 "$LINT" --list-tests "$r")"
+want="$(printf '%s\n' a.test.sh evaluator/e.test.sh skills/beta/tests/run.test.sh suites/pair/tests/s.test.sh)"
+if [ "$got" = "$want" ]; then ok "--list-tests lists exactly the tests in accepted places"
+else bad "--list-tests lists exactly the tests in accepted places" "$got"; fi
+empty="$WORK/list-empty"
+fixture "$empty"
+rm "$empty/skills/beta/tests/run.test.sh"
+got="$(python3 "$LINT" --list-tests "$empty")"; rc=$?
+if [ "$rc" -eq 0 ] && [ -z "$got" ]; then ok "--list-tests with no test prints nothing and succeeds, with no suites/"
+else bad "--list-tests with no test prints nothing and succeeds, with no suites/" "exit $rc: $got"; fi
+# The repo's own listing: every test CI runs, the root's, evaluator/'s and
+# each skill's, and nothing under evaluator/tests/fixtures/.
+got="$(python3 "$LINT" --list-tests "$ROOT")"
+if printf '%s\n' "$got" | grep -qx 'lint-skills.test.sh' && printf '%s\n' "$got" | grep -qx 'evaluator/evals.test.sh' \
+   && ! printf '%s\n' "$got" | grep -q 'fixtures'; then ok "the repo's listing names its tests and nothing in the fixtures"
+else bad "the repo's listing names its tests and nothing in the fixtures" "$got"; fi
+# CI runs exactly that listing: its test step reads it, and globs no test.
+ci="$ROOT/.github/workflows/test.yml"
+if grep -q 'python3 lint-skills.py --list-tests' "$ci" && ! grep -Eq '^ *for .* in .*\.test\.sh' "$ci"; then ok "CI runs the listing and no glob of its own"
+else bad "CI runs the listing and no glob of its own" "$(grep -n 'test' "$ci")"; fi
 
 fake="$WORK/no-yaml"
 mkdir -p "$fake/yaml"

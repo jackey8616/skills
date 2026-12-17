@@ -24,12 +24,16 @@ Codex (`--vendor codex`), bench.py:
   3. finds every skill with evals: skills/<name>/tests/evals/, its cases the
      directories there other than results, mocks and benchmarks; the
      complete rate's are those with an outcome check (a post-check.sh and a
-     baseline-prompt.md beside its case.yaml);
+     baseline-prompt.md beside its case.yaml); and every suite with evals,
+     suites/<name>/tests/evals/, a set of skills measured together, whose
+     cases with an outcome check the complete rate runs too, and the follow
+     rate none; it names each skill and each suite with its case count;
   4. prints the number of billed runs of both evaluators, COMPLETE_RUNS for
-     each side of each case with an outcome check, twice COMPLETE_RUNS a
-     case, and FOLLOW_RUNS for every case, and asks once, yes or no;
+     each side of each case with an outcome check, a skill's or a suite's,
+     twice COMPLETE_RUNS a case, and FOLLOW_RUNS for every skill's case, and
+     asks once, yes or no;
   5. runs complete_rate_evaluator.py, then follow_rate_evaluator.py, each
-     once, from the repo root, with `skills --vendor <vendor> --model <id>
+     once, from the repo root, with `. --vendor <vendor> --model <id>
      --concurrency <n>` (default CONCURRENCY, 1 to 8: the most runs each
      evaluator has alive at once, each run of a case, or of a side of one,
      one) and its --output bench-<id>/complete-rate or
@@ -42,13 +46,16 @@ Codex (`--vendor codex`), bench.py:
      runs per case, for the complete rate on each side, and a summary of
      each side) and the follow rate's judge (each vendor judges itself), and
      writes one benchmark run: its vendor, model, CLI version, commit, skills hash, judge,
-     the tokens and duration of every run, both sides' included, and the
-     --concurrency it ran with; a
+     the tokens and duration of every run, both sides' included, the
+     --concurrency it ran with, and its suites hash, the tree ID of
+     suites/, NULL at a commit with none; a
      `complete_results` row per side of each case with an outcome check, its
      `arm` `without` or `with`, its runs, how many reached the outcome, how
-     many errored, and `control`: 1 for a control, a case whose post-check.sh
-     says `# a control case:` at the recorded skills tree, 0 for any other,
-     one that states no kind among them (docs/writing-cases.md); a `follow_results` row per case, its runs, passes, errors and
+     many errored, `control`: 1 for a control, a case whose post-check.sh
+     says `# a control case:` at the recorded skills tree (a suite's case,
+     at the recorded suites tree), 0 for any other, one that states no kind
+     among them (docs/writing-cases.md), and `suite`: the suite's name for a
+     suite case's row, whose `skill` holds that name too, NULL for a skill's; a `follow_results` row per case, its runs, passes, errors and
      score; and a `graders` row per grader of each case, how many runs it
      passed in.
 
@@ -56,19 +63,24 @@ Codex (`--vendor codex`), bench.py:
 writes nothing to the database: a benchmark run holds both rates.
 
 Existing databases need the explicit offline `python3 bench/migrate.py` migration
-before recording. It adds the skills_hash and concurrency columns and
-complete_results' control column a database lacks, backfills local skills
-tree IDs, and marks each complete_results row a control or not from its
-run's skills tree, without running evaluators; a past run's concurrency
-stays NULL, as nothing recorded it, and so does the control of a row whose
-tree isn't in the clone. New databases include all three from creation.
+before recording. It adds the skills_hash, concurrency, suites_hash and
+suites_partial columns and complete_results' control and suite columns a
+database lacks, backfills local skills tree IDs, and marks each
+complete_results row a control or not from its run's skills tree, without
+running evaluators; a past run's concurrency, suites hash and suites
+partial flag stay NULL, as nothing recorded them and no suites/ existed, and
+so does the control of a row whose tree isn't in the clone, and every past
+row's suite. New databases include them all from creation.
 
 An evaluator exiting 1 (a run failed or missed) or 2 (a run it couldn't judge)
-has finished: what its report.json holds is recorded. A case missing from
-it, one with fewer runs than asked for, or a run it couldn't judge, counted
-as an error, makes the benchmark run partial, and so does a complete rate
-case's side that never started, ran short or had an error: it is recorded
-all the same, marked so. A case's score is the mean of its runs that were scored, none when
+has finished: what its report.json holds is recorded. A skill's case missing
+from it, one with fewer runs than asked for, or a run it couldn't judge,
+counted as an error, makes the benchmark run partial, and so does a complete
+rate case's side that never started, ran short or had an error, or a change
+under skills/ while it ran: it is recorded all the same, marked so. A suite
+case's shortfall, or a change under suites/ while it ran, marks
+suites_partial instead, and never partial: the skill report reads one, the
+suite area the other. A case's score is the mean of its runs that were scored, none when
 none was; its complete rate the share of its checked runs that reached the
 outcome.
 
@@ -135,7 +147,9 @@ CREATE TABLE IF NOT EXISTS benchmark_runs (
   output_tokens INTEGER,
   duration_seconds REAL,
   skills_hash TEXT,
-  concurrency INTEGER
+  concurrency INTEGER,
+  suites_hash TEXT,
+  suites_partial INTEGER
 );
 CREATE TABLE IF NOT EXISTS complete_results (
   benchmark_run_id INTEGER NOT NULL REFERENCES benchmark_runs(id),
@@ -152,6 +166,7 @@ CREATE TABLE IF NOT EXISTS complete_results (
   usage_runs INTEGER NOT NULL,
   timed_runs INTEGER NOT NULL,
   control INTEGER,
+  suite TEXT,
   PRIMARY KEY (benchmark_run_id, skill, case_name, arm)
 );
 CREATE TABLE IF NOT EXISTS follow_results (
@@ -216,13 +231,14 @@ def check_database(db):
     try:
         columns = {r[1] for r in con.execute("PRAGMA table_info(benchmark_runs)")}
         results = {r[1] for r in con.execute("PRAGMA table_info(complete_results)")}
-        if (columns and not {"skills_hash", "concurrency"} <= columns) or (results and "control" not in results):
+        if (columns and not {"skills_hash", "concurrency", "suites_hash", "suites_partial"} <= columns) \
+                or (results and not {"control", "suite"} <= results):
             raise ValueError("database needs an explicit migration: python3 bench/migrate.py --db " + str(db))
     finally:
         con.close()
 
 
-def skills_hash(commit):
+def skills_hash(commit, top="skills"):
     """The local Git tree ID covers every skills path, blob, mode and symlink.
 
     A tree ID is independent of its containing commit. Disable lazy fetching
@@ -232,7 +248,7 @@ def skills_hash(commit):
     if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", str(commit)):
         return None
     env = {**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_NO_REPLACE_OBJECTS": "1"}
-    ref = f"{commit}:skills"
+    ref = f"{commit}:{top}"
     kind = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-t", ref],
                           env=env, capture_output=True, text=True)
     if kind.returncode or kind.stdout.strip() != "tree":
@@ -240,6 +256,13 @@ def skills_hash(commit):
     result = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", ref],
                             env=env, capture_output=True, text=True)
     return result.stdout.strip() if result.returncode == 0 else None
+
+
+def suites_hash(commit):
+    """The tree ID of suites/ at the commit, as skills_hash() reads skills/'s:
+    a suite's cases sit outside skills/, so a benchmark run's identity
+    covers them through this. None when the commit has no suites/ tree."""
+    return skills_hash(commit, "suites")
 
 
 # check-evals.py, beside bench/, holds the one reading of a case's statement
@@ -282,22 +305,28 @@ def git(*args):
     return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=True).stdout
 
 
-def has_outcome(skill, case):
+def has_outcome(skill, case, top="skills"):
     """Whether a case has an outcome check, and so a complete rate: a
     post-check.sh and a baseline-prompt.md. A post-check.sh alone is
-    claude plugin eval's own check after a run."""
-    d = ROOT / "skills" / skill / "tests" / "evals" / case
+    claude plugin eval's own check after a run. top is skills, or suites
+    for a suite's case."""
+    d = ROOT / top / skill / "tests" / "evals" / case
     return (d / "post-check.sh").is_file() and (d / "baseline-prompt.md").is_file()
 
 
-def skills_with_evals():
+def skills_with_evals(top="skills"):
     """{skill: [case, ...]} for each skills/<name>/tests/evals/ that holds a case."""
     found = {}
-    for evals in sorted((ROOT / "skills").glob("*/tests/evals")):
+    for evals in sorted((ROOT / top).glob("*/tests/evals")):
         cases = sorted(p.name for p in evals.iterdir() if p.is_dir() and p.name not in NOT_CASES)
         if cases:
             found[evals.parent.parent.name] = cases
     return found
+
+
+def suites_with_evals():
+    """{suite: [case, ...]} for each suites/<name>/tests/evals/ that holds a case."""
+    return skills_with_evals("suites")
 
 
 def grader_description(commit, case_dir, grader):
@@ -407,7 +436,7 @@ def load(path, rate):
         raise ValueError(f"{path}: not JSON ({e})")
     except OSError as e:
         raise ValueError(f"{path}: {e.strerror or e}")
-    if not isinstance(data, dict) or data.get("schema_version") != 2 or not isinstance(data.get("cases"), list):
+    if not isinstance(data, dict) or data.get("schema_version") != 3 or not isinstance(data.get("cases"), list):
         raise ValueError(f"{path}: not a report.json of follow_rate_evaluator.py or complete_rate_evaluator.py")
     if data.get("evaluator") != rate:
         raise ValueError(f"{path}: a {data.get('evaluator')!r} report, not the {rate!r} one")
@@ -456,12 +485,17 @@ def read_report(path, rate, commit=None):
             raise ValueError(f"{path}: a {data['vendor']} follow rate judged by {judge.get('transport')!r}; "
                              f"each vendor judges itself, a {data['vendor']} one by {own!r}")
         judge = (judge.get("transport"), judge.get("model"))
-    rows, graders, usage, expected = [], [], [], {}
+    rows, graders, usage, expected, suites = [], [], [], {}, set()
     for case in data["cases"]:
         cid = str(case.get("id") or "")
         skill, _, name = cid.partition("/")
         if not skill or not name:
             raise ValueError(f"{path}: a case's id {cid!r} is not <skill>/<case>")
+        if case.get("suite") is not None:
+            if case["suite"] != skill or rate != "complete-rate":
+                raise ValueError(f"{path}: case {cid!r} names suite {case['suite']!r}; a suite case is "
+                                 "<suite>/<case>, in the complete rate alone")
+            suites.add(skill)
         if rate == "complete-rate":
             for arm in SIDES:
                 expected[(skill, name, arm)] = case.get("runs_per_case") or data.get("runs_per_case")
@@ -497,14 +531,34 @@ def read_report(path, rate, commit=None):
         "duration": data.get("duration_seconds") if isinstance(data.get("duration_seconds"), (int, float)) else None,
         "tokens": {k: sum(u.get(k) or 0 for u in usage) for k in TOKENS} if usage else None,
         "sources_unchanged": data.get("sources_unchanged") is not False,
+        "changed": changed_trees(Path(path).parent, data.get("sources_unchanged") is not False),
         "graders": graders,
         "expected": expected,
+        "suites": suites,
     }
     return rows, meta
 
 
+def changed_trees(output, unchanged):
+    """Which of skills/ and suites/ had a case change while an evaluator
+    ran, from the source-before.json and source-after.json it wrote beside
+    its report, each keyed by the evals directory's path; both, when it
+    says the cases changed and those files can't tell which."""
+    if unchanged:
+        return set()
+    try:
+        before = json.loads((output / "source-before.json").read_text())
+        after = json.loads((output / "source-after.json").read_text())
+    except (OSError, ValueError):
+        return {"skills", "suites"}
+    if not (isinstance(before, dict) and isinstance(after, dict)):
+        return {"skills", "suites"}
+    return {key.split("/")[0] for key in set(before) | set(after) if before.get(key) != after.get(key)} \
+        or {"skills", "suites"}
+
+
 def write_benchmark_run(db, *, started_at, vendor, model, cli_version, commit, partial, judge,
-                        follow, complete, graders, tokens, duration, concurrency):
+                        follow, complete, graders, tokens, duration, concurrency, suites=(), suites_partial=False):
     """One benchmark run, its follow and complete rate rows and its graders,
     in one transaction. Returns its id."""
     for field, value in (("model", model), ("CLI version", cli_version), ("commit", commit), ("date", started_at),
@@ -517,26 +571,31 @@ def write_benchmark_run(db, *, started_at, vendor, model, cli_version, commit, p
     digest = skills_hash(commit)
     if digest is None:
         raise ValueError("the benchmark run's skills tree is unavailable locally")
+    suites_digest = suites_hash(commit)
+    if suites and suites_digest is None:
+        raise ValueError("the benchmark run's suites tree is unavailable locally")
     # Each row's control, read from the tree just recorded, as migrate.py
-    # reads a past run's.
-    control = controls(digest, sorted({(r[0], r[1]) for r in complete})) or {}
+    # reads a past run's: a skill's case from the skills tree, a suite's
+    # from the suites tree.
+    control = controls(digest, sorted({(r[0], r[1]) for r in complete if r[0] not in suites})) or {}
+    control.update(controls(suites_digest, sorted({(r[0], r[1]) for r in complete if r[0] in suites})) or {})
     con = connect(db)
     try:
         with con:
             cur = con.execute(
                 "INSERT INTO benchmark_runs (started_at, vendor, model, cli_version, commit_sha, partial,"
                 " judge_transport, judge_model, follow_runs_per_case, complete_runs_per_case, input_tokens,"
-                " cached_input_tokens, output_tokens, duration_seconds, skills_hash, concurrency)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " cached_input_tokens, output_tokens, duration_seconds, skills_hash, concurrency, suites_hash,"
+                " suites_partial) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (started_at, vendor, model, cli_version, commit, int(partial), *judge, FOLLOW_RUNS, COMPLETE_RUNS,
-                 *(tokens.get(k) for k in TOKENS), duration, digest, concurrency),
+                 *(tokens.get(k) for k in TOKENS), duration, digest, concurrency, suites_digest, int(suites_partial)),
             )
             bid = cur.lastrowid
             con.executemany(
                 "INSERT INTO complete_results (benchmark_run_id, skill, case_name, arm, runs, reached, errors,"
-                " input_tokens, cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs, control)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                [(bid, *r, control.get((r[0], r[1]), 0)) for r in complete])
+                " input_tokens, cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs, control,"
+                " suite) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [(bid, *r, control.get((r[0], r[1]), 0), r[0] if r[0] in suites else None) for r in complete])
             con.executemany(
                 "INSERT INTO follow_results (benchmark_run_id, skill, case_name, runs, passes, errors, score, input_tokens,"
                 " cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs)"
@@ -641,7 +700,7 @@ def run_evaluator(rate, args, out):
     recorded when it failed as a whole or was interrupted."""
     output = out / rate
     # --output names a directory under TMPDIR, where out lies: bench-<id>/<rate>.
-    cmd = [sys.executable, str(EVALUATOR / EVALUATORS[rate]), "skills", "--vendor", args.vendor, "--output", f"{out.name}/{rate}",
+    cmd = [sys.executable, str(EVALUATOR / EVALUATORS[rate]), ".", "--vendor", args.vendor, "--output", f"{out.name}/{rate}",
            "--concurrency", str(args.concurrency), "--model", args.model]
     print(f"bench: {EVALUATORS[rate]}, output in {output}", flush=True)
     child = subprocess.Popen(cmd, cwd=ROOT)
@@ -699,21 +758,26 @@ def main(argv=None):
         die("missing prerequisites, nothing run:\n  " + "\n  ".join(problems))
 
     skills = skills_with_evals()
+    suites = suites_with_evals()
     cases = [(s, c) for s, cs in skills.items() for c in cs]
     if not cases:
         die("no skill under skills/ has eval cases")
     for name, c in skills.items():
         print(f"bench: {name}: {len(c)} cases")
-    outcome = [(s, c) for s, c in cases if has_outcome(s, c)]
+    for name, c in suites.items():
+        print(f"bench: suite {name}: {len(c)} cases")
+    outcome = [(s, c) for s, c in cases if has_outcome(s, c)] + \
+        [(s, c) for s, cs in suites.items() for c in cs if has_outcome(s, c, "suites")]
     # What each rate is run on, its runs counted by RUNS: the complete rate each side
-    # of each case with an outcome check, the follow rate each case.
+    # of each case with an outcome check, a skill's or a suite's, the follow
+    # rate each skill's case.
     selected = {"complete-rate": [(s, c, arm) for s, c in outcome for arm in SIDES], "follow-rate": cases}
     parts = {"complete-rate": f"complete rate {len(outcome)} cases with an outcome check x {len(SIDES)} sides "
                               f"x {COMPLETE_RUNS} runs",
              "follow-rate": f"follow rate {len(cases)} cases x {FOLLOW_RUNS} runs"}
     billed = sum(len(selected[r]) * RUNS[r] for r in rates)
     label = {"claude": "Claude Code", "codex": "Codex"}[args.vendor]
-    if not ask(f"bench: {len(skills)} skills, {' + '.join(parts[r] for r in rates)} = {billed} billed runs on "
+    if not ask(f"bench: {len(skills)} skills{f', {len(suites)} suites' if suites else ''}, {' + '.join(parts[r] for r in rates)} = {billed} billed runs on "
                f"{label} {args.model}, {args.concurrency} at once"
                f"{'; recording nothing' if args.only else ''}. Run them? [y/N]"):
         die("not run; nothing recorded")
@@ -739,7 +803,10 @@ def main(argv=None):
     (complete, cmeta), (follow, fmeta) = read["complete-rate"], read["follow-rate"]
     if cmeta["cli_version"] != fmeta["cli_version"]:
         die(f"the two reports ran on {cmeta['cli_version']!r} and {fmeta['cli_version']!r}; nothing recorded")
-    partial = False
+    # A suite's shortfall marks suites_partial, a skill's partial: the
+    # skill report and the suite area each read their own.
+    partial = suites_partial = False
+    suite_names = set(suites) | cmeta["suites"]
     for rate, rows, meta in (("complete-rate", complete, cmeta), ("follow-rate", follow, fmeta)):
         # A complete rate row is a side's: its key holds the arm, and its
         # runs and errors come one column later.
@@ -750,15 +817,24 @@ def main(argv=None):
             return f"{key[0]}/{key[1]}" + (f" {SIDE_NAMES[key[2]]}" if len(key) > 2 else "")
         for key in sorted(set(selected[rate]) - set(got)):
             print(f"bench: {rate}: no result for {name(key)}", file=sys.stderr)
-            partial = True
+            if key[0] in suite_names:
+                suites_partial = True
+            else:
+                partial = True
         for key, r in sorted(got.items()):
             runs, errors = r[width], r[width + 2]
             if runs < RUNS[rate] or errors:
                 print(f"bench: {rate}: {name(key)}: {runs} of {RUNS[rate]} runs, {errors} with an error", file=sys.stderr)
+                if key[0] in suite_names:
+                    suites_partial = True
+                else:
+                    partial = True
+        for tree in sorted(meta["changed"]):
+            print(f"bench: {rate}: the cases under {tree}/ changed while they ran", file=sys.stderr)
+            if tree == "suites":
+                suites_partial = True
+            else:
                 partial = True
-        if not meta["sources_unchanged"]:
-            print(f"bench: {rate}: the cases changed while they ran", file=sys.stderr)
-            partial = True
     tokens = [m["tokens"] for m in (cmeta, fmeta) if m["tokens"]]
     durations = [m["duration"] for m in (cmeta, fmeta)]
     try:
@@ -767,12 +843,14 @@ def main(argv=None):
             cli_version=cmeta["cli_version"], commit=commit, partial=partial, judge=fmeta["judge"],
             follow=follow, complete=complete, graders=fmeta["graders"],
             tokens={k: sum(t[k] for t in tokens) for k in TOKENS} if tokens else None,
-            duration=sum(durations) if None not in durations else None, concurrency=args.concurrency)
+            duration=sum(durations) if None not in durations else None, concurrency=args.concurrency,
+            suites=suite_names, suites_partial=suites_partial)
     except (ValueError, sqlite3.Error) as e:
         die(f"{e}; nothing recorded")
     print(f"bench: benchmark run {bid}: {len(complete)} of {len(selected['complete-rate'])} complete rate case sides, "
           f"{len(follow)} of "
-          f"{len(cases)} follow rate cases{' (partial)' if partial else ''} -> {args.db}")
+          f"{len(cases)} follow rate cases{' (partial)' if partial else ''}"
+          f"{' (suites partial)' if suites_partial else ''} -> {args.db}")
     print(f"bench: commit {Path(args.db).name} and push to publish it")
     return 0
 
