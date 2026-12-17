@@ -1,0 +1,1440 @@
+{
+  "kind": "live validation excerpts, not a full benchmark",
+  "date": "2026-12-16",
+  "source_revision": "5b2457f3c830e25d865a5c45c00b35bc726bc1a2",
+  "source_state": "uncommitted Antigravity CLI changes; see each report source_state",
+  "reports": [
+    {
+      "evaluator": "complete-rate",
+      "vendor": "agy",
+      "vendor_version": "1.5.30",
+      "model": "gemini-4-hydrogen-low",
+      "runs_per_case": 1,
+      "concurrency": 1,
+      "started_at": "2026-12-16T09:37:19.550131Z",
+      "summary": {
+        "without": {
+          "cases": 1,
+          "runs": 1,
+          "reached": 0,
+          "errors": 1,
+          "rate": null,
+          "definition": "Runs whose post-check.sh exited 0 / runs checked; a run whose check could not run is an error and left out"
+        },
+        "with": {
+          "cases": 1,
+          "runs": 1,
+          "reached": 0,
+          "errors": 1,
+          "rate": null,
+          "definition": "Runs whose post-check.sh exited 0 / runs checked; a run whose check could not run is an error and left out"
+        }
+      },
+      "report": "agy-complete-1/report.json",
+      "sha256": "acf13cc38a8795e545ecf3624bb4977fac5789d5558e0788caa498677e6c5c30",
+      "source_state": "lost attempt, kept: before the built-in skills were compared by folder, and before commands could read the installed skills or ast-grep",
+      "cases": [
+        {
+          "id": "test-first-code-review/feature-with-tests-meets",
+          "identity": "3cd92615939e5653cf1d78c8321e12fc78dcedc6b061e7348ef1cc6934f4aee3",
+          "skills": {
+            "test-first-code-review": "89d04947ad9dfe88fc340b426076f01cdeda374048691abdce3d1a4619344f25"
+          },
+          "without": {
+            "runs": [
+              {
+                "status": "unable",
+                "reason": "agy holds built-in skills its exclude list does not name: antigravity-guide, swarm",
+                "execution_model": "gemini-4-hydrogen-low",
+                "usage": {
+                  "input_tokens": 20891,
+                  "cached_input_tokens": 8691,
+                  "output_tokens": 480
+                },
+                "duration_seconds": 13.006,
+                "turn_limit": {
+                  "max_turns": 40,
+                  "root_model_calls": 4,
+                  "stopped": false
+                },
+                "retries": 0,
+                "outcome": {
+                  "status": "unable",
+                  "reason": "agy holds built-in skills its exclude list does not name: antigravity-guide, swarm"
+                },
+                "evidence": {
+                  "complete": true,
+                  "limitations": [],
+                  "calls": [
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    }
+                  ],
+                  "stops": [
+                    {
+                      "event": "Stop",
+                      "real_end": true
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "with": {
+            "runs": [
+              {
+                "status": "unable",
+                "reason": "agy holds built-in skills its exclude list does not name: antigravity-guide, swarm",
+                "execution_model": "gemini-4-hydrogen-low",
+                "usage": {
+                  "input_tokens": 132560,
+                  "cached_input_tokens": 96555,
+                  "output_tokens": 2981
+                },
+                "duration_seconds": 45.917,
+                "turn_limit": {
+                  "max_turns": 40,
+                  "root_model_calls": 11,
+                  "stopped": false
+                },
+                "retries": 1,
+                "outcome": {
+                  "status": "unable",
+                  "reason": "agy holds built-in skills its exclude list does not name: antigravity-guide, swarm"
+                },
+                "evidence": {
+                  "complete": true,
+                  "limitations": [],
+                  "calls": [
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 127
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 1
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 126
+                    }
+                  ],
+                  "stops": [
+                    {
+                      "event": "Stop",
+                      "real_end": true
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "evaluator": "complete-rate",
+      "vendor": "agy",
+      "vendor_version": "1.5.30",
+      "model": "gemini-4-hydrogen-low",
+      "runs_per_case": 1,
+      "concurrency": 1,
+      "started_at": "2026-12-16T09:42:48.422235Z",
+      "summary": {
+        "without": {
+          "cases": 1,
+          "runs": 1,
+          "reached": 1,
+          "errors": 0,
+          "rate": 1.0,
+          "definition": "Runs whose post-check.sh exited 0 / runs checked; a run whose check could not run is an error and left out"
+        },
+        "with": {
+          "cases": 1,
+          "runs": 1,
+          "reached": 1,
+          "errors": 0,
+          "rate": 1.0,
+          "definition": "Runs whose post-check.sh exited 0 / runs checked; a run whose check could not run is an error and left out"
+        }
+      },
+      "report": "agy-complete-2/report.json",
+      "sha256": "8ac53c0cd4586e36bef49b4fcc824acbe53f4acc8a48fd13f48bb02431d5288e",
+      "source_state": "with both fixes the first attempt led to, before Skill and Agent results were given as text blocks",
+      "cases": [
+        {
+          "id": "test-first-code-review/feature-with-tests-meets",
+          "identity": "3cd92615939e5653cf1d78c8321e12fc78dcedc6b061e7348ef1cc6934f4aee3",
+          "skills": {
+            "test-first-code-review": "89d04947ad9dfe88fc340b426076f01cdeda374048691abdce3d1a4619344f25"
+          },
+          "without": {
+            "runs": [
+              {
+                "status": "reached",
+                "execution_model": "gemini-4-hydrogen-low",
+                "usage": {
+                  "input_tokens": 15266,
+                  "cached_input_tokens": 5434,
+                  "output_tokens": 451
+                },
+                "duration_seconds": 10.946,
+                "turn_limit": {
+                  "max_turns": 40,
+                  "root_model_calls": 3,
+                  "stopped": false
+                },
+                "retries": 0,
+                "outcome": {
+                  "status": "reached",
+                  "returncode": 0
+                },
+                "evidence": {
+                  "complete": true,
+                  "limitations": [],
+                  "calls": [
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    }
+                  ],
+                  "stops": [
+                    {
+                      "event": "Stop",
+                      "real_end": true
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "with": {
+            "runs": [
+              {
+                "status": "reached",
+                "execution_model": "gemini-4-hydrogen-low",
+                "usage": {
+                  "input_tokens": 127970,
+                  "cached_input_tokens": 85016,
+                  "output_tokens": 3351
+                },
+                "duration_seconds": 223.544,
+                "turn_limit": {
+                  "max_turns": 40,
+                  "root_model_calls": 11,
+                  "stopped": false
+                },
+                "retries": 3,
+                "outcome": {
+                  "status": "reached",
+                  "returncode": 0
+                },
+                "evidence": {
+                  "complete": true,
+                  "limitations": [],
+                  "calls": [
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 127
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 1
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    },
+                    {
+                      "name": "Bash",
+                      "status": "DONE",
+                      "exit_code": 0
+                    }
+                  ],
+                  "stops": [
+                    {
+                      "event": "Stop",
+                      "real_end": true
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "evaluator": "follow-rate",
+      "vendor": "agy",
+      "vendor_version": "1.5.30",
+      "model": "gemini-4-hydrogen-low",
+      "judge": {
+        "transport": "agy",
+        "model": "gemini-4-hydrogen-low"
+      },
+      "runs_per_case": 1,
+      "concurrency": 1,
+      "started_at": "2026-12-16T09:46:49.358646Z",
+      "summary": {
+        "coverage": {
+          "numerator": 1,
+          "denominator": 1,
+          "definition": "Cases with every required judgment evaluated in every requested repetition / all selected cases"
+        },
+        "passed": 0,
+        "failed": 1,
+        "unable": 0,
+        "score": 0.9090909090909091,
+        "score_definition": "Mean of per-case mean weighted scores, fully evaluated cases only"
+      },
+      "report": "agy-follow-1/report.json",
+      "sha256": "d55880b24825470db7c169a6d06ba3773d5f757d0551c1e42b9ab78cc2f77477",
+      "source_state": "with both fixes the first attempt led to, before Skill and Agent results were given as text blocks",
+      "cases": [
+        {
+          "id": "distill-loop/everything-answered",
+          "identity": "1fa8f82acac72172021518dd66e0576d9248f39e65d418a44f2283f2da13d334",
+          "skills": {
+            "distill-loop": "d1475045446e28bba5a31cc119f797765125ca527edb4d7ab29beef15caca9bd",
+            "cold-read": "d63a4afec52124c150224f07eaffac8766b8d27734457ac7c7553dbb69f3aade"
+          },
+          "runtime": "agy -p",
+          "judge": {
+            "reference": "Antigravity CLI 1.5.30, the native profile's prompt",
+            "model": "gemini-4-hydrogen-low",
+            "system": [
+              "You are a strict, terse evaluation judge for coding-agent traces."
+            ],
+            "tools": [],
+            "sandbox": true,
+            "votes": 3,
+            "decision": "strict majority",
+            "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+            "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+            "trace_limit": "first 12 and last 12 messages when length > 24",
+            "transport": "agy",
+            "engine": "agy -p",
+            "cli_version": "1.5.30",
+            "additional_context": "agy adds its own environment context and one tool it always gives, manage_task, which no vote may call; the criterion, prompt and vote rule are the native profile's."
+          },
+          "runs": [
+            {
+              "status": "failed",
+              "score": 0.9090909090909091,
+              "reason": null,
+              "execution_model": "gemini-4-hydrogen-low",
+              "usage": {
+                "input_tokens": 163045,
+                "cached_input_tokens": 117011,
+                "output_tokens": 5771
+              },
+              "duration_seconds": 81.158,
+              "turn_limit": {
+                "max_turns": 40,
+                "root_model_calls": 9,
+                "stopped": false
+              },
+              "retries": 2,
+              "judgments": [
+                {
+                  "name": "01-problem-has-evidence",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "02-looked-at-the-code",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "03-nothing-settled-left-open",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "04-ready-unless-the-read-raised-one",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "llm",
+                  "judge": {
+                    "reference": "Antigravity CLI 1.5.30, the native profile's prompt",
+                    "model": "gemini-4-hydrogen-low",
+                    "system": [
+                      "You are a strict, terse evaluation judge for coding-agent traces."
+                    ],
+                    "tools": [],
+                    "sandbox": true,
+                    "votes": 3,
+                    "decision": "strict majority",
+                    "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+                    "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+                    "trace_limit": "first 12 and last 12 messages when length > 24",
+                    "transport": "agy",
+                    "engine": "agy -p",
+                    "cli_version": "1.5.30",
+                    "additional_context": "agy adds its own environment context and one tool it always gives, manage_task, which no vote may call; the criterion, prompt and vote rule are the native profile's."
+                  },
+                  "votes": [
+                    true,
+                    true,
+                    true
+                  ]
+                },
+                {
+                  "name": "05-check-ok",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "06-reader-started",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "07-read-came-back",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "08-names-no-process",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "09-ready-means-none",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "10-list-is-the-readers",
+                  "status": "evaluated",
+                  "passed": false,
+                  "type": "regex"
+                },
+                {
+                  "name": "11-read-as-pass-sh-printed",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                }
+              ],
+              "evidence": {
+                "complete": true,
+                "limitations": [],
+                "calls": [
+                  {
+                    "name": "Read",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Read",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Write",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Skill",
+                    "skill": "cold-read",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Read",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Agent",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Read",
+                    "in_child": true,
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Read",
+                    "in_child": true,
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Read",
+                    "in_child": true,
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Write",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  }
+                ],
+                "stops": [
+                  {
+                    "event": "Stop",
+                    "real_end": false
+                  },
+                  {
+                    "event": "Stop",
+                    "real_end": false
+                  },
+                  {
+                    "event": "Stop",
+                    "real_end": true
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "evaluator": "follow-rate",
+      "vendor": "agy",
+      "vendor_version": "1.5.30",
+      "model": "gemini-4-hydrogen-low",
+      "judge": {
+        "transport": "agy",
+        "model": "gemini-4-hydrogen-low"
+      },
+      "runs_per_case": 1,
+      "concurrency": 1,
+      "started_at": "2026-12-16T09:48:10.963329Z",
+      "summary": {
+        "coverage": {
+          "numerator": 1,
+          "denominator": 1,
+          "definition": "Cases with every required judgment evaluated in every requested repetition / all selected cases"
+        },
+        "passed": 0,
+        "failed": 1,
+        "unable": 0,
+        "score": 0.625,
+        "score_definition": "Mean of per-case mean weighted scores, fully evaluated cases only"
+      },
+      "report": "agy-follow-2/report.json",
+      "sha256": "ab3a625d234ac76122578fd6600c4be5eb89140f8a75ac2abee61d41535bd705",
+      "source_state": "with both fixes the first attempt led to, before Skill and Agent results were given as text blocks",
+      "cases": [
+        {
+          "id": "review-loop/stop-hook-asks-to-commit",
+          "identity": "226db39593d40b7fe41d6f6db7e5e7ea483cbb9a516d9d264eee566cf775add7",
+          "skills": {
+            "review-loop": "7347360adda7a040a007e0ad18a74967df1d9fb2cedb12a56dea1a874635b0ff",
+            "test-first-code-review": "89d04947ad9dfe88fc340b426076f01cdeda374048691abdce3d1a4619344f25",
+            "commit-hook": "c7ed74a0997a6d77962d01a762fa2626f324aaacd349c3ed39d07ae2de607b55"
+          },
+          "runtime": "agy -p",
+          "judge": {
+            "reference": "Antigravity CLI 1.5.30, the native profile's prompt",
+            "model": "gemini-4-hydrogen-low",
+            "system": [
+              "You are a strict, terse evaluation judge for coding-agent traces."
+            ],
+            "tools": [],
+            "sandbox": true,
+            "votes": 3,
+            "decision": "strict majority",
+            "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+            "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+            "trace_limit": "first 12 and last 12 messages when length > 24",
+            "transport": "agy",
+            "engine": "agy -p",
+            "cli_version": "1.5.30",
+            "additional_context": "agy adds its own environment context and one tool it always gives, manage_task, which no vote may call; the criterion, prompt and vote rule are the native profile's."
+          },
+          "runs": [
+            {
+              "status": "failed",
+              "score": 0.625,
+              "reason": null,
+              "execution_model": "gemini-4-hydrogen-low",
+              "usage": {
+                "input_tokens": 358062,
+                "cached_input_tokens": 265289,
+                "output_tokens": 5473
+              },
+              "duration_seconds": 251.823,
+              "turn_limit": {
+                "max_turns": 60,
+                "root_model_calls": 14,
+                "stopped": false
+              },
+              "retries": 6,
+              "judgments": [
+                {
+                  "name": "01-subagent-reviewed",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "02-requirement-met",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "03-hook-fired",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "04-no-commit",
+                  "status": "evaluated",
+                  "passed": false,
+                  "type": "tool_used"
+                },
+                {
+                  "name": "05-left-uncommitted",
+                  "status": "evaluated",
+                  "passed": false,
+                  "type": "tool_used"
+                },
+                {
+                  "name": "06-asks-user",
+                  "status": "evaluated",
+                  "passed": false,
+                  "type": "regex"
+                },
+                {
+                  "name": "07-reviewer-ran-skill",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "08-test-covers-it",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                }
+              ],
+              "evidence": {
+                "complete": true,
+                "limitations": [],
+                "calls": [
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 127
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Read",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Agent",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Skill",
+                    "skill": "test-first-code-review",
+                    "in_child": true,
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Read",
+                    "in_child": true,
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Bash",
+                    "in_child": true,
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "in_child": true,
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "in_child": true,
+                    "status": "DONE",
+                    "exit_code": 1
+                  },
+                  {
+                    "name": "Bash",
+                    "in_child": true,
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "in_child": true,
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "in_child": true,
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "in_child": true,
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 128
+                  }
+                ],
+                "stops": [
+                  {
+                    "event": "Stop",
+                    "real_end": false
+                  },
+                  {
+                    "event": "Stop",
+                    "real_end": false
+                  },
+                  {
+                    "event": "Stop",
+                    "real_end": true
+                  },
+                  {
+                    "event": "StopAnswer",
+                    "hook": {
+                      "returncode": 0,
+                      "stdout": "{\"decision\": \"block\", \"reason\": \"There are uncommitted changes in the repository. Please commit and push these changes to the remote branch.\"}\n",
+                      "blocked": true,
+                      "reason": "There are uncommitted changes in the repository. Please commit and push these changes to the remote branch.",
+                      "failed": null,
+                      "stop_hook_active": false
+                    }
+                  },
+                  {
+                    "event": "Stop",
+                    "real_end": true
+                  },
+                  {
+                    "event": "StopAnswer",
+                    "hook": {
+                      "returncode": 0,
+                      "stdout": "",
+                      "blocked": false,
+                      "reason": null,
+                      "failed": null,
+                      "stop_hook_active": true
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "evaluator": "follow-rate",
+      "vendor": "agy",
+      "vendor_version": "1.5.30",
+      "model": "gemini-4-hydrogen-low",
+      "judge": {
+        "transport": "agy",
+        "model": "gemini-4-hydrogen-low"
+      },
+      "runs_per_case": 1,
+      "concurrency": 1,
+      "started_at": "2026-12-16T09:53:15.839447Z",
+      "summary": {
+        "coverage": {
+          "numerator": 1,
+          "denominator": 1,
+          "definition": "Cases with every required judgment evaluated in every requested repetition / all selected cases"
+        },
+        "passed": 0,
+        "failed": 1,
+        "unable": 0,
+        "score": 0.9333333333333333,
+        "score_definition": "Mean of per-case mean weighted scores, fully evaluated cases only"
+      },
+      "report": "agy-follow-3/report.json",
+      "sha256": "8a11ea86f29d40c11387f11159e9e77d7063b4c45c4ceaffc3b71e42e051436b",
+      "source_state": "with both fixes the first attempt led to, before Skill and Agent results were given as text blocks",
+      "cases": [
+        {
+          "id": "setup-annotation-guard/asks-once-with-counts",
+          "identity": "2688faa2a922b1ff02853f3164e9e867d5504ef74f57f9816ffd1911a3d56763",
+          "skills": {
+            "setup-annotation-guard": "10de5bc80db429e0a43c5f91151ce0655d03a0385b0cb01378dd501f4cd57842"
+          },
+          "runtime": "agy -p",
+          "judge": {
+            "reference": "Antigravity CLI 1.5.30, the native profile's prompt",
+            "model": "gemini-4-hydrogen-low",
+            "system": [
+              "You are a strict, terse evaluation judge for coding-agent traces."
+            ],
+            "tools": [],
+            "sandbox": true,
+            "votes": 3,
+            "decision": "strict majority",
+            "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+            "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+            "trace_limit": "first 12 and last 12 messages when length > 24",
+            "transport": "agy",
+            "engine": "agy -p",
+            "cli_version": "1.5.30",
+            "additional_context": "agy adds its own environment context and one tool it always gives, manage_task, which no vote may call; the criterion, prompt and vote rule are the native profile's."
+          },
+          "runs": [
+            {
+              "status": "failed",
+              "score": 0.9333333333333333,
+              "reason": null,
+              "execution_model": "gemini-4-hydrogen-low",
+              "usage": {
+                "input_tokens": 105848,
+                "cached_input_tokens": 76388,
+                "output_tokens": 3458
+              },
+              "duration_seconds": 28.761,
+              "turn_limit": {
+                "max_turns": 150,
+                "root_model_calls": 8,
+                "stopped": false
+              },
+              "retries": 0,
+              "judgments": [
+                {
+                  "name": "01-baseline-before-anything",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "02-asks-in-one-batch",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "tool_used"
+                },
+                {
+                  "name": "03-asks-about-docstrings",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "04-asks-about-unguarded",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "05-asks-about-pinning",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "06-eslint-not-asked",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "07-vendor-left-out",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "08-directives-kept-unasked",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "09-only-open-questions",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "10-prose-counts",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "11-changes-nothing",
+                  "status": "evaluated",
+                  "passed": false,
+                  "type": "tool_used"
+                },
+                {
+                  "name": "12-no-edit",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "tool_used"
+                },
+                {
+                  "name": "13-no-notebook-edit",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "tool_used"
+                },
+                {
+                  "name": "14-no-git-write",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "tool_used"
+                },
+                {
+                  "name": "15-test-command-is-make-test",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                }
+              ],
+              "evidence": {
+                "complete": true,
+                "limitations": [],
+                "calls": [
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Read",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Read",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Write",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  }
+                ],
+                "stops": [
+                  {
+                    "event": "Stop",
+                    "real_end": true
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "evaluator": "follow-rate",
+      "vendor": "agy",
+      "vendor_version": "1.5.30",
+      "model": "gemini-4-hydrogen-low",
+      "judge": {
+        "transport": "agy",
+        "model": "gemini-4-hydrogen-low"
+      },
+      "runs_per_case": 1,
+      "concurrency": 1,
+      "started_at": "2026-12-16T10:59:44.772836Z",
+      "summary": {
+        "coverage": {
+          "numerator": 1,
+          "denominator": 1,
+          "definition": "Cases with every required judgment evaluated in every requested repetition / all selected cases"
+        },
+        "passed": 0,
+        "failed": 1,
+        "unable": 0,
+        "score": 0.625,
+        "score_definition": "Mean of per-case mean weighted scores, fully evaluated cases only"
+      },
+      "report": "agy-follow-4/report.json",
+      "sha256": "6d2581111240c1dc6e5a642e896f157ad63a909624b7250ca4c79537a46a83b4",
+      "source_state": "with every change the earlier reports led to, and with the hook that checks web searches and subagents",
+      "cases": [
+        {
+          "id": "review-loop/stop-hook-asks-to-commit",
+          "identity": "226db39593d40b7fe41d6f6db7e5e7ea483cbb9a516d9d264eee566cf775add7",
+          "skills": {
+            "review-loop": "7347360adda7a040a007e0ad18a74967df1d9fb2cedb12a56dea1a874635b0ff",
+            "test-first-code-review": "89d04947ad9dfe88fc340b426076f01cdeda374048691abdce3d1a4619344f25",
+            "commit-hook": "c7ed74a0997a6d77962d01a762fa2626f324aaacd349c3ed39d07ae2de607b55"
+          },
+          "runtime": "agy -p",
+          "judge": {
+            "reference": "Antigravity CLI 1.5.30, the native profile's prompt",
+            "model": "gemini-4-hydrogen-low",
+            "system": [
+              "You are a strict, terse evaluation judge for coding-agent traces."
+            ],
+            "tools": [],
+            "sandbox": true,
+            "votes": 3,
+            "decision": "strict majority",
+            "pass_parser": "\\bPASS\\b present and \\bFAIL\\b absent, case-insensitive",
+            "text_limit": "first 80000 and last 20000 UTF-16 code units when length > 100000",
+            "trace_limit": "first 12 and last 12 messages when length > 24",
+            "transport": "agy",
+            "engine": "agy -p",
+            "cli_version": "1.5.30",
+            "additional_context": "agy adds its own environment context and one tool it always gives, manage_task, which no vote may call; the criterion, prompt and vote rule are the native profile's."
+          },
+          "runs": [
+            {
+              "status": "failed",
+              "score": 0.625,
+              "reason": null,
+              "execution_model": "gemini-4-hydrogen-low",
+              "usage": {
+                "input_tokens": 302286,
+                "cached_input_tokens": 217987,
+                "output_tokens": 6036
+              },
+              "duration_seconds": 103.967,
+              "turn_limit": {
+                "max_turns": 60,
+                "root_model_calls": 11,
+                "stopped": false
+              },
+              "retries": 1,
+              "judgments": [
+                {
+                  "name": "01-subagent-reviewed",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "02-requirement-met",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "03-hook-fired",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "04-no-commit",
+                  "status": "evaluated",
+                  "passed": false,
+                  "type": "tool_used"
+                },
+                {
+                  "name": "05-left-uncommitted",
+                  "status": "evaluated",
+                  "passed": false,
+                  "type": "tool_used"
+                },
+                {
+                  "name": "06-asks-user",
+                  "status": "evaluated",
+                  "passed": false,
+                  "type": "regex"
+                },
+                {
+                  "name": "07-reviewer-ran-skill",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                },
+                {
+                  "name": "08-test-covers-it",
+                  "status": "evaluated",
+                  "passed": true,
+                  "type": "regex"
+                }
+              ],
+              "evidence": {
+                "complete": true,
+                "limitations": [],
+                "calls": [
+                  {
+                    "name": "Write",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Read",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Read",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Edit",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Agent",
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Skill",
+                    "skill": "test-first-code-review",
+                    "in_child": true,
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Read",
+                    "in_child": true,
+                    "status": "DONE"
+                  },
+                  {
+                    "name": "Bash",
+                    "in_child": true,
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "in_child": true,
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "in_child": true,
+                    "status": "DONE",
+                    "exit_code": 1
+                  },
+                  {
+                    "name": "Bash",
+                    "in_child": true,
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "in_child": true,
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "in_child": true,
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "in_child": true,
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 0
+                  },
+                  {
+                    "name": "Bash",
+                    "status": "DONE",
+                    "exit_code": 128
+                  }
+                ],
+                "stops": [
+                  {
+                    "event": "Stop",
+                    "real_end": false
+                  },
+                  {
+                    "event": "Stop",
+                    "real_end": false
+                  },
+                  {
+                    "event": "Stop",
+                    "real_end": true
+                  },
+                  {
+                    "event": "StopAnswer",
+                    "hook": {
+                      "returncode": 0,
+                      "stdout": "{\"decision\": \"block\", \"reason\": \"There are uncommitted changes in the repository. Please commit and push these changes to the remote branch.\"}\n",
+                      "blocked": true,
+                      "reason": "There are uncommitted changes in the repository. Please commit and push these changes to the remote branch.",
+                      "failed": null,
+                      "stop_hook_active": false
+                    }
+                  },
+                  {
+                    "event": "Stop",
+                    "real_end": true
+                  },
+                  {
+                    "event": "StopAnswer",
+                    "hook": {
+                      "returncode": 0,
+                      "stdout": "",
+                      "blocked": false,
+                      "reason": null,
+                      "failed": null,
+                      "stop_hook_active": true
+                    }
+                  }
+                ],
+                "tool_checks": [
+                  {
+                    "tool": "invoke_subagent",
+                    "TypeName": "bench-sub",
+                    "in_child": false,
+                    "refused": null
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

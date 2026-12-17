@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Run a benchmark run of every skill's evals, its complete rate and its follow rate, and record it in SQLite.
 
-    python3 bench/bench.py --model <id> [--vendor claude|codex] [--concurrency <n>]
+    python3 bench/bench.py --model <id> [--vendor claude|codex|agy] [--concurrency <n>]
                            [--only follow-rate|complete-rate] [--db <path>]
 
 A benchmark run measures one model two ways, each with an evaluator of its
 own in evaluator/: the complete rate (complete_rate_evaluator.py), how
 often the model reaches a task's outcome, on each of a case's two sides,
 without the skill and with it, and the follow rate (follow_rate_evaluator.py), how well it follows a skill's instructions
-with the skill loaded. On Claude Code (`--vendor claude`, the default) or
-Codex (`--vendor codex`), bench.py:
+with the skill loaded. On Claude Code (`--vendor claude`, the default),
+Codex (`--vendor codex`) or Antigravity CLI (`--vendor agy`), bench.py:
 
   1. refuses a working tree with uncommitted changes, the database left out,
      so the commit it records is the one that ran;
@@ -18,9 +18,14 @@ Codex (`--vendor codex`), bench.py:
      `bubblewrap` (bwrap) and `socat` for its sandbox; for Codex, `codex`
      signed in and `node` for its regex and tool graders, and, when the
      follow rate runs, the judge model pins.py pins for Codex's llm graders;
-     for both, PyYAML, a TMPDIR that is set and lies outside /tmp, /var/tmp
-     and the repo, and `ast-grep` 0.39.5 on PATH, which
-     setup-annotation-guard's evals need and can't install inside the sandbox;
+     for Antigravity CLI, macOS, `agy` signed in, `node` for its regex and
+     tool graders, and, when the complete rate runs, EVAL_AGY_RUNS_DIR, an
+     existing directory for its runs without the skill, outside $TMPDIR,
+     /tmp, /var/tmp, ~/.gemini and the repo, and not holding $TMPDIR; for all,
+     PyYAML, a TMPDIR that is set and lies outside /tmp, /var/tmp and the
+     repo, for Antigravity CLI outside ~/.gemini too, and `ast-grep` 0.39.5 on
+     PATH, which setup-annotation-guard's evals need and can't install inside
+     the sandbox;
   3. finds every skill with evals: skills/<name>/tests/evals/, its cases the
      directories there other than results, mocks and benchmarks; the
      complete rate's are those with an outcome check (a post-check.sh and a
@@ -90,7 +95,9 @@ ROOT = Path(__file__).resolve().parent.parent
 # The evaluators and their eval_runner package live in evaluator/.
 EVALUATOR = ROOT / "evaluator"
 sys.path.insert(0, str(EVALUATOR))
+from eval_runner import agy_cli  # noqa: E402
 from eval_runner.pins import BACKEND_VERSIONS, CODEX_JUDGE_EFFORT, CODEX_JUDGE_MODEL, SELF_JUDGE_TRANSPORT  # noqa: E402
+from eval_runner.process import machine_refusals  # noqa: E402
 
 DEFAULT_DB = ROOT / "site" / "bench.db"
 FOLLOW_RUNS = 3
@@ -102,15 +109,11 @@ COMPLETE_RUNS = 10
 SIDES = ("without", "with")
 CONCURRENCY = 4
 NOT_CASES = {"results", "mocks", "benchmarks"}
-VENDORS = ("claude", "codex")
+VENDORS = {"claude": "Claude Code", "codex": "Codex", "agy": "Antigravity"}
 RATES = ("complete-rate", "follow-rate")
 EVALUATORS = {"complete-rate": "complete_rate_evaluator.py", "follow-rate": "follow_rate_evaluator.py"}
 RUNS = {"complete-rate": COMPLETE_RUNS, "follow-rate": FOLLOW_RUNS}
 SIDE_NAMES = {"without": "without the skill", "with": "with the skill"}
-# The ast-grep setup-annotation-guard's evals need on PATH: the version its
-# tests/requirements.txt pins by hash. Without it the skill stops at its
-# install step, and the benchmark would score the environment, not the skill.
-AST_GREP_VERSION = "0.39.5"
 TOKENS = ("input_tokens", "cached_input_tokens", "output_tokens")
 
 SCHEMA = """
@@ -286,8 +289,8 @@ def pending(run):
 
 
 def votes_of(j):
-    """An LLM judge's votes on one judgment: the evaluator's own (Codex), else
-    the native evaluator's (Claude Code)."""
+    """An LLM judge's votes on one judgment: the evaluator's own (Codex and
+    agy), else the native evaluator's (Claude Code)."""
     v = j.get("votes")
     if not isinstance(v, list):
         v = ((j.get("evidence") or {}).get("native") or {}).get("judgeVotes")
@@ -506,6 +509,10 @@ def write_benchmark_run(db, *, started_at, vendor, model, cli_version, commit, p
 
 def cli_version(program):
     """`<program> --version` as the evaluators read it, or '' when it doesn't run."""
+    if program == "agy":
+        # As every agy process here runs: in a private HOME, auto-update off.
+        got = agy_cli.version()
+        return "" if got == "unavailable" else got
     try:
         r = subprocess.run([program, "--version"], capture_output=True, text=True, timeout=30)
         return r.stdout.strip() if r.returncode == 0 else ""
@@ -531,6 +538,17 @@ def check_prerequisites(vendor="claude", rates=RATES):
             problems.append("claude not found on PATH")
         elif (p := pinned("claude", BACKEND_VERSIONS["claude"], "Claude Code")):
             problems.append(p)
+    elif vendor == "agy":
+        refused = agy_cli.refusals(ROOT, "complete-rate" in rates)
+        problems += refused
+        if not shutil.which("agy"):
+            problems.append("agy not found on PATH")
+        elif not refused:
+            # Each check runs agy, in a HOME it makes under TMPDIR.
+            if (p := pinned("agy", BACKEND_VERSIONS["agy"], "Antigravity CLI")):
+                problems.append(p)
+            if not agy_cli.signed_in():
+                problems.append("agy is not signed in (`agy login --status` failed); run `agy login`")
     else:
         if not shutil.which("codex"):
             problems.append("codex not found on PATH")
@@ -552,25 +570,7 @@ def check_prerequisites(vendor="claude", rates=RATES):
             problems.append("evaluator/eval_runner/pins.py pins no Codex judge model and effort for the follow rate's llm graders")
     if importlib.util.find_spec("yaml") is None:
         problems.append("PyYAML is not importable; the evaluators read the cases with it")
-    if not shutil.which("ast-grep"):
-        problems.append(f"ast-grep not found on PATH (setup-annotation-guard's evals need {AST_GREP_VERSION}; "
-                        "README.md, under Benchmark, says how to install it)")
-    else:
-        got = cli_version("ast-grep")
-        if got != f"ast-grep {AST_GREP_VERSION}":
-            problems.append(f"ast-grep on PATH is {got or 'not a working ast-grep'!r}, not {AST_GREP_VERSION} "
-                            "(README.md, under Benchmark, says how to install it)")
-    tmp = os.environ.get("TMPDIR", "")
-    if not tmp:
-        problems.append("TMPDIR is not set; point it at an existing directory outside /tmp, /var/tmp and the repo")
-    else:
-        t = Path(tmp).resolve()
-        bad = [b for b in (Path("/tmp").resolve(), Path("/var/tmp").resolve(), ROOT) if t == b or b in t.parents]
-        if bad:
-            problems.append(f"TMPDIR={tmp} lies under {bad[0]}; point it outside /tmp, /var/tmp and the repo")
-        elif not t.is_dir():
-            problems.append(f"TMPDIR={tmp} is not an existing directory")
-    return problems
+    return problems + machine_refusals(ROOT)
 
 
 def dirty(db):
@@ -626,7 +626,8 @@ def main(argv=None):
                                 epilog="Runs the complete rate, then the follow rate, and records both as one benchmark run.")
     p.add_argument("--model", required=True, help="the model under test")
     p.add_argument("--vendor", choices=VENDORS, default="claude",
-                   help="claude runs Claude Code, codex runs Codex through its app-server (default claude)")
+                   help="claude runs Claude Code, codex runs Codex through its app-server, agy runs Antigravity CLI, on "
+                        "macOS only (default claude)")
     p.add_argument("--concurrency", "-j", type=int, default=CONCURRENCY,
                    help=f"the most runs each evaluator has alive at once, 1 to 8, each run of a case (or of a side of "
                         f"one) one, recorded with the benchmark run (default {CONCURRENCY})")
@@ -638,6 +639,8 @@ def main(argv=None):
         die("--model is empty")
     if not 1 <= args.concurrency <= 8:
         die("--concurrency must be 1 to 8")
+    if args.vendor == "agy" and not args.only and agy_cli.inside(args.db, Path.home() / ".gemini"):
+        die("--db lies under ~/.gemini, the user's own, which no agy benchmark reads or writes")
     rates = (args.only,) if args.only else RATES
     changes = dirty(args.db)
     if changes:
@@ -666,7 +669,7 @@ def main(argv=None):
                               f"x {COMPLETE_RUNS} runs",
              "follow-rate": f"follow rate {len(cases)} cases x {FOLLOW_RUNS} runs"}
     billed = sum(len(selected[r]) * RUNS[r] for r in rates)
-    label = {"claude": "Claude Code", "codex": "Codex"}[args.vendor]
+    label = VENDORS[args.vendor]
     if not ask(f"bench: {len(skills)} skills, {' + '.join(parts[r] for r in rates)} = {billed} billed runs on "
                f"{label} {args.model}, {args.concurrency} at once"
                f"{'; recording nothing' if args.only else ''}. Run them? [y/N]"):

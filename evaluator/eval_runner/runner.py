@@ -19,9 +19,10 @@ order they finish in.
 A case's record holds its runs, or each side's runs under the side's name;
 report.json is rewritten each time a run finishes, and one line is printed
 for a case, or a side of one, when its last run has. Each run writes only
-under its own case-NNN[-side]/run-N/. follow_rate_evaluator.py and
-complete_rate_evaluator.py beside this package, in evaluator/, each hand
-theirs to `main`.
+under its own case-NNN[-side]/run-N/, but agy's without the skill: it lives
+in a directory of its own under EVAL_AGY_RUNS_DIR, and is moved there when it
+ends. follow_rate_evaluator.py and complete_rate_evaluator.py beside this
+package, in evaluator/, each hand theirs to `main`.
 """
 import argparse
 import concurrent.futures
@@ -33,11 +34,12 @@ import threading
 import time
 from pathlib import Path
 
+from . import agy_cli
 from .core import discover, manifest
 from .pins import BACKEND_VERSIONS
-from .process import resume, stop_all, version
+from .process import machine_refusals, resume, stop_all, version
 
-VENDORS = ('claude', 'codex')
+VENDORS = ('claude', 'codex', 'agy')
 # The exit status of an interrupted evaluator, as a shell gives a Ctrl-C'd one.
 INTERRUPTED = 130
 
@@ -61,9 +63,10 @@ class Rate:
 
     def run(self, case, repo, dest, number, model, vendor, side=None):
         """The case's run `number`, from 1, on `side` for a rate with sides:
-        its record. It writes only under dest/run-<number>, dest being the
-        case's directory, or its side's. A rate with no sides is never
-        passed one."""
+        its record. What it leaves lies under dest/run-<number>, dest being
+        the case's directory, or its side's, and it writes nowhere else, but
+        for agy's without the skill: see the top of this file. A rate with no
+        sides is never passed one."""
         raise NotImplementedError
 
     def fields(self, case, runs, vendor, side=None):
@@ -130,7 +133,8 @@ def main(rate, argv=None):
     parser.add_argument('selection', nargs='?', default='skills',
                         help='an existing case, a skill\'s eval directory, or skills/ (default)')
     parser.add_argument('--vendor', choices=VENDORS, default='claude',
-                        help='claude runs Claude Code, codex runs Codex through its app-server (default claude)')
+                        help='claude runs Claude Code, codex runs Codex through its app-server, agy runs Antigravity CLI, '
+                             'on macOS only (default claude)')
     parser.add_argument('--output', help=('the new directory to write into, a relative path under $TMPDIR, which must be '
                                           'set and lie outside the repository (default output/<UTC timestamp>)'))
     parser.add_argument('--catalog', action='store_true',
@@ -145,10 +149,15 @@ def main(rate, argv=None):
     parser.add_argument('--model', help=rate.model_help)
     args = parser.parse_args(argv)
     repo = Path(__file__).resolve().parents[2]
-    # Every run's output lies under $TMPDIR, where a Codex run without the
-    # skill is denied every other run's (codex_app.denied); a catalog writes
+    # Every run's output lies under $TMPDIR, where a Codex or agy run without
+    # the skill is denied every other run's (codex_app.denied); a catalog writes
     # nothing, so needs none.
     output = None if args.catalog else output_dir(parser, repo, args.output)
+    # What bench.py checks of agy before a billed run, but for its version,
+    # which makes every run unable, and its sign-in, which each run checks.
+    if output and args.vendor == 'agy' and (
+            refused := agy_cli.refusals(repo, 'without' in rate.sides, output) + machine_refusals(repo)):
+        parser.error('; '.join(refused))
     if not 1 <= args.runs <= 50:
         parser.error('--runs must be between 1 and 50')
     if not 1 <= args.concurrency <= 8:
@@ -161,8 +170,14 @@ def main(rate, argv=None):
     before = {str(p.relative_to(repo)): manifest(p) for p in repo.glob('skills/*/tests/evals')}
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip()
     started = time.monotonic()
+    if args.vendor == 'agy':
+        # Read as every agy process runs, in a private HOME: not for a
+        # catalog, which writes nothing.
+        vendor_version = agy_cli.version() if output else None
+    else:
+        vendor_version = version(args.vendor)
     report = {'schema_version': 2, 'evaluator': rate.name, 'vendor': args.vendor,
-              'vendor_version': version(args.vendor), 'revision': revision, 'runs_per_case': args.runs,
+              'vendor_version': vendor_version, 'revision': revision, 'runs_per_case': args.runs,
               'concurrency': args.concurrency, 'selection': args.selection, 'mode': 'catalog' if args.catalog else 'run', 'model': args.model,
               'started_at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%fZ'),
               **rate.header(args.vendor), 'interrupted': False, 'cases': []}

@@ -76,8 +76,8 @@ c = sqlite3.connect(sys.argv[1]); c.executescript(sys.argv[2]); c.commit()
   execFileSync("python3", ["-c", py, file, sql]);
   return file;
 }
-function run(id, model, { vendor = "claude", partial = 0, commit = "c".repeat(40), hash = null, cli = "2.1.314 (Claude Code)", concurrency = null } = {}) {
-  return `INSERT INTO benchmark_runs VALUES (${id}, '2026-12-0${id}T00:00:00Z', '${vendor}', '${model}', '${cli}', '${commit}', ${partial}, 'claude plugin eval', 'judge', 3, 10, 100, 50, 10, 60.0, ${hash ? `'${hash}'` : "NULL"}, ${concurrency ?? "NULL"});`;
+function run(id, model, { vendor = "claude", partial = 0, commit = "c".repeat(40), hash = null, cli = "2.1.314 (Claude Code)", concurrency = null, judge = ["claude plugin eval", "judge"] } = {}) {
+  return `INSERT INTO benchmark_runs VALUES (${id}, '2026-12-0${id}T00:00:00Z', '${vendor}', '${model}', '${cli}', '${commit}', ${partial}, '${judge[0]}', '${judge[1]}', 3, 10, 100, 50, 10, 60.0, ${hash ? `'${hash}'` : "NULL"}, ${concurrency ?? "NULL"});`;
 }
 // A complete rate row: a side's, without the skill unless arm says with.
 const complete = (id, skill, c, runs, reached, errors, arm = "without", cost = [1, 0, 1, 1.0]) =>
@@ -243,7 +243,7 @@ function legacy(src, label) {
   const BEFORE = SHAS.find((x) => x.startsWith("04ac86b"));
   return { label, SOURCE: src, COMMITTED, committed, page, SHAS, pages, all, cs, pageAt, RUNS, SHOWN, mark, detail, labels, completeRows, completeText, statCell, AT, BEFORE };
 }
-const VENDOR = { claude: "Claude Code", codex: "Codex" };
+const VENDOR = { claude: "Claude Code", codex: "Codex", agy: "Antigravity" };
 const sum = (rs, k) => rs.reduce((n, r) => n + r[k], 0);
 function gapOf(rs) {
   const cases = [...new Set(rs.map((r) => r.c))];
@@ -1505,6 +1505,20 @@ test("content groups span source commits, preserve latest-full preference and ve
       assert.ok(!textOf(zh).includes(english), english);
     assert.deepEqual(cells(zh).map(({ text, ...rest }) => rest), cells(html).map(({ text, ...rest }) => rest));
   } finally { app.setLang("en"); }
+});
+
+test("an Antigravity run is labelled so beside its model, wherever the page names a vendor, and its CLI version shown as recorded", () => {
+  const file = madeDb(run(1, "gpt-x", { vendor: "codex", cli: "codex-cli 0.177.1" }) + run(2, "gemini-x", { vendor: "agy", cli: "1.5.30", judge: ["agy", "gemini-j"] }) +
+    [1, 2].map((id) => complete(id, "s", "one", 10, 5, 0) + complete(id, "s", "one", 10, 6, 0, "with") + follow(id, "s", "one", 3, 2, 0, 0.5) +
+      grader(id, "s", "one", "01-check", 0, 3, 2)).join(""));
+  const html = pageOf(file);
+  assert.ok(html.includes('<span class="model">gemini-x</span><span class="vendor">Antigravity</span>'));
+  assert.ok(html.includes("gemini-x (Antigravity)"));
+  assert.ok(html.includes("1.5.30"));
+  // A judge's transport is shown as the run recorded it, Codex's "codex" too.
+  const judge = 'gemini-j<span class="sub">through agy</span>';
+  assert.ok(html.includes(judge));
+  assert.ok(!/\bagy\b/.test(textOf(html.replaceAll(judge, ""))), "the vendor's id is shown nowhere else");
 });
 
 fs.rmSync(TMP, { recursive: true, force: true });

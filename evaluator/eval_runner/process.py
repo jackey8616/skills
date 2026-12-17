@@ -1,10 +1,13 @@
 """Bounded subprocesses with durable, unmodified stdout/stderr evidence."""
 import json
 import os
+import shutil
 import signal
 import subprocess
 import threading
 from pathlib import Path
+
+from .pins import AST_GREP_VERSION
 
 # Children run in their own sessions, so a terminal's Ctrl-C reaches only this
 # process. With cases running on worker threads, the main thread stops every
@@ -79,3 +82,28 @@ def version(program):
         return p.stdout.strip() if p.returncode == 0 else 'unavailable'
     except (OSError, subprocess.TimeoutExpired):
         return 'unavailable'
+
+
+def machine_refusals(repo):
+    """Every reason a billed run can't start here, whatever its vendor:
+    ast-grep at another version, or $TMPDIR in the wrong place."""
+    found = []
+    if not shutil.which('ast-grep'):
+        found.append(f"ast-grep not found on PATH (setup-annotation-guard's evals need {AST_GREP_VERSION}; "
+                     'README.md, under Benchmark, says how to install it)')
+    elif (got := version('ast-grep')) != f'ast-grep {AST_GREP_VERSION}':
+        found.append(f"ast-grep on PATH is {'not a working ast-grep' if got == 'unavailable' else got!r}, not "
+                     f'{AST_GREP_VERSION} (README.md, under Benchmark, says how to install it)')
+    tmp = os.environ.get('TMPDIR')
+    if not tmp:
+        return [*found, 'TMPDIR is not set; point it at an existing directory outside /tmp, /var/tmp and the repo']
+    real = Path(tmp).resolve()
+    # By the folder itself: macOS takes its name in any case.
+    above = [p for p in (real, *real.parents) if p.exists()]
+    bad = [p.resolve() for p in (Path('/tmp'), Path('/var/tmp'), repo)
+           if p.exists() and any(p.samefile(folder) for folder in above)]
+    if bad:
+        found.append(f'TMPDIR={tmp} lies under {bad[0]}; point it outside /tmp, /var/tmp and the repo')
+    elif not real.is_dir():
+        found.append(f'TMPDIR={tmp} is not an existing directory')
+    return found

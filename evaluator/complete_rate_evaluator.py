@@ -3,17 +3,18 @@
 
 Runs each selected case that has an outcome check (a post-check.sh with a
 baseline-prompt.md beside its case.yaml) on its two sides, --runs times each
-(default 10): without the skill, with no skill, no hook and nothing installed
-on the machine within reach, sent the case's baseline-prompt.md; with the
-skill, with the case's skill, the skills its plugins: list and their hooks
-and nothing else, sent its prompt.md as a user of the skill types it. Each
-run of each side is one of --concurrency's slots, and an interruption leaves
-each run interrupted, kept or pending on its own. On both, it runs the same outcome check on a copy of each run's final tree,
-with the run's last message in the file EVAL_LAST_MESSAGE names: each run
+(default 10): without the skill, with no skill, no hook and every place a copy
+of a skill is known to lie closed to it, sent the case's baseline-prompt.md;
+with the skill, with the case's skill, the skills its plugins: list and their
+hooks and nothing else, sent its prompt.md as a user of the skill types it.
+Each run of each side is one of --concurrency's slots, and an interruption
+leaves each run interrupted, kept or pending on its own. On both, it runs the
+same outcome check on a copy of each run's final tree, with the run's last
+message in the file EVAL_LAST_MESSAGE names: each run
 reached the outcome, missed it, or was unable to be checked. Claude Code runs
 as `claude -p` in its own sandbox, never through `claude plugin eval`; Codex
-through its app-server. No grader or judge runs, and no run sees a
-post-check* file. Its report.json, in $TMPDIR/<--output>, holds each case's two sides
+through its app-server; Antigravity CLI as `agy -p`. No grader or judge runs,
+and no run sees a post-check* file. Its report.json, in $TMPDIR/<--output>, holds each case's two sides
 under `without` and `with`, their runs, outcomes, tokens and time, and a
 summary of each side, and the gap: for a case, the rate with the skill minus
 the rate without it, and over every case, the mean of those, each case

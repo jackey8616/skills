@@ -1,5 +1,5 @@
 """The follow rate's evaluator: each case with its skill loaded, graded by its graders."""
-from . import claude, codex_app
+from . import agy_run, claude, codex_app
 from .core import aggregate, summarize_run, unavailable
 from .judge import PROFILE, profile
 from .pins import SELF_JUDGE_TRANSPORT
@@ -15,25 +15,29 @@ class FollowRate(Rate):
         self.description = description
 
     def catalog_reasons(self, case, vendor):
-        if vendor != 'codex':
+        if vendor == 'claude':
             return []
         try:
             codex_app.selected_skills(case)
-            return codex_app.unsupported_graders(case)
+            return codex_app.unsupported_graders(case, *(['agy'] if vendor == 'agy' else []))
         except (OSError, ValueError) as exc:
             return [str(exc)]
 
     def header(self, vendor):
         # Each vendor judges its own runs' llm graders.
-        judge = profile('codex') if vendor == 'codex' else PROFILE
+        judge = PROFILE if vendor == 'claude' else profile(vendor)
         return {'judge': {'transport': SELF_JUDGE_TRANSPORT[vendor], 'model': judge['model']}}
 
     def run(self, case, repo, dest, number, model, vendor):
+        if vendor == 'agy':
+            return agy_run.one_run(case, repo, dest, number, model)
         if vendor == 'codex':
             return codex_app.one_run(case, repo, dest, number, model)
         return claude.one_run(case, repo, dest, number, model)
 
     def fields(self, case, runs, vendor):
+        if vendor == 'agy':
+            return agy_run.fields(runs)
         if vendor == 'codex':
             return codex_app.fields(runs)
         return claude.fields(runs)

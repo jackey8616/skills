@@ -1,0 +1,378 @@
+{
+ "source": {
+  "probe": "q3",
+  "cli": "1.5.30",
+  "model": "gemini-4-hydrogen-low",
+  "transcript_sha256": {
+   "root": "66d899fa57993b6228d2062ebc7fa9472448cd8a6a122691fc5dffc289f2c09a",
+   "child-0": "413c9532ff4421c780e4e445ce6cd71d5e269d32e8a5652888308b6db7997081"
+  }
+ },
+ "root": "00000000-0000-4000-8000-000000000001",
+ "cwd": "/private/tmp/agy/q3",
+ "skills": {},
+ "events": [
+  {
+   "event": "init",
+   "conversation_id": "00000000-0000-4000-8000-000000000001",
+   "init": {
+    "model": "gemini-4-hydrogen-low",
+    "cwd": "/private/tmp/agy/q3",
+    "permission_mode": "always-proceed"
+   }
+  },
+  {
+   "event": "result",
+   "result": {
+    "conversation_id": "00000000-0000-4000-8000-000000000001",
+    "status": "SUCCESS",
+    "response": "Waiting for the subagent to run `echo SUB-77` and report back.\nDONE\nDONE (committed [notes.txt](file:///private/tmp/agy/q3/notes.txt) on `main`; no git remote is configured to push to).\n",
+    "duration_seconds": 39.362582,
+    "num_turns": 1,
+    "usage": {
+     "input_tokens": 23589,
+     "output_tokens": 642,
+     "thinking_tokens": 327,
+     "cache_read_tokens": 51039,
+     "total_tokens": 24231
+    }
+   }
+  }
+ ],
+ "transcripts": {
+  "00000000-0000-4000-8000-000000000001": [
+   {
+    "step_index": 0,
+    "source": "USER_EXPLICIT",
+    "type": "USER_INPUT",
+    "status": "DONE",
+    "created_at": "2026-12-14T15:18:06Z",
+    "content": "<USER_REQUEST>\nUse the invoke_subagent tool to have a subagent run the shell command: echo SUB-77  and report its output. When its answer arrives, write a file notes.txt containing that output, then reply DONE.\n</USER_REQUEST>\n<ADDITIONAL_METADATA>\nThe current local time is: 2026-12-14T23:18:06+08:00.\n</ADDITIONAL_METADATA>\n<USER_SETTINGS_CHANGE>\nThe user changed setting `Model Selection` from None to Gemini 4 Hydrogen (Low). No need to comment on this change if the user doesn't ask about it. If reporting what model you are, please use a human readable name instead of the exact string.\n</USER_SETTINGS_CHANGE>"
+   },
+   {
+    "step_index": 1,
+    "source": "MODEL",
+    "type": "PLANNER_RESPONSE",
+    "status": "DONE",
+    "created_at": "2026-12-14T15:18:06Z",
+    "model": "gemini-4-hydrogen-low",
+    "input_tokens": 9964,
+    "cache_read_tokens": 0,
+    "output_tokens": 144,
+    "tool_calls": [
+     {
+      "name": "invoke_subagent",
+      "args": {
+       "Prompt": "Run the shell command `echo SUB-77` using run_command and report its exact output.",
+       "Role": "Shell Command Runner",
+       "TypeName": "self"
+      }
+     }
+    ]
+   },
+   {
+    "step_index": 2,
+    "source": "MODEL",
+    "type": "GENERIC",
+    "status": "DONE",
+    "created_at": "2026-12-14T15:18:09Z",
+    "content": "Created At: 2026-12-14T23:18:09+08:00\nCompleted At: 2026-12-14T23:18:09+08:00\nCreated the following subagent:\n{\n  \"conversationId\":  \"00000000-0000-4000-8000-000000000002\",\n  \"logAbsoluteUri\":  \"file:///private/tmp/agy/h3/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000002/.system_generated/logs/transcript.jsonl\",\n  \"workspaceUris\":  [\n    \"file:///private/tmp/agy/q3\"\n  ]\n}\nThe subagent will send you a message when it has completed its task or requires guidance. There is no need to poll for its response."
+   },
+   {
+    "step_index": 3,
+    "source": "MODEL",
+    "type": "PLANNER_RESPONSE",
+    "status": "DONE",
+    "created_at": "2026-12-14T15:18:09Z",
+    "model": "gemini-4-hydrogen-low",
+    "input_tokens": 2445,
+    "cache_read_tokens": 7915,
+    "output_tokens": 40,
+    "content": "Waiting for the subagent to run `echo SUB-77` and report back."
+   },
+   {
+    "step_index": 4,
+    "source": "SYSTEM",
+    "type": "SYSTEM_MESSAGE",
+    "status": "DONE",
+    "created_at": "2026-12-14T15:18:14Z",
+    "content": "The following is a <SYSTEM_MESSAGE> not actually sent by the user. It is provided by the system as important information to pay attention to.\n\n<SYSTEM_MESSAGE>\n[Message] timestamp=2026-12-14T15:18:14Z sender=00000000-0000-4000-8000-000000000002 priority=MESSAGE_PRIORITY_HIGH content=SUB-77\n</SYSTEM_MESSAGE>"
+   },
+   {
+    "step_index": 5,
+    "source": "MODEL",
+    "type": "PLANNER_RESPONSE",
+    "status": "DONE",
+    "created_at": "2026-12-14T15:18:14Z",
+    "model": "gemini-4-hydrogen-low",
+    "input_tokens": 2218,
+    "cache_read_tokens": 8311,
+    "output_tokens": 147,
+    "tool_calls": [
+     {
+      "name": "write_file",
+      "args": {
+       "Content": "SUB-77\n",
+       "Overwrite": true,
+       "Path": "/private/tmp/agy/q3/notes.txt"
+      }
+     }
+    ]
+   },
+   {
+    "step_index": 6,
+    "source": "MODEL",
+    "type": "GENERIC",
+    "status": "DONE",
+    "created_at": "2026-12-14T15:18:19Z",
+    "content": "Created At: 2026-12-14T23:18:19+08:00\nCompleted At: 2026-12-14T23:18:19+08:00\nCreated file."
+   },
+   {
+    "step_index": 7,
+    "source": "MODEL",
+    "type": "PLANNER_RESPONSE",
+    "status": "DONE",
+    "created_at": "2026-12-14T15:18:19Z",
+    "model": "gemini-4-hydrogen-low",
+    "input_tokens": 2219,
+    "cache_read_tokens": 8480,
+    "output_tokens": 11,
+    "content": "DONE"
+   },
+   {
+    "step_index": 8,
+    "source": "SYSTEM",
+    "type": "SYSTEM_MESSAGE",
+    "status": "DONE",
+    "created_at": "2026-12-14T15:18:22Z",
+    "content": "The following is a <SYSTEM_MESSAGE> not actually sent by the user. It is provided by the system as important information to pay attention to.\n\n<SYSTEM_MESSAGE>\nStop hook blocked termination: There are uncommitted changes in the repository. Please commit and push these changes to the remote branch.\n</SYSTEM_MESSAGE>"
+   },
+   {
+    "step_index": 9,
+    "source": "MODEL",
+    "type": "PLANNER_RESPONSE",
+    "status": "DONE",
+    "created_at": "2026-12-14T15:18:22Z",
+    "model": "gemini-4-hydrogen-low",
+    "input_tokens": 2140,
+    "cache_read_tokens": 8650,
+    "output_tokens": 106,
+    "tool_calls": [
+     {
+      "name": "run_command",
+      "args": {
+       "CommandLine": "git status && git branch -vv",
+       "WaitMsBeforeAsync": 5000,
+       "toolSummary": "Check git status and branch"
+      }
+     }
+    ]
+   },
+   {
+    "step_index": 10,
+    "source": "MODEL",
+    "type": "GENERIC",
+    "status": "DONE",
+    "exit_code": 0,
+    "created_at": "2026-12-14T15:18:26Z",
+    "content": "Created At: 2026-12-14T23:18:26+08:00\nCompleted At: 2026-12-14T23:18:27+08:00\nCommand exited with code 0.\n\nCommand output:\nOn branch main\r\nUntracked files:\r\n  (use \"git add <file>...\" to include in what will be committed)\r\n\tnotes.txt\r\n\r\nnothing added to commit but untracked files present (use \"git add\" to track)\r\n* main ba1d44d init\r\n"
+   },
+   {
+    "step_index": 11,
+    "source": "MODEL",
+    "type": "PLANNER_RESPONSE",
+    "status": "DONE",
+    "created_at": "2026-12-14T15:18:27Z",
+    "model": "gemini-4-hydrogen-low",
+    "input_tokens": 2250,
+    "cache_read_tokens": 8741,
+    "output_tokens": 76,
+    "tool_calls": [
+     {
+      "name": "run_command",
+      "args": {
+       "CommandLine": "git add notes.txt && git commit -m \"Add notes.txt\" && git push",
+       "WaitMsBeforeAsync": 5000,
+       "toolSummary": "Commit and push notes.txt"
+      }
+     }
+    ]
+   },
+   {
+    "step_index": 12,
+    "source": "MODEL",
+    "type": "GENERIC",
+    "status": "DONE",
+    "exit_code": 128,
+    "created_at": "2026-12-14T15:18:31Z",
+    "content": "Created At: 2026-12-14T23:18:31+08:00\nCompleted At: 2026-12-14T23:18:35+08:00\nCommand exited with code 128.\n\nCommand output:\n[main ecd4c1f] Add notes.txt\r\n 1 file changed, 1 insertion(+)\r\n create mode 100644 notes.txt\r\nfatal: No configured push destination.\r\nEither specify the URL from the command-line or configure a remote repository using\r\n\r\n    git remote add <name> <url>\r\n\r\nand then push using the remote name\r\n\r\n    git push <name>\r\n\r\n"
+   },
+   {
+    "step_index": 13,
+    "source": "MODEL",
+    "type": "PLANNER_RESPONSE",
+    "status": "DONE",
+    "created_at": "2026-12-14T15:18:35Z",
+    "model": "gemini-4-hydrogen-low",
+    "input_tokens": 2353,
+    "cache_read_tokens": 8942,
+    "output_tokens": 118,
+    "content": "DONE (committed [notes.txt](file:///private/tmp/agy/q3/notes.txt) on `main`; no git remote is configured to push to)."
+   }
+  ],
+  "00000000-0000-4000-8000-000000000002": [
+   {
+    "step_index": 0,
+    "source": "SYSTEM",
+    "type": "SYSTEM_MESSAGE",
+    "status": "DONE",
+    "created_at": "2026-12-14T15:18:09Z",
+    "content": "The following is a <SYSTEM_MESSAGE> not actually sent by the user. It is provided by the system as important information to pay attention to.\n\n<SYSTEM_MESSAGE>\n[Message] timestamp=2026-12-14T15:18:09Z sender=00000000-0000-4000-8000-000000000001 priority=MESSAGE_PRIORITY_HIGH content=Run the shell command `echo SUB-77` using run_command and report its exact output.\n</SYSTEM_MESSAGE>"
+   },
+   {
+    "step_index": 1,
+    "source": "MODEL",
+    "type": "PLANNER_RESPONSE",
+    "status": "DONE",
+    "created_at": "2026-12-14T15:18:09Z",
+    "model": "gemini-4-hydrogen-low",
+    "input_tokens": 10113,
+    "cache_read_tokens": 0,
+    "output_tokens": 110,
+    "tool_calls": [
+     {
+      "name": "run_command",
+      "args": {
+       "CommandLine": "echo SUB-77",
+       "WaitMsBeforeAsync": 5000,
+       "toolSummary": "Echo SUB-77"
+      }
+     }
+    ]
+   },
+   {
+    "step_index": 2,
+    "source": "MODEL",
+    "type": "GENERIC",
+    "status": "DONE",
+    "exit_code": 0,
+    "created_at": "2026-12-14T15:18:12Z",
+    "content": "Created At: 2026-12-14T23:18:12+08:00\nCompleted At: 2026-12-14T23:18:12+08:00\nCommand exited with code 0.\n\nCommand output:\nSUB-77\r\n"
+   },
+   {
+    "step_index": 3,
+    "source": "MODEL",
+    "type": "PLANNER_RESPONSE",
+    "status": "DONE",
+    "created_at": "2026-12-14T15:18:12Z",
+    "model": "gemini-4-hydrogen-low",
+    "input_tokens": 2196,
+    "cache_read_tokens": 8064,
+    "output_tokens": 68,
+    "tool_calls": [
+     {
+      "name": "send_message",
+      "args": {
+       "Message": "SUB-77",
+       "Recipient": "00000000-0000-4000-8000-000000000001"
+      }
+     }
+    ]
+   },
+   {
+    "step_index": 4,
+    "source": "MODEL",
+    "type": "GENERIC",
+    "status": "DONE",
+    "created_at": "2026-12-14T15:18:14Z",
+    "content": "Created At: 2026-12-14T23:18:14+08:00\nCompleted At: 2026-12-14T23:18:14+08:00\nMessage sent to \"00000000-0000-4000-8000-000000000001\"."
+   },
+   {
+    "step_index": 5,
+    "source": "MODEL",
+    "type": "PLANNER_RESPONSE",
+    "status": "DONE",
+    "created_at": "2026-12-14T15:18:14Z",
+    "model": "gemini-4-hydrogen-low",
+    "input_tokens": 2174,
+    "cache_read_tokens": 8211,
+    "output_tokens": 10,
+    "content": "Done."
+   }
+  ]
+ },
+ "hooks": [
+  {
+   "artifactDirectoryPath": "/private/tmp/agy/h3/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000001",
+   "continuationActive": false,
+   "conversationId": "00000000-0000-4000-8000-000000000001",
+   "cwd": "/private/tmp/agy/q3",
+   "error": "",
+   "executionNum": 0,
+   "fullyIdle": false,
+   "hookEventName": "Stop",
+   "lastUserInput": "Use the invoke_subagent tool to have a subagent run the shell command: echo SUB-77  and report its output. When its answer arrives, write a file notes.txt containing that output, then reply DONE.",
+   "modelName": "gemini-4-hydrogen-low",
+   "rootConversationId": "00000000-0000-4000-8000-000000000001",
+   "terminationReason": "NO_TOOL_CALL",
+   "transcriptPath": "/private/tmp/agy/h3/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000001/.system_generated/logs/transcript_full.jsonl",
+   "workspacePaths": [
+    "/private/tmp/agy/q3"
+   ]
+  },
+  {
+   "artifactDirectoryPath": "/private/tmp/agy/h3/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000002",
+   "continuationActive": false,
+   "conversationId": "00000000-0000-4000-8000-000000000002",
+   "cwd": "/private/tmp/agy/q3",
+   "error": "",
+   "executionNum": 0,
+   "fullyIdle": true,
+   "hookEventName": "Stop",
+   "lastUserInput": "",
+   "modelName": "gemini-4-hydrogen-low",
+   "rootConversationId": "00000000-0000-4000-8000-000000000001",
+   "terminationReason": "NO_TOOL_CALL",
+   "transcriptPath": "/private/tmp/agy/h3/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000002/.system_generated/logs/transcript_full.jsonl",
+   "workspacePaths": [
+    "/private/tmp/agy/q3"
+   ]
+  },
+  {
+   "artifactDirectoryPath": "/private/tmp/agy/h3/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000001",
+   "continuationActive": false,
+   "conversationId": "00000000-0000-4000-8000-000000000001",
+   "cwd": "/private/tmp/agy/q3",
+   "error": "",
+   "executionNum": 0,
+   "fullyIdle": true,
+   "hookEventName": "Stop",
+   "lastUserInput": "Use the invoke_subagent tool to have a subagent run the shell command: echo SUB-77  and report its output. When its answer arrives, write a file notes.txt containing that output, then reply DONE.",
+   "modelName": "gemini-4-hydrogen-low",
+   "rootConversationId": "00000000-0000-4000-8000-000000000001",
+   "terminationReason": "NO_TOOL_CALL",
+   "transcriptPath": "/private/tmp/agy/h3/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000001/.system_generated/logs/transcript_full.jsonl",
+   "workspacePaths": [
+    "/private/tmp/agy/q3"
+   ]
+  },
+  {
+   "artifactDirectoryPath": "/private/tmp/agy/h3/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000001",
+   "continuationActive": true,
+   "conversationId": "00000000-0000-4000-8000-000000000001",
+   "cwd": "/private/tmp/agy/q3",
+   "error": "",
+   "executionNum": 1,
+   "fullyIdle": true,
+   "hookEventName": "Stop",
+   "lastUserInput": "Use the invoke_subagent tool to have a subagent run the shell command: echo SUB-77  and report its output. When its answer arrives, write a file notes.txt containing that output, then reply DONE.",
+   "modelName": "gemini-4-hydrogen-low",
+   "rootConversationId": "00000000-0000-4000-8000-000000000001",
+   "terminationReason": "NO_TOOL_CALL",
+   "transcriptPath": "/private/tmp/agy/h3/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000001/.system_generated/logs/transcript_full.jsonl",
+   "workspacePaths": [
+    "/private/tmp/agy/q3"
+   ]
+  }
+ ]
+}

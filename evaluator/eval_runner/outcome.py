@@ -16,9 +16,9 @@ all: a check that reads the message fails it, and the run missed the outcome.
 
 The agent under test never reads it, in either evaluator: every scaffold
 runs from a copy of its case with every file whose name starts with
-post-check left out (`hidden`), the Codex adapter installs no skill's tests/,
-and the copy of skills/ the follow rate hands `claude plugin eval` leaves
-them out too.
+post-check left out (`hidden`), the Codex and agy adapters install no skill's
+tests/, and the copy of skills/ the follow rate hands `claude plugin eval`
+leaves them out too.
 """
 import os
 import shutil

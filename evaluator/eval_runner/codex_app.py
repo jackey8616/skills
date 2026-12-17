@@ -90,7 +90,7 @@ def skill_names(case):
     return names | {plugin.name for plugin in case['plugins']}
 
 
-def denied(case, output, auth_home):
+def denied(case, output, auth_home, more=()):
     """The directories a run without the skill may not read, each a place a
     copy of a skill is known to lie:
 
@@ -103,7 +103,9 @@ def denied(case, output, auth_home):
        the skills/ of its CODEX_HOME, ~/.claude/skills and
        $CLAUDE_CONFIG_DIR/skills;
     3. each of the case's skills and plugins in the checkout, whole, tests/
-       included.
+       included;
+
+    and `more`, the places another vendor's adapter knows of (agy_run.py).
 
     The fourth, the places Codex itself finds skills in, is checked by
     skills/list before the prompt goes (case_skills_listed).
@@ -122,7 +124,7 @@ def denied(case, output, auth_home):
               os.environ.get('REVIEW_LOOP_HOME'), tmp and Path(tmp, 'review-loop'), '/tmp/review-loop',
               Path.home() / '.agents/skills', auth_home / 'skills', Path.home() / '.claude/skills',
               os.environ.get('CLAUDE_CONFIG_DIR') and Path(os.environ['CLAUDE_CONFIG_DIR'], 'skills'),
-              *selected_skills(case).values(), *case['plugins']]
+              *selected_skills(case).values(), *case['plugins'], *more]
     found = []
     for place in places:
         if not place or not os.path.exists(place):
@@ -160,8 +162,8 @@ def case_skills_listed(listed, names, system):
     return found
 
 
-def unsupported_graders(case):
-    """Why a grader can't be evaluated from app-server evidence; none for
+def unsupported_graders(case, source='app-server'):
+    """Why a grader can't be evaluated from `source`'s evidence; none for
     the grader types and tools this profile records completely."""
     reasons = []
     for g in case['graders']:
@@ -169,7 +171,7 @@ def unsupported_graders(case):
         if cfg.get('type') not in ('regex', 'tool_used', 'llm', 'file_exists'):
             reasons.append(f"{g['name']}: grader type {cfg.get('type')} is not implemented")
         elif cfg['type'] == 'tool_used' and cfg.get('tool') not in CLAUDE_TOOLS:
-            reasons.append(f"{g['name']}: app-server records no {cfg.get('tool')} calls")
+            reasons.append(f"{g['name']}: {source} records no {cfg.get('tool')} calls")
     return reasons
 
 
@@ -197,6 +199,36 @@ def unable_run(case, complete, reason, **fields):
     return summarize_run([unavailable(g, 'execution', reason) for g in case['graders']]) | fields
 
 
+def check_settings(case, complete):
+    """Refuse a case this adapter, or agy's, would run other than it says."""
+    if complete and not (case.get('post_check') and case.get('baseline_prompt')):
+        raise ValueError('The complete rate runs only a case with an outcome check and a baseline prompt')
+    if set(case['settings']) - {'tags', 'max_turns', 'timeout_seconds', 'allowed_tools'}:
+        raise ValueError('Unsupported execution settings')
+    if set(case['meta'].get('context', {})) - {'scaffold_script'}:
+        raise ValueError('Unsupported context settings')
+
+
+def build_fixture(case, root, project):
+    """Run the case's scaffold, when it has one, in `project`, its copy of
+    the case and its logs under `root`."""
+    script = case['meta'].get('context', {}).get('scaffold_script')
+    if not script:
+        return
+    # From a copy of the case with no outcome check in it: the
+    # scaffold never sees a post-check* file.
+    source = root / 'source' / 'evals' / case['path'].name
+    shutil.copytree(case['path'], source, ignore=outcome.hidden)
+    # Some cases source tests/fixture/build.sh via ../.. . Keep
+    # that layout, without copying other cases or outcome checks.
+    fixture = case['path'].parents[1] / 'fixture'
+    if fixture.is_dir():
+        shutil.copytree(fixture, root / 'source' / 'fixture', ignore=outcome.hidden)
+    scaffold = run(['bash', str(source / script)], project, root / 'scaffold', 120)
+    if scaffold['returncode'] or scaffold['timeout']:
+        raise ValueError('Scaffold failed; see scaffold logs')
+
+
 def one_run(case, repo, output, repetition, model, complete=False, side=None):
     """The case's run `repetition`, from 1, through the app-server, every
     file it writes under output/run-<repetition>, output being the case's
@@ -222,12 +254,7 @@ def one_run(case, repo, output, repetition, model, complete=False, side=None):
     skilled = side != 'without'
     try:
         selected = selected_skills(case) if skilled else {}
-        if complete and not (case.get('post_check') and case.get('baseline_prompt')):
-            raise ValueError('The complete rate runs only a case with an outcome check and a baseline prompt')
-        if set(case['settings']) - {'tags', 'max_turns', 'timeout_seconds', 'allowed_tools'}:
-            raise ValueError('Unsupported execution settings')
-        if set(case['meta'].get('context', {})) - {'scaffold_script'}:
-            raise ValueError('Unsupported context settings')
+        check_settings(case, complete)
     except (ValueError, OSError) as exc:
         return unable_run(case, complete, str(exc))
     root = output / f'run-{repetition}'
@@ -235,20 +262,7 @@ def one_run(case, repo, output, repetition, model, complete=False, side=None):
     actual_model = None
     started_at = time.monotonic()
     try:
-        script = case['meta'].get('context', {}).get('scaffold_script')
-        if script:
-            # From a copy of the case with no outcome check in it: the
-            # scaffold never sees a post-check* file.
-            source = root / 'source' / 'evals' / case['path'].name
-            shutil.copytree(case['path'], source, ignore=outcome.hidden)
-            # Some cases source tests/fixture/build.sh via ../.. . Keep
-            # that layout, without copying other cases or outcome checks.
-            fixture = case['path'].parents[1] / 'fixture'
-            if fixture.is_dir():
-                shutil.copytree(fixture, root / 'source' / 'fixture', ignore=outcome.hidden)
-            scaffold = run(['bash', str(source / script)], project, root / 'scaffold', 120)
-            if scaffold['returncode'] or scaffold['timeout']:
-                raise ValueError('Scaffold failed; see scaffold logs')
+        build_fixture(case, root, project)
         # Skill installation is harness state, not a task working-tree edit.
         installed = (root / 'skills').resolve(); installed.mkdir(parents=True, exist_ok=True)
         for name, path in selected.items():
