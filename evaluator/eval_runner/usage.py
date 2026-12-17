@@ -1,4 +1,4 @@
-"""A run's token counts, the same three for both backends.
+"""A run's token counts, the same three for every backend.
 
 input_tokens counts every input token, cache reads and writes included;
 cached_input_tokens the cache reads among them; output_tokens every output
@@ -51,3 +51,13 @@ def codex_usage(wire):
                   for message in [record.get('message') or {}]
                   if message.get('method') == 'rawResponse/completed'
                   for u in [(message.get('params') or {}).get('usage')] if isinstance(u, dict))
+
+
+def agy_usage(transcripts):
+    """From an agy run's transcripts, the root's and every child's: every
+    model call's counts. agy's input_tokens leaves out the cache reads, and
+    its output_tokens includes thinking."""
+    return _total({'input_tokens': _int(s.get('input_tokens')) + _int(s.get('cache_read_tokens')),
+                   'cached_input_tokens': _int(s.get('cache_read_tokens')),
+                   'output_tokens': _int(s.get('output_tokens'))}
+                  for steps in transcripts for s in steps if s.get('type') == 'PLANNER_RESPONSE')

@@ -5,8 +5,8 @@
 #
 # bench.py runs in a throwaway repo with a fake complete_rate_evaluator.py and
 # follow_rate_evaluator.py, each writing a report.json in its evaluator's
-# shape, and a fake `claude`, `codex`, `node`, `bwrap`, `socat` and `ast-grep`
-# on PATH: its command line, its refusals before any billed run, its one
+# shape, and a fake `claude`, `codex`, `agy`, `node`, `bwrap`, `socat` and
+# `ast-grep` on PATH: its command line, its refusals before any billed run, its one
 # yes-or-no question, the evaluators it starts and in what order, what it
 # records as one benchmark run, what it refuses to record, and --only. That
 # the real evaluators' reports have the shape bench.py reads is checked in
@@ -70,8 +70,10 @@ REPO="$WORK/repo"
 mkdir -p "$REPO/bench" "$REPO/site" "$REPO/evaluator/eval_runner" "$REPO/skills/alpha/tests/evals"/{one,two,results} \
   "$REPO/skills/beta/tests/evals"/{three,benchmarks,mocks} "$REPO/skills/gamma/tests"
 cp "$BENCH" "$ROOT/bench/migrate.py" "$REPO/bench/"
-# The pins bench.py checks are the evaluators' own, imported from evaluator/eval_runner/pins.py.
-cp "$ROOT/evaluator/eval_runner/__init__.py" "$ROOT/evaluator/eval_runner/pins.py" "$REPO/evaluator/eval_runner/"
+# The pins bench.py checks are the evaluators' own, imported from
+# evaluator/eval_runner/pins.py, and so are its checks of the machine and of
+# agy, from process.py and agy_cli.py.
+cp "$ROOT/evaluator/eval_runner/"{__init__,pins,process,agy_cli}.py "$REPO/evaluator/eval_runner/"
 cp "$ROOT/.gitignore" "$REPO/"  # __pycache__/ among it, as importing the pins writes one
 for c in alpha/tests/evals/one alpha/tests/evals/two beta/tests/evals/three; do
   echo "name: ${c##*/}" > "$REPO/skills/$c/case.yaml"
@@ -185,8 +187,9 @@ report = {"schema_version": 2, "evaluator": rate, "vendor": a.vendor, "vendor_ve
 if rate == "complete-rate":
     report["summary"] = {side: {"cases": len(cases)} for side in ("without", "with") if side != fake("NOSIDE")}
 if rate == "follow-rate":
-    report["judge"] = {"transport": fake("JUDGE") if fake("JUDGE") else ("claude plugin eval" if a.vendor == "claude" else "codex"),
-                       "model": "gpt-6.2-sol" if a.vendor == "codex" else "claude-haiku-5-5"}
+    transport, model = {"claude": ("claude plugin eval", "claude-haiku-5-5"), "codex": ("codex", "gpt-6.2-sol"),
+                        "agy": ("agy", "gemini-4-hydrogen-low")}[a.vendor]
+    report["judge"] = {"transport": fake("JUDGE") or transport, "model": model}
 # --output is a directory under TMPDIR, as the evaluators take it: never a path.
 assert not Path(a.output).is_absolute() and ".." not in Path(a.output).parts, a.output
 out = Path(os.environ["TMPDIR"], a.output); out.mkdir(parents=True)
@@ -215,18 +218,36 @@ if [ "$1" = "--version" ]; then echo "${FAKE_CODEX_VERSION:-codex-cli 0.177.1}";
 if [ "$1" = "login" ] && [ "$2" = "status" ]; then exit "${FAKE_CODEX_LOGIN:-0}"; fi
 echo "fake codex: $*" >> "$FAKE_CALLS"; exit 1
 EOF
+# Each process's HOME and auto-update switch are logged, never as a call.
+cat > "$FAKE/agy" <<'EOF'
+#!/bin/sh
+echo "$HOME $AGY_CLI_DISABLE_AUTO_UPDATE $*" >> "$FAKE_AGY_LOG"
+if [ "$1" = "--version" ]; then echo "${FAKE_AGY_VERSION:-1.5.30}"; exit 0; fi
+if [ "$1" = "login" ] && [ "$2" = "--status" ]; then exit "${FAKE_AGY_LOGIN:-0}"; fi
+echo "fake agy: $*" >> "$FAKE_CALLS"; exit 1
+EOF
 printf '#!/bin/sh\nexit 0\n' > "$FAKE/bwrap"
 printf '#!/bin/sh\nexit 0\n' > "$FAKE/socat"
 printf '#!/bin/sh\nexit 0\n' > "$FAKE/node"
 printf '#!/bin/sh\necho "ast-grep ${FAKE_SG_VERSION:-0.39.5}"\n' > "$FAKE/ast-grep"
 chmod +x "$FAKE"/*
-export FAKE_CALLS="$CALLS"
+export FAKE_CALLS="$CALLS" FAKE_AGY_LOG="$WORK/agy.log"
 TMPD="$OUTSIDE/tmp"
-mkdir -p "$TMPD"
+mkdir -p "$TMPD" "$OUTSIDE/agy-runs"
 PDB="$REPO/site/bench.db"
 
 # bench [answer] [args...], from the repo, with the fakes first on PATH.
 bench() { local a="$1"; shift; (cd "$REPO" && printf '%s\n' "$a" | PATH="$FAKE:$PATH" TMPDIR="$TMPD" python3 bench/bench.py "$@" 2>&1); }
+# agybench [answer] [args...], the same on macOS, whatever system this is, or
+# on FAKE_PLATFORM, with the operator's directory for its runs without the skill.
+cat > "$WORK/on_platform.py" <<'EOF'
+import os, runpy, shutil, subprocess, sys, tempfile  # before the platform changes: what they choose by it is this one's
+sys.platform = os.environ.get("FAKE_PLATFORM", "darwin")
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")
+EOF
+agybench() { local a="$1"; shift; (cd "$REPO" && printf '%s\n' "$a" | PATH="${AGY_PATH:-$FAKE:$PATH}" TMPDIR="$TMPD" \
+  EVAL_AGY_RUNS_DIR="${AGY_RUNS-$OUTSIDE/agy-runs}" python3 "$WORK/on_platform.py" bench/bench.py --vendor agy "$@" 2>&1); }
 runs() { count_runs "$PDB"; }
 last() { q "$PDB" "select max(id) from benchmark_runs"; }
 
@@ -291,6 +312,35 @@ check "unsupported Codex launches no evaluator or billed CLI work" '[ ! -s "$CAL
 out="$(FAKE_CLAUDE_VERSION="2.1.337 (Claude Code)" FAKE_CODEX_LOGIN=1 bench y --vendor codex --model gpt-x)"; rc=$?
 check "Codex not signed in" '[ $rc -ne 0 ] && [[ "$out" == *"codex is not signed in"* ]]'
 check "a Codex benchmark run never asks for claude: Codex judges its own llm graders" '[[ "$out" != *"2.1.337"* ]] && [[ "$out" != *"claude"* ]]'
+out="$(FAKE_AGY_VERSION=1.5.31 agybench y --model gemini-x)"; rc=$?
+check "Antigravity CLI at another version, naming both versions and the pin" \
+  '[ $rc -ne 0 ] && [[ "$out" == *"1.5.31"* ]] && [[ "$out" == *"not '"'"'1.5.30'"'"'"* ]] && [[ "$out" == *"evaluator/eval_runner/pins.py"* ]]'
+out="$(FAKE_AGY_LOGIN=1 agybench y --model gemini-x)"; rc=$?
+check "agy not signed in" '[ $rc -ne 0 ] && [[ "$out" == *"agy is not signed in"* ]]'
+check "an agy benchmark run asks for no claude, codex, bwrap or socat" \
+  '[[ "$out" != *"claude"* ]] && [[ "$out" != *"codex"* ]] && [[ "$out" != *"bubblewrap"* ]] && [[ "$out" != *"socat"* ]]'
+out="$(FAKE_PLATFORM=linux agybench y --model gemini-x)"; rc=$?
+check "agy off macOS" '[ $rc -ne 0 ] && [[ "$out" == *"agy runs on macOS only"* ]]'
+out="$(AGY_PATH="$NOSB" agybench y --model gemini-x)"; rc=$?
+check "an agy benchmark run with no agy or node, naming both" \
+  '[ $rc -ne 0 ] && [[ "$out" == *"agy not found on PATH"* ]] && [[ "$out" == *"node not found on PATH"* ]]'
+for dir in "" "$OUTSIDE/missing" "$TMPD" /var/tmp "$REPO/site"; do
+  out="$(AGY_RUNS="$dir" agybench y --model gemini-x)"; rc=$?
+  check "agy with the operator's directory ${dir:-unset}" '[ $rc -ne 0 ] && [[ "$out" == *"EVAL_AGY_RUNS_DIR"* ]]'
+done
+out="$(AGY_RUNS= agybench y --only complete-rate --model gemini-x)"; rc=$?
+check "so is agy's --only complete-rate" '[ $rc -ne 0 ] && [[ "$out" == *"EVAL_AGY_RUNS_DIR"* ]]'
+out="$(AGY_RUNS= agybench n --only follow-rate --model gemini-x)"; rc=$?
+check "agy's --only follow-rate needs no such directory, and asks" \
+  '[[ "$out" != *"EVAL_AGY_RUNS_DIR"* ]] && [[ "$out" == *"Run them?"* ]]'
+mkdir -p "$WORK/db-home/.gemini" && ln -s "$WORK/db-home/.gemini" "$WORK/db-link" && echo x > "$WORK/db-link/old.db"
+for db in old new; do
+  out="$(HOME="$WORK/db-home" agybench y --model gemini-x --db "$WORK/db-link/$db.db")"; rc=$?
+  check "agy with its database in the user's own ~/.gemini ($db)" \
+    '[ $rc -ne 0 ] && [[ "$out" == *"--db lies under ~/.gemini"* ]] && [ "$(ls "$WORK/db-link/")" = old.db ]'
+done
+check "each agy check ran in a private HOME, auto-update off" \
+  '[ -s "$FAKE_AGY_LOG" ] && ! grep -q -v "^/.*/home true " "$FAKE_AGY_LOG" && ! grep -q "^$HOME true " "$FAKE_AGY_LOG"'
 out="$(bench y --vendor gemini --model m)"; rc=$?
 check "another vendor" '[ $rc -ne 0 ] && [[ "$out" == *"invalid choice"* ]]'
 out="$(bench y --only both --model m)"; rc=$?
@@ -344,7 +394,7 @@ check "no description for a grader with no file" '[ "$(q "$PDB" "select count(*)
 check "the judge's votes, a word per run" '[ "$(q "$PDB" "select votes from graders where case_name=\"one\" and grader=\"02-judged\"")" = "PPF PFF PPF" ]'
 check "no votes for a grader with no judge" '[ "$(q "$PDB" "select count(*) from graders where grader=\"01-says-x\" and votes is not null")" = 0 ]'
 check "no grader text, explanation, evidence, outcome log or unable reason in the database" '! grep -a -q -e SECRET "$PDB"'
-check "never a Claude or Codex CLI called by bench.py itself but for its version" '! grep -q "^fake " "$CALLS"'
+check "never a vendor's CLI called by bench.py itself but for its version and sign-in" '! grep -q "^fake " "$CALLS"'
 
 check "the concurrency it ran with, bench.py's default 4" '[ "$(q "$PDB" "select concurrency from benchmark_runs")" = 4 ]'
 
@@ -362,6 +412,18 @@ check "Astra reaches both evaluators unchanged" '[ "$(grep -c -- "--model gpt-6.
 check "its vendor, model, codex --version and judge" '[ "$(q "$PDB" "select vendor, model, cli_version, judge_transport, judge_model, partial from benchmark_runs where id=$id")" = "codex|gpt-6.3-astra|codex-cli 0.177.1|codex|gpt-6.2-sol|0" ]'
 after="$(q "$PDB" "select * from benchmark_runs where id=1"; q "$PDB" "select * from follow_results where benchmark_run_id=1 order by skill, case_name")"
 check "the first benchmark run's rows unchanged" '[ "$before" = "$after" ]'
+
+echo "a full Antigravity benchmark run, taken out of the database again"
+: > "$CALLS"; cp "$PDB" "$WORK/before-agy.db"
+out="$(agybench y --model gemini-4-hydrogen-medium)"; rc=$?
+id="$(last)"
+check "exits 0, asking about Antigravity" \
+  '[ $rc -eq 0 ] && [[ "$out" == *"29 billed runs on Antigravity gemini-4-hydrogen-medium"* ]]'
+check "both evaluators run for agy, the model passed on" \
+  '[ "$(grep -c "args=skills --vendor agy .*--model gemini-4-hydrogen-medium" "$CALLS")" = 2 ]'
+check "its vendor, model, agy --version and judge" \
+  '[ "$(q "$PDB" "select vendor, model, cli_version, judge_transport, judge_model, partial from benchmark_runs where id=$id")" = "agy|gemini-4-hydrogen-medium|1.5.30|agy|gemini-4-hydrogen-low|0" ]'
+cp "$WORK/before-agy.db" "$PDB"
 
 echo "an old schema is refused before billed work, without migration"
 cp "$PDB" "$WORK/current.db"
@@ -614,7 +676,7 @@ print('  ok   explicit backfill preserves all original fields and scores, missin
 # The standalone CLI runs with no evaluator/CLI installed and TMPDIR unset.
 (repo / 'bench').mkdir(); (repo / 'evaluator/eval_runner').mkdir(parents=True)
 for name in ('bench.py', 'migrate.py'): shutil.copyfile(root / 'bench' / name, repo / 'bench' / name)
-for name in ('__init__.py', 'pins.py'): shutil.copyfile(root / 'evaluator/eval_runner' / name, repo / 'evaluator/eval_runner' / name)
+for name in ('__init__.py', 'pins.py', 'process.py', 'agy_cli.py'): shutil.copyfile(root / 'evaluator/eval_runner' / name, repo / 'evaluator/eval_runner' / name)
 (repo / 'site').mkdir(exist_ok=True)
 def legacy_at(target):
     con = sqlite3.connect(target)

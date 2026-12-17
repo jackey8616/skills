@@ -162,3 +162,97 @@ no dashboard scores were written. An earlier follow attempt failed before model
 execution because the shared `tests/fixture` scaffold was not copied; its fix has
 an offline regression. An initial complete-rate selection had no baseline prompt
 and selected zero cases; it is not counted as validation.
+
+## Antigravity CLI 1.5.30
+
+The `agy-{tools,child,child-skill,slash,stop-hook,turn-limit}.json` files are reduced
+**actual** runs of `agy` 1.5.30 on macOS, all with `gemini-4-hydrogen-low`, from the
+probes of 2026-12-14 and 2026-12-15 that the adapter was designed on. They were not
+evaluator runs, and none was graded.
+
+| File | What the run did |
+|---|---|
+| `agy-tools.json` | A file written, a file edited and a command, in the root. |
+| `agy-child.json` | A subagent under the sandbox, with refused reads and writes in the root and in the child, and a command that finished in the background. |
+| `agy-child-skill.json` | Commands and a refused edit in the root, and a child that loads a skill by reading its `SKILL.md`. |
+| `agy-slash.json` | A prompt that opens with `/<skill>`, which agy expands. |
+| `agy-stop-hook.json` | review-loop's `stop.py` behind a wrapper: one stop blocked, the next let through. |
+| `agy-turn-limit.json` | A `PreInvocation` hook that ends the run before its fourth model call. |
+
+Each holds the stream's `init` and `result` events, the whole transcript of the root
+and of every child, and the hook payloads where the probe logged them. `source` names
+the probe, and `transcript_sha256` identifies each full local transcript before
+reduction. Reduction removes the agents' tool inventories and the model's thinking,
+and cuts git's `Committer` line from a command's output. The home prefix is renamed
+`/Users/eval`, the probes' temporary directories `/private/tmp/agy` and
+`/var/folders/xx/eval/T`, and conversation ids are numbered in order of appearance.
+Tool arguments, results, token counts and order are as observed.
+
+What is synthetic: the tests' changed copies of these records (a `manage_task` call, a
+root's message to its child, a result in an unknown form or with no call, an unknown
+tool, step or message, a missing transcript, a child with no answer or two, a background
+command that never ends, calls naming two models, an empty final text), and the hook
+records of captures whose probe logged none. Every run in `test_agy_run.py`, every judge vote
+there, and every run the server or the quota ended is made up by `agy_stand_in.py`.
+The HTTP 503 retries in `agy-tools.json` are as observed.
+
+`agy-validation.json` holds excerpts of six actual evaluator reports of 2026-12-16,
+on macOS through `agy` 1.5.30, all requested and recorded as `gemini-4-hydrogen-low`,
+one repetition each: outcomes, grader results, the LLM grader's judge and its three
+votes, each run's calls in order by name (`in_child` for a subagent's), each stop and
+what the case's hook answered, in the last each subagent call the adapter's hook checked
+(`tool_checks`), tokens, retries, and evidence completeness. Each report's
+path and SHA-256 identify the full report under the operator's `TMPDIR`; these private
+full reports are not test dependencies. The source is the base commit plus the
+uncommitted Antigravity CLI changes, not a clean benchmark commit. With `agy` 1.5.30,
+`ast-grep` 0.39.5 and `node` on PATH, and `TMPDIR` and `EVAL_AGY_RUNS_DIR` set as
+README says, the commands were, in order:
+
+```bash
+python3 evaluator/complete_rate_evaluator.py skills/test-first-code-review/tests/evals/feature-with-tests-meets \
+  --vendor agy --model gemini-4-hydrogen-low --runs 1 --output agy-complete-1
+python3 evaluator/complete_rate_evaluator.py skills/test-first-code-review/tests/evals/feature-with-tests-meets \
+  --vendor agy --model gemini-4-hydrogen-low --runs 1 --output agy-complete-2
+python3 evaluator/follow_rate_evaluator.py skills/distill-loop/tests/evals/everything-answered \
+  --vendor agy --model gemini-4-hydrogen-low --runs 1 --output agy-follow-1
+python3 evaluator/follow_rate_evaluator.py skills/review-loop/tests/evals/stop-hook-asks-to-commit \
+  --vendor agy --model gemini-4-hydrogen-low --runs 1 --output agy-follow-2
+python3 evaluator/follow_rate_evaluator.py skills/setup-annotation-guard/tests/evals/asks-once-with-counts \
+  --vendor agy --model gemini-4-hydrogen-low --runs 1 --output agy-follow-3
+python3 evaluator/follow_rate_evaluator.py skills/review-loop/tests/evals/stop-hook-asks-to-commit \
+  --vendor agy --model gemini-4-hydrogen-low --runs 1 --output agy-follow-4
+```
+
+- `agy-complete-1` is a lost attempt, kept: both runs ended normally and were then
+  unable, through a fault of the adapter's, not of the server's. It compared agy's
+  built-in skills by the name in their `SKILL.md` too, which for two differs from the
+  folder the `exclude` list names. Its run with the skill also showed that the sandbox
+  kept commands from the skill's own scripts (exit 126). Both are fixed, with offline
+  regressions.
+- `agy-complete-2` reached the outcome on both sides, the skill's script run included.
+- `agy-follow-1` evaluated all 11 graders, one of them an LLM grader with three votes.
+  It failed `10-list-is-the-readers`, which looks for two lines in the reader's answer
+  where this reader wrote one.
+- `agy-follow-2` shows the Stop hook fire at the root's two real ends, blocking the
+  first, and the reviewer's Skill call in the child. It failed three of 8 graders: the
+  model tried to commit when the hook asked it to.
+- `agy-follow-3` ran the skill's `ast-grep` scripts. It failed one of 15 graders,
+  `11-changes-nothing`, which allows a Write in Claude Code's scratch directory but not
+  in agy's, `~/.gemini/antigravity-cli/brain/<conversation>/scratch`.
+
+- `agy-follow-4` is the case of `agy-follow-2` again, after the adapter's hook began to
+  refuse a web search and any subagent but the run's own. The hook saw the one subagent
+  call, with `TypeName` `bench-sub`, and let it through; the stops, the child's Skill
+  call and the three failed graders are as in `agy-follow-2`. No live run asked for
+  another subagent or a web search, so a refusal is shown by the offline tests alone.
+
+The first five ran before the adapter gave a Skill's and an Agent's result as a list of text
+blocks, as a Codex run's are. Read again from the same saved transcripts after that
+change, offline, every run has the same calls and last message, and every deterministic
+grader the same verdict; the LLM grader reads the delivered block, which didn't change.
+
+The last five gave a usable grading or outcome for every run, with complete evidence
+and no infrastructure, protocol or isolation error. Their 12 retries are busy-server
+answers (HTTP 503) that agy waited out by itself. As on Codex, the sandbox keeps a
+run's `.git` read-only. This is not a full benchmark or a performance estimate, and no
+dashboard scores were written.

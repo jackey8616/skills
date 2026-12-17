@@ -1,4 +1,5 @@
-"""Load the original selected Stop commands into an isolated Codex home."""
+"""Load the original selected Stop commands into an isolated Codex home, or
+an agy one (agy_run.py), which has a format and a lifecycle of its own."""
 import copy
 import json
 import shlex
@@ -37,7 +38,10 @@ def selected_hooks(case):
     return selected
 
 
-def install(selected, output, private):
+def copy_plugins(selected, output):
+    """Copy each hook plugin into the run's evidence: (its Stop groups, each
+    command run with CLAUDE_PLUGIN_ROOT naming the copy, and each copy's
+    source and files)."""
     groups, sources = [], []
     for number, (plugin, original) in enumerate(selected):
         copied = output / 'hook-plugins' / str(number)
@@ -50,6 +54,11 @@ def install(selected, output, private):
                 handler['command'] = ('env CLAUDE_PLUGIN_ROOT=' + shlex.quote(str(copied))
                                       + ' bash -c ' + shlex.quote(handler['command']))
             groups.append(group)
+    return groups, sources
+
+
+def install(selected, output, private):
+    groups, sources = copy_plugins(selected, output)
     if not groups:
         return None
     data = {'hooks': {'Stop': groups}}

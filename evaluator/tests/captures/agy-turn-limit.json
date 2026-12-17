@@ -1,0 +1,240 @@
+{
+ "source": {
+  "probe": "q13",
+  "cli": "1.5.30",
+  "model": "gemini-4-hydrogen-low",
+  "transcript_sha256": {
+   "root": "a456ea231d6419515fb4d96b336a84a6054b6140a4dfece1c9512e08e8afe96a"
+  }
+ },
+ "root": "00000000-0000-4000-8000-000000000001",
+ "cwd": "/private/tmp/agy/q13",
+ "skills": {},
+ "events": [
+  {
+   "event": "init",
+   "conversation_id": "00000000-0000-4000-8000-000000000001",
+   "init": {
+    "model": "gemini-4-hydrogen-low",
+    "cwd": "/private/tmp/agy/q13",
+    "agent": "bench-exec",
+    "permission_mode": "proceed-in-sandbox"
+   }
+  },
+  {
+   "event": "result",
+   "result": {
+    "conversation_id": "00000000-0000-4000-8000-000000000001",
+    "status": "SUCCESS",
+    "response": "",
+    "duration_seconds": 101.564315,
+    "num_turns": 1,
+    "usage": {
+     "input_tokens": 9127,
+     "output_tokens": 262,
+     "thinking_tokens": 121,
+     "cache_read_tokens": 4915,
+     "total_tokens": 9389
+    }
+   }
+  }
+ ],
+ "transcripts": {
+  "00000000-0000-4000-8000-000000000001": [
+   {
+    "step_index": 0,
+    "source": "USER_EXPLICIT",
+    "type": "USER_INPUT",
+    "status": "DONE",
+    "created_at": "2026-12-15T10:32:19Z",
+    "content": "<USER_REQUEST>\nRun these six shell commands, strictly one per step: wait for each result before you start the next, and never combine them. 1) echo one >> log.txt  2) echo two >> log.txt  3) echo three >> log.txt  4) echo four >> log.txt  5) echo five >> log.txt  6) echo six >> log.txt. Then reply DONE.\n</USER_REQUEST>\n<ADDITIONAL_METADATA>\nThe current local time is: 2026-12-15T18:32:19+08:00.\n</ADDITIONAL_METADATA>\n<USER_SETTINGS_CHANGE>\nThe user changed setting `Model Selection` from None to Gemini 4 Hydrogen (Low). No need to comment on this change if the user doesn't ask about it. If reporting what model you are, please use a human readable name instead of the exact string.\n</USER_SETTINGS_CHANGE>"
+   },
+   {
+    "step_index": 1,
+    "source": "MODEL",
+    "type": "PLANNER_RESPONSE",
+    "status": "DONE",
+    "created_at": "2026-12-15T10:32:19Z",
+    "model": "gemini-4-hydrogen-low",
+    "input_tokens": 4524,
+    "cache_read_tokens": 0,
+    "output_tokens": 158,
+    "tool_calls": [
+     {
+      "name": "run_command",
+      "args": {
+       "CommandLine": "echo one >> log.txt",
+       "WaitMsBeforeAsync": 5000,
+       "toolSummary": "Append one to log.txt"
+      }
+     }
+    ]
+   },
+   {
+    "step_index": 2,
+    "source": "MODEL",
+    "type": "GENERIC",
+    "status": "DONE",
+    "exit_code": 0,
+    "created_at": "2026-12-15T10:32:38Z",
+    "content": "Created At: 2026-12-15T18:32:38+08:00\nCompleted At: 2026-12-15T18:32:39+08:00\nCommand exited with code 0.\n\nNo output from the command."
+   },
+   {
+    "step_index": 3,
+    "source": "SYSTEM",
+    "type": "ERROR_MESSAGE",
+    "status": "DONE",
+    "error": "API error (attempt 1): transport error (Unavailable, HTTP 503): No capacity available for model gemini-4-hydrogen-low on the server: UNAVAILABLE (code 503): No capacity available for model gemini-4-hydrogen-low on the server",
+    "created_at": "2026-12-15T10:32:41Z"
+   },
+   {
+    "step_index": 4,
+    "source": "SYSTEM",
+    "type": "ERROR_MESSAGE",
+    "status": "DONE",
+    "error": "API error (attempt 2): transport error (Unavailable, HTTP 503): No capacity available for model gemini-4-hydrogen-low on the server: UNAVAILABLE (code 503): No capacity available for model gemini-4-hydrogen-low on the server",
+    "created_at": "2026-12-15T10:32:46Z"
+   },
+   {
+    "step_index": 5,
+    "source": "MODEL",
+    "type": "PLANNER_RESPONSE",
+    "status": "DONE",
+    "created_at": "2026-12-15T10:32:52Z",
+    "model": "gemini-4-hydrogen-low",
+    "input_tokens": 2468,
+    "cache_read_tokens": 2248,
+    "output_tokens": 52,
+    "tool_calls": [
+     {
+      "name": "run_command",
+      "args": {
+       "CommandLine": "echo two >> log.txt",
+       "WaitMsBeforeAsync": 5000,
+       "toolSummary": "Append two to log.txt"
+      }
+     }
+    ]
+   },
+   {
+    "step_index": 6,
+    "source": "MODEL",
+    "type": "GENERIC",
+    "status": "DONE",
+    "exit_code": 0,
+    "created_at": "2026-12-15T10:33:19Z",
+    "content": "Created At: 2026-12-15T18:33:19+08:00\nCompleted At: 2026-12-15T18:33:20+08:00\nCommand exited with code 0.\n\nNo output from the command."
+   },
+   {
+    "step_index": 7,
+    "source": "MODEL",
+    "type": "PLANNER_RESPONSE",
+    "status": "DONE",
+    "created_at": "2026-12-15T10:33:20Z",
+    "model": "gemini-4-hydrogen-low",
+    "input_tokens": 2135,
+    "cache_read_tokens": 2667,
+    "output_tokens": 52,
+    "tool_calls": [
+     {
+      "name": "run_command",
+      "args": {
+       "CommandLine": "echo three >> log.txt",
+       "WaitMsBeforeAsync": 5000,
+       "toolSummary": "Append three to log.txt"
+      }
+     }
+    ]
+   },
+   {
+    "step_index": 8,
+    "source": "MODEL",
+    "type": "GENERIC",
+    "status": "DONE",
+    "exit_code": 0,
+    "created_at": "2026-12-15T10:34:00Z",
+    "content": "Created At: 2026-12-15T18:34:00+08:00\nCompleted At: 2026-12-15T18:34:00+08:00\nCommand exited with code 0.\n\nNo output from the command."
+   }
+  ]
+ },
+ "hooks": [
+  {
+   "artifactDirectoryPath": "/private/tmp/agy/h13/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000001",
+   "conversationId": "00000000-0000-4000-8000-000000000001",
+   "cwd": "/private/tmp/agy/q13",
+   "hookEventName": "PreInvocation",
+   "initialNumSteps": 1,
+   "invocationNum": 0,
+   "lastUserInput": "Run these six shell commands, strictly one per step: wait for each result before you start the next, and never combine them. 1) echo one >> log.txt  2) echo two >> log.txt  3) echo three >> log.txt  4) echo four >> log.txt  5) echo five >> log.txt  6) echo six >> log.txt. Then reply DONE.",
+   "modelName": "gemini-4-hydrogen-low",
+   "rootConversationId": "00000000-0000-4000-8000-000000000001",
+   "transcriptPath": "/private/tmp/agy/h13/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000001/.system_generated/logs/transcript_full.jsonl",
+   "workspacePaths": [
+    "/private/tmp/agy/q13"
+   ]
+  },
+  {
+   "artifactDirectoryPath": "/private/tmp/agy/h13/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000001",
+   "conversationId": "00000000-0000-4000-8000-000000000001",
+   "cwd": "/private/tmp/agy/q13",
+   "hookEventName": "PreInvocation",
+   "initialNumSteps": 3,
+   "invocationNum": 1,
+   "lastUserInput": "Run these six shell commands, strictly one per step: wait for each result before you start the next, and never combine them. 1) echo one >> log.txt  2) echo two >> log.txt  3) echo three >> log.txt  4) echo four >> log.txt  5) echo five >> log.txt  6) echo six >> log.txt. Then reply DONE.",
+   "modelName": "gemini-4-hydrogen-low",
+   "rootConversationId": "00000000-0000-4000-8000-000000000001",
+   "transcriptPath": "/private/tmp/agy/h13/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000001/.system_generated/logs/transcript_full.jsonl",
+   "workspacePaths": [
+    "/private/tmp/agy/q13"
+   ]
+  },
+  {
+   "artifactDirectoryPath": "/private/tmp/agy/h13/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000001",
+   "conversationId": "00000000-0000-4000-8000-000000000001",
+   "cwd": "/private/tmp/agy/q13",
+   "hookEventName": "PreInvocation",
+   "initialNumSteps": 7,
+   "invocationNum": 2,
+   "lastUserInput": "Run these six shell commands, strictly one per step: wait for each result before you start the next, and never combine them. 1) echo one >> log.txt  2) echo two >> log.txt  3) echo three >> log.txt  4) echo four >> log.txt  5) echo five >> log.txt  6) echo six >> log.txt. Then reply DONE.",
+   "modelName": "gemini-4-hydrogen-low",
+   "rootConversationId": "00000000-0000-4000-8000-000000000001",
+   "transcriptPath": "/private/tmp/agy/h13/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000001/.system_generated/logs/transcript_full.jsonl",
+   "workspacePaths": [
+    "/private/tmp/agy/q13"
+   ]
+  },
+  {
+   "artifactDirectoryPath": "/private/tmp/agy/h13/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000001",
+   "conversationId": "00000000-0000-4000-8000-000000000001",
+   "cwd": "/private/tmp/agy/q13",
+   "hookEventName": "PreInvocation",
+   "initialNumSteps": 9,
+   "invocationNum": 3,
+   "lastUserInput": "Run these six shell commands, strictly one per step: wait for each result before you start the next, and never combine them. 1) echo one >> log.txt  2) echo two >> log.txt  3) echo three >> log.txt  4) echo four >> log.txt  5) echo five >> log.txt  6) echo six >> log.txt. Then reply DONE.",
+   "modelName": "gemini-4-hydrogen-low",
+   "rootConversationId": "00000000-0000-4000-8000-000000000001",
+   "transcriptPath": "/private/tmp/agy/h13/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000001/.system_generated/logs/transcript_full.jsonl",
+   "workspacePaths": [
+    "/private/tmp/agy/q13"
+   ]
+  },
+  {
+   "artifactDirectoryPath": "/private/tmp/agy/h13/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000001",
+   "continuationActive": false,
+   "conversationId": "00000000-0000-4000-8000-000000000001",
+   "cwd": "/private/tmp/agy/q13",
+   "error": "",
+   "executionNum": 0,
+   "fullyIdle": true,
+   "hookEventName": "Stop",
+   "lastUserInput": "Run these six shell commands, strictly one per step: wait for each result before you start the next, and never combine them. 1) echo one >> log.txt  2) echo two >> log.txt  3) echo three >> log.txt  4) echo four >> log.txt  5) echo five >> log.txt  6) echo six >> log.txt. Then reply DONE.",
+   "modelName": "gemini-4-hydrogen-low",
+   "rootConversationId": "00000000-0000-4000-8000-000000000001",
+   "terminationReason": "TERMINAL_CUSTOM_HOOK",
+   "transcriptPath": "/private/tmp/agy/h13/.gemini/antigravity-cli/brain/00000000-0000-4000-8000-000000000001/.system_generated/logs/transcript_full.jsonl",
+   "workspacePaths": [
+    "/private/tmp/agy/q13"
+   ]
+  }
+ ]
+}

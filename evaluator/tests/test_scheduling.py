@@ -1,6 +1,6 @@
 """Both evaluators schedule single runs: --concurrency counts runs, of one
-case as of several, for the follow rate and the complete rate, on Claude Code
-and on Codex. Offline: each test fakes a run at its adapter's per-run entry
+case as of several, for the follow rate and the complete rate, on every
+vendor. Offline: each test fakes a run at its adapter's per-run entry
 point, or the CLI beneath it, and proves concurrency with a threading.Barrier
 and a count of live runs, never a clock."""
 import concurrent.futures
@@ -40,12 +40,14 @@ from test_complete import HIDDEN, STAND_IN  # noqa: E402
 SETUPS = ((FollowRate, 'claude', FOLLOW_CASE, 'eval_runner.claude.one_run'),
           (FollowRate, 'codex', FOLLOW_CASE, 'eval_runner.codex_app.one_run'),
           (CompleteRate, 'claude', OUTCOME_CASE, 'eval_runner.claude_direct.one_run'),
-          (CompleteRate, 'codex', OUTCOME_CASE, 'eval_runner.codex_app.one_run'))
+          (CompleteRate, 'codex', OUTCOME_CASE, 'eval_runner.codex_app.one_run'),
+          (FollowRate, 'agy', FOLLOW_CASE, 'eval_runner.agy_run.one_run'),
+          (CompleteRate, 'agy', OUTCOME_CASE, 'eval_runner.agy_run.one_run'))
 
 
 def side_of(args, kwargs):
     """The side a faked run is on, as its rate passes it: None for the
-    follow rate, claude_direct's after the model, codex_app's by name."""
+    follow rate, claude_direct's after the model, the others' by name."""
     return kwargs.get('side', args[0] if args else None)
 
 
@@ -87,6 +89,9 @@ class FakedRuns(unittest.TestCase):
         printed = io.StringIO()
         with patch.dict(os.environ, {'TMPDIR': temp.name}), \
                 patch('eval_runner.runner.version', return_value=BACKEND_VERSIONS[vendor]), \
+                patch('eval_runner.agy_cli.version', return_value=BACKEND_VERSIONS['agy']), \
+                patch('eval_runner.agy_cli.refusals', return_value=[]), \
+                patch('eval_runner.runner.machine_refusals', return_value=[]), \
                 patch(target, side_effect=one_run), contextlib.redirect_stdout(printed):
             rc = runner.main(rate(), [selection, '--vendor', vendor, *extra, '--output', 'run'])
         out = Path(temp.name, 'run')
@@ -338,7 +343,8 @@ class DirectoryTests(unittest.TestCase):
     themselves running, with stand-ins for the CLIs beneath them."""
 
     def evaluate(self, rate, vendor, selection, **env):
-        temp = tempfile.TemporaryDirectory()
+        # By its real path, as the evaluator names it: macOS's is a link.
+        temp = tempfile.TemporaryDirectory(dir=os.path.realpath(tempfile.gettempdir()))
         self.addCleanup(temp.cleanup)
         evidence = {'complete': True, 'limitations': [], 'model_calls': 1, 'root_model_calls': 1, 'last_message': 'Done.'}
         with patch.dict(os.environ, {'TMPDIR': temp.name, **{k: v(temp.name) for k, v in env.items()}}), \

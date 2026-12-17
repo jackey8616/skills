@@ -1,4 +1,5 @@
-"""complete_rate_evaluator.py, for both vendors, and the outcome check it runs.
+"""complete_rate_evaluator.py, for Claude Code and Codex (test_agy_run.py has
+agy), and the outcome check it runs.
 
 The complete rate runs each case with an outcome check (a post-check.sh with
 a baseline-prompt.md beside its case.yaml) on its two sides: without the

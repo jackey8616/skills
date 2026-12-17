@@ -1,6 +1,6 @@
 """Text judge profile measured against Claude Code 2.1.314's native evaluator.
 
-The profile is shared by both vendors. Authentication never enters
+The profile is shared by every vendor. Authentication never enters
 artifacts. Unsupported models/settings must not silently select another judge.
 """
 import json
@@ -10,7 +10,8 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from .pins import BACKEND_VERSIONS, CODEX_JUDGE_EFFORT, CODEX_JUDGE_MODEL, JUDGE_CLI_VERSION
+from . import agy_cli, agy_trace
+from .pins import AGY_JUDGE_MODEL, BACKEND_VERSIONS, CODEX_JUDGE_EFFORT, CODEX_JUDGE_MODEL, JUDGE_CLI_VERSION
 from .process import run, version
 
 SYSTEM = ["You are a Claude agent, built on Anthropic's Claude Agent SDK.",
@@ -43,11 +44,27 @@ CODEX_PROFILE = {'reference': f"Codex CLI {BACKEND_VERSIONS['codex'].split()[-1]
                                         'the criterion, prompt and vote rule are the native profile\'s.')}
 
 
+# An agy follow rate's own judge: the same criterion, prompt, votes and
+# majority, asked of a pinned Gemini model through `agy -p`. The system line
+# stands in place of agy's own instructions, as its agent's text.
+AGY_PROFILE = {'reference': f"Antigravity CLI {BACKEND_VERSIONS['agy']}, the native profile's prompt",
+               'model': AGY_JUDGE_MODEL, 'system': [SYSTEM[-1]], 'tools': [], 'sandbox': True,
+               'votes': 3, 'decision': 'strict majority', 'pass_parser': PROFILE['pass_parser'],
+               'text_limit': PROFILE['text_limit'], 'trace_limit': PROFILE['trace_limit'],
+               'transport': 'agy', 'engine': 'agy -p', 'cli_version': BACKEND_VERSIONS['agy'],
+               'additional_context': ('agy adds its own environment context and one tool it always gives, '
+                                      'manage_task, which no vote may call; the criterion, prompt and vote rule '
+                                      'are the native profile\'s.')}
+
+
 def profile(transport='claude-cli'):
     """The judge of an llm grader: Claude Code's, reached through `claude -p`
-    (a Claude run's delivery graders), or Codex's on its pinned model."""
+    (a Claude run's delivery graders), or Codex's or agy's, each on its
+    pinned model."""
     if transport == 'codex':
         return dict(CODEX_PROFILE)
+    if transport == 'agy':
+        return dict(AGY_PROFILE)
     if transport != 'claude-cli':
         raise ValueError(f'Unknown judge transport: {transport}')
     return {**PROFILE, 'transport': transport, 'engine': 'claude -p',
@@ -183,6 +200,66 @@ class CodexJudge:
         if len(answers) != 1 or not isinstance(answers[0], str):
             raise ValueError(f'Codex judge gave no single final answer; see {dest / "transport"}')
         return {'text': answers[0], 'model': self.profile['model']}
+
+
+class AgyJudge:
+    """Three independent votes, each a fresh agy conversation with no tools
+    of its own, in an empty directory and a private HOME that the vote
+    doesn't outlive. Its transcript says which model answered, and that it
+    called nothing."""
+
+    TIMEOUT = 600  # agy retries a busy server by itself, for minutes
+    AGENT = 'bench-judge'
+
+    def __init__(self, output):
+        self.output = output
+        self.profile = profile('agy')
+        self.votes = 0
+
+    def argv(self, text):
+        return agy_cli.argv_for(text, self.AGENT, self.profile['model'], self.TIMEOUT)
+
+    def request(self, text):
+        return {'kind': 'agy', 'argv': self.argv(text), 'artifact_directory': str(self.output),
+                'additional_context': self.profile['additional_context']}
+
+    def __call__(self, text):
+        if agy_cli.version() != self.profile['cli_version']:
+            raise ValueError(f"agy judge requires the measured version {self.profile['cli_version']}")
+        self.votes += 1
+        dest = (self.output / f'vote-{self.votes}').resolve()
+        cwd, scratch, home = dest / 'workdir', dest / 'tmp', dest / 'home'
+        cwd.mkdir(parents=True), scratch.mkdir()
+        (dest / 'request.json').write_text(json.dumps(self.request(text), indent=2) + '\n')
+        try:
+            agy_cli.make_home(home)
+            agy_cli.install_agents(home, {self.AGENT: agy_cli.agent_file(self.AGENT, True, [], SYSTEM[-1])})
+            if not agy_cli.signed_in(home):
+                raise ValueError('agy judge is not signed in (`agy login --status` failed)')
+            proc = run(self.argv(text), cwd, dest / 'process', self.TIMEOUT, agy_cli.environment(home, scratch))
+            transcripts, problems = agy_cli.collect(home, dest / 'transcripts')
+            unlisted = agy_cli.unlisted_skills(home)
+        finally:
+            agy_cli.remove_home(home)
+        result = next((e.get('result') for e in reversed(agy_cli.read_events(proc['stdout']))
+                       if e.get('event') == 'result'), None)
+        if proc['timeout'] or not isinstance(result, dict) or result.get('status') != 'SUCCESS':
+            raise ValueError(f'agy judge failed; see {dest / "process"}')
+        if unlisted:
+            raise ValueError('agy judge held built-in skills its exclude list does not name: ' + ', '.join(unlisted))
+        if problems or len(transcripts) != 1:
+            raise ValueError(f'agy judge left no single whole transcript; see {dest / "transcripts"}')
+        steps = next(iter(transcripts.values()))
+        calls = agy_trace.model_calls(steps)
+        if not calls or any(s.get('model') != self.profile['model'] for s in calls):
+            raise ValueError(f'agy judge model changed; see {dest / "transcripts"}')
+        if any(s.get('tool_calls') for s in calls) or any(
+                s.get('type') not in ('USER_INPUT', 'PLANNER_RESPONSE', 'ERROR_MESSAGE') for s in steps):
+            raise ValueError(f'agy judge used a tool; see {dest / "transcripts"}')
+        answer = agy_trace.final_text(steps)
+        if answer is None or sum(bool((s.get('content') or '').strip()) for s in calls) != 1:
+            raise ValueError(f'agy judge gave no single answer; see {dest / "transcripts"}')
+        return {'text': answer, 'model': self.profile['model']}
 
 
 def truncate(text):

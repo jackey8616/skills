@@ -1,7 +1,7 @@
-"""follow_rate_evaluator.py, for both vendors: each case with its skill loaded,
-graded by its graders, no outcome check run and none in its report; each
-run's token counts and duration; and a report bench.py reads. Offline: test
-doubles stand in for every CLI."""
+"""follow_rate_evaluator.py, for Claude Code and Codex (test_agy_run.py has
+agy): each case with its skill loaded, graded by its graders, no outcome check
+run and none in its report; each run's token counts and duration; and a report
+bench.py reads. Offline: test doubles stand in for every CLI."""
 import json
 import os
 import sys
@@ -63,7 +63,7 @@ class ClaudeFollowTests(unittest.TestCase):
     def run_follow(self, case_path, runs='2', *extra):
         case = discover(REPO, case_path)[0]
         calls = []
-        temp = tempfile.TemporaryDirectory()
+        temp = tempfile.TemporaryDirectory(dir=os.path.realpath(tempfile.gettempdir()))
         self.addCleanup(temp.cleanup)
 
         def fake_run(argv, cwd, output, timeout, env=None, stdin=None):

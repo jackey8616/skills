@@ -2,7 +2,7 @@
 both its sides and judged by its outcome check alone: without the skill, no
 skill and no hook loaded, sent its baseline prompt; with the skill, its skill,
 the skills its plugins: list and their hooks loaded, sent its prompt.md."""
-from . import claude_direct, codex_app, outcome
+from . import agy_run, claude_direct, codex_app, outcome
 from .runner import Rate
 
 
@@ -22,11 +22,15 @@ class CompleteRate(Rate):
         return [c for c in cases if c['post_check'] and c['baseline_prompt']]
 
     def run(self, case, repo, dest, number, model, vendor, side='without'):
+        if vendor == 'agy':
+            return agy_run.one_run(case, repo, dest, number, model, complete=True, side=side)
         if vendor == 'codex':
             return codex_app.one_run(case, repo, dest, number, model, complete=True, side=side)
         return claude_direct.one_run(case, repo, dest, number, model, side)
 
     def fields(self, case, runs, vendor, side='without'):
+        if vendor == 'agy':
+            return agy_run.fields(runs, complete=True)
         if vendor == 'codex':
             return codex_app.fields(runs, complete=True)
         return claude_direct.fields(runs)

@@ -48,7 +48,7 @@
 // The same version as sql-wasm.js in index.html.
 const WASM = { url: "https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/sql-wasm.wasm", integrity: "sha384-6ZuuATBQILaZsPJlJK3qnWdqkbq+uewAZt7SZG+qToG8hZJu8u88xg2ipZi99uOA" };
 
-const VENDORS = { claude: "Claude Code", codex: "Codex" };
+const VENDORS = { claude: "Claude Code", codex: "Codex", agy: "Antigravity" };
 
 // The page's words, from i18n.js, in the language setLang chose: English
 // until it is called. t(key, ...figures) is a key's string, or its function
