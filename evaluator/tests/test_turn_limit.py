@@ -721,6 +721,20 @@ class TurnLimitTests(unittest.TestCase):
         limit.observe(self.raw({'type': 'custom_tool_call_output', 'call_id': 'a', 'output': 'Script completed'}))
         self.assertTrue(limit.due)
 
+    def test_a_turns_replay_counts_that_turns_responses_alone(self):
+        # A suite case's turns on one thread, each with its own max_turns.
+        wire = [{'direction': 'receive', 'message': m} for m in (
+            {'method': 'rawResponse/completed', 'params': {'threadId': 'root', 'turnId': 't1'}},
+            {'method': 'turn/completed', 'params': {'threadId': 'root', 'turn': {'id': 't1', 'status': 'completed'}}},
+            {'method': 'rawResponseItem/completed', 'params': {'threadId': 'root', 'turnId': 't2',
+             'item': {'type': 'custom_tool_call', 'call_id': 'a', 'name': 'exec'}}},
+            {'method': 'rawResponse/completed', 'params': {'threadId': 'root', 'turnId': 't2'}},
+            {'method': 'rawResponseItem/completed', 'params': {'threadId': 'root', 'turnId': 't2',
+             'item': {'type': 'custom_tool_call_output', 'call_id': 'a', 'output': 'Script completed'}}})]
+        first, second = (TurnLimit.replay(wire, 'root', 1, t) for t in ('t1', 't2'))
+        self.assertEqual((first.responses, first.due, first.ended), (1, False, True))
+        self.assertEqual((second.responses, second.due, second.ended), (1, True, False))
+
     def test_every_call_of_the_nth_response_ends_before_the_stop(self):
         limit = TurnLimit('root', 1)
         for call in ('a', 'b'):

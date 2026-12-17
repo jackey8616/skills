@@ -104,7 +104,7 @@ def denied(case, output, auth_home):
        the skills/ of its CODEX_HOME, ~/.claude/skills and
        $CLAUDE_CONFIG_DIR/skills;
     3. each of the case's skills and plugins in the checkout, whole, tests/
-       included.
+       included, and for a suite's case, its suite's folder, whole.
 
     The fourth, the places Codex itself finds skills in, is checked by
     skills/list before the prompt goes (case_skills_listed).
@@ -123,7 +123,8 @@ def denied(case, output, auth_home):
               os.environ.get('REVIEW_LOOP_HOME'), tmp and Path(tmp, 'review-loop'), '/tmp/review-loop',
               Path.home() / '.agents/skills', auth_home / 'skills', Path.home() / '.claude/skills',
               os.environ.get('CLAUDE_CONFIG_DIR') and Path(os.environ['CLAUDE_CONFIG_DIR'], 'skills'),
-              *selected_skills(case).values(), *case['plugins']]
+              *selected_skills(case).values(), *case['plugins'],
+              *([case['skill']] if case.get('suite') else [])]
     found = []
     for place in places:
         if not place or not os.path.exists(place):
@@ -159,6 +160,31 @@ def case_skills_listed(listed, names, system):
             if skill.get('name') in names or path.parent.name in names:
                 found.append(f"{skill.get('name')} at {path}")
     return found
+
+
+def others_listed(listed, names, system):
+    """The skills Codex's skills/list found beyond the case's own, by name,
+    and Codex's own system skills, under `system`."""
+    if not isinstance(listed, dict) or not isinstance(listed.get('data'), list):
+        raise ProtocolError('skills/list returned no list of skills')
+    found = []
+    for entry in listed['data']:
+        for skill in entry.get('skills') or []:
+            path = Path(skill.get('path') or '')
+            if Path(os.path.realpath(path)).is_relative_to(os.path.realpath(system)):
+                continue
+            if skill.get('name') not in names:
+                found.append(f"{skill.get('name')} at {path}")
+    return found
+
+
+def as_sent(prompt, names):
+    """A turn as Codex is sent it: a leading /<name> for one of `names`, the
+    case's skills, as $<name>."""
+    for name in names:
+        if prompt == '/' + name or prompt.startswith('/' + name + ' ') or prompt.startswith('/' + name + '\n'):
+            return '$' + prompt[1:]
+    return prompt
 
 
 def unsupported_graders(case):
@@ -234,6 +260,10 @@ def one_run(case, repo, output, repetition, model, complete=False, side=None):
     root = output / f'run-{repetition}'
     project = (root / 'project').resolve(); project.mkdir(parents=True)
     actual_model = None
+    # A suite's case with the skills: every turn, prompt.md's then its turns/,
+    # on the root thread, each named in its record.
+    multi = bool(case.get('suite')) and skilled
+    turns = []
     started_at = time.monotonic()
     try:
         script = case['meta'].get('context', {}).get('scaffold_script')
@@ -371,16 +401,41 @@ def one_run(case, repo, output, repetition, model, complete=False, side=None):
                         if found:
                             raise ValueError('Codex lists the case\'s skills for a run without the skill: '
                                              + '; '.join(found))
-                    prompt = case['prompt']
-                    invocation = '/' + case['skill'].name
-                    if not skilled:
-                        prompt = case['baseline_prompt']
-                    elif prompt == invocation or prompt.startswith(invocation + ' '):
-                        prompt = '$' + prompt[1:]
-                    (root / 'prompt.txt').write_text(prompt)
-                    # The case's max_turns, kept while the run goes: the root
-                    # turn is interrupted once its Nth response's calls end.
-                    server.turn(root_id, prompt, limit=TurnLimit(root_id, case['settings'].get('max_turns', 20)))
+                    max_turns = case['settings'].get('max_turns', 20)
+                    if multi:
+                        prompts = [case['prompt'], *(t['text'] for t in case['turns'])]
+                        for number, prompt in enumerate(prompts, 1):
+                            # Before each turn: no skill beyond the case's, and
+                            # Codex's own, has come within reach.
+                            listed = server.request('skills/list', {'cwds': [str(project)], 'forceReload': True})
+                            (root / f'skills-list-{number}.json').write_text(json.dumps(listed, indent=2) + '\n')
+                            found = others_listed(listed, set(selected), Path(private) / 'skills/.system')
+                            if found:
+                                raise ValueError(f'Codex lists a skill beyond the case\'s before turn {number}: '
+                                                 + '; '.join(found))
+                            prompt = as_sent(prompt, selected)
+                            sent = root / f'prompt-{number}.txt'
+                            sent.write_text(prompt)
+                            turns.append({'prompt': str(sent), 'turn': None})
+                            # The case's max_turns is each turn's, as each
+                            # Claude Code turn gets --max-turns; a turn
+                            # stopped there ends the run, later turns unsent.
+                            limit = TurnLimit(root_id, max_turns)
+                            completed = server.turn(root_id, prompt, limit=limit)
+                            turns[-1]['turn'] = completed.get('id')
+                            if limit.due:
+                                break
+                    else:
+                        prompt = case['prompt']
+                        invocation = '/' + case['skill'].name
+                        if not skilled:
+                            prompt = case['baseline_prompt']
+                        elif prompt == invocation or prompt.startswith(invocation + ' '):
+                            prompt = '$' + prompt[1:]
+                        (root / 'prompt.txt').write_text(prompt)
+                        # The case's max_turns, kept while the run goes: the root
+                        # turn is interrupted once its Nth response's calls end.
+                        server.turn(root_id, prompt, limit=TurnLimit(root_id, max_turns))
             finally:
                 for i, path in enumerate(sorted(Path(private).glob('sessions/**/*.jsonl'))):
                     shutil.copyfile(path, root / f'rollout-{i}.jsonl')
@@ -389,18 +444,22 @@ def one_run(case, repo, output, repetition, model, complete=False, side=None):
         wire = [json.loads(line) for line in (root / 'transport/wire.jsonl').read_text().splitlines()]
         stdout = [json.loads(line) for line in (root / 'transport/stdout').read_text().splitlines()]
         evidence = transform(wire, root_id, links, process, project, stdout, hook_plan)
-        max_turns = case['settings'].get('max_turns', 20)
-        if evidence.get('root_model_calls', 0) > max_turns:
+        # A suite case's max_turns is each turn's: only the last turn sent can
+        # have stopped, so its limit is the run's.
+        limits = [TurnLimit.replay(wire, root_id, max_turns, t['turn']) for t in turns] if multi else []
+        if (any(l.responses > max_turns for l in limits) if multi
+                else evidence.get('root_model_calls', 0) > max_turns):
             evidence['complete'] = evidence['calls_complete'] = False
             evidence['limitations'].append('Captured root model-call count exceeds the original max_turns')
-        limit = TurnLimit.replay(wire, root_id, max_turns)
+        limit = limits[-1] if limits else TurnLimit.replay(wire, root_id, max_turns)
         evidence['turn_limit'] = limit.judged()
         stopped = late = None
         if limit.due:
             # Stopped at the limit: no last message, as a Claude Code run that
             # ends at --max-turns has none, whatever a later response said.
-            stopped = (f'Stopped at max_turns: the run reached its {max_turns} root model responses, '
-                       'the case\'s max_turns, and the evaluator interrupted it there')
+            stopped = (f'Stopped at max_turns: {f"turn {len(turns)}" if multi else "the run"} reached its '
+                       f'{max_turns} root model responses, the case\'s max_turns, and the evaluator '
+                       'interrupted it there' + (', sending no later turn' if multi and len(turns) < len(case['turns']) + 1 else ''))
             evidence['last_message'] = None
             evidence.pop('final_provenance', None)
             evidence['complete'] = False
@@ -414,7 +473,8 @@ def one_run(case, repo, output, repetition, model, complete=False, side=None):
         evidence['created_files'] = created(before, after)
         record = {'execution_model': actual_model, 'evidence_path': str(root / 'evidence.json'),
                   'duration_seconds': None, 'usage': codex_usage(wire),
-                  'transport': str(root / 'transport'), 'runtime': 'app-server'}
+                  'transport': str(root / 'transport'), 'runtime': 'app-server',
+                  **({'turns': turns} if multi else {})}
         if complete:
             (root / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
             if late:
@@ -446,7 +506,8 @@ def one_run(case, repo, output, repetition, model, complete=False, side=None):
     except (ValueError, OSError, ProtocolError) as exc:
         return unable_run(case, complete, str(exc), execution_model=actual_model, runtime='app-server',
                           transport=str(root / 'transport'),
-                          duration_seconds=round(time.monotonic() - started_at, 3), usage=None)
+                          duration_seconds=round(time.monotonic() - started_at, 3), usage=None,
+                          **({'turns': turns} if multi else {}))
 
 
 def fields(runs, complete=False):

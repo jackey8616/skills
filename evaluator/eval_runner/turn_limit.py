@@ -7,7 +7,10 @@ thread's model responses as they end and stops the turn with `turn/interrupt`
 at the same point: once every tool call the Nth root response asked for has
 its output, or, when that response asked for none, at the first sign the
 turn goes on, a Stop hook's `blocked` completion. An Agent child thread's
-responses don't count, as a Claude Code subagent's don't.
+responses don't count, as a Claude Code subagent's don't. A suite case's
+turns, each a further turn on the root thread, each get their own count, as
+each Claude Code turn gets its own `--max-turns`: a fresh TurnLimit a turn
+while it goes, and a replay of that turn's messages alone afterwards.
 
 A tool call is what a response asks for: an `exec` code cell, or a `wait`,
 `request_user_input_async` or `clock.sleep` call. It has ended when its
@@ -45,8 +48,8 @@ def output_text(output):
 
 
 class TurnLimit:
-    def __init__(self, root_id, max_turns):
-        self.root, self.max = root_id, max_turns
+    def __init__(self, root_id, max_turns, turn_id=None):
+        self.root, self.max, self.turn = root_id, max_turns, turn_id
         self.responses = 0
         self.current = []
         self.calls = {}
@@ -63,6 +66,9 @@ class TurnLimit:
             return
         method, params = message.get('method'), message.get('params')
         if not isinstance(params, dict) or params.get('threadId') != self.root or self.ended:
+            return
+        turn = params.get('turnId') or (params['turn'].get('id') if isinstance(params.get('turn'), dict) else None)
+        if self.turn is not None and turn is not None and turn != self.turn:
             return
         if method == 'rawResponseItem/completed':
             item = params.get('item') or {}
@@ -138,9 +144,11 @@ class TurnLimit:
                 'late_operations': self.late, 'yielded_operations': self.yielded}
 
     @classmethod
-    def replay(cls, wire, root_id, max_turns):
-        """The limit as wire.jsonl's received messages show it."""
-        limit = cls(root_id, max_turns)
+    def replay(cls, wire, root_id, max_turns, turn_id=None):
+        """The limit as wire.jsonl's received messages show it: of the root
+        thread's one turn, or of turn_id alone, one turn of a suite case's
+        several, each with its own max_turns."""
+        limit = cls(root_id, max_turns, turn_id)
         for record in wire:
             if record.get('direction') == 'receive':
                 limit.observe(record.get('message'))

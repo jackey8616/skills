@@ -2,6 +2,10 @@
 """Check every skill against the rules in CLAUDE.md.
 
     python3 lint-skills.py [repo-root]
+    python3 lint-skills.py --list-tests [repo-root]
+
+--list-tests prints, one a line, every *.test.sh in a place the lint
+accepts, relative to the root, and nothing else: CI runs exactly that list.
 
 Frontmatter and agents/openai.yaml are read with PyYAML, so quotes,
 comments, and continuation lines mean what PyYAML (YAML 1.1) reads them as.
@@ -28,12 +32,16 @@ Per skill:
 Repo-wide:
   - README.md links no path under skills/ that doesn't exist, inline or
     reference-style, with or without a leading ./
-  - every *.test.sh sits at the repo root, in evaluator/ or in
-    skills/<name>/tests/, not hidden, where CI's glob finds it; a skill's is
-    listed in its tests/README.md, every other in CLAUDE.md
+  - every *.test.sh sits at the repo root, in evaluator/, in
+    skills/<name>/tests/ or in suites/<name>/tests/, not hidden: the places
+    --list-tests lists, which CI runs; a skill's or a suite's is listed in
+    its tests/README.md, every other in CLAUDE.md
+  - no suite under suites/ has a skill's name: a suite case's id,
+    <suite>/<case>, would read as the skill's
   - every requirements*.txt pins each requirement to an exact version and at
     least one sha256, as pip --require-hashes needs; the eval fixtures under
-    skills/<name>/tests/evals/ are other projects' files, so they're left out
+    skills/<name>/tests/evals/ and suites/<name>/tests/evals/ are other
+    projects' files, so they're left out
 
 Prints one FAIL line per broken rule and exits 1 if there is any. WARN lines
 don't change the exit status. Exits 2 if PyYAML isn't installed.
@@ -247,8 +255,35 @@ def unpinned(text):
     return [r for r in reqs if r and not PINNED.fullmatch(r)]
 
 
+def placed(parts):
+    """Whether a *.test.sh at these path parts sits where tests may: the repo
+    root, evaluator/, skills/<name>/tests/ or suites/<name>/tests/, not hidden."""
+    ok = (len(parts) == 1 or (len(parts) == 2 and parts[0] == "evaluator")
+          or (len(parts) == 4 and parts[0] in ("skills", "suites") and parts[2] == "tests"))
+    return ok and not parts[-1].startswith(".")
+
+
+def test_files(root):
+    """Every *.test.sh under root outside a hidden directory, sorted."""
+    return sorted(
+        t for t in root.rglob("*.test.sh")
+        if not any(part.startswith(".") for part in t.relative_to(root).parts[:-1])
+    )
+
+
+def list_tests(root):
+    """Every *.test.sh in a place the lint accepts, a line each: CI's list."""
+    for test in test_files(root):
+        if placed(test.relative_to(root).parts):
+            print(test.relative_to(root).as_posix())
+    return 0
+
+
 def main():
-    root = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parent)
+    args = sys.argv[1:]
+    if args[:1] == ["--list-tests"]:
+        return list_tests(Path(args[1] if len(args) > 1 else Path(__file__).resolve().parent))
+    root = Path(args[0] if args else Path(__file__).resolve().parent)
     skills = root / "skills"
     if not skills.is_dir():
         print(f"FAIL no skills/ directory in {root}")
@@ -266,19 +301,21 @@ def main():
         if not (root / link).exists():
             fail(f"README.md: links {link}, which doesn't exist")
 
-    tests = sorted(
-        t for t in root.rglob("*.test.sh")
-        if not any(part.startswith(".") for part in t.relative_to(root).parts[:-1])
-    )
-    for test in tests:
+    suites = root / "suites"
+    if suites.is_dir():
+        names = {p.name for p in skills.iterdir() if p.is_dir()}
+        for suite in sorted(p for p in suites.iterdir() if p.is_dir()):
+            if suite.name in names:
+                fail(f"suites/{suite.name}: a suite named as the skill skills/{suite.name}; rename the suite")
+
+    for test in test_files(root):
         rel = test.relative_to(root).as_posix()
         parts = test.relative_to(root).parts
-        placed = (len(parts) == 1 or (len(parts) == 2 and parts[0] == "evaluator")
-                  or (len(parts) == 4 and parts[0] == "skills" and parts[2] == "tests"))
-        if not placed or parts[-1].startswith("."):
-            fail(f"{rel}: tests sit at the repo root, in evaluator/ or in skills/<name>/tests/, where CI runs them")
-        if parts[0] == "skills" and len(parts) > 2:
-            listing = Path("skills", parts[1], "tests", "README.md")
+        if not placed(parts):
+            fail(f"{rel}: tests sit at the repo root, in evaluator/, in skills/<name>/tests/ or in "
+                 "suites/<name>/tests/, where CI runs them")
+        if parts[0] in ("skills", "suites") and len(parts) > 2:
+            listing = Path(parts[0], parts[1], "tests", "README.md")
             path = root / listing
             text = path.read_text(encoding="utf-8") if path.is_file() else ""
             if f"bash {rel}`" not in text:
@@ -288,7 +325,7 @@ def main():
 
     for req in sorted(root.rglob("requirements*.txt")):
         rel = req.relative_to(root)
-        if rel.parts[0] == ".git" or (rel.parts[0] == "skills" and rel.parts[2:4] == ("tests", "evals")):
+        if rel.parts[0] == ".git" or (rel.parts[0] in ("skills", "suites") and rel.parts[2:4] == ("tests", "evals")):
             continue
         for line in unpinned(req.read_text(encoding="utf-8")):
             fail(f"{rel.as_posix()}: {line} isn't pinned to an exact version and its sha256s")

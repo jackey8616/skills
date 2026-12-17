@@ -36,6 +36,20 @@ as a user of the skill types it, with the skill, and on both sides with:
   command run with CLAUDE_PLUGIN_ROOT naming a copy of its plugin;
 - the case's max_turns, and its timeout_seconds (600 where it names none).
 
+A suite's case, a set of skills measured together, sends its side with the
+skill several turns, prompt.md's then each of its turns/ in order, to one
+session: turn 1 a `claude -p` process as a skill case's is, but keeping its
+session, each later turn a `claude -p --resume <id>` process in the same
+private HOME, the id read from turn 1's init event. timeout_seconds is the
+budget of every turn together, from turn 1's start; each process gets what
+is left of it. A turn that would make a single-turn run unable makes the run
+unable, with no outcome check; one that ends other than cleanly (its last
+result outside a subagent not a success ending its turn) ends the run, and the
+outcome check runs on the tree as it stands. Its record names each turn's
+prompt, trace and process under `turns`, and its tokens are the last turn's,
+whose modelUsage holds the session's so far. Its side without the skill is a
+skill case's: one turn, its baseline prompt.
+
 The run's stream-json trace is kept; its last message and token counts are
 read from it, and the outcome check is run on a copy of the final tree.
 No grader runs. A run whose init event lists a plugin, a skill, an MCP
@@ -163,7 +177,10 @@ def hook_settings(hooks, root):
     return merged
 
 
-def argv_for(case, model, side='without', hooks=None):
+def argv_for(case, model, side='without', hooks=None, session=None, persist=False):
+    """The run's command line: a skill case's, or a suite case's turn on the
+    side with the skill, which keeps its session (persist) and, after turn 1,
+    resumes it (session)."""
     tools = tools_for(case, side)
     settings = {**SETTINGS, 'permissions': {'allow': tools}}
     if side == 'with':
@@ -175,7 +192,8 @@ def argv_for(case, model, side='without', hooks=None):
             '--setting-sources', 'user' if side == 'with' else '', '--settings', json.dumps(settings),
             *(['--disable-slash-commands'] if side == 'without' else []),
             '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}',
-            '--no-session-persistence', '--max-turns', str(case['settings'].get('max_turns', 20)),
+            *([] if persist else ['--no-session-persistence']), *(['--resume', session] if session else []),
+            '--max-turns', str(case['settings'].get('max_turns', 20)),
             '--tools', ','.join(tools), '--allowedTools', ','.join(tools)]
     if model:
         argv += ['--model', model]
@@ -242,42 +260,120 @@ def one_run(case, repo, output, number, model, side='without'):
         skills = case_skills(case)
         install_skills(skills, home)
         hooks = hook_settings(case_hooks(case), root)
-    prompt = case['prompt'] if side == 'with' else case['baseline_prompt']
     if (found := credentials()):
         shutil.copyfile(found, home / '.claude' / '.credentials.json')
         (home / '.claude' / '.credentials.json').chmod(0o600)
+    multi = bool(case.get('suite')) and side == 'with'
     try:
-        process = run(argv_for(case, model, side, hooks), project, root / 'process',
-                      case['settings'].get('timeout_seconds', 600), environment(home), prompt + '\n')
+        if multi:
+            ended = turns_run(case, model, root, project, home, skills, hooks, record)
+        else:
+            prompt = case['prompt'] if side == 'with' else case['baseline_prompt']
+            process = run(argv_for(case, model, side, hooks), project, root / 'process',
+                          case['settings'].get('timeout_seconds', 600), environment(home), prompt + '\n')
     finally:
         # The credentials' copy never outlives the run.
         (home / '.claude' / '.credentials.json').unlink(missing_ok=True)
+    if multi:
+        reason, events = ended
+        if reason:
+            return unable(reason)
+        checked = outcome.check(project, case['post_check'], root / 'outcome', last_message(events))
+        record['duration_seconds'] = round(time.monotonic() - started, 3)
+        return {'status': checked['status'], 'outcome': checked, **record}
     record['process'] = str(root / 'process')
     trace = root / 'trace.jsonl'
     shutil.copyfile(process['stdout'], trace)
     record['trace'] = str(trace)
+    events = read_events(trace)
+    init = next((e for e in events if e.get('type') == 'system' and e.get('subtype') == 'init'), None)
+    record['execution_model'] = init.get('model') if init else None
+    record['usage'] = claude_usage(events)
+    if (reason := turn_unable(case, process, events, init, root / 'process', tools_for(case, side), skills)):
+        return unable(reason)
+    checked = outcome.check(project, case['post_check'], root / 'outcome', last_message(events))
+    record['duration_seconds'] = round(time.monotonic() - started, 3)
+    return {'status': checked['status'], 'outcome': checked, **record}
+
+
+def read_events(trace):
+    """A stream-json trace's events, each line that is a JSON object."""
     events = []
-    for line in trace.read_text(errors='replace').splitlines():
+    for line in Path(trace).read_text(errors='replace').splitlines():
         try:
             event = json.loads(line)
         except json.JSONDecodeError:
             continue
         if isinstance(event, dict):
             events.append(event)
-    init = next((e for e in events if e.get('type') == 'system' and e.get('subtype') == 'init'), None)
-    record['execution_model'] = init.get('model') if init else None
-    record['usage'] = claude_usage(events)
+    return events
+
+
+def turn_unable(case, process, events, init, logs, tools, skills):
+    """Why a process's run, or turn, is unable, or None: it timed out,
+    started no session, ended with no result, or had more within reach than
+    the complete rate leaves it."""
     if process['timeout']:
-        return unable(f"Timed out after {case['settings'].get('timeout_seconds', 600)} seconds")
+        return f"Timed out after {case['settings'].get('timeout_seconds', 600)} seconds"
     if init is None:
-        return unable(f"Claude Code started no session (exit {process['returncode']}); see {root / 'process'}")
+        return f"Claude Code started no session (exit {process['returncode']}); see {logs}"
     if not any(e.get('type') == 'result' and not e.get('parent_tool_use_id') for e in events):
-        return unable(f"Claude Code ended with no result (exit {process['returncode']}); see {root / 'process'}")
-    if (loaded := within_reach(init, tools_for(case, side), set(skills))):
-        return unable('The run had within reach what the complete rate leaves out: ' + '; '.join(loaded))
-    checked = outcome.check(project, case['post_check'], root / 'outcome', last_message(events))
-    record['duration_seconds'] = round(time.monotonic() - started, 3)
-    return {'status': checked['status'], 'outcome': checked, **record}
+        return f"Claude Code ended with no result (exit {process['returncode']}); see {logs}"
+    if (loaded := within_reach(init, tools, set(skills))):
+        return 'The run had within reach what the complete rate leaves out: ' + '; '.join(loaded)
+    return None
+
+
+def ended_cleanly(events):
+    """Whether a turn ended as a complete Claude Code run does: its last
+    result outside a subagent a success, no error, its turn ended."""
+    ends = [e for e in events if e.get('type') == 'result' and not e.get('parent_tool_use_id')]
+    return bool(ends) and ends[-1].get('subtype') == 'success' and ends[-1].get('is_error') is False \
+        and ends[-1].get('stop_reason') == 'end_turn'
+
+
+def turns_run(case, model, root, project, home, skills, hooks, record):
+    """A suite case's turns with the skills, each sent in order to one
+    session, until one ends the run or the last has been sent: (why the run
+    is unable, or None, and the last turn's events), each turn's files in
+    record['turns']. The caller runs the outcome check, on the tree as it
+    stands, given the last turn's message."""
+    prompts = [case['prompt'], *(t['text'] for t in case['turns'])]
+    budget = case['settings'].get('timeout_seconds', 600)
+    tools = tools_for(case, 'with')
+    record['turns'] = []
+    session, events, begun = None, [], None
+    for number, prompt in enumerate(prompts, 1):
+        where = root / f'turn-{number}'
+        where.mkdir()
+        (where / 'prompt.txt').write_text(prompt)
+        begun = begun if begun is not None else time.monotonic()
+        # Every turn's together: what is left of the budget since turn 1 began.
+        left = budget - (time.monotonic() - begun)
+        if left <= 0:
+            return f'Timed out after {budget} seconds', events
+        process = run(argv_for(case, model, 'with', hooks, session, persist=True), project, where / 'process',
+                      left, environment(home), prompt + '\n')
+        trace = where / 'trace.jsonl'
+        shutil.copyfile(process['stdout'], trace)
+        record['turns'].append({'prompt': str(where / 'prompt.txt'), 'trace': str(trace),
+                                'process': str(where / 'process')})
+        events = read_events(trace)
+        init = next((e for e in events if e.get('type') == 'system' and e.get('subtype') == 'init'), None)
+        if number == 1:
+            record['execution_model'] = init.get('model') if init else None
+        # The session's tokens so far: a resumed turn's modelUsage holds
+        # every turn's, so the last turn's are the run's.
+        record['usage'] = claude_usage(events)
+        if (reason := turn_unable(case, process, events, init, where / 'process', tools, skills)):
+            return reason, events
+        if number == 1:
+            session = init.get('session_id')
+            if not isinstance(session, str) or not session:
+                return f"Claude Code started no session to resume; see {where / 'process'}", events
+        if not ended_cleanly(events):
+            break
+    return None, events
 
 
 def fields(runs):

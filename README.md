@@ -116,6 +116,23 @@ The benchmark recorder refuses an old schema before any billed work and names th
 migration command; it does not migrate automatically. The dashboard can also display
 an unmigrated database using its legacy commit groups.
 
+Migration also adds `control` to each complete rate row: 1 for a control, a case whose
+`post-check.sh` says `# a control case:` ([docs/writing-cases.md](docs/writing-cases.md)),
+0 for any other. It reads each row's case from its run's own skills tree, by
+`skills_hash`, in the local Git objects, so a run keeps its controls marked whatever
+later commits do to its cases; a row whose run has no skills hash, or whose tree isn't
+in the clone, stays empty until a later migration finds the tree. `bench.py` marks the
+rows it records the same way, from the tree it ran. A row with no mark is not a control.
+
+The dashboard keeps a skill's controls out of its gap, its All cases row, its summary
+line and its card's complete rate points: a control's right outcome needs no skill, so
+both sides reach it, and averaging it in would about halve the gap. It shows them apart:
+a Controls row right after All cases, each side's rate over the controls pooled and its
+false alarms, the runs that missed a control of those that didn't error, with no gap;
+and after the other cases, each control's own row, marked `control`. A skills version
+whose outcome cases are all controls shows its All cases row and summary line as not
+measured. The follow rate counts controls as any case.
+
 </details>
 
 Record a run from the repo root, with a clean working tree:
@@ -158,10 +175,10 @@ It prints how many billed runs it will make and asks once. Then commit `site/ben
 <details>
 <summary>How a run works</summary>
 
-- `bench.py` runs [`complete_rate_evaluator.py`](evaluator/complete_rate_evaluator.py) first: ten runs on each side of each case with an outcome check, twenty a case. Then [`follow_rate_evaluator.py`](evaluator/follow_rate_evaluator.py): three runs for every case.
+- `bench.py` runs [`complete_rate_evaluator.py`](evaluator/complete_rate_evaluator.py) first: ten runs on each side of each case with an outcome check, a skill's or a suite's, twenty a case. Then [`follow_rate_evaluator.py`](evaluator/follow_rate_evaluator.py): three runs for every skill's case. It runs both on `.`, the repo root, and names each skill and each suite with its case count before it asks.
 - Up to four runs are alive at once, from one case or several: each run of a case, or of a complete rate side, takes one slot. `--concurrency <n>` (1 to 8) changes that for both evaluators, and the benchmark run records it. They share your account's rate limit, so lower it if runs start failing.
 - If the first evaluator fails as a whole or is interrupted, the second never starts.
-- A run is recorded only when both evaluators finished and wrote their `report.json`. One with an errored run, or a case or side short of its runs, is recorded and marked partial.
+- A run is recorded only when both evaluators finished and wrote their `report.json`. One with an errored run, or a case or side short of its runs, is recorded and marked partial: `partial` for a skill's case, `suites_partial` for a suite's, so a suite's shortfall never marks the skill report partial.
 - `--only complete-rate` or `--only follow-rate` runs one evaluator and records nothing.
 - The follow rate's LLM graders are judged by the same vendor: `claude plugin eval`'s own judge for Claude Code; for Codex, the judge model `pins.py` pins, through your `codex` sign-in.
 
@@ -173,15 +190,23 @@ It prints how many billed runs it will make and asks once. Then commit `site/ben
 - The gap: each case's rate with the skill minus its rate without it; over several cases, the mean of those, over the cases both sides scored.
 - [writing-cases.md](docs/writing-cases.md) has both files.
 
-**Follow rate, in detail.** Every case runs with its skill and hooks, is sent its `prompt.md`, and is graded by its graders. No outcome check runs.
+**Suites, in detail.** A suite is a set of skills measured together, used one after another as a user would, such as `deepen`, then `distill-loop` with `cold-read`, then the implementation. Its cases sit in `suites/<name>/tests/evals/<case>/`, beside `skills/`, and run in the complete rate alone:
+
+- With the skills: every skill the case's `plugins:` lists, loaded together, sent `prompt.md`'s turn, then each of its `turns/02-….md`, `turns/03-….md` and on, in order, to one session: on Claude Code, turn 1 a `claude -p` process and each later turn a `claude -p --resume <session>`; on Codex, a further `turn/start` on the same thread, a `/<skill>` turn sent as `$<skill>`. `timeout_seconds` is the budget of every turn together. A turn that would make a single-turn run unable makes the run unable; one that ends at `max_turns` or cut off ends the run, and the outcome check runs on the tree as it stands.
+- Without any skill: `baseline-prompt.md`, one turn, as a skill's case's.
+- The follow rate selects no suite case: its `--catalog` lists each as not run, with why.
+- Run one suite by hand: `python3 evaluator/complete_rate_evaluator.py suites/<name>`.
+- The dashboard shows suites in an area of their own, apart from every skill's report: a set's result stands for no skill in it.
+
+**Follow rate, in detail.** Every skill's case runs with its skill and hooks, is sent its `prompt.md`, and is graded by its graders. No outcome check runs.
 
 </details>
 
 <details>
 <summary>What the database records</summary>
 
-- Each benchmark run: vendor, model, CLI version, source commit, skills hash, judge, token counts (input, cached input, output, over every run), duration and `concurrency`, the `--concurrency` it ran with (empty for a run recorded before it was).
-- A row per side of each complete rate case: its `arm` (`with` or `without` the skill), runs, runs that reached the outcome, errors, tokens and duration.
+- Each benchmark run: vendor, model, CLI version, source commit, skills hash, judge, token counts (input, cached input, output, over every run), duration and `concurrency`, the `--concurrency` it ran with (empty for a run recorded before it was), and `suites_hash`, the tree ID of `suites/` (empty at a commit with none), with `suites_partial` beside `partial`.
+- A row per side of each complete rate case: its `arm` (`with` or `without` the skill), runs, runs that reached the outcome, errors, tokens and duration, and `suite`, the suite's name for a suite case's row (its `skill` holds the name too), empty for a skill's.
 - A row per follow rate case: runs, passes, errors and score. A case's score is the mean of its scored runs.
 - A row per grader: runs that passed it, its type and config, its file's prose at the commit, and an LLM judge's votes per run.
 - A run an evaluator couldn't judge, `unable`, counts as an error.
@@ -201,7 +226,7 @@ It prints how many billed runs it will make and asks once. Then commit `site/ben
 
 ## Evaluate existing behaviour cases
 
-Each evaluator runs on its own, from the repo root, over the cases in `skills/*/tests/evals/`. They live in [`evaluator/`](evaluator/), with their `eval_runner` package and offline tests.
+Each evaluator runs on its own, over the cases its selection holds: by default `.`, the repo root, every skill's case in `skills/*/tests/evals/` and every suite's in `suites/*/tests/evals/`, in one report; `skills` for the skills' alone, `suites/<name>` for one suite's. A selection is resolved against the repo, whatever the working directory. They live in [`evaluator/`](evaluator/), with their `eval_runner` package and offline tests.
 
 ```bash
 python3 evaluator/follow_rate_evaluator.py [selection] --vendor claude|codex [--output <new-directory-under-TMPDIR>]
@@ -233,7 +258,7 @@ python3 evaluator/follow_rate_evaluator.py --vendor codex --catalog
 python3 evaluator/complete_rate_evaluator.py --catalog
 ```
 
-The follow rate lists every case; the complete rate lists only cases with an outcome check, each on both sides. A catalog exits 0 and prints its report as JSON on its last line.
+The follow rate lists every skill's case, and each suite case as not run, with why; the complete rate lists only cases with an outcome check, a skill's or a suite's, each on both sides. A catalog exits 0 and prints its report as JSON on its last line.
 
 ### 3. Run (billed)
 
@@ -252,9 +277,9 @@ python3 evaluator/complete_rate_evaluator.py skills/review-loop/tests/evals/red-
 Then every case:
 
 ```bash
-python3 evaluator/follow_rate_evaluator.py skills --vendor claude --output skill-eval-claude-all
-python3 evaluator/follow_rate_evaluator.py skills --vendor codex --concurrency 4 --output skill-eval-codex-all
-python3 evaluator/complete_rate_evaluator.py skills --vendor codex --output skill-eval-codex-complete
+python3 evaluator/follow_rate_evaluator.py --vendor claude --output skill-eval-claude-all
+python3 evaluator/follow_rate_evaluator.py --vendor codex --concurrency 4 --output skill-eval-codex-all
+python3 evaluator/complete_rate_evaluator.py --vendor codex --output skill-eval-codex-complete
 ```
 
 On a model of your choice, say through Codex's app-server:

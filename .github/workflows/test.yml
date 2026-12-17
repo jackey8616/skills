@@ -27,10 +27,16 @@ jobs:
       - name: Lint skills
         run: python3 lint-skills.py
 
+      # Exactly the tests lint-skills.py lists, the one list of places a
+      # *.test.sh may sit: the repo root, evaluator/, skills/<name>/tests/
+      # and suites/<name>/tests/.
       - name: Run every test
         run: |
+          list="$(python3 lint-skills.py --list-tests)"
+          mapfile -t tests <<< "$list"
           rc=0
-          for t in *.test.sh evaluator/*.test.sh skills/*/tests/*.test.sh; do
+          for t in "${tests[@]}"; do
+            [ -n "$t" ] || continue
             echo "::group::$t"
             bash "$t" || { rc=1; echo "::error file=$t::$t failed"; }
             echo "::endgroup::"

@@ -38,9 +38,9 @@ const STRINGS = {
     "rate.complete-with": "Complete rate with the skill",
     "lede.complete": "Runs that reached the case's outcome, of the runs that didn't error, on each side: with the skill, " +
       "sent the prompt a user of the skill types, and without it, sent the same request in plain words with no skill " +
-      "loaded; and the gap, with minus without, in percentage points. A skill's gap is the mean of its cases' gaps, " +
-      "each case weighted alike, over the cases with a run that didn't error on both sides, and says how many of its " +
-      "cases those were; with none, it has no gap. Only cases with an outcome check have one. A " +
+      "loaded; and the gap, with minus without, in percentage points. A skill's gap is the mean of the gaps of its " +
+      "cases that aren't controls, each case weighted alike, over those with a run that didn't error on both sides, and " +
+      "says how many of them those were; with none, it has no gap. Only cases with an outcome check have one. A " +
       "benchmark run recorded before the sides were measured ran without the skill alone: its with-skill side and gap " +
       "are not measured.",
     "side.with": "With the skill",
@@ -75,6 +75,9 @@ const STRINGS = {
     "table.runIdCli": "Run ID · CLI version",
     "table.runId": (id, cli) => `#${id} · ${cli}`,
     "table.allCases": "All cases",
+    "table.controls": "Controls",
+    "chip.control": "control",
+    "control.falseAlarms": (n, of) => `${n} of ${of} false alarm${of === 1 ? "" : "s"}`,
     "table.none": "None recorded.",
     "section.at": (title, commit) => `${title} @ ${commit}`,
     "version.label": "Skills version",
@@ -155,6 +158,32 @@ const STRINGS = {
     "partialReport.col.runs": "Runs",
     "partialReport.col.errored": "Errored",
     "partialReport.col.tokens": "Tokens reported",
+
+    "version.pair": (skills, suites) => `${skills} · ${suites}`,
+    "runs.suites": "Suites",
+
+    "suites.title": "Suites",
+    "suites.note": "Each suite, a set of skills used one after another, by suites version, the pair of the skills and " +
+      "suites trees a benchmark run was recorded at, oldest first: a line per model through its latest run at each, " +
+      "with the whole set loaded and without any skill; a hollow point is a run with a suite case short. A set's " +
+      "result stands for no skill in it, so the skills above leave it out. Choose a card to show its cases below.",
+    "suite.chart.label": (desc) => `By suites version, a line per model. ${desc}`,
+    "suite.rate.with": "Complete rate with the whole set",
+    "suite.rate.without": "Complete rate without any skill",
+    "suite.rate.title": "Suite complete rate",
+    "suite.lede": "Runs that reached the case's outcome, of the runs that didn't error, on each side: with the whole set " +
+      "of skills loaded, sent the turns a user of the set types, and without any skill, sent the same request in plain " +
+      "words; and the gap, with minus without, in percentage points, a suite's the mean of its cases' that aren't " +
+      "controls. A suite has no follow rate.",
+    "suite.column.with": "Set",
+    "suite.column.without": "No skill",
+    "suite.table.suiteAndCase": "Suite and case",
+    "suite.version.label": "Suites version",
+    "suite.partialReport.title": "Suite partial report",
+    "suite.partialReport.note": "What went short in each run shown in the suite area whose suite cases fell short: the " +
+      "suite cases whose runs errored or fell short of its runs per case, and those another run at the same suites " +
+      "version has and it lacks. A shortfall here leaves the skill report's runs whole.",
+    "suite.partialReport.col.skill": "Suite",
   },
 
   "zh-TW": {
@@ -181,8 +210,8 @@ const STRINGS = {
     "rate.complete-without": "完成率（不載入 skill）",
     "rate.complete-with": "完成率（載入 skill）",
     "lede.complete": "兩側各自達成 case 結果的 run 占未出錯 run 的比例：載入 skill 時送出 skill 使用者會輸入的提示，" +
-      "不載入 skill 時以白話送出同樣的要求；以及差距，載入減不載入，單位為百分點。一個 skill 的差距是其 case 差距的平均，" +
-      "每個 case 權重相同，只計兩側都有未出錯 run 的 case，並註明是幾個 case 中的幾個；一個都沒有則不算差距。只有具備 outcome check 的 case " +
+      "不載入 skill 時以白話送出同樣的要求；以及差距，載入減不載入，單位為百分點。一個 skill 的差距是其非對照 case 差距的平均，" +
+      "每個 case 權重相同，只計其中兩側都有未出錯 run 的 case，並註明是幾個 case 中的幾個；一個都沒有則不算差距。只有具備 outcome check 的 case " +
       "才有完成率。分兩側量測之前記錄的 benchmark run 只跑了不載入 skill 的一側：其載入 skill 的一側與差距顯示為未量測。",
     "side.with": "載入 skill",
     "side.without": "不載入 skill",
@@ -214,6 +243,9 @@ const STRINGS = {
     "table.runIdCli": "Run 編號 · CLI 版本",
     "table.runId": (id, cli) => `#${id} · ${cli}`,
     "table.allCases": "所有 case",
+    "table.controls": "對照組",
+    "chip.control": "對照",
+    "control.falseAlarms": (n, of) => `${of}\u00a0次中誤報 ${n}\u00a0次`,
     "table.none": "沒有紀錄。",
     "section.at": (title, commit) => `${title} @ ${commit}`,
     "version.label": "Skills 版本",
@@ -290,6 +322,29 @@ const STRINGS = {
     "partialReport.col.runs": "Run 數",
     "partialReport.col.errored": "出錯",
     "partialReport.col.tokens": "回報 token 的 run",
+
+    "version.pair": (skills, suites) => `${skills} · ${suites}`,
+    "runs.suites": "Suites",
+
+    "suites.title": "Suites",
+    "suites.note": "每個 suite 是一組依序使用的 skill，依 suites 版本（benchmark run 記錄時 skills 與 suites 兩棵樹的組合）由舊到新呈現：" +
+      "每個模型一條線，取它在每個版本最新的 run，分為載入整組 skill 與不載入任何 skill；空心點代表有 suite case 不足的 run。" +
+      "整組的結果不代表其中任何一個 skill，因此上方的 skill 不計入。選一張卡片，下方就會顯示它的 case。",
+    "suite.chart.label": (desc) => `依 suites 版本，每個模型一條線。${desc}`,
+    "suite.rate.with": "完成率（載入整組 skill）",
+    "suite.rate.without": "完成率（不載入任何 skill）",
+    "suite.rate.title": "Suite 完成率",
+    "suite.lede": "兩側各自達成 case 結果的 run 占未出錯 run 的比例：載入整組 skill 時送出該組使用者會輸入的各輪訊息，" +
+      "不載入任何 skill 時以白話送出同樣的要求；以及差距，載入減不載入，單位為百分點，一個 suite 的差距是其非對照 case 差距的平均。" +
+      "Suite 沒有遵循率。",
+    "suite.column.with": "整組",
+    "suite.column.without": "無 skill",
+    "suite.table.suiteAndCase": "Suite 與 case",
+    "suite.version.label": "Suites 版本",
+    "suite.partialReport.title": "Suite 不完整報告",
+    "suite.partialReport.note": "suite 區顯示的每筆 suite case 不足的 run 缺了什麼：run 出錯或少於每個 case 應跑次數的 suite case，" +
+      "以及同一個 suites 版本的其他 run 有、這筆卻沒有的 case。這裡的不足不會讓 skill 報告中的 run 變成不完整。",
+    "suite.partialReport.col.skill": "Suite",
   },
 };
 
