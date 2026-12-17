@@ -76,13 +76,19 @@ c = sqlite3.connect(sys.argv[1]); c.executescript(sys.argv[2]); c.commit()
   execFileSync("python3", ["-c", py, file, sql]);
   return file;
 }
-function run(id, model, { vendor = "claude", partial = 0, commit = "c".repeat(40), hash = null, cli = "2.1.314 (Claude Code)", concurrency = null } = {}) {
-  return `INSERT INTO benchmark_runs VALUES (${id}, '2026-12-0${id}T00:00:00Z', '${vendor}', '${model}', '${cli}', '${commit}', ${partial}, 'claude plugin eval', 'judge', 3, 10, 100, 50, 10, 60.0, ${hash ? `'${hash}'` : "NULL"}, ${concurrency ?? "NULL"});`;
+// A benchmark run: suites its suites hash, suitesPartial its suites_partial
+// flag, both NULL, as in a past run, unless given.
+function run(id, model, { vendor = "claude", partial = 0, commit = "c".repeat(40), hash = null, cli = "2.1.314 (Claude Code)", concurrency = null,
+  suites = null, suitesPartial = null } = {}) {
+  return `INSERT INTO benchmark_runs VALUES (${id}, '2026-12-0${id}T00:00:00Z', '${vendor}', '${model}', '${cli}', '${commit}', ${partial}, 'claude plugin eval', 'judge', 3, 10, 100, 50, 10, 60.0, ${hash ? `'${hash}'` : "NULL"}, ${concurrency ?? "NULL"}, ${suites ? `'${suites}'` : "NULL"}, ${suitesPartial ?? "NULL"});`;
 }
 // A complete rate row: a side's, without the skill unless arm says with; a
 // control when control is 1, not one when 0, unmarked when null.
-const complete = (id, skill, c, runs, reached, errors, arm = "without", cost = [1, 0, 1, 1.0], control = null) =>
-  `INSERT INTO complete_results VALUES (${id}, '${skill}', '${c}', '${arm}', ${runs}, ${reached}, ${errors}, ${cost.join(", ")}, ${runs - errors}, ${runs - errors}, ${control ?? "NULL"});`;
+// A suite case's row when suite names the suite, its skill the suite's name too.
+const complete = (id, skill, c, runs, reached, errors, arm = "without", cost = [1, 0, 1, 1.0], control = null, suite = null) =>
+  `INSERT INTO complete_results VALUES (${id}, '${skill}', '${c}', '${arm}', ${runs}, ${reached}, ${errors}, ${cost.join(", ")}, ${runs - errors}, ${runs - errors}, ${control ?? "NULL"}, ${suite ? `'${suite}'` : "NULL"});`;
+const suiteRow = (id, suite, c, runs, reached, errors, arm = "without", control = null) =>
+  complete(id, suite, c, runs, reached, errors, arm, undefined, control, suite);
 const follow = (id, skill, c, runs, passes, errors, score) =>
   `INSERT INTO follow_results VALUES (${id}, '${skill}', '${c}', ${runs}, ${passes}, ${errors}, ${score == null ? "NULL" : score}, 1, 0, 1, 1.0, ${runs - errors}, ${runs - errors});`;
 const grader = (id, skill, c, g, pos, runs, passes, weight = 1) =>
@@ -361,7 +367,9 @@ test("each run the page shows is headed in both rate sections with its model, it
     const cols = query(file, "SELECT name FROM pragma_table_info('benchmark_runs')").map((r) => r[0]);
     const shown = runHeaders(html);
     assert.deepEqual(shown.map((m) => m[0]), RUN_HEADERS);
-    assert.deepEqual(shown.flatMap((m) => m[1].split(" ")).sort(), cols.filter((c) => c !== "skills_hash").sort(), "every column of benchmark_runs, each once, but the skills hash, the section's title");
+    // With no suite row, the suites hash and flag aren't shown: the table is as it was before suites.
+    assert.deepEqual(shown.flatMap((m) => m[1].split(" ")).sort(), cols.filter((c) => !["skills_hash", "suites_hash", "suites_partial"].includes(c)).sort(),
+      "every column of benchmark_runs, each once, but the skills hash, the section's title, and, with no suite row, the suites hash and flag");
   }
   assert.ok(query(SOURCE, "SELECT name FROM pragma_table_info('benchmark_runs')").some((r) => r[0] === "concurrency"));
 }, LEGACY);
@@ -1705,6 +1713,160 @@ test("rows with no mark are not controls: a database whose rows are unmarked ren
   assert.equal(renderPage(marked, `sk-${H}`), page);
   assert.equal(renderPage(zero, `sk-${H}`), page);
   assert.ok(!page.includes("Controls"));
+});
+
+// ---- Suites (issue #166, acceptance criterion 15) ---------------------------------
+
+// A skills version, H, recorded with three suites trees: S1 and S2, at which
+// runs recorded suite rows, and S3, at which a run recorded none. Runs 1 and
+// 3 are model a's, 2 and 4 model b's, 5 model c's; run 3 is at S2 alone, its
+// only shortfall a suite case short of its runs (2 of 10), suites_partial 1
+// and partial 0. Suites flow (a case, turns, and a control, ctl) and pair.
+const SH = "d".repeat(40), S1 = "1".repeat(40), S2 = "2".repeat(40), S3 = "3".repeat(40);
+function suiteDb({ suiteRows = true } = {}) {
+  const skill = (id) => [complete(id, "s", "one", 10, 9, 0, "with"), complete(id, "s", "one", 10, 3, 0), follow(id, "s", "one", 3, 3, 0, 1)];
+  const flow = (id, w, wo, short = 10) => [suiteRow(id, "flow", "turns", short, w, 0, "with"), suiteRow(id, "flow", "turns", 10, wo, 0),
+    suiteRow(id, "flow", "ctl", 10, 9, 0, "with", 1), suiteRow(id, "flow", "ctl", 10, 10, 0, "without", 1),
+    suiteRow(id, "pair", "both", 10, 7, 0, "with"), suiteRow(id, "pair", "both", 10, 6, 0)];
+  return madeDb([
+    run(1, "a", { hash: SH, suites: S1, suitesPartial: 0 }), ...skill(1), ...(suiteRows ? flow(1, 6, 5) : []),
+    run(2, "b", { hash: SH, suites: S1, suitesPartial: 0, vendor: "codex", cli: "0.1.0" }), ...skill(2), ...(suiteRows ? flow(2, 7, 5) : []),
+    run(3, "a", { hash: SH, suites: S2, suitesPartial: suiteRows ? 1 : 0 }), ...skill(3), ...(suiteRows ? flow(3, 2, 4, 2) : []),
+    run(4, "b", { hash: SH, suites: S2, suitesPartial: 0, vendor: "codex", cli: "0.1.0" }), ...skill(4), ...(suiteRows ? flow(4, 8, 5) : []),
+    run(5, "c", { hash: SH, suites: S3, suitesPartial: 0 }), ...skill(5),
+  ].join("\n"));
+}
+const optionsOf = (html, id) => [...html.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`))[1].matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
+const suiteSectionOf = (html, id) => (html.match(new RegExp(`<section id="${id}">[\\s\\S]*?</section>`)) || [""])[0];
+const SKILL_SECTIONS = ["skills", "complete", "follow", "runs"];
+
+test("suite rows are kept apart at load: no suite in the skill report's cards, tables or picker, and its figures its skills' rows alone", () => {
+  const data = loadData(pyDb(suiteDb()));
+  assert.ok(data.complete.every((r) => r.suite == null) && data.complete.length > 0);
+  assert.deepEqual([...new Set(data.suites.map((r) => r.suite))].sort(), ["flow", "pair"]);
+  const html = renderPage(data);
+  assert.deepEqual(cardSkills(html).map((c) => c.skill), ["s"], "a card for the skill alone");
+  for (const id of SKILL_SECTIONS) {
+    assert.doesNotMatch(suiteSectionOf(html, id), /flow|pair|turns|ctl/, `${id}: no suite or suite case`);
+  }
+  assert.deepEqual(app.blockAt(data).skills, ["s"]);
+  assert.deepEqual(optionsOf(html, "version"), [`sk-${SH}`], "the skill picker: the skills version alone");
+  assert.equal(skillCard(data, "flow").complete, null, "no skill card series of a suite");
+  const cs = cells(sectionOf(html, "complete"));
+  assert.ok(cs.every((c) => c.skill === "s"));
+  // Every run's All cases: 90% with the skill, 30% without, as its skill's rows say.
+  for (const id of [3, 4, 5]) assert.deepEqual(sidesOf(cs, { run: id, skill: "s", case: "" }), ["90% ▲ 60 pp", "30%"]);
+});
+
+test("a change in suites_hash alone adds no slot to a skill card and no entry to the skill picker", () => {
+  const data = loadData(pyDb(suiteDb()));
+  assert.equal(new Set(data.runs.map((r) => r.suites_hash)).size, 3);
+  const card = skillCard(data, "s");
+  for (const series of [card.complete, card["complete-with"], card.follow]) {
+    assert.deepEqual(series.slots.map((x) => x.version), [`sk-${SH}`], "one slot, the skills version");
+  }
+  assert.deepEqual(app.versionsOf(data.runs).map((b) => b.version), [`sk-${SH}`]);
+  assert.deepEqual(optionsOf(renderPage(data), "version"), [`sk-${SH}`]);
+});
+
+test("a run whose only shortfall is a suite case: not partial in the skill report, not passed over, no badge, not in its partial list; named in the suite area's", () => {
+  const data = loadData(pyDb(suiteDb()));
+  const html = renderPage(data);
+  assert.deepEqual(app.blockAt(data).runs.map((r) => r.id), [3, 4, 5], "run 3 shown for model a, not the older run 1");
+  for (const kind of ["complete", "follow"]) {
+    assert.doesNotMatch(sectionOf(html, kind), /data-partial|partial-mark/, `${kind}: no partial badge`);
+    headOf(html, kind, 3, { model: "a", vendor: "claude", cli: "2.1.314 (Claude Code)", partial: 0 });
+  }
+  assert.ok(!html.includes('<section id="partial">'), "no skill partial report");
+  assert.deepEqual(app.partialReport(data, app.blockAt(data)), []);
+  assert.doesNotMatch(suiteSectionOf(html, "skills"), /class="pt [^"]*partial/, "no hollow point on a skill card");
+  const listed = suiteSectionOf(html, "suite-partial");
+  assert.match(listed, /<h2>Suite partial report @ <code[^>]*>sk-ddddddd · su-2222222<\/code><\/h2>/);
+  assert.deepEqual([...listed.matchAll(/<tr class="partial-row" data-run="(\d+)"/g)].map((m) => m[1]), ["3"]);
+  assert.match(listed, /<tr data-rate="complete" data-skill="flow" data-case="turns"><td>Complete rate<\/td><td>flow<\/td><td>turns<span class="sub" data-side="with">With the skill<\/span><\/td><td>2 of 10<\/td>/);
+  assert.equal([...listed.matchAll(/<tr data-rate=/g)].length, 1, "the short case alone");
+  assert.match(listed, /<th scope="col">Suite<\/th>/);
+  // The suite area's own badge on run 3, and the runs table's Suites column with it.
+  assert.match(suiteSectionOf(html, "suite-complete"), /data-run="3" data-partial="1">/);
+  const row = html.match(/<tr data-run="3">([\s\S]*?)<\/tr>/)[1];
+  assert.match(row, /<td><code title="2{40}">su-2222222<\/code><span class="partial-mark"/);
+});
+
+test("with no suite row the suite area is hidden and the page as it was: the same as a database without the suite columns", () => {
+  const file = suiteDb({ suiteRows: false });
+  const html = pageOf(file);
+  for (const id of ["suites", "suite-complete", "suite-partial"]) assert.ok(!html.includes(`id="${id}"`), id);
+  assert.ok(!html.includes('id="suite-version"'));
+  const before = path.join(TMP, `nosuite${++made}.db`);
+  execFileSync("python3", ["-c", `import sqlite3, sys
+src = sqlite3.connect(sys.argv[1]); dst = sqlite3.connect(sys.argv[2]); src.backup(dst); src.close()
+for t, c in [("benchmark_runs", "suites_hash"), ("benchmark_runs", "suites_partial"), ("complete_results", "suite")]:
+    dst.execute(f"ALTER TABLE {t} DROP COLUMN {c}")
+dst.commit(); dst.close()`, file, before]);
+  assert.equal(html, pageOf(before));
+  assert.deepEqual(runHeaders(html).map((m) => m[0]), RUN_HEADERS, "no Suites column");
+});
+
+test("the suite area: a card per suite by suites version with the set and without any skill, its table with the gap, All cases and Controls rows, and its picker of the pairs with suite rows, in both languages", () => {
+  const data = loadData(pyDb(suiteDb()));
+  for (const lang of ["en", "zh-TW"]) {
+    app.setLang(lang);
+    try {
+      const L = lang === "en"
+        ? { title: "Suites", rate: "Suite complete rate", set: "Set", none: "No skill", head: "Suite and case", all: "All cases", controls: "Controls",
+          picker: "Suites version", withSet: "Complete rate with the whole set", without: "Complete rate without any skill", gap: (n) => `▲ ${n} pp`, runs: (n) => `${n} runs` }
+        : { title: "Suites", rate: "Suite 完成率", set: "整組", none: "無 skill", head: "Suite 與 case", all: "所有 case", controls: "對照組",
+          picker: "Suites 版本", withSet: "完成率（載入整組 skill）", without: "完成率（不載入任何 skill）", gap: (n) => `▲ ${n} 百分點`, runs: (n) => `${n} 次 run` };
+      const html = renderPage(data);
+      const area = html.slice(html.indexOf('<section id="suites">'));
+      assert.ok(html.indexOf('<section id="suites">') > html.indexOf('<section id="follow">'), "after the skill report");
+      assert.ok(html.indexOf('<section id="suites">') < html.indexOf('<section id="runs">'));
+      // A card per suite, each charting both pairs, a line per model on each side.
+      const cardsHtml = suiteSectionOf(html, "suites");
+      assert.match(cardsHtml, new RegExp(`<h2>${L.title}</h2>`));
+      const cardList = [...cardsHtml.matchAll(/<a class="card suite" href="([^"]+)" data-suite="([^"]+)"/g)].map((m) => [m[2], m[1]]);
+      assert.deepEqual(cardList, [["flow", "#suite-flow"], ["pair", "#suite-pair"]]);
+      assert.ok(cardsHtml.includes(L.withSet) && cardsHtml.includes(L.without), "the key names both lines");
+      assert.ok(!cardsHtml.includes('data-rate="follow"'), "no follow rate");
+      const view = app.suiteView(data);
+      const card = skillCard(view, "flow");
+      assert.deepEqual(card.complete.slots.map((x) => x.version), [`sk-${SH}/su-${S1}`, `sk-${SH}/su-${S2}`]);
+      const pts = (series) => series.series.map((x) => [x.label, x.points.map((p) => [p.run, Math.round(p.value * 100), p.partial])]);
+      assert.deepEqual(pts(card["complete-with"]), [["a (Claude Code)", [[1, 60, false], [3, 100, true]]], ["b (Codex)", [[2, 70, false], [4, 80, false]]]]);
+      assert.deepEqual(pts(card.complete), [["a (Claude Code)", [[1, 50, false], [3, 40, true]]], ["b (Codex)", [[2, 50, false], [4, 50, false]]]]);
+      // Its picker: the pairs with suite rows, newest first, not S3's.
+      assert.deepEqual(optionsOf(area, "suite-version"), [`sk-${SH}/su-${S2}`, `sk-${SH}/su-${S1}`]);
+      assert.match(area, new RegExp(`<label>${L.picker} <select id="suite-version">`));
+      // The chosen suite's table at the newest pair: runs 3 and 4, a Set and a No skill column each.
+      const table = suiteSectionOf(html, "suite-complete");
+      assert.match(table, new RegExp(`<h2>${L.rate} @ <code[^>]*>sk-ddddddd · su-2222222</code></h2>`));
+      assert.match(table, new RegExp(`<th scope="col">${L.head}</th>`));
+      const flowPlace = table.split('<div class="skill-block" ').find((x) => x.startsWith('data-skill="flow"'));
+      assert.equal([...flowPlace.matchAll(new RegExp(`data-side="with">${L.set}</th>`, "g"))].length, 2);
+      assert.equal([...flowPlace.matchAll(new RegExp(`data-side="without">${L.none}</th>`, "g"))].length, 2);
+      assert.ok(!flowPlace.split(">")[0].includes("hidden"), "the first suite shown");
+      assert.ok(table.includes('<div class="skill-block" data-skill="pair" hidden>'));
+      const cs = cells(flowPlace);
+      // Run 3's set side is short, 2 runs to run 4's 10: each All cases cell says its own.
+      assert.deepEqual(sidesOf(cs, { run: 3, skill: "flow", case: "" }), [`100% ${L.gap(60)} ${L.runs(2)}`, "40%"]);
+      assert.deepEqual(sidesOf(cs, { run: 4, skill: "flow", case: "" }), [`80% ${L.gap(30)} ${L.runs(10)}`, "50%"]);
+      assert.deepEqual(sidesOf(cs, { run: 3, skill: "flow", case: "turns" }), [`100% ${L.gap(60)}`, "40%"]);
+      // All cases first, then Controls, then the case, then the control's own row, kept out of the gap.
+      const rowsAt = [`>${L.all}</th>`, `>${L.controls}</button>`, ">turns</button>", ">ctl</button>"].map((x) => flowPlace.indexOf(x));
+      assert.ok(rowsAt.every((x, i) => x > 0 && (i === 0 || x > rowsAt[i - 1])), `row order ${rowsAt}`);
+      const ctl = cellOf(cs, { figure: "controls", run: 3, skill: "flow", case: "", side: "with" });
+      assert.match(ctl.text, /^90% /);
+      assert.ok(!/pp|百分點/.test(ctl.text), "no gap on Controls");
+      assert.ok(![...html.matchAll(/data-url="([^"]*)"/g)].some((m) => /flow|pair/.test(m[1])), "no grader link points at a suite case");
+      // Another pair chosen: the older one, runs 1 and 2, and pair's table shown when chosen.
+      const older = renderPage(data, undefined, undefined, `sk-${SH}/su-${S1}`, "pair");
+      const olderTable = suiteSectionOf(older, "suite-complete");
+      assert.match(olderTable, /su-1111111<\/code><\/h2>/);
+      assert.ok(olderTable.includes('<div class="skill-block" data-skill="pair">'));
+      assert.deepEqual(sidesOf(cells(olderTable), { run: 1, skill: "pair", case: "" }), [`70% ${L.gap(10)}`, "60%"]);
+      assert.ok(!older.includes('<section id="suite-partial">'), "no suite run partial at S1");
+    } finally { app.setLang("en"); }
+  }
 });
 
 fs.rmSync(TMP, { recursive: true, force: true });

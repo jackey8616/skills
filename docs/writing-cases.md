@@ -82,6 +82,22 @@ A case is graded by `claude plugin eval`, which CLAUDE.md tells people to run by
 - **An `llm` grader is the last resort.** Keep one only when no rewording can be matched, list it in the skill's `tests/evals/llm-graders.txt` as `<case>/<grader file>: <why it can't be deterministic>`, and give it `focus: last_message` or a file (`focus: { source: file, path: <path> }`). `check-evals.py` refuses an `llm` grader missing from the list, or one with any other focus: `trace`, `{ source: trace }`, or none, which leaves the CLI to pick.
 - **Patterns are JavaScript.** `claude plugin eval` compiles `pattern` and `input_match` with JavaScript's RegExp. `check-evals.py` refuses what only Python's `re` has: `\A`, `\Z`, `\z`, `(?P<…>)`, `(?P=…)` and inline flag groups like `(?s)`.
 
+## Suites: skills used together
+
+A suite is a set of skills measured together, as a user would use them one after another, such as `deepen`, then `distill-loop` with `cold-read`, then the implementation. Its cases go in `suites/<name>/tests/evals/<case>/`, beside `skills/`, never inside one skill: the turns sent, the project built and the outcome checked are the suite's, and the skills are only referred to. A suite isn't installed, and its name is never a skill's.
+
+A suite case measures the complete rate alone, with the whole set loaded against no skill at all; the follow rate runs none of them, so it has no `graders/`. It has the files of a skill's outcome case, and turns:
+
+- `case.yaml`: `schema_version`, `name`, `expected_outcome` and the scaffold, if any, as a skill's case has them, and `plugins:` listing every skill of the set, at least two, each as `../../../../../skills/<name>`. It may also list a test-only plugin in the case's own folder to stand in for the environment: only `.claude-plugin/plugin.json` (no key but `name`, `version` and `description`) and `hooks/`, never a skill, so a suite always measures the real ones.
+- `prompt.md`: the settings block and turn 1.
+- `turns/02-few-words.md`, `turns/03-few-words.md` and on: each later turn, plain text sent as it is, numbered from 02 with no gap. `turns/` holds nothing else. The turns go in order to one session.
+- Every turn that starts with `/` names a skill in `plugins:`, and every user-invoked skill there is invoked as `/<name>` by some turn: a user-invoked skill can't load itself, so a run of `deepen`, then `distill-loop`, then the implementation is three turns.
+- `baseline-prompt.md`: the without-skill side's one turn. It gives exactly the information the turns with the skills give, the answers to every question a skill in the set would ask included.
+- `post-check.sh`: the outcome check, which states its kind as any outcome case's does.
+- `tests/evals.test.sh` in the suite runs `python3 check-evals.py suites/<name>` (`"$TESTS/../../../check-evals.py"`), and `tests/README.md` lists it, as a skill's does.
+
+`timeout_seconds` is the budget of every turn together. Run a suite's cases by hand with `TMPDIR=~/.eval-tmp python3 evaluator/complete_rate_evaluator.py suites/<name>`. `evaluator/tests/fixtures/` holds a made-up suite for the evaluator's tests: it's no example to copy.
+
 ## `tests/evals.test.sh`
 
 It runs no model, so it runs everywhere, CI included. Two parts:

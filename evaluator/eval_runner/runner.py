@@ -33,13 +33,16 @@ import threading
 import time
 from pathlib import Path
 
-from .core import discover, manifest
+from .core import SOURCES, discover, manifest
 from .pins import BACKEND_VERSIONS
 from .process import resume, stop_all, version
 
 VENDORS = ('claude', 'codex')
 # The exit status of an interrupted evaluator, as a shell gives a Ctrl-C'd one.
 INTERRUPTED = 130
+# The repository whose cases run: this checkout. A test points it at a
+# fixture of its own.
+REPO = Path(__file__).resolve().parents[2]
 
 
 class Rate:
@@ -54,6 +57,11 @@ class Rate:
 
     def select(self, cases):
         return cases
+
+    def catalog_select(self, cases):
+        """The cases --catalog lists: those it selects, unless a rate lists
+        others too, each with why it doesn't run."""
+        return self.select(cases)
 
     def catalog_reasons(self, case, vendor):
         """Why the case can't run on `vendor`, as --catalog lists it."""
@@ -127,8 +135,10 @@ def output_dir(parser, repo, name):
 
 def main(rate, argv=None):
     parser = argparse.ArgumentParser(description=rate.description, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('selection', nargs='?', default='skills',
-                        help='an existing case, a skill\'s eval directory, or skills/ (default)')
+    parser.add_argument('selection', nargs='?', default='.',
+                        help=('an existing case, a skill\'s or a suite\'s eval directory, skills/ or suites/, or '
+                              '. (default), the repository root: every case; resolved against the repository, '
+                              'whatever the working directory'))
     parser.add_argument('--vendor', choices=VENDORS, default='claude',
                         help='claude runs Claude Code, codex runs Codex through its app-server (default claude)')
     parser.add_argument('--output', help=('the new directory to write into, a relative path under $TMPDIR, which must be '
@@ -144,7 +154,7 @@ def main(rate, argv=None):
                               ' is one; each run keeps its own directory, and the report keeps selection and run order'))
     parser.add_argument('--model', help=rate.model_help)
     args = parser.parse_args(argv)
-    repo = Path(__file__).resolve().parents[2]
+    repo = REPO
     # Every run's output lies under $TMPDIR, where a Codex run without the
     # skill is denied every other run's (codex_app.denied); a catalog writes
     # nothing, so needs none.
@@ -153,15 +163,20 @@ def main(rate, argv=None):
         parser.error('--runs must be between 1 and 50')
     if not 1 <= args.concurrency <= 8:
         parser.error('--concurrency must be between 1 and 8')
-    if not discover(repo, args.selection):
+    try:
+        found = discover(repo, args.selection)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if not found:
         parser.error('selection contains no scoped case.yaml files')
-    cases = rate.select(discover(repo, args.selection))
+    cases = (rate.catalog_select if args.catalog else rate.select)(found)
     if output:
         output.mkdir(parents=True)
-    before = {str(p.relative_to(repo)): manifest(p) for p in repo.glob('skills/*/tests/evals')}
+    sources = lambda: {str(p.relative_to(repo)): manifest(p) for pattern in SOURCES for p in sorted(repo.glob(pattern))}
+    before = sources()
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip()
     started = time.monotonic()
-    report = {'schema_version': 2, 'evaluator': rate.name, 'vendor': args.vendor,
+    report = {'schema_version': 3, 'evaluator': rate.name, 'vendor': args.vendor,
               'vendor_version': version(args.vendor), 'revision': revision, 'runs_per_case': args.runs,
               'concurrency': args.concurrency, 'selection': args.selection, 'mode': 'catalog' if args.catalog else 'run', 'model': args.model,
               'started_at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%fZ'),
@@ -183,7 +198,7 @@ def main(rate, argv=None):
 
     sides = rate.sides
     for case in cases:
-        record = {'id': case['id'], 'identity': case['identity'], 'skills': case['skills'],
+        record = {'id': case['id'], 'suite': case['suite'], 'identity': case['identity'], 'skills': case['skills'],
                   'vendor': args.vendor, 'vendor_version': report['vendor_version'],
                   'revision': revision, 'runs_per_case': args.runs, 'settings': case['settings'],
                   'model': args.model}
@@ -334,7 +349,7 @@ def main(rate, argv=None):
                     record_run(unit, future.result())
         else:
             pool.shutdown(wait=True)
-    after = {str(p.relative_to(repo)): manifest(p) for p in repo.glob('skills/*/tests/evals')}
+    after = sources()
     if output:
         (output / 'source-after.json').write_text(json.dumps(after, indent=2) + '\n')
     report['sources_unchanged'] = before == after

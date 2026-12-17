@@ -4,21 +4,25 @@ Agent skills, written from scratch. Markdown, plus a few scripts and their tests
 
 Tests are offline. Run the one for whatever you changed, and `python3 lint-skills.py` for any change under `skills/`. CI (`.github/workflows/test.yml`) runs the lint and every test on each pull request and each push to `main`. Most need PyYAML (`pip install --require-hashes -r requirements.txt`); the evals tests need `node`; setup-annotation-guard's need ast-grep 0.39.5 (`pip install --require-hashes -r skills/setup-annotation-guard/tests/requirements.txt`, or `AST_GREP=<path>`).
 
-Each skill's own tests are listed in its `skills/<name>/tests/README.md`, beside its layout: read it before changing the skill, and list a new test there. The rest are here:
+Each skill's own tests are listed in its `skills/<name>/tests/README.md`, beside its layout: read it before changing the skill, and list a new test there; a suite's in its `suites/<name>/tests/README.md`. The rest are here:
 
 - `bash evaluator/evals.test.sh` — `evaluator/`: both evaluators and their `eval_runner` package, their flags, adapters, isolation and reports, with stand-in `claude` and `codex`
 - `bash install.test.sh` — `install.sh`, and that it installs no outcome check or hidden test
 - `bash bench.test.sh` — `bench/bench.py` with fake evaluators and CLIs: its refusals, question, runs and database; skills content hashes and the independent offline `bench/migrate.py`, including historical backfill and unavailable sources; `site/`'s sql.js pins and `node site/app.test.js`
-- `bash check-evals.test.sh` — `check-evals.py`, the case check each skill's `evals.test.sh` runs, on a made-up skill and copies of it each check breaks
-- `bash lint-skills.test.sh` — `lint-skills.py`, one fixture per rule its docstring lists
+- `bash check-evals.test.sh` — `check-evals.py`, the case check each skill's and each suite's `evals.test.sh` runs, on a made-up skill and suite and copies of them each check breaks
+- `bash lint-skills.test.sh` — `lint-skills.py`, one fixture per rule its docstring lists, and its `--list-tests`, the list CI runs
 
 ## Layout
 
-One skill per directory: `skills/<name>/SKILL.md`, with `skills/<name>/agents/openai.yaml` beside it for Codex. The yaml is never optional. A skill's tests go in `skills/<name>/tests/`; `install.sh` leaves that directory out. Every other `*.test.sh` sits at the repo root or in `evaluator/`. A skill's tests are listed in its `tests/README.md`, every other test above; `lint-skills.py` checks both.
+One skill per directory: `skills/<name>/SKILL.md`, with `skills/<name>/agents/openai.yaml` beside it for Codex. The yaml is never optional. A skill's tests go in `skills/<name>/tests/`; `install.sh` leaves that directory out. A suite's go in `suites/<name>/tests/`. Every other `*.test.sh` sits at the repo root or in `evaluator/`. A skill's or a suite's tests are listed in its `tests/README.md`, every other test above; `lint-skills.py` checks both, and `python3 lint-skills.py --list-tests` prints every test in a place it accepts, the list CI runs, with no glob of its own.
 
 A skill's behaviour evals go in `skills/<name>/tests/evals/`, one folder per case, in the layout `claude plugin eval` reads; a case that needs a repo builds it with a `place-files.sh` scaffold. Each skill with evals has a `tests/evals.test.sh` that runs no model and checks every case loads and every fixture is what its case says. Every grader gives the same verdict every time: `regex`, `tool_used`, `tool_order` or `file_exists`, and an `llm` grader only when its skill's `tests/evals/llm-graders.txt` lists it with why. `docs/writing-cases.md` says how; `check-evals.py` refuses the rest.
 
 A skill that hands work to another loads both in its cases: `plugins:` in `case.yaml` lists the skill and the other. A case that needs a hook ships it as a test-only plugin in the case's own folder (`.claude-plugin/plugin.json` and `hooks/hooks.json`), listed under `plugins:` too, since eval runs read no project settings.
+
+A suite is a set of skills measured together: `suites/<name>/tests/evals/<case>/`, beside `skills/`, not inside any one skill, and never installed. Its cases are the suite's own; the skills are only referred to. A suite case is an outcome case, in the complete rate alone: `case.yaml` with `plugins:` listing two or more skills as `../../../../../skills/<name>`, `prompt.md` with turn 1, `turns/02-few-words.md`, `turns/03-few-words.md` and on for the later turns, sent in that order to one session, `baseline-prompt.md`, the without-skill side's one turn, holding everything the skills' turns tell the model, and `post-check.sh`. It may list a test-only plugin in its own folder holding only `.claude-plugin/plugin.json` and `hooks/`; it has no graders. A suite's name is never a skill's. Each suite has a `tests/evals.test.sh` that runs `check-evals.py suites/<name>`, as each skill's runs `check-evals.py` on it. Run a suite's cases by hand with `TMPDIR=~/.eval-tmp python3 evaluator/complete_rate_evaluator.py suites/<name>`; `docs/writing-cases.md` says how to write one.
+
+`evaluator/tests/fixtures/` is a test fixture for the evaluator's tests: a made-up repo with stand-in skills and a stand-in suite, no real skill or suite. Don't copy it, reference it or install it. Real cases go in `skills/<name>/tests/evals/` and `suites/<name>/tests/evals/`.
 
 The evals are billed model runs, so they stay out of CI. Run them by hand from the repo root, with `TMPDIR` an existing directory outside `/tmp`, `/var/tmp` and the repo, and on Linux `bubblewrap` and `socat` installed; a case listing other skills runs from `skills/`:
 

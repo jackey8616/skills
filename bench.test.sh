@@ -106,7 +106,8 @@ CALLS="$WORK/calls.log"
 # rate selects the cases with a post-check.sh and a baseline-prompt.md, each
 # run on both sides, without the skill and with it, reached or missed, and a
 # summary of each side; the follow rate every case, each run graded.
-# FAKE_<WHAT>=<rate>[:<name>] makes the named evaluator: FAIL exit 3 with no
+# FAKE_<WHAT>=<rate>[:<name>] makes the named evaluator: CHANGED say the
+# cases under <name>, skills or suites, changed while it ran; FAIL exit 3 with no
 # report; NOREPORT exit 0 with none; INTERRUPT write its report marked
 # interrupted and exit 130; UNABLE make that case's last run unable and exit
 # 2; SHORT give that case one run fewer; for the complete rate, UNABLE and
@@ -171,8 +172,13 @@ def unable(category):
             "judgments": [g("01-says-x", "regex", None, status="x") | {"category": category},
                           g("02-judged", "llm", None, status="x") | {"category": category}]}
 cases = []
-for i, path in enumerate(sorted(root.glob("skills/*/tests/evals/*/case.yaml"))):
+# A suite's cases, under suites/, the complete rate's alone, as the evaluators select them.
+paths = sorted(root.glob("skills/*/tests/evals/*/case.yaml"))
+if rate == "complete-rate":
+    paths += sorted(root.glob("suites/*/tests/evals/*/case.yaml"))
+for i, path in enumerate(paths):
     skill, name = path.parts[-5], path.parent.name
+    suite = skill if path.parts[-6] == "suites" else None
     checked = (path.parent / "post-check.sh").is_file() and (path.parent / "baseline-prompt.md").is_file()
     if rate == "complete-rate" and not checked:
         continue
@@ -184,7 +190,7 @@ for i, path in enumerate(sorted(root.glob("skills/*/tests/evals/*/case.yaml"))):
         if name == target("UNABLE", side):
             runs[-1] = unable("execution")
         return runs
-    case = {"id": f"{skill}/{name}", "vendor": a.vendor, "runs_per_case": a.runs}
+    case = {"id": f"{skill}/{name}", "suite": suite, "vendor": a.vendor, "runs_per_case": a.runs}
     if rate == "complete-rate":
         for side in ("without", "with"):
             if side not in (fake("SIDEGONE"), fake("NOSIDE")):
@@ -192,11 +198,12 @@ for i, path in enumerate(sorted(root.glob("skills/*/tests/evals/*/case.yaml"))):
     else:
         case["runs"] = side_runs(None)
     cases.append(case)
-report = {"schema_version": 2, "evaluator": rate, "vendor": a.vendor, "vendor_version": version, "revision": revision,
+report = {"schema_version": 3, "evaluator": rate, "vendor": a.vendor, "vendor_version": version, "revision": revision,
           "runs_per_case": int(fake("RUNS")) if fake("RUNS") else a.runs, "mode": "run",
           "model": fake("MODEL") if fake("MODEL") else a.model,
           "started_at": "2026-12-05T10:00:00.000000Z" if rate == "complete-rate" else "2026-12-05T11:00:00.000000Z",
-          "interrupted": bool(fake("INTERRUPT")), "cases": cases, "duration_seconds": 42.5, "sources_unchanged": True}
+          "interrupted": bool(fake("INTERRUPT")), "cases": cases, "duration_seconds": 42.5,
+          "sources_unchanged": not fake("CHANGED")}
 if rate == "complete-rate":
     report["summary"] = {side: {"cases": len(cases)} for side in ("without", "with") if side != fake("NOSIDE")}
 if rate == "follow-rate":
@@ -206,6 +213,12 @@ if rate == "follow-rate":
 assert not Path(a.output).is_absolute() and ".." not in Path(a.output).parts, a.output
 out = Path(os.environ["TMPDIR"], a.output); out.mkdir(parents=True)
 (out / "report.json").write_text(json.dumps(report))
+# The evals directories' snapshots, before and after: CHANGED names the tree,
+# skills or suites, whose cases changed while they ran.
+before = {f"{t}/x/tests/evals": {"case.yaml": "1"} for t in ("skills", "suites")}
+after = {k: ({"case.yaml": "2"} if k.startswith(str(fake("CHANGED"))) else v) for k, v in before.items()}
+(out / "source-before.json").write_text(json.dumps(before))
+(out / "source-after.json").write_text(json.dumps(after))
 if fake("INTERRUPT"):
     sys.exit(130)
 sys.exit(2 if fake("UNABLE") else 0)
@@ -336,7 +349,7 @@ out="$(bench y --model claude-test-9)"; rc=$?
 check "exits 0" '[ $rc -eq 0 ]'
 check "one benchmark run" '[ "$(runs)" = 1 ]'
 check "the complete rate first, then the follow rate, each once, from the repo root" \
-  '[ "$(cut -d" " -f1 "$CALLS" | tr "\n" " ")" = "complete-rate follow-rate " ] && [ "$(grep -c "cwd=$REPO args=skills --vendor claude " "$CALLS")" = 2 ]'
+  '[ "$(cut -d" " -f1 "$CALLS" | tr "\n" " ")" = "complete-rate follow-rate " ] && [ "$(grep -c "cwd=$REPO args=. --vendor claude " "$CALLS")" = 2 ]'
 check "each with --model and --concurrency, and no --runs" \
   'while read -r l; do for f in "--model claude-test-9" "--concurrency 4"; do [[ "$l" == *"$f"* ]] || exit 1; done; [[ "$l" != *"--runs"* ]] || exit 1; done < "$CALLS"'
 check "its --output bench-<id>/complete-rate and bench-<id>/follow-rate, under TMPDIR, not a path" \
@@ -368,6 +381,8 @@ check "a control case's rows marked a control, on both sides, from its post-chec
 
 check "new runs record the full skills tree hash" \
   '[ "$(q "$PDB" "select skills_hash from benchmark_runs")" = "$(git -C "$REPO" rev-parse HEAD:skills)" ]'
+check "a commit with no suites/: no suites hash, no suite row, suites_partial 0" \
+  '[ "$(q "$PDB" "select coalesce(suites_hash, \"NULL\") || \":\" || suites_partial from benchmark_runs")" = "NULL:0" ] && [ "$(q "$PDB" "select count(suite) from complete_results")" = 0 ]'
 
 echo "a full Codex benchmark run, the database uncommitted from the first"
 before="$(q "$PDB" "select * from benchmark_runs where id=1"; q "$PDB" "select * from follow_results where benchmark_run_id=1 order by skill, case_name")"
@@ -375,7 +390,7 @@ before="$(q "$PDB" "select * from benchmark_runs where id=1"; q "$PDB" "select *
 out="$(bench y --vendor codex --model gpt-6.3-astra)"; rc=$?
 id="$(last)"
 check "exits 0, asking about Codex" '[ $rc -eq 0 ] && [ "$id" = 2 ] && [[ "$out" == *"29 billed runs on Codex gpt-6.3-astra"* ]]'
-check "both evaluators run for Codex" '[ "$(grep -c "args=skills --vendor codex " "$CALLS")" = 2 ]'
+check "both evaluators run for Codex" '[ "$(grep -c "args=. --vendor codex " "$CALLS")" = 2 ]'
 check "Astra reaches both evaluators unchanged" '[ "$(grep -c -- "--model gpt-6.3-astra" "$CALLS")" = 2 ]'
 check "its vendor, model, codex --version and judge" '[ "$(q "$PDB" "select vendor, model, cli_version, judge_transport, judge_model, partial from benchmark_runs where id=$id")" = "codex|gpt-6.3-astra|codex-cli 0.177.1|codex|gpt-6.2-sol|0" ]'
 after="$(q "$PDB" "select * from benchmark_runs where id=1"; q "$PDB" "select * from follow_results where benchmark_run_id=1 order by skill, case_name")"
@@ -383,7 +398,8 @@ check "the first benchmark run's rows unchanged" '[ "$before" = "$after" ]'
 
 echo "an old schema is refused before billed work, without migration"
 cp "$PDB" "$WORK/current.db"
-for column in benchmark_runs.skills_hash benchmark_runs.concurrency complete_results.control; do
+for column in benchmark_runs.skills_hash benchmark_runs.concurrency complete_results.control \
+              benchmark_runs.suites_hash benchmark_runs.suites_partial complete_results.suite; do
   cp "$WORK/current.db" "$PDB"
   python3 - "$PDB" "${column%.*}" "${column#*.}" <<'OLD_DB'
 import sqlite3, sys
@@ -522,6 +538,44 @@ for kind in "fault" ""; do
     '[ $rc -eq 0 ] && [ "$(q "$PDB" "select group_concat(arm || \":\" || control, \" \") from (select * from complete_results where benchmark_run_id=$(last) order by arm desc)")" = "without:0 with:0" ]'
 done
 
+
+echo "a suite: its cases in the complete rate, recorded apart"
+# suites/pair, a set of alpha and beta, with one case with an outcome check.
+mkdir -p "$REPO/suites/pair/tests/evals/flow"
+echo "name: flow" > "$REPO/suites/pair/tests/evals/flow/case.yaml"
+printf '#!/usr/bin/env bash\n# a task case: the tree holds it.\nexit 0\n' > "$REPO/suites/pair/tests/evals/flow/post-check.sh"
+printf 'Do it all.\n' > "$REPO/suites/pair/tests/evals/flow/baseline-prompt.md"
+git -C "$REPO" -c user.email=t@example.com -c user.name=t add -A
+git -C "$REPO" -c user.email=t@example.com -c user.name=t commit -qm "a suite"
+out="$(bench n --model m)"; rc=$?
+check "names the suite with its case count before its question" '[[ "$out" == *"bench: suite pair: 1 cases"* ]] && [[ "$out" == *"bench: alpha: 2 cases"* ]]'
+check "its question counts the suite case in the complete rate's sum, not the follow rate's" \
+  '[[ "$out" == *"1 suites, complete rate 2 cases with an outcome check x 2 sides x 10 runs + follow rate 3 cases x 3 runs = 49 billed runs"* ]]'
+: > "$CALLS"
+out="$(bench y --model m)"; rc=$?
+id="$(last)"
+check "recorded: the suite's rows, suite and skill its name, on both sides" \
+  '[ $rc -eq 0 ] && [ "$(q "$PDB" "select group_concat(skill || \":\" || suite || \":\" || case_name || \":\" || arm || \":\" || runs, \" \") from (select * from complete_results where benchmark_run_id=$id and suite is not null order by arm desc)")" = "pair:pair:flow:without:10 pair:pair:flow:with:10" ]'
+check "a skill's rows keep suite NULL" '[ "$(q "$PDB" "select count(*) || \":\" || count(suite) from complete_results where benchmark_run_id=$id and skill=\"alpha\"")" = "2:0" ]'
+check "the run's suites hash, the tree ID of suites/, beside its skills hash" \
+  '[ "$(q "$PDB" "select suites_hash || \" \" || skills_hash || \" \" || partial || suites_partial from benchmark_runs where id=$id")" = "$(git -C "$REPO" rev-parse HEAD:suites) $(git -C "$REPO" rev-parse HEAD:skills) 00" ]'
+check "the suite has no follow rate row" '[ "$(q "$PDB" "select count(*) from follow_results where benchmark_run_id=$id and skill=\"pair\"")" = 0 ]'
+check "a suite case's control read from the suites tree: a task case, not a control" \
+  '[ "$(q "$PDB" "select group_concat(distinct control) from complete_results where benchmark_run_id=$id and suite=\"pair\"")" = 0 ]'
+out="$(env FAKE_SHORT=complete-rate:flow@with bash -c 'cd "$0" && printf "y\n" | PATH="$1" TMPDIR="$2" python3 bench/bench.py --model m 2>&1' "$REPO" "$FAKE:$PATH" "$TMPD")"
+check "a suite case short of its runs: suites_partial, never partial" \
+  '[ "$(q "$PDB" "select partial || suites_partial from benchmark_runs where id=$(last)")" = 01 ] && [[ "$out" == *"pair/flow with the skill: 9 of 10 runs"* ]]'
+out="$(env FAKE_SHORT=complete-rate:one@with bash -c 'cd "$0" && printf "y\n" | PATH="$1" TMPDIR="$2" python3 bench/bench.py --model m 2>&1' "$REPO" "$FAKE:$PATH" "$TMPD")"
+check "a skill case short of its runs: partial, never suites_partial" '[ "$(q "$PDB" "select partial || suites_partial from benchmark_runs where id=$(last)")" = 10 ]'
+for tree in suites skills; do
+  out="$(env FAKE_CHANGED=complete-rate:$tree bash -c 'cd "$0" && printf "y\n" | PATH="$1" TMPDIR="$2" python3 bench/bench.py --model m 2>&1' "$REPO" "$FAKE:$PATH" "$TMPD")"
+  want=$([ $tree = suites ] && echo 01 || echo 10)
+  check "a case under $tree/ changed while the complete rate ran: only its flag" \
+    '[ "$(q "$PDB" "select partial || suites_partial from benchmark_runs where id=$(last)")" = "$want" ] && [[ "$out" == *"the cases under $tree/ changed"* ]]'
+done
+git -C "$REPO" -c user.email=t@example.com -c user.name=t rm -rq suites
+git -C "$REPO" -c user.email=t@example.com -c user.name=t commit -qm "no suite"
+
 echo "skills identity and explicit offline migration"
 python3 - "$ROOT" "$WORK" <<'IDENTITY_TESTS'
 import importlib.util, os, shutil, sqlite3, subprocess, sys
@@ -650,6 +704,31 @@ assert migrate.migrate(old) == (0, missing_count, 0, 0, result_rows - first_thre
 assert bench.connect(old).execute('SELECT count(*) FROM benchmark_runs').fetchone()[0] == run_count
 print('  ok   explicit backfill preserves all original fields and scores, missing sources, and repeat migration')
 
+# A database from before suites: the three suite columns added last, NULL,
+# every existing row as it was.
+pre = work / 'pre-suites.db'
+src = sqlite3.connect(root / 'site/bench.db')
+c = sqlite3.connect(pre); src.backup(c); src.close()
+for table, column in (('benchmark_runs', 'suites_hash'), ('benchmark_runs', 'suites_partial'), ('complete_results', 'suite')):
+    c.execute(f'ALTER TABLE {table} DROP COLUMN {column}')
+c.commit()
+cols = {t: [r[1] for r in c.execute(f'PRAGMA table_info({t})')] for t in ('benchmark_runs', 'complete_results', 'follow_results', 'graders')}
+kept = {t: c.execute(f'SELECT {",".join(cs)} FROM {t} ORDER BY rowid').fetchall() for t, cs in cols.items()}
+c.close()
+try: bench.check_database(pre)
+except ValueError as e: assert 'bench/migrate.py' in str(e)
+else: raise AssertionError('a database with no suite columns must be refused')
+migrate.migrate(pre)
+c = sqlite3.connect(pre)
+assert {t: c.execute(f'SELECT {",".join(cs)} FROM {t} ORDER BY rowid').fetchall() for t, cs in cols.items()} == kept
+assert [r[1] for r in c.execute('PRAGMA table_info(benchmark_runs)')] == cols['benchmark_runs'] + ['suites_hash', 'suites_partial']
+assert [r[1] for r in c.execute('PRAGMA table_info(complete_results)')] == cols['complete_results'] + ['suite']
+assert c.execute('SELECT count(suites_hash) + count(suites_partial) FROM benchmark_runs').fetchone() == (0,)
+assert c.execute('SELECT count(suite) FROM complete_results').fetchone() == (0,)
+c.close()
+bench.check_database(pre)
+print('  ok   migrating a database from before suites adds suites_hash, suites_partial and suite, NULL, rows unchanged')
+
 # The standalone CLI runs with no evaluator/CLI installed and TMPDIR unset.
 (repo / 'bench').mkdir(); (repo / 'evaluator/eval_runner').mkdir(parents=True)
 for name in ('bench.py', 'migrate.py'): shutil.copyfile(root / 'bench' / name, repo / 'bench' / name)
@@ -658,8 +737,9 @@ for name in ('__init__.py', 'pins.py'): shutil.copyfile(root / 'evaluator/eval_r
 (repo / 'site').mkdir(exist_ok=True)
 def legacy_at(target):
     con = sqlite3.connect(target)
-    legacy = bench.SCHEMA.replace(',\n  skills_hash TEXT,\n  concurrency INTEGER', '').replace('\n  control INTEGER,', '')
-    assert 'skills_hash' not in legacy and 'control' not in legacy
+    legacy = bench.SCHEMA.replace(',\n  skills_hash TEXT,\n  concurrency INTEGER,\n  suites_hash TEXT,\n  suites_partial INTEGER', '')
+    legacy = legacy.replace('\n  control INTEGER,\n  suite TEXT,', '')
+    assert 'skills_hash' not in legacy and 'control' not in legacy and 'suite' not in legacy
     con.executescript(legacy)
     # Minimal row with a real local skills tree; all result tables stay empty.
     con.execute("INSERT INTO benchmark_runs VALUES (1,'date','claude','model','cli',?,0,'judge','model',3,10,1,1,1,1)", (base,))

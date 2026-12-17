@@ -65,18 +65,40 @@ def identity(files):
     return digest(json.dumps(files, sort_keys=True).encode())
 
 
+# A later turn's file in a suite case's turns/, named by the rule graders
+# follow, numbered from 02: a file's number is its turn's.
+TURN = re.compile(r'\d\d-[a-z0-9-]+\.md')
+
+
+def suite_of(path, repo):
+    """The suite a case's folder is in, suites/<name>/tests/evals/<case>,
+    or None for a skill's case."""
+    parts = Path(path).resolve().relative_to(Path(repo).resolve()).parts
+    return parts[1] if len(parts) == 5 and parts[0] == 'suites' else None
+
+
 def load_case(path, repo):
     path = path.resolve()
     meta = yaml.safe_load((path / 'case.yaml').read_text())
     settings, prompt = front(path / 'prompt.md')
     skill = path.parents[2]
-    plugins = [(path / p).resolve() for p in meta.get('plugins', [])] or [skill]
+    suite = suite_of(path, repo)
+    # A suite case names every skill of its set in plugins:, and has no skill
+    # of its own to stand in for an empty list.
+    plugins = [(path / p).resolve() for p in meta.get('plugins', [])] or ([] if suite else [skill])
     graders = []
     for p in sorted((path / 'graders').glob('*.md')):
         config, body = front(p)
         graders.append({'name': p.stem, 'path': str(p.relative_to(repo)),
                         'sha256': digest(p.read_bytes()), 'config': config,
                         'text': body})
+    # A suite case's later turns, after prompt.md's, each sent as it is, in
+    # order; a skill's case has none, and a turns/ folder in one is refused
+    # by check-evals.py, never read.
+    turns = []
+    if suite:
+        turns = [{'path': p, 'text': p.read_text().strip()}
+                 for p in sorted((path / 'turns').glob('*')) if p.is_file()]
     # A case whose task has an outcome without the skill: its outcome check,
     # and the prompt the complete rate sends it, the user's request in plain words.
     # It takes both: a post-check.sh alone is only claude plugin eval's own
@@ -84,18 +106,36 @@ def load_case(path, repo):
     # outside review-loop have.
     post_check = path / 'post-check.sh'
     baseline = path / 'baseline-prompt.md'
-    return {'id': f'{skill.name}/{path.name}', 'path': path, 'skill': skill,
+    return {'id': f'{skill.name}/{path.name}', 'path': path, 'skill': skill, 'suite': suite,
             'plugins': plugins, 'meta': meta, 'settings': settings,
-            'prompt': prompt, 'graders': graders, 'identity': identity(manifest(path)),
+            'prompt': prompt, 'turns': turns, 'graders': graders, 'identity': identity(manifest(path)),
             'post_check': post_check if post_check.is_file() and baseline.is_file() else None,
             'baseline_prompt': baseline.read_text().strip() if baseline.is_file() else None,
             'skills': {p.name: identity({k: v for k, v in manifest(p).items()
                                         if not k.startswith('tests/')}) for p in plugins}}
 
 
+# Where cases sit: each skill's, and each suite's, a set of skills measured
+# together.
+CASES = ('skills/*/tests/evals/*/case.yaml', 'suites/*/tests/evals/*/case.yaml')
+SOURCES = ('skills/*/tests/evals', 'suites/*/tests/evals')
+
+
+def clashes(repo):
+    """The names that are both a skill's and a suite's: a suite case's id,
+    <suite>/<case>, would read as a skill's."""
+    names = lambda d: {p.name for p in (repo / d).iterdir() if p.is_dir()} if (repo / d).is_dir() else set()
+    return sorted(names('skills') & names('suites'))
+
+
 def discover(repo, selection):
+    """The cases under `selection`, resolved against the repo: skills' and
+    suites' cases alike. A suite named as a skill is refused before any
+    selection is made."""
+    if (clash := clashes(repo)):
+        raise ValueError(f"a suite is named as a skill: {', '.join(clash)}; rename the suite")
     selected = (repo / selection).resolve()
-    cases = sorted(repo.glob('skills/*/tests/evals/*/case.yaml'))
+    cases = sorted(p for pattern in CASES for p in repo.glob(pattern))
     return [load_case(p.parent, repo) for p in cases
             if selected == p.parent or selected in p.parents]
 
