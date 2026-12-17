@@ -79,9 +79,10 @@ c = sqlite3.connect(sys.argv[1]); c.executescript(sys.argv[2]); c.commit()
 function run(id, model, { vendor = "claude", partial = 0, commit = "c".repeat(40), hash = null, cli = "2.1.314 (Claude Code)", concurrency = null } = {}) {
   return `INSERT INTO benchmark_runs VALUES (${id}, '2026-12-0${id}T00:00:00Z', '${vendor}', '${model}', '${cli}', '${commit}', ${partial}, 'claude plugin eval', 'judge', 3, 10, 100, 50, 10, 60.0, ${hash ? `'${hash}'` : "NULL"}, ${concurrency ?? "NULL"});`;
 }
-// A complete rate row: a side's, without the skill unless arm says with.
-const complete = (id, skill, c, runs, reached, errors, arm = "without", cost = [1, 0, 1, 1.0]) =>
-  `INSERT INTO complete_results VALUES (${id}, '${skill}', '${c}', '${arm}', ${runs}, ${reached}, ${errors}, ${cost.join(", ")}, ${runs - errors}, ${runs - errors});`;
+// A complete rate row: a side's, without the skill unless arm says with; a
+// control when control is 1, not one when 0, unmarked when null.
+const complete = (id, skill, c, runs, reached, errors, arm = "without", cost = [1, 0, 1, 1.0], control = null) =>
+  `INSERT INTO complete_results VALUES (${id}, '${skill}', '${c}', '${arm}', ${runs}, ${reached}, ${errors}, ${cost.join(", ")}, ${runs - errors}, ${runs - errors}, ${control ?? "NULL"});`;
 const follow = (id, skill, c, runs, passes, errors, score) =>
   `INSERT INTO follow_results VALUES (${id}, '${skill}', '${c}', ${runs}, ${passes}, ${errors}, ${score == null ? "NULL" : score}, 1, 0, 1, 1.0, ${runs - errors}, ${runs - errors});`;
 const grader = (id, skill, c, g, pos, runs, passes, weight = 1) =>
@@ -166,13 +167,15 @@ test("benchmark runs with no result tables: the runs are shown, and the missing 
 // ---- Legacy compatibility using a copy of bench.db ------------------------------------------------------
 
 // Preserve coverage of the pre-migration dashboard on a legacy copy of real rows:
-// the database without its skills_hash column, so a version is its commit. The
-// shipped, migrated database is tested separately below for merged versions.
+// the database without its skills_hash column, so a version is its commit, and
+// without complete_results' control, so no row is a control. The shipped,
+// migrated database is tested separately below for merged versions and controls.
 function legacyCopy(src) {
   const file = path.join(TMP, `legacy${++made}.db`);
   execFileSync("python3", ["-c", `import sqlite3, sys
 src = sqlite3.connect(sys.argv[1]); dst = sqlite3.connect(sys.argv[2]); src.backup(dst)
-dst.execute("ALTER TABLE benchmark_runs DROP COLUMN skills_hash"); dst.commit()
+dst.execute("ALTER TABLE benchmark_runs DROP COLUMN skills_hash")
+dst.execute("ALTER TABLE complete_results DROP COLUMN control"); dst.commit()
 src.close(); dst.close()`, src, file]);
   return file;
 }
@@ -1421,7 +1424,10 @@ test("the fonts style.css names are in site/fonts, served from there, each famil
 
 // Content identity: the actual shipped database and cross-commit fixtures.
 test("the shipped database merges identical skills across commits, retaining all executions and selecting each model's representative", () => {
-  const { completeText } = LEGACY.find((L) => L.SOURCE === STORED);
+  // All cases counts the rows that aren't controls (acceptance criterion 1).
+  const COUNTED = query(STORED, "SELECT benchmark_run_id, skill, case_name, arm, runs, reached, errors FROM complete_results WHERE control IS NOT 1")
+    .map(([id, skill, c, arm, runs, reached, errors]) => ({ id, skill, c, arm, runs, reached, errors }));
+  const completeText = (id, skill) => sidesText(COUNTED.filter((r) => r.id === Number(id) && r.skill === skill));
   const data = loadData(pyDb(STORED));
   const groups = query(STORED, "SELECT skills_hash, count(*), count(DISTINCT commit_sha) FROM benchmark_runs GROUP BY skills_hash ORDER BY max(id)");
   assert.ok(groups.some(([, , commits]) => commits > 1), "identical skills span source commits");
@@ -1439,7 +1445,7 @@ test("the shipped database merges identical skills across commits, retaining all
     const measured = renderPage(data, key, TFCR);
     const figures = cells(measured);
     for (const id of expected) {
-      assert.deepEqual(sidesOf(figures, { run: id, skill: TFCR, case: "" }), completeText(id, TFCR, ""));
+      assert.deepEqual(sidesOf(figures, { run: id, skill: TFCR, case: "" }), completeText(id, TFCR));
     }
     const runs = sectionOf(html, "runs");
     const groupRuns = data.runs.filter((r) => r.skills_hash === hash);
@@ -1505,6 +1511,200 @@ test("content groups span source commits, preserve latest-full preference and ve
       assert.ok(!textOf(zh).includes(english), english);
     assert.deepEqual(cells(zh).map(({ text, ...rest }) => rest), cells(html).map(({ text, ...rest }) => rest));
   } finally { app.setLang("en"); }
+});
+
+// ---- Controls --------------------------------------------------------------------
+
+// The committed database's skills versions, and test-first-code-review's
+// controls, as its post-check.sh files say.
+const OLDER = "sk-dcffebf5843a2f7f970f9a968cfb0313316a1fc3";
+const NEWER = "sk-f5ccaedb163ad22da8f4807e68edeeba41bb1178";
+const FAULTS = ["new-tests-never-run", "new-tests-skipped", "test-asserts-nothing", "test-passes-without-change", "test-uses-lower-case"];
+const CONTROLS = ["feature-with-tests-meets", "minutes-fix-meets", "old-test-rewritten-as-asked", "tests-in-new-file-meets", "upper-case-meets"];
+// The rows of a skill's complete rate table, in order: each row's label, the
+// All cases row's, the Controls row's, or a case's, with "+control" after a
+// control's.
+const tableRows = (place) => [...place.matchAll(/<tr class="(skill|case[^"]*)"><th scope="row">([\s\S]*?)<\/th>/g)].map((m) => {
+  const label = textOf(m[2]);
+  return m[1] === "case control" ? `${label.replace(/ control$/, "")}+control` : label;
+});
+// A copy of bench.db with complete_results' control dropped, as before the migration.
+function unmarkedCopy(src) {
+  const file = path.join(TMP, `unmarked${++made}.db`);
+  execFileSync("python3", ["-c", `import sqlite3, sys
+src = sqlite3.connect(sys.argv[1]); dst = sqlite3.connect(sys.argv[2]); src.backup(dst)
+dst.execute("ALTER TABLE complete_results DROP COLUMN control"); dst.commit()
+src.close(); dst.close()`, src, file]);
+  return file;
+}
+
+test("the shipped database: test-first-code-review's All cases, gap, summary line and card count its five fault cases alone", () => {
+  const data = loadData(pyDb(STORED));
+  // [run, with, without, gap], as issue #161's tables give them.
+  const want = {
+    [NEWER]: [[9, 74, 0, 74], [10, 56, 0, 56], [11, 60, 0, 60], [12, 96, 0, 96], [13, 100, 0, 100], [14, 88, 0, 88], [15, 86, 0, 86]],
+    [OLDER]: [[4, 92, 0, 92], [5, 100, 0, 100], [6, 86, 4, 82], [7, 58, 0, 58], [8, 82, 0, 82]],
+  };
+  const card = skillCard(data, TFCR);
+  for (const [version, rows] of Object.entries(want)) {
+    const html = renderPage(data, version, TFCR);
+    assert.deepEqual(app.blockAt(data, version).runs.map((r) => r.id), rows.map(([id]) => id));
+    for (const [id, w, wo, gap] of rows) {
+      assert.deepEqual(sidesOf(cells(html), { run: id, skill: TFCR, case: "" }), [`${w}% ▲ ${gap} pp`, `${wo}%`], `run ${id}`);
+      const slot = card.complete.slots.findIndex((s) => s.version === version);
+      const point = (series) => series.series.flatMap((l) => l.points).find((p) => p.run === id);
+      assert.equal(slot >= 0 && point(card["complete-with"]).slot, slot);
+      assert.equal(Math.round(point(card["complete-with"]).value * 100), w, `run ${id}'s card point with the skill`);
+      assert.equal(Math.round(point(card.complete).value * 100), wo, `run ${id}'s card point without it`);
+      assert.deepEqual([point(card["complete-with"]).of, point(card.complete).of], [50, 50], "over the fault cases' runs");
+    }
+    const place = placeOf(html, "complete", TFCR);
+    assert.ok(place.includes('<p class="summary">Per model · 5/5 comparable cases · 50 runs with skill, 50 without · 0 errors</p>'), version);
+  }
+});
+
+test("the shipped database: test-first-code-review's Controls row after All cases, each side's rate and false alarms, no gap; each control's own row after the fault cases", () => {
+  const data = loadData(pyDb(STORED));
+  const ROWS = Object.fromEntries(query(STORED, `SELECT benchmark_run_id, case_name, arm, runs, reached, errors FROM complete_results
+    WHERE skill = '${TFCR}' AND control = 1`).map(([id, c, arm, runs, reached, errors]) => [`${id}/${c}/${arm}`, { runs, reached, errors }]));
+  for (const version of [NEWER, OLDER]) {
+    const html = renderPage(data, version, TFCR);
+    const place = placeOf(html, "complete", TFCR);
+    assert.deepEqual(tableRows(place), ["All cases", "Controls", ...FAULTS, ...CONTROLS.map((c) => `${c}+control`)], version);
+    assert.ok(place.includes(`</tr><tr class="case controls"><th scope="row"><button type="button" class="case-toggle"`), "Controls right after All cases");
+    for (const run of app.blockAt(data, version).runs) {
+      const id = run.id;
+      // The pooled row: 2 of 50 false alarms with the skill in runs 14 and 6, none elsewhere.
+      const alarms = id === 14 || id === 6 ? 2 : 0;
+      assert.deepEqual(sidesOf(cells(html), { figure: "controls", run: id, skill: TFCR, case: "" }),
+        [`${pct(50 - alarms, 50)} ${alarms} of 50 false alarms`, "100% 0 of 50 false alarms"], `run ${id}'s Controls row`);
+      for (const c of CONTROLS) {
+        const [w, wo] = ["with", "without"].map((arm) => ROWS[`${id}/${c}/${arm}`]);
+        const text = sidesOf(cells(html), { run: id, skill: TFCR, case: c, control: 1 });
+        assert.deepEqual(text, [w, wo].map((r) => `${pct(r.reached, r.runs - r.errors)} ${r.runs - r.errors - r.reached} of ${r.runs - r.errors} false alarms`), `run ${id}, ${c}`);
+        for (const t of text) assert.doesNotMatch(t, / pp|=/, "no gap");
+      }
+    }
+    // Run 14's misses, one each in two controls.
+    if (version === NEWER) {
+      for (const c of ["tests-in-new-file-meets", "upper-case-meets"]) {
+        assert.equal(sidesOf(cells(html), { run: 14, skill: TFCR, case: c, control: 1 })[0], "90% 1 of 10 false alarms");
+      }
+    }
+    // The Controls row opens into its pooled outcome counts alone; a control's own row as a case's does.
+    const pooledId = `detail-complete-${version}-${TFCR}--controls`;
+    for (const k of ["outcome", "runs", "reached", "missed", "errored"]) assert.ok(place.includes(`id="${pooledId}-${k}" hidden>`), k);
+    for (const k of ["resources", "time", "input"]) assert.ok(!place.includes(`id="${pooledId}-${k}"`), k);
+    const runId = app.blockAt(data, version).runs[0].id;
+    assert.match(place, new RegExp(`id="${pooledId}-runs" hidden><th scope="row">Runs</th><td class="stat" data-run="${runId}" data-side="with">50</td><td class="stat" data-run="${runId}" data-side="without">50</td>`));
+    const own = `detail-complete-${version}-${TFCR}-upper-case-meets`;
+    for (const k of ["runs", "errored", "time", "input", "cache"]) assert.ok(place.includes(`id="${own}-${k}" hidden>`), k);
+    assert.match(place, new RegExp(`aria-controls="[^"]*">upper-case-meets</button><span class="chip">control</span></th>`));
+  }
+});
+
+test("the shipped database in Traditional Chinese: controls shown, and no English of its own", () => {
+  const data = loadData(pyDb(STORED));
+  app.setLang("zh-TW");
+  try {
+    for (const version of [NEWER, OLDER]) {
+      const html = renderPage(data, version, TFCR);
+      const place = placeOf(html, "complete", TFCR);
+      assert.deepEqual(tableRows(place).slice(0, 2), ["所有 case", "對照組"]);
+      assert.ok(place.includes('<span class="chip">對照</span>'));
+      assert.ok(place.includes('<p class="summary">每個模型 · 可比較的 case 5/5 · 有 skill 50\u00a0次 run、無 skill 50\u00a0次 · 出錯 0\u00a0次</p>'));
+      const run = app.blockAt(data, version).runs[0].id;
+      assert.deepEqual(sidesOf(cells(html), { figure: "controls", run, skill: TFCR, case: "" })[1], "100% 50 次中誤報 0 次", "text, its spaces made plain");
+      const words = wordsOf(html, data);
+      for (const w of ["Controls", "control", "false alarm", "All cases", "comparable", "Per model", " pp", "not measured", " errors", " runs", " of "]) {
+        assert.ok(!words.includes(w), `"${w}" left in English`);
+      }
+    }
+  } finally {
+    app.setLang("en");
+  }
+});
+
+test("the shipped database with its marks dropped: review-loop's table and the follow rate section render the same, and every card's follow series", () => {
+  const marked = loadData(pyDb(STORED));
+  const unmarked = loadData(pyDb(unmarkedCopy(STORED)));
+  assert.ok(marked.complete.some((r) => r.control === 1) && unmarked.complete.every((r) => r.control === undefined));
+  for (const version of [NEWER, OLDER]) {
+    const [a, b] = [marked, unmarked].map((d) => renderPage(d, version, "review-loop"));
+    assert.equal(placeOf(a, "complete", "review-loop"), placeOf(b, "complete", "review-loop"), version);
+    assert.equal(sectionOf(a, "follow"), sectionOf(b, "follow"), version);
+    // Unmarked, test-first-code-review's All cases counts every row, and has no Controls row.
+    const tfcr = placeOf(renderPage(unmarked, version, TFCR), "complete", TFCR);
+    assert.ok(!tfcr.includes("Controls") && !tfcr.includes('class="chip"'));
+  }
+  for (const skill of app.blockAt(marked, NEWER).skills) {
+    assert.deepEqual(skillCard(marked, skill).follow, skillCard(unmarked, skill).follow, skill);
+  }
+});
+
+test("a control side with runs that errored: the errors mark beside its false alarms, which leave them out; its errors in its Errored row", () => {
+  const H = "a".repeat(40);
+  const data = loadData(pyDb(madeDb([
+    run(1, "m", { hash: H }),
+    complete(1, "s", "fault", 10, 9, 0, "with", undefined, 0), complete(1, "s", "fault", 10, 2, 0, "without", undefined, 0),
+    complete(1, "s", "ctl", 10, 8, 1, "with", undefined, 1), complete(1, "s", "ctl", 10, 10, 0, "without", undefined, 1),
+  ].join("\n"))));
+  const html = renderPage(data, `sk-${H}`, "s");
+  assert.deepEqual(sidesOf(cells(html), { run: 1, skill: "s", case: "" }), ["90% ▲ 70 pp", "20%"], "All cases: the fault case alone, no errors mark");
+  assert.deepEqual(sidesOf(cells(html), { figure: "controls", run: 1, skill: "s", case: "" }), ["89% 1 of 9 false alarms errors", "100% 0 of 10 false alarms"]);
+  assert.deepEqual(sidesOf(cells(html), { run: 1, skill: "s", case: "ctl", control: 1 }), ["89% 1 of 9 false alarms errors", "100% 0 of 10 false alarms"]);
+  const place = placeOf(html, "complete", "s");
+  assert.ok(place.includes('<p class="summary">Per model · 1/1 comparable cases · 10 runs with skill, 10 without · 0 errors</p>'), "the summary line leaves the control's errors out");
+  const mark = '<span class="errors-mark" title="A side has runs that errored, left out of its rate">errors</span>';
+  assert.ok(place.includes(`1 of 9 false alarms${mark}</span>`));
+  for (const id of [`detail-complete-sk-${H}-s--controls`, `detail-complete-sk-${H}-s-ctl`]) {
+    assert.match(place, new RegExp(`id="${id}-errored" hidden><th scope="row">Errored</th><td class="stat" data-run="1" data-side="with">1</td><td class="stat" data-run="1" data-side="without">0</td>`), id);
+  }
+});
+
+test("a skills version whose outcome cases are all controls: not measured in All cases and the summary line, no card point there, its control rows as usual", () => {
+  const H = "a".repeat(40), J = "b".repeat(40);
+  const data = loadData(pyDb(madeDb([
+    run(1, "m", { hash: H }), run(2, "m", { hash: J }),
+    complete(1, "s", "fault", 10, 9, 0, "with", undefined, 0), complete(1, "s", "fault", 10, 2, 0, "without", undefined, 0),
+    complete(1, "s", "ctl", 10, 10, 0, "with", undefined, 1), complete(1, "s", "ctl", 10, 10, 0, "without", undefined, 1),
+    complete(2, "s", "ctl", 10, 9, 0, "with", undefined, 1), complete(2, "s", "ctl", 10, 10, 0, "without", undefined, 1),
+    follow(1, "s", "fault", 3, 3, 0, 1), follow(2, "s", "ctl", 3, 3, 0, 1),
+  ].join("\n"))));
+  const html = renderPage(data, `sk-${J}`, "s");
+  const place = placeOf(html, "complete", "s");
+  assert.deepEqual(sidesOf(cells(html), { run: 2, skill: "s", case: "" }), ["not measured", "not measured"]);
+  assert.ok(!place.includes("not run"), "the run ran: not not run");
+  assert.ok(place.includes('<p class="summary">Per model · not measured</p>'), place.match(/<p class="summary">.*?<\/p>/));
+  assert.deepEqual(tableRows(place), ["All cases", "Controls", "ctl+control"]);
+  assert.deepEqual(sidesOf(cells(html), { figure: "controls", run: 2, skill: "s", case: "" }), ["90% 1 of 10 false alarms", "100% 0 of 10 false alarms"]);
+  assert.deepEqual(sidesOf(cells(html), { run: 2, skill: "s", case: "ctl", control: 1 }), ["90% 1 of 10 false alarms", "100% 0 of 10 false alarms"]);
+  const card = skillCard(data, "s");
+  for (const k of ["complete", "complete-with"]) {
+    assert.deepEqual(card[k].slots.map((s) => s.version), [`sk-${H}`, `sk-${J}`]);
+    assert.deepEqual(card[k].series.flatMap((l) => l.points.map((p) => p.run)), [1], `${k}: run 1's point alone`);
+  }
+  assert.deepEqual(card.follow.series.flatMap((l) => l.points.map((p) => p.run)), [1, 2], "the follow rate counts controls as any case");
+  assert.match(html, /<a class="card" href="#complete-s" data-skill="s">/);
+  app.setLang("zh-TW");
+  try {
+    const zh = placeOf(renderPage(data, `sk-${J}`, "s"), "complete", "s");
+    assert.ok(zh.includes('<p class="summary">每個模型 · 未量測</p>'));
+  } finally {
+    app.setLang("en");
+  }
+});
+
+test("rows with no mark are not controls: a database whose rows are unmarked renders as one without the column", () => {
+  const H = "a".repeat(40);
+  const rows = [run(1, "m", { hash: H }), follow(1, "s", "one", 3, 3, 0, 1)];
+  const marked = loadData(pyDb(madeDb([...rows, complete(1, "s", "one", 10, 9, 0, "with"), complete(1, "s", "one", 10, 2, 0)].join("\n"))));
+  const zero = loadData(pyDb(madeDb([...rows, complete(1, "s", "one", 10, 9, 0, "with", undefined, 0), complete(1, "s", "one", 10, 2, 0, "without", undefined, 0)].join("\n"))));
+  const none = loadData(pyDb(unmarkedCopy(madeDb([...rows, complete(1, "s", "one", 10, 9, 0, "with"), complete(1, "s", "one", 10, 2, 0)].join("\n")))));
+  const page = renderPage(none, `sk-${H}`);
+  assert.equal(renderPage(marked, `sk-${H}`), page);
+  assert.equal(renderPage(zero, `sk-${H}`), page);
+  assert.ok(!page.includes("Controls"));
 });
 
 fs.rmSync(TMP, { recursive: true, force: true });

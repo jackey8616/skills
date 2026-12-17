@@ -32,6 +32,13 @@ exits 1 if any is bad. A case passes when:
     \\A, \\Z, \\z, (?P<…>), (?P=…), or an inline flag group like (?s).
     `claude plugin eval` reads them as JavaScript, which reads each as
     something else. Flags go in the grader's `flags`.
+  - an outcome case, one with a post-check.sh and a baseline-prompt.md,
+    states its kind once in its post-check.sh's opening comment, a line
+    `# a control case:`, `# a fault case:` or `# a task case:` and what the
+    check wants (docs/writing-cases.md): none, two, or a line that reads like
+    one and isn't, `# a contrl case:` say, is refused. bench/bench.py reads
+    the statement, with case_kinds() below, to keep a control out of a
+    skill's complete rate gap
 
 The allowlist, tests/evals/llm-graders.txt, has one line per `llm` grader,
 `<case>/<grader file>: <why it can't be deterministic>`; blank lines and
@@ -41,8 +48,6 @@ import re
 import sys
 from pathlib import Path
 
-import yaml
-
 SETTINGS = {"tags", "max_turns", "timeout_seconds", "allowed_tools"}
 RESERVED = {"results", "mocks", "node_modules", "files", "true", "false", "null"}
 NOT_CASES = {"results", "mocks", "benchmarks"}
@@ -51,6 +56,51 @@ COLLECTED = re.compile(r"post-check\.md|repo-state\.md|changes\.diff")
 # What only Python's re has: \A, \Z, \z (an unescaped backslash before them),
 # named groups and backreferences the Python way, and inline flag groups.
 JS_UNSAFE = re.compile(r"(?<!\\)(?:\\\\)*\\[AZz]|\(\?P[<=]|\(\?[aiLmsux]+[):]")
+# An outcome case's statement of its kind: a line of its post-check.sh's
+# opening comment. A line that reads like one, `# a <word> case` in any
+# spelling or case, and isn't one of these is a mistyped statement.
+STATEMENT = re.compile(r"# a (control|fault|task) case:(?:\s|$)")
+LOOKS_LIKE = re.compile(r"#\s*an?\s+\S*\s*case\b", re.I)
+
+
+def case_kinds(text):
+    """The kinds a post-check.sh's opening comment states, in order, and the
+    lines that read like a statement and aren't one. The opening comment is
+    its lines from the top that start with #, a #! line among them."""
+    kinds, mistyped = [], []
+    for line in text.splitlines():
+        if not line.startswith("#"):
+            break
+        m = STATEMENT.match(line)
+        if m:
+            kinds.append(m.group(1))
+        elif LOOKS_LIKE.match(line):
+            mistyped.append(line)
+    return kinds, mistyped
+
+
+def is_control(text):
+    """Whether a post-check.sh states it is a control, and nothing else: one
+    statement, `# a control case:`. A case that states no kind, or two, is not
+    a control; check-evals refuses both."""
+    kinds, mistyped = case_kinds(text)
+    return kinds == ["control"] and not mistyped
+
+
+def kind_problems(case):
+    """An outcome case's problems stating its kind; [] for a case with no
+    outcome check, or one that states it once."""
+    check = case / "post-check.sh"
+    if not (check.is_file() and (case / "baseline-prompt.md").is_file()):
+        return []
+    kinds, mistyped = case_kinds(check.read_text())
+    problems = [f"post-check.sh: a mistyped kind statement {line!r}" for line in mistyped]
+    if not kinds and not mistyped:
+        problems.append("post-check.sh states no kind: an outcome case's opening comment needs one line "
+                        "`# a control case:`, `# a fault case:` or `# a task case:` (docs/writing-cases.md)")
+    elif len(kinds) > 1:
+        problems.append(f"post-check.sh states its kind {len(kinds)} times ({', '.join(kinds)}); once is the rule")
+    return problems
 
 
 def narrow_focus(focus):
@@ -67,6 +117,7 @@ def narrow_focus(focus):
 
 
 def front(path):
+    import yaml  # here, not at the top: bench/bench.py loads this file for case_kinds() alone
     m = re.match(r"---\n(.*?)\n---\n(.*)", path.read_text(), re.S)
     return (yaml.safe_load(m.group(1)), m.group(2).strip()) if m else (None, path.read_text().strip())
 
@@ -122,6 +173,7 @@ def check(case, skill_dir, user_invoked, allowed=None):
     elif user_invoked and prompt != f"/{skill}" and not prompt.startswith(f"/{skill} "):
         problems.append(f"prompt doesn't invoke /{skill}")
 
+    import yaml
     c = yaml.safe_load((case / "case.yaml").read_text()) if (case / "case.yaml").is_file() else None
     c = c if isinstance(c, dict) else {}
     if c.get("schema_version") != "1.1":
@@ -170,6 +222,7 @@ def check(case, skill_dir, user_invoked, allowed=None):
                                 f"a trace, which focus: trace or none gives, the judge sees windowed")
         if any(JS_UNSAFE.search(p) for p in regexes(meta)):
             problems.append(f"{g.name}: a regex with syntax JavaScript lacks")
+    problems += kind_problems(case)
     return problems
 
 

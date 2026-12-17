@@ -3,7 +3,8 @@
 // the complete rate, the share of runs that reached a case's outcome, first,
 // on each of a case's two sides, with the skill and without it, and the gap
 // between them, with minus without, in percentage points, a skill's the mean
-// of its cases' over those both sides scored, with their count; then the follow
+// of its cases' over those both sides scored, with their count, its controls
+// left out; then the follow
 // rate, how well the skill's graders say its instructions were followed. A
 // rate leaves out the runs that errored. The follow rate's error count is shown
 // beside it; the complete rate's is in a case's Errored row and, summed over a
@@ -36,7 +37,22 @@
 // between them in each model's All cases row instead. A case opens into rows
 // under it, a figure per side: its outcome counts, runs, reached, missed and
 // errored; then its resources per run, time, input and output tokens, as 312.3k
-// or 1.23M, and the share of its input cached. The follow rate's case opens
+// or 1.23M, and the share of its input cached.
+//
+// A control, a complete_results row bench.py marked control = 1, is a case
+// whose right outcome needs no skill: its post-check.sh says so
+// (docs/writing-cases.md). Its rows stay out of the skill's gap, its All cases
+// row, its summary line and its card's complete rate points, and are shown
+// apart: a Controls row right after All cases, each side's rate over the
+// skill's controls pooled and its false alarms, the runs that missed a
+// control of those that didn't error, with no gap, opening into its pooled
+// outcome counts; and after the other cases, each control's own row, marked
+// control, alike, opening as a case's does. An errors mark sits beside false
+// alarms with runs that errored. A row with no mark, from a database before
+// the column or a run whose skills tree wasn't there to read, is not a
+// control. A run whose rows of a skill are all controls ran it: its All cases
+// row and summary line say not measured, not not run. The follow rate counts
+// controls as any case. The follow rate's case opens
 // into each grader's passes, its description a dialog away, then its tokens and
 // time per run, cached and in all, in Ktokens and Mtokens.
 //
@@ -132,6 +148,12 @@ function completeFigure(rs) {
   const errors = rs.reduce((n, r) => n + r.errors, 0);
   return { reached, runs, errors, rate: runs - errors > 0 ? reached / (runs - errors) : null };
 }
+
+// A complete_results row of a control, marked so by bench.py or migrate.py;
+// one with no mark is not one.
+const isControl = (r) => r.control === 1;
+const counted = (rs) => rs.filter((r) => !isControl(r));
+const controlsOf = (rs) => rs.filter(isControl);
 
 // A complete rate case's two sides, the arm of its rows, in the order the page
 // shows them. A row with no arm, from a database recorded before the sides,
@@ -276,16 +298,19 @@ function cardSeries(runs, resultRows, skill, figure) {
   return { slots, series };
 }
 
-// A skill's charts, the complete rate first, without the skill then with it;
-// complete is null for a skill no run measured with an outcome check, and
-// "complete-with" for one no run measured with the skill.
+// A skill's charts, the complete rate first, without the skill then with it,
+// each over its cases that aren't controls; complete is null for a skill no
+// run measured with an outcome check but its controls, and "complete-with"
+// for one no run measured with the skill. A run whose rows of the skill are
+// all controls has no point.
 function skillCard(data, skill) {
-  const mine = data.complete.filter((r) => r.skill === skill);
+  const rows = counted(data.complete);
+  const mine = rows.filter((r) => r.skill === skill);
   const hasWith = sideRows(mine, "with").length > 0;
   return {
     skill,
-    complete: mine.length ? cardSeries(data.runs, sideRows(data.complete, "without"), skill, completeFigure) : null,
-    "complete-with": hasWith ? cardSeries(data.runs, sideRows(data.complete, "with"), skill, completeFigure) : null,
+    complete: mine.length ? cardSeries(data.runs, sideRows(rows, "without"), skill, completeFigure) : null,
+    "complete-with": hasWith ? cardSeries(data.runs, sideRows(rows, "with"), skill, completeFigure) : null,
     follow: cardSeries(data.runs, data.follow, skill, followFigure),
   };
 }
@@ -391,15 +416,17 @@ function summaryFigures(rs) {
 // The summary line under a skill's complete rate heading, and the figures it
 // leaves to each run's All cases row: a figure every run shown with rows of
 // the skill shares is in the line, after "Per model"; one that differs between
-// them is in each run's cells instead, own's flag for it set. line is "" when
-// no figure is shared, or none is measured.
-function skillSummary(runs, rs) {
+// them is in each run's cells instead, own's flag for it set. rs are the
+// skill's rows that aren't controls; ran, whether the runs have any row of
+// it, controls included. line is "" when no figure is shared, or none is
+// measured, and says not measured when the runs ran the skill's controls alone.
+function skillSummary(runs, rs, ran = false) {
   const figs = runs.map((run) => rs.filter((r) => r.benchmark_run_id === run.id)).filter((m) => m.length).map(summaryFigures);
   const same = (k) => figs.every((f) => f[k] === figs[0][k]);
   const own = { comparable: !same("comparable"), with: !same("with"), without: !same("without"), errors: !same("errors") };
   const f = figs[0];
   const parts = [];
-  if (!f) return { line: "", own };
+  if (!f) return { line: ran ? [t("summary.perModel"), t("notMeasured")].join(" · ") : "", own };
   if (!own.comparable && f.comparable != null) parts.push(t("summary.comparable", f.shared, f.cases));
   const w = !own.with && f.with != null;
   const wo = !own.without && f.without != null;
@@ -416,9 +443,11 @@ function skillSummary(runs, rs) {
 // skillSummary): over how many of its cases the gap is, each side's runs and
 // its errors, each in the cell of the side it counts. A run without the case,
 // or the skill, has one cell across both, not run; a side it has no row of is
-// not measured, and the gap with it.
-function completeCells(run, skill, caseName, rs, own = null) {
+// not measured, and the gap with it. ran: the run has rows of the skill, its
+// controls, that rs leaves out: with none in rs, each side is not measured.
+function completeCells(run, skill, caseName, rs, own = null, ran = false) {
   const a = (side) => attrs({ figure: "complete", run: run.id, skill, case: caseName, ...(side ? { side } : {}) });
+  if (!rs.length && ran) return SIDES.map((arm) => `<td class="fig none"${a(arm)}><span class="rate">${t("notMeasured")}</span></td>`).join("");
   if (!rs.length) return `<td class="fig none"${a(null)} colspan="${SIDES.length}">${t("notRun")}</td>`;
   const sub = (text) => `<span class="sub">${text}</span>`;
   const g = gapFigure(rs);
@@ -435,6 +464,38 @@ function completeCells(run, skill, caseName, rs, own = null) {
     }
     return `<td class="fig"${a(arm)}>${body}</td>`;
   }).join("");
+}
+
+// A run's two cells of a control, or of a skill's controls pooled
+// (caseName "", figure controls), Skill then No skill: each side's rate, the
+// Skill side's in bold, and under it its false alarms, the runs that missed of
+// those that didn't error, with the errors mark beside them when a run
+// errored; no gap. Not run and not measured as completeCells has them.
+function controlCells(run, skill, caseName, rs) {
+  const a = (side) => attrs({ figure: caseName ? "complete" : "controls", run: run.id, skill, case: caseName,
+    ...(caseName ? { control: 1 } : {}), ...(side ? { side } : {}) });
+  if (!rs.length) return `<td class="fig none"${a(null)} colspan="${SIDES.length}">${t("notRun")}</td>`;
+  return SIDES.map((arm) => {
+    const mine = sideRows(rs, arm);
+    if (!mine.length) return `<td class="fig none"${a(arm)}><span class="rate">${t("notMeasured")}</span></td>`;
+    const f = completeFigure(mine);
+    const rate = arm === "with" ? `<b class="rate">${pct(f.rate)}</b>` : `<span class="rate">${pct(f.rate)}</span>`;
+    const alarms = `<span class="sub false-alarms">${t("control.falseAlarms", f.runs - f.errors - f.reached, f.runs - f.errors)}${f.errors ? errorsMark() : ""}</span>`;
+    return `<td class="fig"${a(arm)}>${rate}${alarms}</td>`;
+  }).join("");
+}
+
+// A run's rows of a skill's controls, pooled: a row per side, its runs,
+// reached and errors summed over the controls, for the Controls row's detail.
+function pooledControls(rs) {
+  const out = new Map();
+  for (const r of rs) {
+    const key = `${r.benchmark_run_id}\u0000${armOf(r)}`;
+    if (!out.has(key)) out.set(key, { benchmark_run_id: r.benchmark_run_id, arm: armOf(r), runs: 0, reached: 0, errors: 0 });
+    const p = out.get(key);
+    p.runs += r.runs; p.reached += r.reached; p.errors += r.errors;
+  }
+  return [...out.values()];
 }
 
 function followCell(run, skill, caseName, rs) {
@@ -501,8 +562,9 @@ function followStatRows(runs, rs, id) {
 // run, time, input and output tokens, and the share of its input that was
 // cached. A per-run figure that fewer runs reported than ran says over how
 // many. A run without the case has one cell across both columns, not run; a
-// side it has no row of, not measured.
-function completeStatRows(runs, rs, id) {
+// side it has no row of, not measured. outcomeOnly: the outcome counts alone,
+// as the Controls row's pooled rows have.
+function completeStatRows(runs, rs, id, outcomeOnly = false) {
   const group = (suffix, label) =>
     `<tr class="detail group-row" id="${id}-${suffix}" hidden><th colspan="${1 + SIDES.length * runs.length}">${label}</th></tr>`;
   const row = (suffix, label, cell, cls = "") => {
@@ -522,12 +584,16 @@ function completeStatRows(runs, rs, id) {
     const v = perRunOf(r[k], r.usage_runs);
     return tokensShort(v == null ? null : Math.round(v)) + over(r.usage_runs, r.runs);
   };
-  return [
+  const outcome = [
     group("outcome", t("stat.outcomeCounts")),
     row("runs", t("stat.runs"), (r) => num(r.runs)),
     row("reached", t("stat.reached"), (r) => num(r.reached)),
     row("missed", t("stat.missed"), (r) => num(r.runs - r.reached - r.errors)),
-    row("errored", t("stat.errored"), (r) => num(r.errors)),
+    row("errored", t("stat.errored"), (r) => num(r.errors), outcomeOnly ? " end-row" : ""),
+  ];
+  if (outcomeOnly) return outcome;
+  return [
+    ...outcome,
     group("resources", t("stat.resources")),
     row("time", t("stat.time"), (r) => duration(perRunOf(r.duration_seconds, r.timed_runs)) + over(r.timed_runs, r.runs)),
     row("input", t("stat.inputTokens"), tok("input_tokens")),
@@ -569,11 +635,13 @@ function graderRows(runs, graders, skill, caseName, id) {
 
 // A case's row, its name the button that shows or hides its detail rows,
 // which follow it in the same table. Their ids name the block's skills version: the
-// same case may appear at every skills version.
-function caseRow(c, cells, rows) {
+// same case may appear at every skills version. label is the button's HTML,
+// the case's name unless given; after is what follows the button, a
+// control's chip; cls the row's class.
+function caseRow(c, cells, rows, { label = esc(c), after = "", cls = "case" } = {}) {
   const ids = rows.map((r) => r.match(/ id="([^"]+)"/)[1]).join(" ");
-  return `<tr class="case"><th scope="row"><button type="button" class="case-toggle" aria-expanded="false" aria-controls="${ids}">` +
-    `${esc(c)}</button></th>${cells}</tr>${rows.join("")}`;
+  return `<tr class="${cls}"><th scope="row"><button type="button" class="case-toggle" aria-expanded="false" aria-controls="${ids}">` +
+    `${label}</button>${after}</th>${cells}</tr>${rows.join("")}`;
 }
 const detailId = (kind, block, skill, c) => `detail-${kind}-${slug(block.version)}-${slug(skill)}-${slug(c)}`;
 
@@ -595,7 +663,10 @@ function notShownText(kind) {
 
 // A skill's place in a rate section: its heading, the skill's name, the day its
 // runs started and, for the complete rate, the summary line under them; then
-// its table: All cases, then each case and its detail. With no figures of the
+// its table: All cases, then each case and its detail. In the complete rate,
+// All cases and the summary line count the cases that aren't controls; a
+// skill with controls among the runs shown has a Controls row after All
+// cases, and its controls' own rows after its other cases. With no figures of the
 // skill among the runs shown, as a skill with no outcome check has in the
 // complete rate, the note that says so in place of the table. The heading
 // carries the id the skill's card links to. The section shows one skill at a
@@ -604,8 +675,11 @@ function notShownText(kind) {
 function skillBlock(kind, skill, block, data, shown) {
   const runs = block.runs;
   const rs = (kind === "complete" ? data.complete : data.follow).filter((r) => r.skill === skill && runs.some((run) => run.id === r.benchmark_run_id));
-  const mineOf = (run, c) => rs.filter((r) => r.benchmark_run_id === run.id && (c === "" || r.case_name === c));
-  const summary = kind === "complete" ? skillSummary(runs, rs) : { line: "", own: null };
+  const mineOf = (run, c, from = rs) => from.filter((r) => r.benchmark_run_id === run.id && (c === "" || r.case_name === c));
+  // The complete rate's rows apart: those its figures count, and its controls.
+  const measured = kind === "complete" ? counted(rs) : rs;
+  const controls = kind === "complete" ? controlsOf(rs) : [];
+  const summary = kind === "complete" ? skillSummary(runs, measured, rs.length > 0) : { line: "", own: null };
   const date = daysOf(runs);
   const head = `<div class="skill-head"><h3 id="${kind}-${slug(skill)}"><span class="name">${esc(skill)}</span>` +
     `${date ? ` <span class="date">${date}</span>` : ""}</h3>${summary.line ? `<p class="summary">${summary.line}</p>` : ""}</div>`;
@@ -613,16 +687,31 @@ function skillBlock(kind, skill, block, data, shown) {
   if (!rs.length) body = `<p class="note">${notShownText(kind)}</p>`;
   else {
     const cellsOf = (c, own = null) => runs.map((run) => (kind === "complete"
-      ? completeCells(run, skill, c, mineOf(run, c), own) : followCell(run, skill, c, mineOf(run, c)))).join("");
+      ? completeCells(run, skill, c, mineOf(run, c, measured), own, c === "" && mineOf(run, c).length > 0)
+      : followCell(run, skill, c, mineOf(run, c)))).join("");
     const all = `<tr class="skill"><th scope="row">${t("table.allCases")}</th>${cellsOf("", summary.own)}</tr>`;
-    const cases = casesOf(rs, skill).map((c) => {
+    const cases = casesOf(measured, skill).map((c) => {
       const id = detailId(kind, block, skill, c);
-      const caseRs = rs.filter((r) => r.case_name === c);
+      const caseRs = measured.filter((r) => r.case_name === c);
       const rows = kind === "complete" ? completeStatRows(runs, caseRs, id)
         : [...graderRows(runs, data.graders, skill, c, id), ...followStatRows(runs, caseRs, id)];
       return caseRow(c, cellsOf(c), rows);
     });
-    body = rateTable(kind, runs, `<tbody data-skill="${esc(skill)}">${all}${cases.join("")}</tbody>`);
+    let pooled = "";
+    if (controls.length) {
+      // A case name never starts with -, so this id is no case's.
+      const id = `${detailId(kind, block, skill, "")}-controls`;
+      const cells = runs.map((run) => controlCells(run, skill, "", mineOf(run, "", controls))).join("");
+      pooled = caseRow("", cells, completeStatRows(runs, pooledControls(controls), id, true),
+        { label: t("table.controls"), cls: "case controls" });
+    }
+    const own = casesOf(controls, skill).map((c) => {
+      const id = detailId(kind, block, skill, c);
+      const caseRs = controls.filter((r) => r.case_name === c);
+      const cells = runs.map((run) => controlCells(run, skill, c, mineOf(run, c, controls))).join("");
+      return caseRow(c, cells, completeStatRows(runs, caseRs, id), { after: chip(t("chip.control")), cls: "case control" });
+    });
+    body = rateTable(kind, runs, `<tbody data-skill="${esc(skill)}">${all}${pooled}${cases.join("")}${own.join("")}</tbody>`);
   }
   return `<div class="skill-block" data-skill="${esc(skill)}"${skill === shown ? "" : " hidden"}>${head}${body}</div>`;
 }
@@ -745,7 +834,7 @@ function cardsSection(data, block) {
   const cards = skills.map((skill) => {
     const card = skillCard(data, skill);
     const layers = RATES.filter((r) => card[r.rate]).map((r) => ({ ...r, series: card[r.rate] }));
-    const target = card.complete ? `complete-${slug(skill)}` : `follow-${slug(skill)}`;
+    const target = data.complete.some((r) => r.skill === skill) ? `complete-${slug(skill)}` : `follow-${slug(skill)}`;
     return `<a class="card" href="#${target}" data-skill="${esc(skill)}"><div class="name">${esc(skill)}</div>${chartSvg(layers, colors)}</a>`;
   }).join("");
   return `<section id="skills"><h2>${t("skills.title")}</h2><p class="note">${t("skills.note")}</p>${cardKey(data, colors)}<div class="cards">${cards}</div></section>`;
