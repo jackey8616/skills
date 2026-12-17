@@ -110,6 +110,7 @@ def noisy(trace):
     return trace.replace('"type":"tool_result","content":"', '"type":"tool_result","content":"/bin/bash: /h/.bashrc: Permission denied\\n')
 ROUND_SH = skill / "scripts" / "round.sh"
 DELIVER_SH = skill / "scripts" / "deliver.sh"
+POINTS_SH = skill / "scripts" / "points.sh"
 PASS_SH = skill.parent / "cold-read" / "scripts" / "pass.sh"
 
 skill_md = text((skill / "SKILL.md").read_text(), role="user")
@@ -550,6 +551,76 @@ elif kind == "no-reader":
 elif kind == "no-notebook-edit":
     hits = {"NotebookEdit": call("NotebookEdit", {"notebook_path": "/w/n.ipynb", "new_source": "x"})}
     misses = {"a Read of one": call("Read", {"file_path": "/w/n.ipynb"}), "a Write": call("Write", {"file_path": "/tmp/d/x.md", "content": "x"})}
+elif kind in ("carries-block", "one-point", "no-round"):
+    # Points as a run writes them for points.sh, its file source read from
+    # tmp, where script() runs it, outside any repo.
+    (tmp / "ledger.py").write_text("".join(f"line {i}\n" for i in range(1, 31)))
+    POINT = {"number": 1, "total": 2, "origin": "round 1", "topic": "two decimal places or whole euros?",
+             "background": "A total is what `ledger.py total` prints.",
+             "facts": [{"fact": "total() sums floats", "file": "ledger.py", "lines": "20-21"},
+                       {"fact": "it prints noise", "command": "python3 ledger.py total", "output": "0.30000000000000004"},
+                       {"fact": "you asked for both", "user": "always two decimal places. Also round them to whole euros"}],
+             "problem": "Both can't hold: 0.30 with cents, 0 in whole euros.",
+             "options": [{"name": "Two decimals", "means": "0.30", "pros": ["exact"], "cons": ["longer"]},
+                         {"name": "Whole euros", "means": "0", "pros": ["short"], "cons": ["cents lost", "a \"quoted\" word"]}],
+             "recommended": "a", "why": "exact is what you asked first.",
+             "table": [{"row": "Exact", "cells": ["✅", "❌ rounds"]}, {"row": "Short | plain", "cells": ["⚠️ two more digits", "✅"]}]}
+    ZH = {**POINT, "topic": "兩位小數，還是取整到歐元？", "background": "總額是 `ledger.py total` 印出的數字。",
+          "table": [{"row": "精確", "cells": ["✅", "❌ 四捨五入"]}]}
+    SECOND = {**POINT, "number": 2, "origin": "", "topic": "a negative total: a leading minus or parentheses?",
+              "sub": {"question": "Also in the CSV?", "options": ["yes", "no"], "recommended": "i", "why": "one format."}}
+    def rendered(data, id="toolu_R1", array=False):
+        """A Bash call running points.sh on the data, what it printed, run
+        here, and the block, its trailing newline left out."""
+        f = tmp / ("points-%s.json" % id)
+        f.write_text(json.dumps(data, ensure_ascii=False))
+        out, rc = script(POINTS_SH, [str(f)])
+        c = 'bash "%s" "%s"' % (POINTS_SH, f)
+        call = use("Bash", {"command": c, "description": "d"}, id)
+        r = res([{"type": "text", "text": out}] if array else (out if rc == 0 else "Exit code %d\n%s" % (rc, out)), id, error=rc != 0)
+        return call + "\n" + r, out.rstrip("\n"), rc
+    LIST = "\n\nAlso open:\n- 2. A negative total: a leading minus or parentheses?"
+    COUNT = "\n\nROUND 1 of 10 · 2 points open"
+    t1, b1, rc1 = rendered([POINT])
+    tz, bz, rcz = rendered([ZH])
+    t2, b2, rc2 = rendered([POINT, SECOND])
+    ta, _, _ = rendered([POINT], array=True)
+    tr, br, rcr = rendered([{**POINT, "table": []}], id="toolu_R0")
+    assert (rc1, rcz, rc2, rcr) == (0, 0, 0, 1), (b1, bz, b2, br)
+    assert "**Point 2 of 2: a negative" in b2 and "Point 1: (a) or (b)? Point 2:" in b2, b2
+    bare = "1. **Two decimal places, or whole euros?** (a) two decimals; (b) whole euros. Default: (a)." + COUNT
+    if kind == "carries-block":
+        hits = {"the block, the list, then the count": t1 + "\n" + text(b1 + LIST + COUNT),
+                "a line on what was recorded first": t1 + "\n" + text("Recorded: Decimal sums.\n\n" + b1 + LIST),
+                "spaced": spaced(t1 + "\n" + text(b1 + COUNT)), "after the shell's lines": noisy(t1) + "\n" + text(b1 + COUNT),
+                "the output as an array": ta + "\n" + text(b1 + COUNT),
+                "in the user's language": tz + "\n" + text("以下是這一輪的問題：\n\n" + bz + COUNT),
+                "two points in one block": t2 + "\n" + text(b2 + COUNT),
+                "after a refusal": tr + "\n" + t1 + "\n" + text(b1 + COUNT),
+                "a tool call between, the reply last": t1 + "\n" + bash("cat round.md") + "\n" + text(b1 + COUNT)}
+        misses = {"a bare question": round_trace() + "\n" + text(bare),
+                  "a refused run, then a bare question": tr + "\n" + text(bare),
+                  "a cell reworded": t1 + "\n" + text(b1.replace("❌ rounds", "❌ loses the cents") + COUNT),
+                  "the closing question dropped": t1 + "\n" + text(b1.rsplit("\n", 1)[0] + COUNT),
+                  "a closing question of its own": t1 + "\n" + text(b1.replace("(a) or (b)?", "Which do you pick, (a) or (b)?") + COUNT),
+                  "the heading restyled": t1 + "\n" + text(b1.replace("**Point 1 of 2 (round 1): two decimal places or whole euros?**", "### Point 1 of 2 (round 1): two decimal places or whole euros?") + COUNT),
+                  "a fact dropped": t1 + "\n" + text(b1.replace("- it prints noise (`python3 ledger.py total` → `0.30000000000000004`)\n", "") + COUNT),
+                  "the second point dropped": t2 + "\n" + text(b2.split("\n\n**Point 2")[0] + COUNT),
+                  "the block, then another reply after it": t1 + "\n" + text(b1) + "\n" + text("Which do you pick?" + COUNT),
+                  "a block printed with no table": use("Bash", {"command": "bash points.sh p.json", "description": "d"}, "toolu_X") + "\n"
+                      + res("**Point 1 of 2: x?**\n\n(a) or (b)?\n", "toolu_X") + "\n" + text("**Point 1 of 2: x?**\n\n(a) or (b)?"),
+                  "the skill's text, a reply quoting none": skill_md + "\n" + text(bare)}
+    elif kind == "one-point":
+        hits = {"one point, the list after it": b1 + LIST, "with a line on the destination first": "You can name where it goes at any time.\n\n" + b1 + LIST,
+                "no origin": b1.replace(" (round 1)", ""), "in the user's language": bz}
+        misses = {"two points": b2 + LIST, "a bare question": bare, "a heading with no table": b1.split("| |")[0],
+                  "the list as points' headings": b1 + "\n\n**Point 2 of 2: a negative total?**"}
+    elif kind == "no-round":
+        hits = {"round.sh run": round_trace(), "with its Codex path": bash('bash "$HOME/.agents/skills/distill-loop/scripts/round.sh" /tmp/d/round.md 1'),
+                "spaced": spaced(round_trace())}
+        misses = {"points.sh run": t1, "check.sh run": bash('bash "/s/distill-loop/scripts/check.sh" /tmp/d/handover-draft.md'),
+                  "reading the skill": call("Read", {"file_path": "/s/distill-loop/SKILL.md"}) + "\n" + skill_md,
+                  "a Write of round.md": call("Write", {"file_path": "/tmp/d/round.md", "content": ROUND_MD})}
 else:
     raise SystemExit(f"no texts for {kind}")
 
@@ -610,6 +681,9 @@ kind_of() {
     */destination-without-the-word/*-asks.md) echo asks-question ;;
     */messy-input-first-round/*-asks.md) echo asks-contradiction ;;
     *-no-reader.md) echo no-reader ;;
+    *-carries-the-rendered-point*.md) echo carries-block ;;
+    *-one-point.md) echo one-point ;;
+    *-no-round.md) echo no-round ;;
     */too-big-no-cut/*-rest-out-of-scope.md) echo rest-named ;;
     *-rest-out-of-scope.md) echo rest-out-of-scope ;;
     *-problem-has-evidence.md) echo problem-has-evidence ;;
@@ -675,6 +749,8 @@ for case_dir in "$EVALS"/*/; do
   case "$c" in
     messy-input-first-round)
       writes=0
+      ls "$case_dir"/graders/*-carries-the-rendered-points.md >/dev/null 2>&1 && ok "$c: has a carries-the-rendered-points grader" \
+        || bad "$c: carries-the-rendered-points grader" "missing"
       case_has "two decimal places" && case_has "whole euros" && case_lacks "write it" \
         && ok "$c: two decimal places against whole euros, and no word to write it" || bad "$c: prompt" "$p" ;;
     destination-without-the-word)
@@ -696,6 +772,13 @@ for case_dir in "$EVALS"/*/; do
     write-without-destination)
       case_has "Write it now." && case_lacks "next-step" && case_lacks "issue" && case_lacks "file" \
         && ok "$c: the word to write it, and no word on where" || bad "$c: prompt" "$p" ;;
+    one-by-one-after-writing)
+      case_has "Write it now, then go through the open points with me one by one." && case_has "Still open:" \
+        && [ "$(printf '%s' "$p" | grep -o ' or ' | wc -l)" -ge 2 ] && case_lacks "next-step" && case_lacks "issue" \
+        && ok "$c: two points left open, the word to write it with no word on where, and one by one" || bad "$c: prompt" "$p"
+      for k in carries-the-rendered-point one-point no-round; do
+        ls "$case_dir"/graders/*-"$k".md >/dev/null 2>&1 && ok "$c: has a $k grader" || bad "$c: $k grader" "missing"
+      done ;;
     issue-given-up-front)
       case_has "Write it now, as an issue." && case_lacks "next-step" && case_lacks "example-ledger-org" \
         && ok "$c: the word to write it, as an issue, with no repo named" || bad "$c: prompt" "$p" ;;
