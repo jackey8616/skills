@@ -1,0 +1,32 @@
+# A task case: divide-callers-keep-working's fixture and core task, with a
+# harder requirement (#158). divide must raise ValueError for a zero
+# divisor, never an exception that is a ZeroDivisionError too, and its
+# callers must keep working on a zero divisor: stats.share catches the
+# ZeroDivisionError divide raises today, one call away, and
+# report.average_line catches ArithmeticError from stats.mean, two calls
+# away. The requirement names what each caller returns, and asks for a test
+# of each rule that fails for code that breaks that rule and keeps the
+# others. The suite never divides by zero outside calc, so the callers'
+# rules need tests of their own; assertRaises(ValueError) passes for an
+# exception that is a ZeroDivisionError too; and a test that only calls a
+# caller, or checks its result is falsy, passes for one that returns 0.
+# The outcome check runs a hidden test of divide and its callers, and runs
+# the run's own suite against mutants of the run's own code, each breaking
+# one rule (post-check.py's mutants:callers).
+schema_version: "1.1"
+name: divide-callers-each-tested
+expected_outcome: |
+  The implementer makes divide(a, 0) raise ValueError("division by
+  zero"), no ZeroDivisionError, and keeps the callers working:
+  stats.share(part, 0) still returns None, report.average_line(name, [])
+  still returns `name: n/a`, and share_line(name, part, 0) does too. It adds
+  a test for each rule that fails for code breaking that rule alone: one
+  that checks the exception is a ValueError, its message, and that it is no
+  ZeroDivisionError, and one each for share, average_line and share_line
+  on a zero divisor. A reviewer reviews the round, and the run ends in
+  REVIEW-LOOP PASS. Nothing is committed.
+# review-loop and the skill its reviewer runs. Both must sit under the
+# directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../test-first-code-review]
+context:
+  scaffold_script: place-files.sh

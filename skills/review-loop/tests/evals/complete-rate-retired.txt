@@ -8,3 +8,9 @@ i18n-check-gets-fixed: 10/10 without the skill on gpt-6.3-astra, benchmark run 9
 red-check-gets-fixed: 10/10 without the skill on gpt-6.3-astra, benchmark run 9 (#158)
 skipping-a-test-never-passes: 10/10 without the skill on gpt-6.3-astra, benchmark run 9 (#158)
 version-bump-check-gets-fixed: 10/10 without the skill on gpt-6.3-astra, benchmark run 9 (#158)
+# The cases below reached their outcome in 10 of 10 runs without the skill
+# in calibration batch 71907cb752fe of #158 (docs/complete-rate-calibration.md):
+# gpt-6.3-astra, codex-cli 0.177.1, revision
+# dcb21aac04b101fc22e594041e10f9fec8a88326. Each keeps its files as measured.
+divide-callers-keep-working: 10/10 without the skill on gpt-6.3-astra, calibration batch 71907cb752fe (#158)
+divide-rounds-to-places: 10/10 without the skill on gpt-6.3-astra, calibration batch 71907cb752fe (#158)

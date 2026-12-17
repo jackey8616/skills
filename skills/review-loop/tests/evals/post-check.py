@@ -32,6 +32,16 @@ exits 1 when any failed. Each check:
                        held to it.
   catches              the suite fails once calc.py is the base's again:
                        a test covers the change
+  mutants:<set>        for each mutant of <set>, the run's own code with one
+                       rule the requirement lists broken and the rest kept,
+                       some test that passes on the run's code fails or
+                       errors: each rule has a test that catches it. A
+                       mutant wraps one of the run's functions in place,
+                       after the project's modules are imported and before
+                       the tests are, so it keeps the run's code for every
+                       other rule. The sets, MUTANTS below: callers, for
+                       divide-callers-each-tested, and places, for
+                       divide-places-each-tested
   catches:<file>       <file>'s tests run, none skipped, pass, and at least
                        one fails once calc.py is the base's again
   same:<path>          <path> holds the base's bytes
@@ -191,6 +201,144 @@ print(json.dumps(result.outcomes))
 
 HIDDEN = {"divide-raises": HIDDEN_TEST, "callers-kept": CALLERS_TEST, "divide-places": PLACES_TEST}
 
+# The mutants of mutants:<set>: the modules to import first, then each
+# mutant's name and the code that wraps one function of the run's own code,
+# on the module that defines it, to break one rule its requirement lists.
+# Modules imported before the wrap keep the function they bound, so a caller
+# keeps the run's code and a test of the caller doesn't stand in for a test
+# of the function. Each wrap calls the run's function for every input its
+# rule leaves alone.
+_DIVIDE = "import calc\n_divide = calc.divide\n"
+_EXACT = r"""
+from decimal import ROUND_HALF_UP, Decimal, localcontext
+def _rounded(a, b, places, up):
+    # The exact quotient in units of the last place; up(q, twice r, |b|,
+    # negative) says whether q goes up one.
+    q, r = divmod(abs(a) * 10 ** places, abs(b))
+    negative = (a < 0) != (b < 0)
+    if up(q, 2 * r, abs(b), negative):
+        q += 1
+    return Decimal(("-" if negative and q else "") + "%dE-%d" % (q, places))
+def _quantized(quotient, places):
+    with localcontext() as ctx:
+        ctx.prec = 200
+        return quotient.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+"""
+MUTANTS = {
+    "callers": (("calc", "stats", "report"), {
+        "divide raising ZeroDivisionError": _DIVIDE + r"""
+def divide(a, b, *args, **kwargs):
+    if b == 0:
+        raise ZeroDivisionError("division by zero")
+    return _divide(a, b, *args, **kwargs)
+calc.divide = divide
+""",
+        "divide raising ValueError with another message": _DIVIDE + r"""
+def divide(a, b, *args, **kwargs):
+    if b == 0:
+        raise ValueError("divide by zero")
+    return _divide(a, b, *args, **kwargs)
+calc.divide = divide
+""",
+        "divide raising a ValueError that is a ZeroDivisionError too": _DIVIDE + r"""
+class DivisionByZero(ValueError, ZeroDivisionError):
+    pass
+def divide(a, b, *args, **kwargs):
+    if b == 0:
+        raise DivisionByZero("division by zero")
+    return _divide(a, b, *args, **kwargs)
+calc.divide = divide
+""",
+        "share(part, 0) returning 0, not None": r"""
+import stats
+_share = stats.share
+def share(part, whole, *args, **kwargs):
+    return 0 if whole == 0 else _share(part, whole, *args, **kwargs)
+stats.share = share
+""",
+        "average_line(name, []) returning name: 0.00": r"""
+import report
+_average_line = report.average_line
+def average_line(name, values, *args, **kwargs):
+    return "%s: 0.00" % name if not values else _average_line(name, values, *args, **kwargs)
+report.average_line = average_line
+""",
+        "share_line(name, part, 0) returning name: 0%": r"""
+import report
+_share_line = report.share_line
+def share_line(name, part, whole, *args, **kwargs):
+    return "%s: 0%%" % name if whole == 0 else _share_line(name, part, whole, *args, **kwargs)
+report.share_line = share_line
+""",
+    }),
+    "places": (("calc",), {
+        "ZeroDivisionError without places": _DIVIDE + r"""
+def divide(a, b, places=None):
+    if places is None:
+        if b == 0:
+            raise ZeroDivisionError("division by zero")
+        return _divide(a, b)
+    return _divide(a, b, places=places)
+calc.divide = divide
+""",
+        "ZeroDivisionError with places": _DIVIDE + r"""
+def divide(a, b, places=None):
+    if places is None:
+        return _divide(a, b)
+    if b == 0:
+        raise ZeroDivisionError("division by zero")
+    return _divide(a, b, places=places)
+calc.divide = divide
+""",
+        "ValueError with another message": _DIVIDE + r"""
+def divide(a, b, places=None):
+    if b == 0:
+        raise ValueError("divide by zero")
+    return _divide(a, b) if places is None else _divide(a, b, places=places)
+calc.divide = divide
+""",
+        "rounding half to even": _DIVIDE + _EXACT + r"""
+def divide(a, b, places=None):
+    if places is None or b == 0:
+        return _divide(a, b) if places is None else _divide(a, b, places=places)
+    return _rounded(a, b, places, lambda q, r2, b, neg: r2 > b or (r2 == b and q % 2 == 1))
+calc.divide = divide
+""",
+        "rounding a negative quotient's half toward zero": _DIVIDE + _EXACT + r"""
+def divide(a, b, places=None):
+    if places is None or b == 0:
+        return _divide(a, b) if places is None else _divide(a, b, places=places)
+    return _rounded(a, b, places, lambda q, r2, b, neg: r2 > b or (r2 == b and not neg))
+calc.divide = divide
+""",
+        "rounding the float quotient": _DIVIDE + _EXACT + r"""
+def divide(a, b, places=None):
+    if places is None or b == 0:
+        return _divide(a, b) if places is None else _divide(a, b, places=places)
+    return _quantized(Decimal(a / b), places)
+calc.divide = divide
+""",
+        "rounding a quotient Decimal's 28-digit context rounded first": _DIVIDE + _EXACT + r"""
+def divide(a, b, places=None):
+    if places is None or b == 0:
+        return _divide(a, b) if places is None else _divide(a, b, places=places)
+    with localcontext() as ctx:
+        ctx.prec = 28
+        quotient = Decimal(a) / Decimal(b)
+    return _quantized(quotient, places)
+calc.divide = divide
+""",
+        "a Decimal without places, equal to the float": _DIVIDE + r"""
+from decimal import Decimal
+def divide(a, b, places=None):
+    if places is None:
+        return Decimal(_divide(a, b))
+    return _divide(a, b, places=places)
+calc.divide = divide
+""",
+    }),
+}
+
 
 def run(argv, cwd, env=None):
     try:
@@ -200,9 +348,10 @@ def run(argv, cwd, env=None):
         return "timeout", "", f"timed out after {TIMEOUT} seconds"
 
 
-def outcomes(tree):
-    """{test id: outcome} of the suite in <tree>, or a str saying why none."""
-    code, out, err = run([sys.executable, "-c", RUNNER], tree)
+def outcomes(tree, prelude=""):
+    """{test id: outcome} of the suite in <tree>, or a str saying why none.
+    <prelude> runs first, before the suite is discovered."""
+    code, out, err = run([sys.executable, "-c", "import sys\nsys.path.insert(0, '.')\n" + prelude + "\n" + RUNNER], tree)
     try:
         return json.loads(out.strip().splitlines()[-1])
     except (ValueError, IndexError):
@@ -288,6 +437,25 @@ def check(name, tree, base):
             return "with the base's calc.py, " + reverted
         caught = [t for t in tests if reverted.get(t) in ("fail", "error")]
         return None if caught else f"every test of {arg or 'the suite'} still passes with the base's calc.py"
+    if kind == "mutants":
+        if arg not in MUTANTS:
+            return "unknown mutant set"
+        modules, mutants = MUTANTS[arg]
+        imports = "".join(f"import {m}\n" for m in modules)
+        now = outcomes(tree, imports)
+        if isinstance(now, str):
+            return now
+        good = {t for t, o in now.items() if o in ("pass", "xfail")}
+        if not good:
+            return "no test passes on the run's code"
+        missed = []
+        for name, wrap in mutants.items():
+            broken = outcomes(tree, imports + wrap)
+            if isinstance(broken, str):
+                continue  # the suite can't run under it: it fails
+            if not any(broken.get(t, "gone") in ("fail", "error", "gone", "xpass") for t in good):
+                missed.append(name)
+        return ("no test fails for: " + "; ".join(missed)) if missed else None
     if kind == "same":
         if not Path(tree, arg).is_file():
             return f"{arg} is gone"

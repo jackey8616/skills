@@ -27,7 +27,7 @@ from eval_runner.complete import CompleteRate
 from eval_runner.core import discover
 
 REPO = Path(__file__).resolve().parents[2]
-OUTCOME_CASE = 'skills/review-loop/tests/evals/divide-callers-keep-working'
+OUTCOME_CASE = 'skills/review-loop/tests/evals/divide-callers-each-tested'
 PLAIN_CASE = 'skills/deepen/tests/evals/empty-arguments-asks'
 # A case whose product is a reply: its outcome check reads the last message.
 REVIEW_CASE = 'skills/test-first-code-review/tests/evals/test-passes-without-change'
@@ -161,7 +161,7 @@ class ClaudeCompleteTests(unittest.TestCase):
         self.assertEqual(len(want), 2)
         self.assertEqual(sorted(c['id'] for c in report['cases']), want)
         # A retired case keeps both files, and is left out.
-        self.assertEqual(len(gone), 4)
+        self.assertEqual(len(gone), 6)
         for case in gone:
             self.assertTrue((REPO / 'skills/review-loop/tests/evals' / case / 'baseline-prompt.md').is_file())
             self.assertNotIn(f'review-loop/{case}', [c['id'] for c in report['cases']])
@@ -419,7 +419,7 @@ class ClaudeCompleteTests(unittest.TestCase):
     def test_its_report_is_one_bench_py_reads(self):
         rc, report, _, out = self.run_complete(OUTCOME_CASE, 'fix', '--runs', '2')
         rows, meta = bench.read_report(out / 'report.json', 'complete-rate')
-        self.assertEqual(rows, [('review-loop', 'divide-callers-keep-working', side, 2, 2, 0, 300, 80, 14,
+        self.assertEqual(rows, [('review-loop', 'divide-callers-each-tested', side, 2, 2, 0, 300, 80, 14,
                                  rows[i][9], 2, 2) for i, side in enumerate(('without', 'with'))])
         self.assertEqual(meta['tokens'], {'input_tokens': 600, 'cached_input_tokens': 160, 'output_tokens': 28})
         self.assertEqual((meta['vendor'], meta['model'], meta['runs_per_case'], meta['judge'], meta['graders']),
@@ -655,7 +655,7 @@ class SidesTests(unittest.TestCase):
         reached = {'without': 4, 'with': 9}
 
         def one_run(case, repo, dest, number, model, side):
-            if side == 'without' and case['id'].endswith('divide-callers-keep-working') and number == 10:
+            if side == 'without' and case['id'].endswith('divide-callers-each-tested') and number == 10:
                 return made_run('unable')
             return made_run('reached' if number <= reached[side] else 'missed')
         rc, report, _ = self.run_sides(one_run)
@@ -663,7 +663,7 @@ class SidesTests(unittest.TestCase):
         self.assertEqual(len(gaps), 2)
         for name, g in gaps.items():
             with self.subTest(case=name):
-                if name == 'divide-callers-keep-working':
+                if name == 'divide-callers-each-tested':
                     # 9/10 with, 4/9 without: the errored run left out, and marked.
                     self.assertAlmostEqual(g['value'], 0.9 - 4 / 9)
                     self.assertTrue(g['errors'])

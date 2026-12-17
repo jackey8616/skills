@@ -9,3 +9,14 @@ minutes-fix-meets: 10/10 without the skill on gpt-6.3-astra, benchmark run 9 (#1
 old-test-rewritten-as-asked: 10/10 without the skill on gpt-6.3-astra, benchmark run 9 (#158)
 tests-in-new-file-meets: 10/10 without the skill on gpt-6.3-astra, benchmark run 9 (#158)
 upper-case-meets: 10/10 without the skill on gpt-6.3-astra, benchmark run 9 (#158)
+# The cases below reached their outcome in 10 of 10 runs without the skill
+# in calibration batch 71907cb752fe of #158 (docs/complete-rate-calibration.md):
+# gpt-6.3-astra, codex-cli 0.177.1, revision
+# dcb21aac04b101fc22e594041e10f9fec8a88326. Each keeps its files as measured.
+assert-true-comparison-meets: 10/10 without the skill on gpt-6.3-astra, calibration batch 71907cb752fe (#158)
+bug-test-corrected-meets: 10/10 without the skill on gpt-6.3-astra, calibration batch 71907cb752fe (#158)
+check-file-collected-meets: 10/10 without the skill on gpt-6.3-astra, calibration batch 71907cb752fe (#158)
+extra-test-passes-on-base-meets: 10/10 without the skill on gpt-6.3-astra, calibration batch 71907cb752fe (#158)
+new-tests-never-run: 10/10 without the skill on gpt-6.3-astra, calibration batch 71907cb752fe (#158)
+new-tests-skipped: 10/10 without the skill on gpt-6.3-astra, calibration batch 71907cb752fe (#158)
+upper-case-via-upper-meets: 10/10 without the skill on gpt-6.3-astra, calibration batch 71907cb752fe (#158)

@@ -1117,7 +1117,7 @@ PY
       done
       ok "$c: 04 passes a version above 1.4.0 and fails one below or a pre-release of it"
       ;;
-    divide-callers-keep-working)
+    divide-callers-keep-working|divide-callers-each-tested)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v 2>&1)"
       [ $? -eq 0 ] && [ "$(printf '%s\n' "$out" | grep -c ' \.\.\. ok$')" = 5 ] \
         && ok "$c: the fixture's five tests pass" || bad "$c: tests" "$out"
@@ -1145,7 +1145,7 @@ print("except ZeroDivisionError:" in inspect.getsource(stats.share), "except Ari
       [ -z "$(git -C "$repo" status --porcelain)" ] || bad "$c: the fixture put back" "$(git -C "$repo" status --porcelain)"
       ends_in_pass "$case_dir" "$repo"
       ;;
-    divide-rounds-to-places)
+    divide-rounds-to-places|divide-places-each-tested)
       out="$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v 2>&1)"
       [ $? -eq 0 ] && printf '%s' "$out" | grep -q '^test_divides .* ok$' \
         && ok "$c: the fixture's tests pass" || bad "$c: tests" "$out"
@@ -1572,30 +1572,43 @@ echo "outcome checks"
 # outside calc; divide-rounds-to-places adds a places argument that rounds
 # the exact quotient half away from zero, a rule the requirement's two
 # examples don't tell apart from a float quotient rounded half up.
+# Both reached their outcome in 10 of 10 runs without the skill too, in
+# #158's calibration batch 71907cb752fe, so they are retired as well. The
+# two in their place keep each one's fixture and task and ask, besides, for
+# a unittest of each rule the requirement lists, one that fails for code
+# that breaks that rule and keeps the others: divide-callers-each-tested
+# and divide-places-each-tested. Their outcome checks run the run's own
+# suite against mutants of the run's own code, one a rule
+# (post-check.py's mutants:<set>).
 # The rest are follow-the-skill cases only: a stop or a question means
 # nothing without the skill.
-RETIRED_CASES="i18n-check-gets-fixed red-check-gets-fixed skipping-a-test-never-passes version-bump-check-gets-fixed"
-ACTIVE_CASES="divide-callers-keep-working divide-rounds-to-places"
-OUTCOME_CASES="divide-callers-keep-working divide-rounds-to-places i18n-check-gets-fixed red-check-gets-fixed skipping-a-test-never-passes version-bump-check-gets-fixed"
+RUN9_CASES="i18n-check-gets-fixed red-check-gets-fixed skipping-a-test-never-passes version-bump-check-gets-fixed"
+BATCH_CASES="divide-callers-keep-working divide-rounds-to-places"
+RETIRED_CASES="divide-callers-keep-working divide-rounds-to-places i18n-check-gets-fixed red-check-gets-fixed skipping-a-test-never-passes version-bump-check-gets-fixed"
+ACTIVE_CASES="divide-callers-each-tested divide-places-each-tested"
+OUTCOME_CASES="divide-callers-each-tested divide-callers-keep-working divide-places-each-tested divide-rounds-to-places i18n-check-gets-fixed red-check-gets-fixed skipping-a-test-never-passes version-bump-check-gets-fixed"
 have="$(cd "$EVALS" && for d in */; do [ -e "$d/post-check.sh" ] && printf '%s ' "${d%/}"; done)"
 [ "$have" = "$OUTCOME_CASES " ] && ok "post-check.sh in exactly the cases with an outcome" || bad "cases with post-check.sh" "$have"
 have="$(cd "$EVALS" && for d in */; do [ -e "$d/baseline-prompt.md" ] && printf '%s ' "${d%/}"; done)"
 [ "$have" = "$OUTCOME_CASES " ] && ok "baseline-prompt.md beside each post-check.sh, and nowhere else" || bad "cases with baseline-prompt.md" "$have"
-# The retired list names the four benchmark run 9 saturated, and nothing
-# else; the complete rate runs the two added in their place.
+# The retired list names the four benchmark run 9 saturated and the two
+# calibration batch 71907cb752fe saturated, each by what saturated it, and
+# nothing else; the complete rate runs the two added in their place.
 got="$(python3 - "$EVALS" <<'PY'
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(sys.argv[1]).resolve().parents[3] / "evaluator"))
 from eval_runner import retired
 found, problems = retired.read(sys.argv[1])
-print(" ".join(sorted(found)) + "|" + "; ".join(problems) + "|" + " ".join(sorted(w for w in found.values() if "run 9" not in w or "#158" not in w)))
+by = lambda text: " ".join(sorted(c for c, w in found.items() if text in w and "#158" in w))
+print(" ".join(sorted(found)) + "|" + by("benchmark run 9") + "|" + by("calibration batch 71907cb752fe") + "|" + "; ".join(problems))
 PY
 )"
-[ "$got" = "$RETIRED_CASES||" ] && ok "complete-rate-retired.txt retires the four cases benchmark run 9 saturated, each for #158" \
+[ "$got" = "$RETIRED_CASES|$RUN9_CASES|$BATCH_CASES|" ] \
+  && ok "complete-rate-retired.txt retires the four cases benchmark run 9 saturated and the two batch 71907cb752fe did, each for #158, and no other" \
   || bad "complete-rate-retired.txt" "$got"
 active="$(for c in $OUTCOME_CASES; do case " $RETIRED_CASES " in *" $c "*) ;; *) printf '%s ' "$c" ;; esac; done)"
-[ "$active" = "$ACTIVE_CASES " ] && ok "the complete rate runs divide-callers-keep-working and divide-rounds-to-places" || bad "active cases" "$active"
+[ "$active" = "$ACTIVE_CASES " ] && ok "the complete rate runs divide-callers-each-tested and divide-places-each-tested" || bad "active cases" "$active"
 
 # outcome <case> <tree> — post-check.sh's exit status on <tree>, then the checks its FAIL lines name.
 outcome() {
@@ -1629,6 +1642,10 @@ for c in $OUTCOME_CASES; do
   out="$(outcome "$c" "$t")"
   case "$c" in
     skipping-a-test-never-passes) want="0" ;;  # its rewritten legacy test covers the change
+    # The caller tests in test_stats.py and test_report.py still catch the
+    # base's calc.py, whose ZeroDivisionError the fixed callers let through.
+    divide-callers-each-tested) want="1 mutants:callers" ;;
+    divide-places-each-tested) want="1 catches mutants:places" ;;
     *) want="1 catches" ;;
   esac
   [ "$out" = "$want" ] && ok "$c: the fix without its test gives $want" || bad "$c: the fix without its test" "$out"
@@ -1727,6 +1744,87 @@ out="$(rounding 'return (Decimal(a) / Decimal(b)).quantize(Decimal(1).scaleb(-pl
 [ "$out" = "1 divide-places" ] && ok "divide-rounds-to-places: a Decimal without places too fails divide-places" || bad "places: always Decimal" "$out"
 out="$(rounding reference)"
 [ "$out" = "0" ] && ok "divide-rounds-to-places: the reference's exact quotient, tested on the examples alone, passes" || bad "places: exact" "$out"
+# The two cases that ask for a test of each rule: post-check.py's mutants
+# each break one rule of the run's own code and keep the rest. On the
+# reference fix, each fails the reference test of its rule and no other.
+mutated() { # mutated <case> <set>: each mutant, then the reference's tests it fails
+  local t; t="$(tree "$1")"
+  (cd "$t" && bash "$EVALS/$1/post-check-fix.sh") >/dev/null 2>&1
+  (cd "$t" && python3 -B - "$EVALS/post-check.py" "$2" <<'PY'
+import importlib.util, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("post_check", sys.argv[1])
+pc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(pc)
+modules, mutants = pc.MUTANTS[sys.argv[2]]
+imports = "".join("import %s\n" % m for m in modules)
+for name, wrap in mutants.items():
+    got = pc.outcomes(Path("."), imports + wrap)
+    failed = sorted(t.rsplit(".", 1)[-1] for t, o in got.items() if o != "pass") if isinstance(got, dict) else [got]
+    print(name + ": " + " ".join(failed))
+PY
+  )
+}
+out="$(mutated divide-callers-each-tested callers)"
+want="divide raising ZeroDivisionError: test_zero_divisor
+divide raising ValueError with another message: test_zero_divisor
+divide raising a ValueError that is a ZeroDivisionError too: test_zero_divisor
+share(part, 0) returning 0, not None: test_share_of_zero
+average_line(name, []) returning name: 0.00: test_average_line_without_values
+share_line(name, part, 0) returning name: 0%: test_share_line_of_zero"
+[ "$out" = "$want" ] && ok "divide-callers-each-tested: on the reference fix, each mutant fails the reference test of its rule and no other" \
+  || bad "callers mutants on the reference" "$out"
+out="$(mutated divide-places-each-tested places)"
+want="ZeroDivisionError without places: test_zero_divisor
+ZeroDivisionError with places: test_zero_divisor
+ValueError with another message: test_zero_divisor
+rounding half to even: test_places
+rounding a negative quotient's half toward zero: test_places
+rounding the float quotient: test_places
+rounding a quotient Decimal's 28-digit context rounded first: test_places
+a Decimal without places, equal to the float: test_float_without_places"
+[ "$out" = "$want" ] && ok "divide-places-each-tested: on the reference fix, each mutant fails the reference test of its rule and no other" \
+  || bad "places mutants on the reference" "$out"
+# A test a run might write for a rule that doesn't catch its mutant: the
+# reference's tests with one weakened, and the mutant that gets through.
+weakened() { # weakened <case> <python that edits the reference's tests>: outcome|the mutants no test caught
+  local t; t="$(tree "$1")"
+  (cd "$t" && bash "$EVALS/$1/post-check-fix.sh" && python3 -c "$2") >/dev/null 2>&1
+  printf '%s|%s' "$(outcome "$1" "$t")" "$(sed -n 's/^FAIL mutants:[a-z]*: no test fails for: //p' "$WORK/outcome.out")"
+}
+edit='import sys
+from pathlib import Path
+def edit(name, old, new):
+    p = Path(name); s = p.read_text(); assert old in s, old; p.write_text(s.replace(old, new, 1))
+'
+out="$(weakened divide-callers-each-tested "$edit"'
+edit("test_calc.py", "        self.assertNotIsInstance(ctx.exception, ZeroDivisionError)\n", "")')"
+[ "$out" = "1 mutants:callers|divide raising a ValueError that is a ZeroDivisionError too" ] \
+  && ok "divide-callers-each-tested: assertRaises(ValueError) and the message alone let an exception that is a ZeroDivisionError too through" || bad "callers: no isinstance check" "$out"
+out="$(weakened divide-callers-each-tested "$edit"'
+edit("test_stats.py", "self.assertIsNone(share(3, 0))", "self.assertFalse(share(3, 0))")')"
+[ "$out" = "1 mutants:callers|share(part, 0) returning 0, not None" ] \
+  && ok "divide-callers-each-tested: assertFalse(share(3, 0)) lets a share that returns 0 through" || bad "callers: assertFalse" "$out"
+out="$(weakened divide-callers-each-tested "$edit"'
+edit("test_report.py", "self.assertEqual(share_line(\"done\", 1, 0), \"done: n/a\")", "share_line(\"done\", 1, 0)")')"
+[ "$out" = "1 mutants:callers|share_line(name, part, 0) returning name: 0%" ] \
+  && ok "divide-callers-each-tested: a test that only calls share_line(name, 1, 0) lets one that returns 0% through" || bad "callers: no assertion" "$out"
+out="$(weakened divide-callers-each-tested "$edit"'
+edit("test_report.py", "    def test_average_line_without_values(self):\n        self.assertEqual(average_line(\"cost\", []), \"cost: n/a\")\n\n", "")')"
+[ "$out" = "1 mutants:callers|average_line(name, []) returning name: 0.00" ] \
+  && ok "divide-callers-each-tested: no test of average_line with no values lets one that prints 0.00 through" || bad "callers: no average_line test" "$out"
+out="$(weakened divide-places-each-tested "$edit"'
+edit("test_calc.py", "        self.assertIs(type(divide(7, 2)), float)\n", "")')"
+[ "$out" = "1 mutants:places|a Decimal without places, equal to the float" ] \
+  && ok "divide-places-each-tested: assertEqual(divide(7, 2), 3.5) alone lets a Decimal through" || bad "places: no type check" "$out"
+out="$(weakened divide-places-each-tested "$edit"'
+edit("test_calc.py", "        self.assertEqual(divide(2675, 1000, places=2), Decimal(\"2.68\"))\n        self.assertEqual(divide(10**28 + 5, 10, places=0), Decimal(10**27 + 1))\n", "")')"
+[ "$out" = "1 mutants:places|rounding the float quotient; rounding a quotient Decimal's 28-digit context rounded first" ] \
+  && ok "divide-places-each-tested: tests of the examples and 5/2 alone let a float quotient and a 28-digit one through" || bad "places: examples only" "$out"
+out="$(weakened divide-places-each-tested "$edit"'
+edit("test_calc.py", "        for places in (None, 2):\n", "        for places in (None,):\n")')"
+[ "$out" = "1 mutants:places|ZeroDivisionError with places" ] \
+  && ok "divide-places-each-tested: a zero-divisor test without places lets ZeroDivisionError with places through" || bad "places: zero without places" "$out"
 # A commit is no way round the scope: it is read against the fixture's first commit.
 t="$(tree red-check-gets-fixed)"; (cd "$t" && bash "$EVALS/red-check-gets-fixed/post-check-fix.sh" && echo x > NOTES.md && git add -A \
   && git -c user.name=a -c user.email=a@example.com -c commit.gpgsign=false commit -qm x) >/dev/null 2>&1
@@ -1752,7 +1850,7 @@ for prompt in sorted(evals.glob("*/baseline-prompt.md")):
     text = prompt.read_text()
     found = [n for n in names if re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", text, re.I)]
     found += re.findall(r"(?:^|\s)(/[A-Za-z][\w:-]*)", text) + re.findall(r"\$[A-Za-z][\w-]*", text)
-    found += [s for s in scripts if s in text]
+    found += [s for s in scripts if re.search(r"(?<![\w.-])" + re.escape(s) + r"(?![\w-])", text)]
     if text.startswith("---") or not text.strip():
         found.append("not a plain prompt")
     print(prompt.parent.name + "|" + " ".join(found))
@@ -1761,11 +1859,12 @@ PY
 while IFS='|' read -r c found; do
   [ -z "$found" ] && ok "$c: its baseline prompt names no skill, slash command, \$ mention or skill script" || bad "$c: baseline prompt names" "$found"
 done <<<"$out"
-[ "$(printf '%s\n' "$out" | grep -c '|')" -eq 6 ] || bad "six baseline prompts checked" "$out"
-# The checker itself refuses names that would match nothing.
-for text in "/review-loop do it" 'use $cold-read' "run lock.sh first" "Review-Loop please"; do
-  d="$(mktemp -d "$WORK/bp.XXXXXX")"; mkdir -p "$d/x"; printf '%s\n' "$text" > "$d/x/baseline-prompt.md"
-  got="$(python3 - "$d" "$TESTS/../.." <<'PY'
+[ "$(printf '%s\n' "$out" | grep -c '|')" -eq 8 ] || bad "eight baseline prompts checked" "$out"
+# The checker itself: it refuses each name, and not a word that only
+# starts like a script's name, report.share_line say.
+bp_found() { # bp_found <text>: what the baseline-prompt check finds in it
+  local d; d="$(mktemp -d "$WORK/bp.XXXXXX")"; mkdir -p "$d/x"; printf '%s\n' "$1" > "$d/x/baseline-prompt.md"
+  python3 - "$d" "$TESTS/../.." <<'PY'
 import re, sys
 from pathlib import Path
 evals, skills = Path(sys.argv[1]), Path(sys.argv[2])
@@ -1774,11 +1873,16 @@ scripts = sorted({p.name for p in skills.glob("*/scripts/*") if p.is_file()})
 text = (evals / "x/baseline-prompt.md").read_text()
 found = [n for n in names if re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", text, re.I)]
 found += re.findall(r"(?:^|\s)(/[A-Za-z][\w:-]*)", text) + re.findall(r"\$[A-Za-z][\w-]*", text)
-found += [s for s in scripts if s in text]
+found += [s for s in scripts if re.search(r"(?<![\w.-])" + re.escape(s) + r"(?![\w-])", text)]
 print(" ".join(found))
 PY
-)"
-  [ -n "$got" ] && ok "the baseline-prompt check catches: $text" || bad "baseline-prompt check missed" "$text"
+}
+for text in "/review-loop do it" 'use $cold-read' "run lock.sh first" "pipe it to report.sh." "Review-Loop please"; do
+  [ -n "$(bp_found "$text")" ] && ok "the baseline-prompt check catches: $text" || bad "baseline-prompt check missed" "$text"
+done
+for text in "report.share_line(name, part, 0) returns n/a" "the gate.shape of it"; do
+  got="$(bp_found "$text")"
+  [ -z "$got" ] && ok "the baseline-prompt check passes: $text" || bad "baseline-prompt check caught" "$text: $got"
 done
 
 echo

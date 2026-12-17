@@ -91,13 +91,13 @@ class StatusTests(unittest.TestCase):
             self.assertEqual(rc, 0)
             self.assertTrue(out.startswith('unchanged: batch '))
             evals = repo / 'skills/test-first-code-review/tests/evals'
-            p = evals / 'new-tests-skipped/baseline-prompt.md'
+            p = evals / 'test-asserts-nothing/baseline-prompt.md'
             p.write_text(p.read_text().replace('regression test', 'test'))
             (evals / 'post-check.py').write_text((evals / 'post-check.py').read_text() + '\n')
             rc, out = quiet(calibrate.status, repo, path)
             self.assertEqual(rc, 2)
             self.assertEqual(out.splitlines(), [
-                "test-first-code-review/new-tests-skipped: its content is not the batch's",
+                "test-first-code-review/test-asserts-nothing: its content is not the batch's",
                 "skills/test-first-code-review/tests/evals/post-check.py: not the batch's"])
 
     def test_bytecode_from_running_the_scripts_or_tests_changes_nothing(self):
@@ -106,7 +106,7 @@ class StatusTests(unittest.TestCase):
             path.write_text(json.dumps(batch_of(repo)))
             subprocess.run([sys.executable, '-c', 'import review_loop'], cwd=repo / 'skills/review-loop/scripts', check=True)
             self.assertTrue(list((repo / 'skills/review-loop/scripts/__pycache__').glob('review_loop.*.pyc')))
-            for d in ('skills/test-first-code-review/tests/evals/new-tests-skipped/files/base/__pycache__',
+            for d in ('skills/test-first-code-review/tests/evals/test-asserts-nothing/files/base/__pycache__',
                       'skills/review-loop/tests/evals/__pycache__'):
                 (repo / d).mkdir(parents=True)
                 (repo / d / 'x.cpython-313.pyc').write_bytes(b'\0')
@@ -127,8 +127,8 @@ class StatusTests(unittest.TestCase):
             self.assertEqual(rc, 2)
             # Every case loads review-loop: the two review-loop cases.
             self.assertEqual(sorted(out.splitlines()), [
-                "review-loop/divide-callers-keep-working: its skills are not the batch's",
-                "review-loop/divide-rounds-to-places: its skills are not the batch's"])
+                "review-loop/divide-callers-each-tested: its skills are not the batch's",
+                "review-loop/divide-places-each-tested: its skills are not the batch's"])
 
 
 class CheckTests(unittest.TestCase):

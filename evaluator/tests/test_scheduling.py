@@ -27,7 +27,7 @@ AS_COMPLETED = concurrent.futures.as_completed
 START = process.start
 FOLLOW_CASE = 'skills/deepen/tests/evals/empty-arguments-asks'
 # A case with an outcome check, so the complete rate runs it.
-OUTCOME_CASE = 'skills/review-loop/tests/evals/divide-callers-keep-working'
+OUTCOME_CASE = 'skills/review-loop/tests/evals/divide-callers-each-tested'
 # A follow rate case with a delivery grader: its runs are instrumented.
 DELIVERY_CASE = 'skills/distill-loop/tests/evals/everything-answered'
 sys.path.insert(0, str(REPO / 'bench'))
