@@ -43,6 +43,14 @@ checks its own fixtures. Prints one line per check, `ok|<name>` or
   - it has no turns/ folder: a skill's case sends one prompt; only a suite's
     sends more
 
+A skill with an outcome case also has one that is not a control: a skill
+whose outcome cases are all controls has nothing left in its complete rate
+gap, so it gets one line, `bad|not all controls|<skill>: …`, and bench/bench.py
+refuses a skills tree holding one with all_controls() below. A case that
+states no kind, or a mistyped one, is not a control by is_control(), and is
+refused on its own. A skill with no outcome case, or one beside a control,
+gets no line for it.
+
 A suite, a directory under suites/ beside skills/, is a set of skills
 measured together in the complete rate alone, each case several user turns
 in one session. Its case passes when:
@@ -113,11 +121,29 @@ def is_control(text):
     return kinds == ["control"] and not mistyped
 
 
+def is_outcome(case):
+    """Whether a case has an outcome check: a post-check.sh and a baseline-prompt.md."""
+    return (case / "post-check.sh").is_file() and (case / "baseline-prompt.md").is_file()
+
+
+def all_controls(skill_dir):
+    """The <why> of a skill whose outcome cases are all controls, naming it;
+    None for one with no outcome case, or one that is not a control."""
+    evals = Path(skill_dir) / "tests" / "evals"
+    cases = sorted(p for p in evals.iterdir() if p.is_dir() and p.name not in NOT_CASES) if evals.is_dir() else []
+    outcome = [c for c in cases if is_outcome(c)]
+    if not outcome or not all(is_control((c / "post-check.sh").read_text()) for c in outcome):
+        return None
+    return (f"{Path(skill_dir).name}: its outcome cases, {', '.join(c.name for c in outcome)}, are all controls, "
+            "which leaves its complete rate gap nothing to measure; pair them with a fault or task case "
+            "(docs/writing-cases.md)")
+
+
 def kind_problems(case):
     """An outcome case's problems stating its kind; [] for a case with no
     outcome check, or one that states it once."""
     check = case / "post-check.sh"
-    if not (check.is_file() and (case / "baseline-prompt.md").is_file()):
+    if not is_outcome(case):
         return []
     kinds, mistyped = case_kinds(check.read_text())
     problems = [f"post-check.sh: a mistyped kind statement {line!r}" for line in mistyped]
@@ -382,6 +408,10 @@ def main(argv):
         case_problems = check(case, skill_dir, user_invoked, allowed)
         print(f"ok|{case.name}: loads" if not case_problems else f"bad|{case.name}: loads|{'; '.join(case_problems)}")
         bad += bool(case_problems)
+    controls_only = all_controls(skill_dir)
+    if controls_only:
+        print(f"bad|not all controls|{controls_only}")
+        bad += 1
     for key in allowed:
         g = evals / key.split("/")[0] / "graders" / key.split("/")[1]
         meta = front(g)[0] if g.is_file() else None

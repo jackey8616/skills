@@ -92,9 +92,11 @@ done
 mkdir -p "$REPO/skills/alpha/tests/evals/one/graders"
 printf -- '---\ntype: regex\ntarget: trace\npattern: x\n---\n\nThe run says x.\n' > "$REPO/skills/alpha/tests/evals/one/graders/01-says-x.md"
 # alpha/one has an outcome check and a baseline prompt: it has a complete rate.
-# Its post-check.sh says it is a control, as docs/writing-cases.md has a case
-# say it, in its files and nowhere else.
-printf '#!/usr/bin/env bash\n# a control case: the run must say x.\nexit 0\n' > "$REPO/skills/alpha/tests/evals/one/post-check.sh"
+# Its post-check.sh says it is a fault case, as docs/writing-cases.md has a
+# case say its kind, in its files and nowhere else. A control is made later,
+# beside a case that isn't one: a skill whose outcome cases are all controls
+# is refused.
+printf '#!/usr/bin/env bash\n# a fault case: the run must say x.\nexit 0\n' > "$REPO/skills/alpha/tests/evals/one/post-check.sh"
 printf 'Make it say x.\n' > "$REPO/skills/alpha/tests/evals/one/baseline-prompt.md"
 # alpha/two has a post-check.sh alone, claude plugin eval's own: no outcome check.
 printf 'exit 0\n' > "$REPO/skills/alpha/tests/evals/two/post-check.sh"
@@ -338,6 +340,19 @@ out="$(cd "$WORK/nojudge" && echo n | PATH="$FAKE:$PATH" TMPDIR="$TMPD" python3 
 check "a Codex --only complete-rate never checks it, and asks" '[[ "$out" != *"judge model"* ]] && [[ "$out" == *"Run them?"* ]]'
 check "none of those ran an evaluator" '[ ! -s "$CALLS" ]'
 
+echo "a skill whose outcome cases are all controls, refused before any billed run"
+# A copy where alpha/one, alpha's one outcome case, is a control: check-evals.py
+# refuses that skill, and bench.py with its all_controls(), before it asks.
+cp -r "$REPO" "$WORK/allcontrols"
+printf '#!/usr/bin/env bash\n# a control case: the run must say x.\nexit 0\n' > "$WORK/allcontrols/skills/alpha/tests/evals/one/post-check.sh"
+git -C "$WORK/allcontrols" -c user.email=t@example.com -c user.name=t commit -qam "alpha: controls only"
+for only in "" "--only complete-rate"; do
+  : > "$CALLS"
+  out="$(cd "$WORK/allcontrols" && echo y | PATH="$FAKE:$PATH" TMPDIR="$TMPD" python3 bench/bench.py $only --model m 2>&1)"; rc=$?
+  check "refused${only:+ with $only}, naming alpha and its controls, before asking, running and recording nothing" \
+    '[ $rc -ne 0 ] && [[ "$out" == *"all controls"* ]] && [[ "$out" == *"alpha: its outcome cases, one, are all controls"* ]] && [[ "$out" != *"Run them?"* ]] && [ ! -s "$CALLS" ] && [ "$(count_runs "$WORK/allcontrols/site/bench.db")" = 0 ]'
+done
+
 echo "the yes-or-no question"
 out="$(bench n --model claude-test-9)"; rc=$?
 check "one question, with the billed runs of both: the complete rate's 1 x 2 sides x 10, 20, the follow rate's 3 x 3, 29" \
@@ -376,8 +391,8 @@ check "never a Claude or Codex CLI called by bench.py itself but for its version
 
 check "the concurrency it ran with, bench.py's default 4" '[ "$(q "$PDB" "select concurrency from benchmark_runs")" = 4 ]'
 
-check "a control case's rows marked a control, on both sides, from its post-check.sh alone" \
-  '[ "$(q "$PDB" "select group_concat(arm || \":\" || control, \" \") from (select * from complete_results order by arm desc)")" = "without:1 with:1" ]'
+check "a fault case's rows not a control, on both sides" \
+  '[ "$(q "$PDB" "select group_concat(arm || \":\" || control, \" \") from (select * from complete_results order by arm desc)")" = "without:0 with:0" ]'
 
 check "new runs record the full skills tree hash" \
   '[ "$(q "$PDB" "select skills_hash from benchmark_runs")" = "$(git -C "$REPO" rev-parse HEAD:skills)" ]'
@@ -526,7 +541,7 @@ for n in 0 9; do
 done
 
 echo "a case's kind, from its post-check.sh at the commit that ran"
-for kind in "fault" ""; do
+for kind in "task" ""; do
   if [ -n "$kind" ]; then
     printf '#!/usr/bin/env bash\n# a %s case: the run must say x.\nexit 0\n' "$kind" > "$REPO/skills/alpha/tests/evals/one/post-check.sh"
   else
@@ -537,6 +552,19 @@ for kind in "fault" ""; do
   check "a case that says ${kind:-no kind}: recorded, its rows not a control" \
     '[ $rc -eq 0 ] && [ "$(q "$PDB" "select group_concat(arm || \":\" || control, \" \") from (select * from complete_results where benchmark_run_id=$(last) order by arm desc)")" = "without:0 with:0" ]'
 done
+# alpha/one a control, with alpha/two made a fault case beside it: recorded,
+# one's rows marked a control from its post-check.sh alone, two's not. Then
+# back to the commit before, alpha/two no outcome case again.
+before_control="$(git -C "$REPO" rev-parse HEAD)"
+printf '#!/usr/bin/env bash\n# a control case: the run must say x.\nexit 0\n' > "$REPO/skills/alpha/tests/evals/one/post-check.sh"
+printf '#!/usr/bin/env bash\n# a fault case: the run must say y.\nexit 0\n' > "$REPO/skills/alpha/tests/evals/two/post-check.sh"
+printf 'Make it say y.\n' > "$REPO/skills/alpha/tests/evals/two/baseline-prompt.md"
+git -C "$REPO" -c user.email=t@example.com -c user.name=t add -A
+git -C "$REPO" -c user.email=t@example.com -c user.name=t commit -qm "alpha/one a control, alpha/two a fault case"
+out="$(bench y --model m)"; rc=$?
+check "a control beside a fault case: recorded, the control's rows marked a control, on both sides, the fault case's not" \
+  '[ $rc -eq 0 ] && [ "$(q "$PDB" "select group_concat(case_name || \":\" || arm || \":\" || control, \" \") from (select * from complete_results where benchmark_run_id=$(last) order by case_name, arm desc)")" = "one:without:1 one:with:1 two:without:0 two:with:0" ]'
+git -C "$REPO" reset -q --hard "$before_control"
 
 
 echo "a suite: its cases in the complete rate, recorded apart"
