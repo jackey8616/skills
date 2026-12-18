@@ -176,7 +176,7 @@ check "widget keeps no outcome case" '[ -f "$skill/tests/evals/repo-case/post-ch
 # opening lines those given; run inside a copy, as bad_after's setup is.
 outcome() { printf 'Do the thing.\n' > tests/evals/repo-case/baseline-prompt.md
   { echo '#!/usr/bin/env bash'; printf '%s\n' "$@"; echo 'exit 0'; } > tests/evals/repo-case/post-check.sh; }
-for kind in control fault task; do
+for kind in fault task; do
   ok_after "an outcome case that states it is a $kind case loads" "outcome '# The outcome check of repo-case,' '# a $kind case: the reply must say so.'"
 done
 ok_after "a kind statement anywhere in the opening comment" "outcome '# The outcome check.' '#' '# a fault case:' '# what it wants.'"
@@ -194,6 +194,14 @@ bad_after "two kinds" "outcome '# a control case: one.' '# a fault case: two.'" 
   "repo-case: loads|post-check.sh states its kind 2 times (control, fault)"
 bad_after "the same kind twice" "outcome '# a control case: one.' '# a control case: two.'" \
   "repo-case: loads|post-check.sh states its kind 2 times (control, control)"
+# A skill whose outcome cases are all controls has nothing left in its
+# complete rate gap: one line naming it. A fault case beside the control is
+# enough to pass; widget itself, with no outcome case, passed above.
+bad_after "a skill whose one outcome case is a control" "outcome '# a control case: the reply must say so.'" \
+  "bad|not all controls|widget: its outcome cases, repo-case, are all controls"
+ok_after "a fault case beside that control loads" "outcome '# a control case: the reply must say so.' && cp -R tests/evals/repo-case tests/evals/fault-case &&
+  sed -i.bak 's/^name: repo-case/name: fault-case/' tests/evals/fault-case/case.yaml &&
+  sed -i.bak 's/# a control case:/# a fault case:/' tests/evals/fault-case/post-check.sh && rm tests/evals/fault-case/*.bak"
 
 # A skill's case is one turn: a turns/ folder in one is refused.
 bad_after "a skill's case with a turns/ folder" \

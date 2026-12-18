@@ -27,7 +27,11 @@ Codex (`--vendor codex`), bench.py:
      baseline-prompt.md beside its case.yaml); and every suite with evals,
      suites/<name>/tests/evals/, a set of skills measured together, whose
      cases with an outcome check the complete rate runs too, and the follow
-     rate none; it names each skill and each suite with its case count;
+     rate none; it refuses a skills tree with a skill whose outcome cases
+     are all controls, read with check-evals.py's all_controls(), as
+     check-evals.py refuses that skill, since such a skill leaves its
+     complete rate gap nothing to measure; it names each skill and each
+     suite with its case count;
   4. prints the number of billed runs of both evaluators, COMPLETE_RUNS for
      each side of each case with an outcome check, a skill's or a suite's,
      twice COMPLETE_RUNS a case, and FOLLOW_RUNS for every skill's case, and
@@ -266,7 +270,8 @@ def suites_hash(commit):
 
 
 # check-evals.py, beside bench/, holds the one reading of a case's statement
-# of its kind. Found from this file, so a test that points ROOT at another
+# of its kind, and the check that a skill's outcome cases aren't all
+# controls. Found from this file, so a test that points ROOT at another
 # repo still reads it.
 CHECK_EVALS = Path(__file__).resolve().parent.parent / "check-evals.py"
 
@@ -762,6 +767,10 @@ def main(argv=None):
     cases = [(s, c) for s, cs in skills.items() for c in cs]
     if not cases:
         die("no skill under skills/ has eval cases")
+    controls_only = [why for why in map(_check_evals().all_controls, (ROOT / "skills" / s for s in skills)) if why]
+    if controls_only:
+        die("a skill whose outcome cases are all controls measures nothing it adds; nothing run or recorded:\n  "
+            + "\n  ".join(controls_only))
     for name, c in skills.items():
         print(f"bench: {name}: {len(c)} cases")
     for name, c in suites.items():
