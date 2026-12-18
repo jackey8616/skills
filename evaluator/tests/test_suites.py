@@ -102,7 +102,10 @@ print(json.dumps(result))
 # each turn: `ok` (the default) appends a line to turns.txt in its working
 # directory and completes; `fail` completes the turn as failed; `sleep:<s>`
 # sleeps, then as ok; `skill` makes the next skills/list name a skill beyond
-# the case's. Each turn reports its own usage once.
+# the case's; `limit` answers with a model response that runs one call, its
+# output, and a final answer, then leaves the turn open until a turn/interrupt
+# ends it `interrupted`, as the app-server does a turn stopped at max_turns
+# set to 1. Each turn reports its own usage once.
 APP_SERVER = r'''#!/usr/bin/env python3
 import json, os, sys, time
 from pathlib import Path
@@ -110,6 +113,7 @@ modes = json.loads(os.environ.get('FAKE_CODEX', '{}'))
 log = open(os.environ['FAKE_CODEX_LOG'], 'a')
 turns = 0
 extra = False
+stopping = None
 home = os.environ['CODEX_HOME']
 def emit(v):
     print(json.dumps(v), flush=True)
@@ -144,15 +148,27 @@ for line in sys.stdin:
         with open('turns.txt', 'a') as f:
             # The baseline prompt, the side without the skills' one turn, asks for all three lines.
             f.write((text + '\n') * (3 if text.startswith('Write turns.txt') else 1))
+        if mode == 'limit':
+            for item in ({'type': 'function_call', 'name': 'wait', 'call_id': 'c1', 'arguments': '{}'},
+                         {'type': 'function_call_output', 'call_id': 'c1', 'output': 'done'}):
+                emit({'method': 'rawResponseItem/completed', 'params': {'threadId': 'root', 'turnId': tid, 'item': item}})
         emit({'method': 'rawResponse/completed', 'params': {'threadId': 'root', 'turnId': tid,
               'usage': {'inputTokens': 100, 'cachedInputTokens': 10, 'outputTokens': 7 * turns}}})
         emit({'method': 'item/completed', 'params': {'threadId': 'root', 'turnId': tid,
               'item': {'type': 'agentMessage', 'phase': 'final_answer', 'text': 'reply to: ' + text}}})
+        if mode == 'limit':
+            stopping = tid
+            continue
         status = 'failed' if mode == 'fail' else 'completed'
         emit({'method': 'turn/completed', 'params': {'threadId': 'root', 'turn': {'id': tid, 'status': status,
               'error': {'message': 'failed'} if status == 'failed' else None}}})
         if mode == 'skill':
             extra = True
+    elif method == 'turn/interrupt' and stopping:
+        emit({'id': rid, 'result': {}})
+        emit({'method': 'turn/completed', 'params': {'threadId': 'root', 'turn': {'id': stopping,
+              'status': 'interrupted', 'error': None}}})
+        stopping = None
     else:
         emit({'id': rid, 'result': {}})
 '''
@@ -445,6 +461,30 @@ class CodexTurnsTests(SuiteTestCase):
         self.assertEqual(len(run['turns']), 2)
         self.assertNotIn('log', run['outcome'])
 
+    def test_a_turn_stopped_at_max_turns_ends_the_run_and_the_check_runs_with_no_last_message(self):
+        # Each turn's own max_turns, as each Claude Code turn gets --max-turns:
+        # turn 1's one response asks for no call and ends; turn 2's one
+        # response, a call then a final answer, is stopped there.
+        self.settings(max_turns=1)
+        rc, report, _, _ = self.complete(vendor='codex', FAKE_CODEX=json.dumps({'2': 'limit'}))
+        calls = self.codex_calls()
+        run = report['cases'][0]['with']['runs'][0]
+        # Without: 1 turn, ending under its limit; with: turn 1 completes
+        # with one response, at its limit and no call; turn 2 is stopped.
+        self.assertEqual([c['method'] for c in calls].count('turn/start'), 3)
+        self.assertEqual([c['params']['turnId'] for c in calls if c['method'] == 'turn/interrupt'], ['turn-2'])
+        self.assertEqual([t['turn'] for t in run['turns']], ['turn-1', 'turn-2'])
+        # The tree as it stood, two lines of three, checked with no
+        # EVAL_LAST_MESSAGE although turn 2 had a final answer.
+        self.assertEqual(run['status'], 'missed')
+        self.assertEqual(run['outcome']['status'], 'missed')
+        self.assertIsNone(self.messages[-1])
+        evidence = json.loads(Path(run['evidence_path']).read_text())
+        self.assertTrue(evidence['turn_limit']['stopped'])
+        self.assertEqual(evidence['turn_limit']['root_responses'], 1)
+        self.assertIn('Stopped at max_turns: turn 2 reached its 1 root model responses', ' '.join(evidence['limitations']))
+        self.assertIn('sending no later turn', ' '.join(evidence['limitations']))
+
     def test_the_turns_together_past_the_budget_make_the_run_unable(self):
         self.settings(timeout_seconds=4)
         rc, report, _, _ = self.complete(vendor='codex', FAKE_CODEX=json.dumps({str(n): 'sleep:1.5' for n in (1, 2, 3)}))
@@ -560,9 +600,9 @@ class SkillCasesUnchangedTests(unittest.TestCase):
         turns = []
         original = FakeApp.turn
 
-        def turn(self, thread, prompt):
+        def turn(self, thread, prompt, limit=None):
             turns.append(prompt)
-            return original(self, thread, prompt)
+            return original(self, thread, prompt, limit)
         with tempfile.TemporaryDirectory() as temp:
             FakeApp.started, FakeApp.listed = [], None
             machine = Path(temp, 'codex')

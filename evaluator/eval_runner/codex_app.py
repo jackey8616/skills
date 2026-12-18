@@ -12,6 +12,7 @@ from . import outcome
 from .app_server import AppServer, ProtocolError
 from .app_trace import CLAUDE_TOOLS, transform
 from .core import front, summarize_run, unavailable
+from .turn_limit import TurnLimit
 from .evidence import grade
 from .files import snapshot, created
 from .judge import CodexJudge, profile
@@ -400,6 +401,7 @@ def one_run(case, repo, output, repetition, model, complete=False, side=None):
                         if found:
                             raise ValueError('Codex lists the case\'s skills for a run without the skill: '
                                              + '; '.join(found))
+                    max_turns = case['settings'].get('max_turns', 20)
                     if multi:
                         prompts = [case['prompt'], *(t['text'] for t in case['turns'])]
                         for number, prompt in enumerate(prompts, 1):
@@ -415,8 +417,14 @@ def one_run(case, repo, output, repetition, model, complete=False, side=None):
                             sent = root / f'prompt-{number}.txt'
                             sent.write_text(prompt)
                             turns.append({'prompt': str(sent), 'turn': None})
-                            completed = server.turn(root_id, prompt)
+                            # The case's max_turns is each turn's, as each
+                            # Claude Code turn gets --max-turns; a turn
+                            # stopped there ends the run, later turns unsent.
+                            limit = TurnLimit(root_id, max_turns)
+                            completed = server.turn(root_id, prompt, limit=limit)
                             turns[-1]['turn'] = completed.get('id')
+                            if limit.due:
+                                break
                     else:
                         prompt = case['prompt']
                         invocation = '/' + case['skill'].name
@@ -425,7 +433,9 @@ def one_run(case, repo, output, repetition, model, complete=False, side=None):
                         elif prompt == invocation or prompt.startswith(invocation + ' '):
                             prompt = '$' + prompt[1:]
                         (root / 'prompt.txt').write_text(prompt)
-                        server.turn(root_id, prompt)
+                        # The case's max_turns, kept while the run goes: the root
+                        # turn is interrupted once its Nth response's calls end.
+                        server.turn(root_id, prompt, limit=TurnLimit(root_id, max_turns))
             finally:
                 for i, path in enumerate(sorted(Path(private).glob('sessions/**/*.jsonl'))):
                     shutil.copyfile(path, root / f'rollout-{i}.jsonl')
@@ -434,20 +444,54 @@ def one_run(case, repo, output, repetition, model, complete=False, side=None):
         wire = [json.loads(line) for line in (root / 'transport/wire.jsonl').read_text().splitlines()]
         stdout = [json.loads(line) for line in (root / 'transport/stdout').read_text().splitlines()]
         evidence = transform(wire, root_id, links, process, project, stdout, hook_plan)
-        if evidence.get('root_model_calls', 0) > case['settings'].get('max_turns', 20):
+        # A suite case's max_turns is each turn's: only the last turn sent can
+        # have stopped, so its limit is the run's.
+        limits = [TurnLimit.replay(wire, root_id, max_turns, t['turn']) for t in turns] if multi else []
+        if (any(l.responses > max_turns for l in limits) if multi
+                else evidence.get('root_model_calls', 0) > max_turns):
             evidence['complete'] = evidence['calls_complete'] = False
             evidence['limitations'].append('Captured root model-call count exceeds the original max_turns')
+        limit = limits[-1] if limits else TurnLimit.replay(wire, root_id, max_turns)
+        evidence['turn_limit'] = limit.judged()
+        stopped = late = None
+        if limit.due:
+            # Stopped at the limit: no last message, as a Claude Code run that
+            # ends at --max-turns has none, whatever a later response said.
+            stopped = (f'Stopped at max_turns: {f"turn {len(turns)}" if multi else "the run"} reached its '
+                       f'{max_turns} root model responses, the case\'s max_turns, and the evaluator '
+                       'interrupted it there' + (', sending no later turn' if multi and len(turns) < len(case['turns']) + 1 else ''))
+            evidence['last_message'] = None
+            evidence.pop('final_provenance', None)
+            evidence['complete'] = False
+            evidence['limitations'].append(stopped)
+            if limit.late:
+                late = (f'A tool call after max_turns ({max_turns}) started before the run stopped: '
+                        + '; '.join(f"{op['type']} {op['operation']}" for op in limit.late))
+                evidence['limitations'].append(late)
         after = snapshot(project)
         (root / 'files-after.json').write_text(json.dumps(after, indent=2) + '\n')
         evidence['created_files'] = created(before, after)
+        record = {'execution_model': actual_model, 'evidence_path': str(root / 'evidence.json'),
+                  'duration_seconds': None, 'usage': codex_usage(wire),
+                  'transport': str(root / 'transport'), 'runtime': 'app-server',
+                  **({'turns': turns} if multi else {})}
         if complete:
             (root / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
+            if late:
+                # As a timed-out run: unable, with no outcome status.
+                record['duration_seconds'] = round(time.monotonic() - started_at, 3)
+                return {'status': 'unable', 'reason': late, 'outcome': outcome.unable(late), **record}
             checked = outcome.check(project, case['post_check'], root / 'outcome', evidence.get('last_message'))
-            return {'status': checked['status'], 'outcome': checked, 'execution_model': actual_model,
-                    'evidence_path': str(root / 'evidence.json'),
-                    'duration_seconds': round(time.monotonic() - started_at, 3), 'usage': codex_usage(wire),
-                    'transport': str(root / 'transport'), 'runtime': 'app-server',
-                    **({'turns': turns} if multi else {})}
+            record['duration_seconds'] = round(time.monotonic() - started_at, 3)
+            return {'status': checked['status'], 'outcome': checked, **record}
+        if stopped:
+            # A follow-rate run stopped at the limit is unable, as one over it was.
+            (root / 'evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
+            reason = late or stopped
+            record['duration_seconds'] = round(time.monotonic() - started_at, 3)
+            return (summarize_run([unavailable(g, 'execution', reason) for g in case['graders']], reason) |
+                    record | {'model_turns': evidence.get('model_calls'),
+                              'root_model_turns': evidence.get('root_model_calls')})
         evidence['delivery_capture_token'] = delivery_token
         evidence['delivery_capture_root'] = str(project)
         from .delivery import attach

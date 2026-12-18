@@ -157,7 +157,7 @@ class CodexTransportTests(unittest.TestCase):
             def start_thread(self, params):
                 return {'thread': {'id': 'root'}, 'model': 'gpt-test'}
 
-            def turn(self, thread, prompt):
+            def turn(self, thread, prompt, limit=None):
                 return {'id': 'turn'}
 
         evidence = {'complete': True, 'limitations': [], 'model_calls': 1, 'root_model_calls': 1, 'last_message': 'x'}

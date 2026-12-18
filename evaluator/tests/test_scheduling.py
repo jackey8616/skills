@@ -329,7 +329,7 @@ class Server:
     def request(self, method, params):
         return {'data': []} if method == 'skills/list' else {}
 
-    def turn(self, thread, prompt):
+    def turn(self, thread, prompt, limit=None):
         return {'id': 'turn'}
 
 

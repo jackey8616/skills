@@ -225,7 +225,7 @@ class MCPTests(unittest.TestCase):
                 test.assertFalse(self.startup_apps)
                 tid = self.f['root'] if len(self.params) == 1 else self.f['links'][0]['child']
                 return {'thread': {'id': tid}, 'model': 'gpt-6.2-sol'}
-            def turn(self, tid, prompt):
+            def turn(self, tid, prompt, limit=None):
                 if tid == self.f['root']:
                     link = self.f['links'][0]
                     self.handler({'tool': 'Agent', 'threadId': tid, 'callId': link['call_id'],
