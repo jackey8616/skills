@@ -1,8 +1,9 @@
 // Offline tests of the dashboard, run by hand or by bench.test.sh: node site/app.test.js
-// The page is built as an HTML string from the database, so these read what it
-// shows, its figures and the points its charts are drawn from, and compare them
-// with SQL queries: on the legacy copy of bench.db and of copies of it with a
-// model benchmarked again, and on made-up databases with bench.py's own schema.
+// The page, and what its dialog shows, are built as HTML strings from the
+// database, so these read their figures and where their dumbbells' marks sit,
+// and compare them with SQL queries: on the legacy copy of bench.db and of
+// copies of it with a model benchmarked again, and on made-up databases with
+// bench.py's own schema.
 // Python's sqlite3 stands in for sql.js, behind the same exec, so nothing is
 // fetched.
 "use strict";
@@ -12,7 +13,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const app = require("./app.js");
-const { statusText, countRuns, loadData, renderPage, skillCard, latestRuns, compareBlocks, esc } = app;
+const { statusText, countRuns, loadData, renderPage, latestRuns, esc } = app;
 
 const ROOT = path.join(__dirname, "..");
 const STORED = path.join(__dirname, "bench.db");
@@ -94,53 +95,89 @@ const follow = (id, skill, c, runs, passes, errors, score) =>
 const grader = (id, skill, c, g, pos, runs, passes, weight = 1) =>
   `INSERT INTO graders VALUES (${id}, '${skill}', '${c}', '${g}', ${pos}, ${weight}, ${runs}, ${passes}, 'regex', '{}', 'what ${g} checks', NULL);`;
 
-const pageOf = (file) => renderPage(loadData(pyDb(file)));
-const cardSkills = (html) => [...html.matchAll(/<a class="card" href="([^"]+)" data-skill="([^"]+)"/g)].map((m) => ({ skill: m[2], href: m[1] }));
+// The skill most of the tests on bench.db's rows look at, and its cases: those
+// that plant a fault, and its controls, as its post-check.sh files say.
+const TFCR = "test-first-code-review";
+const FAULTS = ["new-tests-never-run", "new-tests-skipped", "test-asserts-nothing", "test-passes-without-change", "test-uses-lower-case"];
+const CONTROLS = ["feature-with-tests-meets", "minutes-fix-meets", "old-test-rewritten-as-asked", "tests-in-new-file-meets", "upper-case-meets"];
 
-// The figure cells of a page: { figure, run, skill, case, side, grader, partial, colspan, text }.
-function cells(html) {
-  const out = [];
-  const re = /<td class="fig[^"]*"((?: [a-z-]+="[^"]*")+)>([\s\S]*?)<\/td>/g;
-  for (let m; (m = re.exec(html));) {
-    const a = {};
-    for (const [, k, v] of m[1].matchAll(/ data-([a-z]+)="([^"]*)"/g)) a[k] = v;
-    const span = m[1].match(/ colspan="(\d+)"/);
-    if (span) a.colspan = span[1];
-    out.push({ ...a, text: textOf(m[2]) });
+const pageOf = (file) => renderPage(loadData(pyDb(file)));
+const textOf = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+const attrsOf = (s) => Object.fromEntries([...s.matchAll(/ data-([a-z]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+
+// The rows of a page's or a dialog's tables of dumbbells and of scores, in
+// order: what each says of itself in its data-, its name, whether it is marked
+// partial, is a button and is the one the dialog is on, each side's rate, the
+// gap, its score and passes, and its dumbbell: where the ring, the dot and the
+// line sit, in percent, the line from its left end with its width, and whether
+// the line is the red one.
+function rowsOf(html) {
+  return [...html.matchAll(/<div role="row" class="row([^"]*)"([^>]*)>([\s\S]*?)<\/div>/g)].map(([, cls, a, body]) => {
+    const cell = (re) => { const m = body.match(re); return m ? textOf(m[1]) : null; };
+    const at = (mark) => { const m = body.match(new RegExp(`class="${mark}" style="left:([\\d.]+)%`)); return m ? Number(m[1]) : null; };
+    const line = body.match(/class="line( down)?" style="left:([\d.]+)%;width:([\d.]+)%"/);
+    return {
+      ...attrsOf(a), cls: cls.trim(), name: textOf(body.split(/<span class="plot"|<span role="cell"/)[0]).replace(/ (partial|不完整)$/, ""),
+      partial: body.includes("partial-mark"), button: body.includes("<button"), now: / now( |$)/.test(cls), body,
+      without: cell(/<span role="cell" class="rate[^"]*" data-side="without">([\s\S]*?)<\/span>/),
+      with: cell(/<span role="cell" class="rate[^"]*" data-side="with">([\s\S]*?)<\/span>/),
+      gap: cell(/<span role="cell" class="gap">([\s\S]*?)(?:<svg class="chevron"|$)/),
+      none: cell(/<span role="cell" aria-colspan="\d" class="rate none not-run">([\s\S]*?)<\/span>/),
+      score: cell(/<span role="cell" class="rate"><b>([\s\S]*?)<\/b>/), passes: cell(/<span role="cell" class="small">([\s\S]*?)<\/span>/),
+      ring: at("ring"), dot: at("dot"), line: line && [Number(line[2]), Number(line[3])], down: !!(line && line[1]),
+    };
+  });
+}
+// The figures of a page: a card's row per model, figure complete, and a cell of
+// the follow rate per skill and model, figure follow, each with its run, its
+// skill and its text.
+const figuresOf = (html) => [
+  ...rowsOf(html).filter((r) => r.figure === "complete"),
+  ...[...html.matchAll(/<td( class="none")?((?: data-[a-z]+="[^"]*")+)>([\s\S]*?)<\/td>/g)].map((m) => ({ ...attrsOf(m[2]), text: textOf(m[3]), tint: Number((m[3].match(/--tint:(\d+)%/) || [0, 0])[1]) }))
+    .filter((c) => c.figure === "follow"),
+];
+const only = (list, o) => {
+  const hit = list.filter((c) => Object.entries(o).every(([k, v]) => c[k] === String(v)));
+  assert.equal(hit.length, 1, `one for ${JSON.stringify(o)}, found ${hit.length}`);
+  return hit[0];
+};
+// The dialog on a view of `data`, each kept: the legacy tests look at the same
+// ones for thousands of rows. area "suite" is the suite area's.
+const dialogs = new WeakMap();
+function dialog(data, kind, run, skill, c = "", area = null) {
+  if (!dialogs.has(data)) dialogs.set(data, new Map());
+  const key = JSON.stringify([app.t("lang.name"), kind, run, skill, c, area]);
+  if (!dialogs.get(data).has(key)) dialogs.get(data).set(key, app.detailHtml(data, { kind, run, skill, case: c, area }));
+  return dialogs.get(data).get(key);
+}
+// Its two sides: the list of cases, and the case chosen.
+const listOf = (html) => html.split('<div class="one">')[0];
+const oneOf = (html) => html.split('<div class="one">')[1];
+const rowLists = new Map();
+const listRows = (html) => { if (!rowLists.has(html)) rowLists.set(html, rowsOf(listOf(html))); return rowLists.get(html); };
+const caseIn = (html, c) => only(listRows(html), { case: c });
+// The chosen case's own table: { heading: { label: [without the skill, with it] } }.
+function statsOf(html) {
+  const out = {};
+  let group;
+  for (const [, heading, label, tds] of html.matchAll(/<tr class="group"><th colspan="3" scope="colgroup">([^<]*)<\/th><\/tr>|<tr><th scope="row">([^<]*)<\/th>((?:<td[^>]*>[\s\S]*?<\/td>){2})<\/tr>/g)) {
+    if (heading != null) group = out[heading] = {};
+    else group[label] = ["without", "with"].map((s) => textOf(tds.match(new RegExp(`<td data-side="${s}"[^>]*>([\\s\\S]*?)</td>`))[1]));
   }
   return out;
 }
-const textOf = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-// The cells of each list by run, built once: the legacy tests look up a cell
-// for each of thousands of rows, on each database they run on.
-const byRun = new WeakMap();
-const cellOf = (cs, o) => {
-  if (!byRun.has(cs)) {
-    const m = new Map();
-    for (const c of cs) {
-      if (!m.has(c.run)) m.set(c.run, []);
-      m.get(c.run).push(c);
-    }
-    byRun.set(cs, m);
-  }
-  const pool = "run" in o ? byRun.get(cs).get(String(o.run)) || [] : cs;
-  const hit = pool.filter((c) => Object.entries(o).every(([k, v]) => c[k] === String(v)));
-  assert.equal(hit.length, 1, `one cell for ${JSON.stringify(o)}, found ${hit.length}`);
-  return hit[0];
-};
 const pct = (n, d) => (d > 0 ? `${Math.round((n / d) * 100)}%` : "–");
 // A gap as the page writes it: ▲ or ▼ and its points, = when they round to 0.
 const gapPp = (v) => { const n = Math.round(v * 100); return n > 0 ? `▲ ${n} pp` : n < 0 ? `▼ ${-n} pp` : "="; };
-// A run's two complete rate cells in a row, Skill then No skill, as text.
-const sidesOf = (cs, o) => ["with", "without"].map((side) => cellOf(cs, { figure: "complete", ...o, side }).text);
-// The complete rate section of a page, and the place of one skill in it.
-const sectionOf = (html, kind) => html.match(new RegExp(`<section id="${kind}">[\\s\\S]*?</section>`))[0];
-const placeOf = (html, kind, skill) => {
-  const places = sectionOf(html, kind).split('<div class="skill-block" ').slice(1);
-  const hit = places.filter((x) => x.startsWith(`data-skill="${skill}"`));
-  assert.equal(hit.length, 1, `${kind}: one place for ${skill}`);
-  return hit[0];
-};
+// A row's figures: the rate with the skill and the gap, then the rate without it.
+const sidesOf = (row) => [`${row.with} ${row.gap}`, row.without];
+// A section of a page, and a skill's card in it.
+const sectionOf = (html, kind) => (html.match(new RegExp(`<section id="${kind}">[\\s\\S]*?</section>`)) || [""])[0];
+const cardsOf = (html) => [...html.matchAll(/<article class="card" id="([^"]+)" data-skill="([^"]+)">[\s\S]*?<\/article>/g)].map((m) => ({ id: m[1], skill: m[2], html: m[0] }));
+const cardOf = (html, skill) => only(cardsOf(html), { skill }).html;
+// The skills with a row in the follow rate.
+const followSkills = (html) => [...sectionOf(html, "follow").matchAll(/<tr id="([^"]+)" data-skill="([^"]+)">/g)].map((m) => m[2]);
+const uniqOrder = (xs) => [...new Set(xs)];
 
 // ---- No data -------------------------------------------------------------------
 
@@ -206,51 +243,36 @@ print(json.dumps([old, new]))`, STORED, file, String(partial)]).toString());
 }
 
 // What the legacy tests read of a database's legacy copy: its page at each
-// commit and their cells, and its runs. RUNS is every run, as the status line
+// commit and their figures, and its runs. RUNS is every run, as the status line
 // counts them and the runs table lists them at their commit; SHOWN the ids of
-// the runs the rate sections, a case's detail, the skill cards and the Partial
-// report show: at each commit, each model's latest run there, picked as
-// latestRuns picks it, its highest id not partial, else its highest id.
+// the runs the rate sections and the dialog show: at each commit, each model's
+// latest run there, picked as latestRuns picks it, its highest id not partial,
+// else its highest id.
 function legacy(src, label) {
   const COMMITTED = legacyCopy(src);
   const committed = loadData(pyDb(COMMITTED));
-  // The page opens at the newest commit; each run shows at its own. The cells
-  // and detail rows are read from the page at every commit.
+  // The page opens at the newest commit; each run shows at its own. The
+  // figures are read from the page at every commit.
   const page = renderPage(committed);
   const SHAS = query(COMMITTED, "SELECT commit_sha FROM benchmark_runs GROUP BY commit_sha ORDER BY min(id)").map((r) => r[0]);
   const pages = SHAS.map((sha) => renderPage(committed, sha));
-  const all = pages.join("\n");
-  const cs = cells(all);
+  const cs = figuresOf(pages.join("\n"));
   const pageAt = (id) => pages[SHAS.indexOf(query(COMMITTED, `SELECT commit_sha FROM benchmark_runs WHERE id = ${id}`)[0][0])];
   const RUNS = new Map(query(COMMITTED, "SELECT id, vendor, model, partial, commit_sha FROM benchmark_runs")
     .map(([id, vendor, model, partial, sha]) => [String(id), { vendor, model, partial, commit: sha }]));
   const SHOWN = new Set(query(COMMITTED, `SELECT COALESCE(max(CASE WHEN partial = 0 THEN id END), max(id)) FROM benchmark_runs
     GROUP BY commit_sha, vendor, model`).map((r) => r[0]));
-  const mark = (id) => (RUNS.get(String(id)).partial ? " partial" : "");
-  const detail = (kind, id, skill, c) => `detail-${kind}-${RUNS.get(String(id)).commit}-${skill}-${c}`;
-  const labels = () => [...new Set([...RUNS.values()].map((r) => `${r.model} (${VENDOR[r.vendor]})`))];
-  // complete_results, and what a complete rate cell shows from it: a run's
-  // case, or its skill with c "", each side's rate, and under the Skill side's
-  // the gap, the mean over the shared cases, those with a run that didn't error
-  // on both sides.
+  // complete_results, and what a complete rate row shows from it: a run's case,
+  // or its skill with c "", each side's rate, and the gap, the mean over the
+  // shared cases, those with a run that didn't error on both sides.
   const COMPLETE = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name, arm, runs, reached, errors FROM complete_results")
     .map(([id, skill, c, arm, runs, reached, errors]) => ({ id, skill, c, arm, runs, reached, errors }));
   const completeRows = (id, skill, c) => COMPLETE.filter((r) => r.id === Number(id) && r.skill === skill && (!c || r.c === c));
   const completeText = (id, skill, c) => sidesText(completeRows(id, skill, c));
-  // A detail row's cell for a run, and for the complete rate a side: its text,
-  // tags and the partial mark left out. The rows are read once, by id.
-  const statRows = new Map([...all.matchAll(/<tr class="detail stat-row[^"]*" id="([^"]+)" hidden>([\s\S]*?)<\/tr>/g)].reverse().map((m) => [m[1], m[2]]));
-  function statCell(rid, run, side = null) {
-    const row = statRows.get(rid);
-    assert.ok(row, rid);
-    const cell = row.match(new RegExp(`<td class="stat[^"]*" data-run="${run}"${side ? ` data-side="${side}"` : ""}>([\\s\\S]*?)</td>`));
-    assert.ok(cell, `${rid}, run ${run}${side ? `, ${side}` : ""}`);
-    return cell[1].replace(/<span class="partial-mark"[^>]*>partial<\/span>/g, "").replace(/<br>/g, " | ").replace(/<span class="sub">/g, " ").replace(/<[^>]*>/g, "");
-  }
-  // The committed page at 4898a79, and at 04ac86b.
+  // The commits 4898a79, and 04ac86b.
   const AT = SHAS.find((x) => x.startsWith("4898a79"));
   const BEFORE = SHAS.find((x) => x.startsWith("04ac86b"));
-  return { label, SOURCE: src, COMMITTED, committed, page, SHAS, pages, all, cs, pageAt, RUNS, SHOWN, mark, detail, labels, completeRows, completeText, statCell, AT, BEFORE };
+  return { label, SOURCE: src, COMMITTED, committed, page, SHAS, pages, cs, pageAt, RUNS, SHOWN, completeRows, completeText, AT, BEFORE };
 }
 const VENDOR = { claude: "Claude Code", codex: "Codex" };
 const sum = (rs, k) => rs.reduce((n, r) => n + r[k], 0);
@@ -265,12 +287,12 @@ function gapOf(rs) {
     const [sw, swo] = [w, wo].map((x) => sum(x, "runs") - sum(x, "errors"));
     if (sw > 0 && swo > 0) diffs.push(sum(w, "reached") / sw - sum(wo, "reached") / swo);
   }
-  if (!measured) return "not measured";
+  if (!measured) return `–${rs.some((r) => r.errors > 0) ? " errors" : ""}`;
   const value = diffs.length ? gapPp(diffs.reduce((a, b) => a + b, 0) / diffs.length) : "–";
-  return `${value}${rs.some((r) => r.errors > 0) ? " errors" : ""}`;
+  return `${value}${rs.some((r) => r.errors > 0) ? " errors" : ""}${diffs.length && diffs.length < cases.length ? ` over ${diffs.length} of ${cases.length} cases` : ""}`;
 }
-// [Skill, No skill] of a run's complete_results rows: each side's rate, the
-// gap under the Skill side's, and no partial mark: the column header carries it.
+// A run's complete_results rows as sidesOf reads them: the rate with the skill
+// and the gap, then the rate without it.
 function sidesText(rs) {
   const rate = (arm) => {
     const m = rs.filter((r) => r.arm === arm);
@@ -278,6 +300,9 @@ function sidesText(rs) {
   };
   return [`${rate("with")} ${gapOf(rs)}`, rate("without")];
 }
+// follow_results' counts as a score's cell and a case's row write them.
+const passesOf = (passes, runs, errors) => `${passes}/${runs - errors}${errors ? ` · ${errors} errored` : ""}`;
+const scoreOf = (score) => (score == null ? "–" : `${Math.round(score * 100)}%`);
 
 // Each test of the legacy copy runs on the legacy copy of each of these:
 // bench.db; a copy where the newest run's model is benchmarked again at its
@@ -333,34 +358,31 @@ test("on the legacy copy of bench.db, every benchmark run is in the runs table a
     assert.equal(cs.some((c) => c.figure === "complete" && c.run === String(id)), shown, `run ${id} ${shown ? "in" : "not in"} the complete rate`);
     assert.equal(cs.some((c) => c.figure === "follow" && c.run === String(id)), shown, `run ${id} ${shown ? "in" : "not in"} the follow rate`);
   }
-  const at = (id) => page.indexOf(`<section id="${id}">`);
-  assert.ok(at("skills") >= 0 && at("skills") < at("complete") && at("complete") < at("follow") && at("follow") < at("runs"));
+  const at = ['<div class="version-pick">', ...["complete", "follow", "runs"].map((id) => `<section id="${id}">`)].map((x) => page.indexOf(x));
+  assert.ok(at.every((x, i) => x >= 0 && (i === 0 || x > at[i - 1])), `the menu of versions over what it decides: ${at}`);
 }, LEGACY);
-// A run's column header in a rate section: its model, and the vendor under it
-// with the partial badge beside it; then the band's id and CLI version.
-const cliOf = (cli, vendor) => cli.replace(` (${VENDOR[vendor]})`, "");
-const reEsc = (x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // The runs table's headers, each [its text, its data-fields], and the list they are.
 const runHeaders = (html) => [...html.match(/<table class="runs"><thead>([\s\S]*?)<\/thead>/)[1]
-  .matchAll(/<th scope="col" data-fields="([^"]*)">([^<]*)<\/th>/g)].map((m) => [m[2], m[1]]);
-const RUN_HEADERS = ["#", "Started", "Model", "Source commit", "CLI", "Judge", "Runs per case", "Input", "Output", "Time"];
-function headOf(html, kind, id, { model, vendor, cli, partial }) {
-  const span = kind === "complete" ? ' colspan="2"' : "";
-  const thead = (html.includes("<section") ? sectionOf(html, kind) : html).match(/<thead>[\s\S]*?<\/thead>/g).join("");
-  assert.match(thead, new RegExp(`<th scope="colgroup"${span} class="run" data-run="${id}"${partial ? ' data-partial="1"' : ""}><span class="model">${reEsc(model)}</span>` +
-    `<span class="vendor">${VENDOR[vendor]}${partial ? '<span class="partial-mark"[^>]*>partial</span>' : ""}</span></th>`), `${kind}: run ${id}'s model and vendor`);
-  assert.match(thead, new RegExp(`<th scope="colgroup"${span} class="run-id" data-run="${id}">#${id} · ${reEsc(cliOf(cli, vendor))}</th>`), `${kind}: run ${id}'s id and CLI version`);
-  return thead;
-}
-test("each run the page shows is headed in both rate sections with its model, its vendor and the partial badge beside it, then its id and CLI version, and no date; every column is in the runs table", ({ SOURCE, COMMITTED, page, pageAt, SHOWN }) => {
-  for (const [id, vendor, model, cli, sha, partial] of query(COMMITTED, "SELECT id, vendor, model, cli_version, commit_sha, partial FROM benchmark_runs")) {
-    // A run hidden behind its model's later run at its commit has no header there.
-    for (const kind of SHOWN.has(id) ? ["complete", "follow"] : []) {
-      const thead = headOf(pageAt(id), kind, id, { model, vendor, cli, partial });
-      assert.doesNotMatch(thead, /\d{4}-\d\d-\d\d/, `${kind}: no date in the header`);
-      assert.doesNotMatch(thead, /\(Claude Code\)/, `${kind}: the CLI version without its vendor`);
-    }
+  .matchAll(/<th scope="col"(?: class="num")? data-fields="([^"]*)">([^<]*)<\/th>/g)].map((m) => [m[2], m[1]]);
+const RUN_HEADERS = ["#", "Started (UTC)", "Model", "Cases short", "Source commit", "CLI", "Judge", "Runs per case", "Input", "Output", "Time"];
+// The CLI and its version as the dialog names them: its vendor before a
+// version that doesn't name its CLI.
+const cliOf = (cli, vendor) => { const v = cli.replace(` (${VENDOR[vendor]})`, ""); return /^\d/.test(v) ? `${VENDOR[vendor]} ${v}` : v; };
+const headOf = (html) => textOf(html.match(/<div class="detail-head"><div>([\s\S]*?)<\/p><\/div>/)[1].replace(/<option value="\d+"(?: disabled)?>[^<]*<\/option>/g, ""));
+const DAY = (started) => new Date(started).toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric", month: "long", day: "numeric" });
+test("each run the page shows is headed in both rate sections with its model and the partial badge beside it, and in the dialog with its CLI version, its id and the day it started; every column is in the runs table", ({ SOURCE, COMMITTED, committed, page, pageAt, SHOWN }) => {
+  for (const [id, vendor, model, cli, sha, partial, started] of query(COMMITTED, "SELECT id, vendor, model, cli_version, commit_sha, partial, started_at FROM benchmark_runs")) {
     assert.match(page, new RegExp(`<option value="${sha}"`));
+    // A run hidden behind its model's later run at its commit has no row there.
+    if (!SHOWN.has(id)) continue;
+    for (const r of figuresOf(pageAt(id)).filter((c) => c.figure === "complete" && c.run === String(id))) {
+      assert.deepEqual([r.name, r.partial], [model, !!partial], `run ${id}'s row in ${r.skill}'s card`);
+    }
+    const th = sectionOf(pageAt(id), "follow").match(new RegExp(`<th scope="col" data-run="${id}">([\\s\\S]*?)</th>`))[1];
+    assert.equal(textOf(th), `${model} ${VENDOR[vendor]}${partial ? " partial" : ""}`, `run ${id}'s column in the follow rate`);
+    for (const kind of ["complete", "follow"]) {
+      assert.equal(headOf(dialog(committed, kind, id, TFCR)), `${TFCR} ${model}${partial ? " partial" : ""} ${cliOf(cli, vendor)} · Run #${id} · ${DAY(started)}`);
+    }
   }
   // On the legacy copy and on the database it copies, its concurrency column among them.
   for (const [file, html] of [[COMMITTED, page], [SOURCE, renderPage(loadData(pyDb(SOURCE)))]]) {
@@ -369,13 +391,13 @@ test("each run the page shows is headed in both rate sections with its model, it
     assert.deepEqual(shown.map((m) => m[0]), RUN_HEADERS);
     // With no suite row, the suites hash and flag aren't shown: the table is as it was before suites.
     assert.deepEqual(shown.flatMap((m) => m[1].split(" ")).sort(), cols.filter((c) => !["skills_hash", "suites_hash", "suites_partial"].includes(c)).sort(),
-      "every column of benchmark_runs, each once, but the skills hash, the section's title, and, with no suite row, the suites hash and flag");
+      "every column of benchmark_runs, each once, but the skills hash, the menu's, and, with no suite row, the suites hash and flag");
   }
   assert.ok(query(SOURCE, "SELECT name FROM pragma_table_info('benchmark_runs')").some((r) => r[0] === "concurrency"));
 }, LEGACY);
 test("the runs table's Time cell: a run's concurrency on a second line beneath its duration, in English and Traditional Chinese, and none for a run that has none; the header as it was", () => {
   const file = madeDb([run(1, "a"), run(2, "b", { concurrency: 4 }), run(3, "c", { concurrency: 1 })].join("\n"));
-  const timeOf = (html, id) => [...html.match(new RegExp(`<tr data-run="${id}"[^>]*>([\\s\\S]*?)</tr>`))[1].matchAll(/<td>([\s\S]*?)<\/td>/g)].pop()[1];
+  const timeOf = (html, id) => [...html.match(new RegExp(`<tr data-run="${id}"[^>]*>([\\s\\S]*?)</tr>`))[1].matchAll(/<td class="num">([\s\S]*?)<\/td>/g)].pop()[1];
   const en = pageOf(file);
   assert.equal(timeOf(en, 2), '60 s<span class="sub">4 runs at once</span>');
   assert.equal(timeOf(en, 3), '60 s<span class="sub">1 run at once</span>', "one run, singular");
@@ -388,26 +410,27 @@ test("the runs table's Time cell: a run's concurrency on a second line beneath i
     assert.equal(timeOf(zh, 2), '60 秒<span class="sub">同時 4 次 run</span>');
     assert.equal(timeOf(zh, 3), '60 秒<span class="sub">同時 1 次 run</span>');
     assert.equal(timeOf(zh, 1), "60 秒");
-    assert.deepEqual(runHeaders(zh).map((m) => m[0]), runHeaders(en).map((m) => (m[0] === "Time" ? "時間" : null)).map((h, i) => h ?? runHeaders(zh)[i][0]));
+    assert.equal(runHeaders(zh).pop()[0], "時間");
     assert.deepEqual(runHeaders(zh).map((m) => m[1]), runHeaders(en).map((m) => m[1]), "the same columns");
   } finally { app.setLang("en"); }
 });
-test("the runs table writes each run as the rest of the page does: its time to the minute, tokens and time read, its source commit linked in the row", () => {
-  const file = madeDb([run(1, "a", { partial: 1, commit: "f".repeat(40) })].join("\n"));
+test("the runs table writes each run as the rest of the page does: its start to the minute, its cases short, its source commit linked in the row, tokens and time read", () => {
+  const file = madeDb([run(1, "a", { partial: 1, commit: "f".repeat(40) }), "UPDATE benchmark_runs SET input_tokens = 97580000, cached_input_tokens = 85350000, output_tokens = 675800;"].join("\n"));
   const html = pageOf(file);
-  assert.match(html, /<section id="runs"><h2>Benchmark runs @ <code[^>]*>Legacy commit fffffff<\/code><\/h2>/);
+  assert.match(html, /<section id="runs"><h2>Benchmark runs<\/h2><div class="panel scroll"><table class="runs">/);
   const row = html.match(/<tr data-run="1" class="partial">([\s\S]*?)<\/tr>/)[1];
-  const tds = [...row.matchAll(/<td>([\s\S]*?)<\/td>/g)].map((m) => m[1]);
+  const tds = [...row.matchAll(/<td(?: class="num")?>([\s\S]*?)<\/td>/g)].map((m) => m[1]);
   assert.deepEqual(tds, [
     "1",
-    "2026-12-01 00:00 UTC",
+    "2026-12-01 00:00",
     '<div class="run-model"><div>a<span class="sub">Claude Code</span></div><span class="partial-mark" title="A partial benchmark run: a run errored, or a case is short of its runs">partial</span></div>',
+    `<span title="${esc(app.t("short.unexplained"))}">0</span>`,
     `<a href="https://github.com/jackey8616/skills/commit/${"f".repeat(40)}" title="${"f".repeat(40)}">fffffff</a>`,
     "2.1.314 (Claude Code)",
     'judge<span class="sub">through claude plugin eval</span>',
     '10 complete<span class="sub">3 follow</span>',
-    '100 tokens<span class="sub">50 tokens cached</span>',
-    "10 tokens",
+    '97.58M<span class="sub">85.35M cached</span>',
+    "675.8k",
     "60 s",
   ]);
   const extra = pageOf(madeDb(`${run(2, "b")} ALTER TABLE benchmark_runs ADD COLUMN note TEXT; UPDATE benchmark_runs SET note = 'x<y';`));
@@ -424,317 +447,238 @@ test("the committed runs: those recorded before the sides ran each case without 
       `run ${id}: every case on both sides`);
   }
 }, LEGACY);
-test("each case with an outcome check: a Skill and a No skill cell per run the page shows, each side's rate, the gap under the Skill side's, a past run's Skill side and gap not measured", ({ COMMITTED, cs, completeText, SHOWN }) => {
+test("each case with an outcome check: a row in the dialog of each run the page shows, each side's rate and the gap, a past run's skill side not measured and its gap –", ({ COMMITTED, committed, completeText, SHOWN }) => {
   const rs = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name FROM complete_results GROUP BY 1, 2, 3").filter(([id]) => SHOWN.has(id));
   assert.ok(rs.length);
   for (const [id, skill, c] of rs) {
-    assert.deepEqual(sidesOf(cs, { run: id, skill, case: c }), completeText(id, skill, c), `run ${id} ${skill} ${c}`);
+    assert.deepEqual(sidesOf(caseIn(dialog(committed, "complete", id, skill), c)), completeText(id, skill, c), `run ${id} ${skill} ${c}`);
   }
-  assert.deepEqual(sidesOf(cs, { run: 2, skill: "review-loop", case: "i18n-check-gets-fixed" }), ["not measured not measured", "100%"]);
-  assert.ok(!cs.some((c) => c.figure === "complete" && (c.partial || /partial/.test(c.text))), "no partial mark in a complete rate cell");
+  assert.deepEqual(sidesOf(caseIn(dialog(committed, "complete", 2, "review-loop"), "i18n-check-gets-fixed")), ["not measured –", "100%"]);
 }, LEGACY);
-test("each skill's All cases row pools each side over its cases, sum(reached) / sum(runs - errors), and its gap is the shared cases' mean; every figure its runs share in the summary line", ({ COMMITTED, SHAS, pages, cs, completeText, SHOWN }) => {
+test("each skill's row in its card, and All cases in the dialog it opens, pool each side over its cases, sum(reached) / sum(runs - errors), and the gap is the shared cases' mean; the card says how many cases and runs", ({ COMMITTED, committed, SHAS, pages, cs, completeText, SHOWN }) => {
   for (const [id, skill] of query(COMMITTED, "SELECT benchmark_run_id, skill FROM complete_results GROUP BY 1, 2").filter(([id]) => SHOWN.has(id))) {
-    assert.deepEqual(sidesOf(cs, { run: id, skill, case: "" }), completeText(id, skill, ""), `run ${id} ${skill}`);
+    const want = completeText(id, skill, "");
+    assert.deepEqual(sidesOf(only(cs, { figure: "complete", run: id, skill })), want, `run ${id} ${skill}`);
+    assert.deepEqual(sidesOf(caseIn(dialog(committed, "complete", id, skill), "")), want, `run ${id} ${skill}, in the dialog`);
   }
   const ofShown = `c.benchmark_run_id IN (${[...SHOWN].join(", ")})`;
-  for (const sha of SHAS) {
-    const html = pages[SHAS.indexOf(sha)];
-    for (const [skill, n] of query(COMMITTED, `SELECT skill, count(DISTINCT case_name) FROM complete_results c JOIN benchmark_runs r ON r.id = c.benchmark_run_id WHERE r.commit_sha = '${sha}' AND ${ofShown} GROUP BY 1`)) {
-      // Every committed run shown at a commit has the same runs, cases and errors.
-      const per = query(COMMITTED, `SELECT c.benchmark_run_id, sum(CASE WHEN arm = 'with' THEN runs END), sum(CASE WHEN arm = 'without' THEN runs END), sum(errors) FROM complete_results c
-        JOIN benchmark_runs r ON r.id = c.benchmark_run_id WHERE r.commit_sha = '${sha}' AND c.skill = '${skill}' AND ${ofShown} GROUP BY 1`);
-      const [, w, wo, e] = per[0];
-      assert.ok(per.every((x) => x[1] === w && x[2] === wo && x[3] === e), `${skill} at ${sha.slice(0, 7)}: its runs share each figure`);
-      const line = placeOf(html, "complete", skill).match(/<p class="summary">([^<]*)<\/p>/)[1];
-      const runs = w == null ? `${wo} runs without skill` : `${w} runs with skill, ${wo} without`;
-      assert.equal(line, `Per model · ${w == null ? "" : `${n}/${n} comparable cases · `}${runs} · ${e} errors`, `${skill} at ${sha.slice(0, 7)}`);
-    }
+  for (const [skill, sha, n, least, most] of query(COMMITTED, `SELECT skill, commit_sha, count(DISTINCT case_name), min(runs), max(runs) FROM complete_results c
+    JOIN benchmark_runs r ON r.id = c.benchmark_run_id WHERE ${ofShown} GROUP BY 1, 2`)) {
+    assert.equal(least, most, "every committed run has the same runs a side");
+    const card = cardOf(pages[SHAS.indexOf(sha)], skill);
+    assert.ok(card.includes(`<h3>${skill}</h3><span class="meta">${n} cases, ${most} runs per side</span>`), `${skill} at ${sha.slice(0, 7)}`);
   }
 }, LEGACY);
-test("each case shows its follow rate score and its runs passing every grader, as follow_results holds them", ({ COMMITTED, cs, mark, SHOWN }) => {
+test("each case shows its follow rate score and its runs passing every grader, as follow_results holds them", ({ COMMITTED, committed, SHOWN }) => {
   const rs = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name, runs, passes, errors, score FROM follow_results").filter(([id]) => SHOWN.has(id));
   assert.ok(rs.length);
   for (const [id, skill, c, runs, passes, errors, score] of rs) {
-    const cell = cellOf(cs, { figure: "follow", run: id, skill, case: c });
-    assert.equal(cell.text, `${score == null ? "–" : `${Math.round(score * 100)}%`} score${mark(id)} ` +
-      `${pct(passes, runs - errors)} passed every grader: ${passes} passed / ${runs} runs · ${errors} errored`);
+    const row = caseIn(dialog(committed, "follow", id, skill), c);
+    assert.deepEqual([row.score, row.passes], [scoreOf(score), passesOf(passes, runs, errors)], `run ${id} ${skill} ${c}`);
   }
 }, LEGACY);
-test("each skill's follow rate: the mean of its cases' scores, and its passes pooled", ({ COMMITTED, cs, mark, SHOWN }) => {
+test("each skill's follow rate: the mean of its cases' scores, and its passes pooled", ({ COMMITTED, committed, cs, SHOWN }) => {
   for (const [id, skill, runs, passes, errors, score] of query(COMMITTED,
     "SELECT benchmark_run_id, skill, sum(runs), sum(passes), sum(errors), avg(score) FROM follow_results GROUP BY 1, 2").filter(([id]) => SHOWN.has(id))) {
-    assert.equal(cellOf(cs, { figure: "follow", run: id, skill, case: "" }).text, `${score == null ? "–" : `${Math.round(score * 100)}%`} score${mark(id)} ` +
-      `${pct(passes, runs - errors)} passed every grader: ${passes} passed / ${runs} runs · ${errors} errored`);
+    assert.equal(only(cs, { figure: "follow", run: id, skill }).text, `${scoreOf(score)} ${passesOf(passes, runs, errors)}`);
+    const row = caseIn(dialog(committed, "follow", id, skill), "");
+    assert.deepEqual([row.score, row.passes], [scoreOf(score), passesOf(passes, runs, errors)], "and All cases in the dialog");
   }
 }, LEGACY);
-test("a case's detail lists each grader's passes of its runs, as graders holds them, in position order", ({ COMMITTED, page, all, cs, pageAt, SHOWN }) => {
-  const rs = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name, grader, runs, passes FROM graders").filter(([id]) => SHOWN.has(id));
-  assert.ok(rs.length);
-  for (const [id, skill, c, g, runs, passes] of rs) {
-    assert.equal(cellOf(cs, { figure: "grader", run: id, skill, case: c, grader: g }).text, `${passes}/${runs} passed`);
+// A grader's row in the dialog: its name, what it opens to, and its line's text.
+const gradersOf = (html) => [...oneOf(html).matchAll(/<(details|div) class="grader" data-grader="([^"]+)">([\s\S]*?)<\/(?:details|div)>(?=<details|<div class="grader"|<\/div>|$)/g)]
+  .map((m) => ({ grader: m[2], opens: m[1] === "details", html: m[0], line: textOf(m[3].split('<div class="desc">')[0]) }));
+test("a case's detail lists each grader's passes of its runs, as graders holds them, in position order", ({ COMMITTED, committed, page, SHOWN }) => {
+  const cases = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name FROM graders GROUP BY 1, 2, 3").filter(([id]) => SHOWN.has(id));
+  assert.ok(cases.length);
+  const ALL = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name, grader, runs, passes, type, weight FROM graders ORDER BY position, grader");
+  for (const [id, skill, c] of cases) {
+    const want = ALL.filter((g) => g[0] === id && g[1] === skill && g[2] === c)
+      .map(([, , , g, runs, passes, type, weight]) => [g, `${g} ${type}${weight === 1 ? "" : ` weight ${weight}`} ${passes}/${runs} passed`]);
+    assert.deepEqual(gradersOf(dialog(committed, "follow", id, skill, c)).map((g) => [g.grader, g.line]), want, `run ${id} ${skill} ${c}`);
   }
-  const [skill, c] = query(COMMITTED, "SELECT skill, case_name FROM graders GROUP BY 1, 2 HAVING count(DISTINCT grader) > 2 LIMIT 1")[0];
-  const order = query(COMMITTED, `SELECT grader FROM graders WHERE skill = '${skill}' AND case_name = '${c}' GROUP BY grader ORDER BY min(position)`).map((r) => r[0]);
-  const shown = uniqOrder(cs.filter((x) => x.figure === "grader" && x.skill === skill && x.case === c).map((x) => x.grader));
-  assert.deepEqual(shown, order);
-  const [desc] = query(COMMITTED, `SELECT description FROM graders WHERE skill = '${skill}' AND case_name = '${c}' AND grader = '${order[0]}' LIMIT 1`)[0];
-  assert.ok(new RegExp(`data-grader="${order[0]}" data-type="[a-z_]+"[^>]*>Details</button><div class="desc" hidden>`).test(all) &&
-    all.includes(`>Details</button><div class="desc" hidden>${esc(desc)}</div>`),
-    "the grader's description is behind its Details button, hidden in the row");
-  assert.doesNotMatch(page, /<p class="desc">/, "no description shown in a row");
-  const [sha] = query(COMMITTED, `SELECT commit_sha FROM benchmark_runs ORDER BY id LIMIT 1`)[0];
-  assert.ok(pageAt(1).includes(`data-commit="${sha.slice(0, 7)}" data-url="https://github.com/jackey8616/skills/blob/${sha}/skills/${skill}/tests/evals/${c}/graders/${order[0]}.md"`),
-    "the Details button links the grader's file at the commit its description was read from");
-  assert.ok(fs.existsSync(path.join(ROOT, "skills", skill, "tests", "evals", c, "graders", `${order[0]}.md`)), "that file is where the link says");
-  assert.match(page, /<dialog id="grader-dialog" aria-labelledby="grader-dialog-title">/);
+  const [skill, c] = query(COMMITTED, "SELECT skill, case_name FROM graders WHERE benchmark_run_id = 1 GROUP BY 1, 2 HAVING count(DISTINCT grader) > 2 LIMIT 1")[0];
+  const [first, desc, sha] = query(COMMITTED, `SELECT grader, description, commit_sha FROM graders g JOIN benchmark_runs r ON r.id = g.benchmark_run_id
+    WHERE benchmark_run_id = 1 AND skill = '${skill}' AND case_name = '${c}' ORDER BY position LIMIT 1`)[0];
+  const row = gradersOf(app.detailHtml(committed, { kind: "follow", run: 1, skill, case: c }))[0];
+  assert.ok(row.html.startsWith(`<details class="grader" data-grader="${first}"><summary class="grader-line">`), "closed until it is chosen");
+  assert.ok(row.html.includes(`</summary><div class="desc">${esc(desc)}</div>`), "the grader's description is what it opens to");
+  assert.ok(row.html.includes(`<a href="https://github.com/jackey8616/skills/blob/${sha}/skills/${skill}/tests/evals/${c}/graders/${first}.md" target="_blank" rel="noopener">View the grader file at ${sha.slice(0, 7)} ↗</a>`),
+    "with a link to the grader's file at the commit its description was read from");
+  assert.ok(fs.existsSync(path.join(ROOT, "skills", skill, "tests", "evals", c, "graders", `${first}.md`)), "that file is where the link says");
+  assert.ok(!page.includes(esc(desc)), "no description on the page itself");
 }, LEGACY);
-function uniqOrder(xs) { return [...new Set(xs)]; }
-test("a case's detail is rows of the same table under the case, hidden until its button opens them: its graders, then its tokens and time per run, cached and in all", ({ COMMITTED, page, pageAt, RUNS, detail }) => {
-  const [skill, c] = query(COMMITTED, "SELECT skill, case_name FROM graders WHERE benchmark_run_id = 1 GROUP BY 1, 2 LIMIT 1")[0];
-  const id = detail("follow", 1, skill, c);
-  const n = query(COMMITTED, `SELECT count(DISTINCT grader) FROM graders WHERE skill = '${skill}' AND case_name = '${c}'`)[0][0];
-  const ids = [...Array(n).keys()].map((i) => `${id}-${i}`).concat(`${id}-per-run`, `${id}-cache`, `${id}-cost`).join(" ");
-  const one = pageAt(1);
-  const at = one.indexOf(`<button type="button" class="case-toggle" aria-expanded="false" aria-controls="${ids}">${c}</button></th>`);
-  assert.ok(at > 0, "the case's button names each detail row");
-  const after = one.slice(at).split('<tr class="case">')[0];
-  const rows = [...after.matchAll(/<tr class="detail([^"]*)" id="([^"]+)" hidden>/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(rows.map((r) => r[1]), ids.split(" "), "the rows follow the case, graders first and the cost last");
-  assert.ok(rows.slice(0, n).every((r) => r[0] === " grader-row"));
-  assert.deepEqual(rows.slice(n).map((r) => r[0]), [" stat-row", " stat-row", " stat-row cost-row"]);
-  const runsShown = [...RUNS.values()].filter((r) => r.commit === RUNS.get("1").commit).length;
-  for (const [, rid] of rows) {
-    const row = after.match(new RegExp(`id="${rid}" hidden>([\\s\\S]*?)</tr>`))[1];
-    assert.equal((row.match(/<td /g) || []).length, runsShown, `${rid}: a cell under each run's column`);
-  }
-  assert.doesNotMatch(sectionOf(page, "follow"), /<details>|<summary>|<table class="graders"/, "no table inside the table, so no header of its own");
-}, LEGACY);
-test("on the legacy copy of bench.db, every id on the page is its own, and every id a case's button names is a row, at every commit", ({ pages }) => {
+test("the page holds no case, grader or resource of its own: every detail is in the one dialog, empty until a row, a cell or a count opens it, and each of them opens on what it names, at any commit", ({ committed, pages }) => {
   for (const one of pages) {
-    const ids = [...one.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), [], "no id twice");
-    for (const [, list] of one.matchAll(/aria-controls="([^"]+)"/g)) {
-      for (const x of list.split(" ")) assert.ok(ids.includes(x), x);
+    assert.equal((one.match(/<dialog /g) || []).length, 1);
+    assert.ok(one.endsWith('<dialog id="detail" aria-labelledby="detail-title"></dialog>'));
+    assert.doesNotMatch(one, /data-case=|data-pick=|class="grader"|class="stats"|Outcome counts|Per run/);
+    const opens = [...one.matchAll(/<button type="button"[^>]*aria-haspopup="dialog"([^>]*)>/g)].map((m) => attrsOf(m[1]));
+    assert.ok(opens.length > 5);
+    for (const { open, skill, run } of opens) {
+      const html = app.detailHtml(committed, { kind: open, skill, run });
+      assert.ok(html.includes(`· Run #${run} ·`) && html.includes(`<h3 id="detail-title">${open === "short" ? "Cases short" : skill}</h3>`), `${open} ${skill} ${run}`);
+    }
+    // A row that can't open has no button: a run that has no row of the skill.
+    // The button has a chevron at the row's end, which says it opens.
+    for (const r of rowsOf(one).filter((x) => x.figure)) assert.deepEqual([r.button, r.body.includes('class="chevron"')], [r.none === null, r.none === null], `${r.skill}, run ${r.run}`);
+  }
+}, LEGACY);
+test("on the legacy copy of bench.db, every id on the page is its own, with the dialog filled too, at every commit", ({ committed, pages, SHOWN }) => {
+  const idsOf = (html) => [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  for (const one of pages) {
+    const run = Number(figuresOf(one)[0].run);
+    assert.ok(SHOWN.has(run));
+    for (const inside of ["", dialog(committed, "complete", run, TFCR), dialog(committed, "follow", run, TFCR, FAULTS[0])]) {
+      const ids = idsOf(one + inside);
+      assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), [], "no id twice");
+      assert.ok(ids.includes("detail"));
     }
   }
 }, LEGACY);
-test("the follow rate's token counts: as counted under a thousand, in Ktokens from a thousand, in Mtokens from a million, never 1000.0 Ktokens", () => {
-  const { tokens } = app;
-  assert.equal(tokens(null), "–");
-  assert.equal(tokens(0), "0 tokens");
-  assert.equal(tokens(999), "999 tokens");
-  assert.equal(tokens(1000), "1.0 Ktokens");
-  assert.equal(tokens(6350), "6.3 Ktokens");
-  assert.equal(tokens(410114), "410.1 Ktokens");
-  assert.equal(tokens(999949), "999.9 Ktokens");
-  assert.equal(tokens(999950), "1.00 Mtokens");
-  assert.equal(tokens(1234567), "1.23 Mtokens");
-});
-test("the complete rate's token counts per run: as counted under a thousand, then k, then M where the follow rate's switch to Mtokens", () => {
+test("the token counts: as counted under a thousand, then k, then M from where k would round up to 1000.0", () => {
   const { tokensShort } = app;
   assert.equal(tokensShort(null), "–");
+  assert.equal(tokensShort(0), "0");
   assert.equal(tokensShort(879), "879");
   assert.equal(tokensShort(999), "999");
   assert.equal(tokensShort(1000), "1.0k");
+  assert.equal(tokensShort(6350), "6.3k");
   assert.equal(tokensShort(312300), "312.3k");
   assert.equal(tokensShort(999949), "999.9k");
   assert.equal(tokensShort(999950), "1.00M");
   assert.equal(tokensShort(1234567), "1.23M");
 });
-const t = (v) => (v == null || Number.isNaN(v) ? "–" : v >= 999950 ? `${(v / 1e6).toFixed(2)} Mtokens` : v >= 1000 ? `${(v / 1e3).toFixed(1)} Ktokens` : `${v} tokens`);
 const k = (v) => (v == null || Number.isNaN(v) ? "–" : v >= 999950 ? `${(v / 1e6).toFixed(2)}M` : v >= 1000 ? `${(v / 1e3).toFixed(1)}k` : `${v}`);
 const dur = (sec) => (sec < 120 ? `${Math.round(sec)} s` : `${Math.floor(sec / 60)} min ${Math.round(sec % 60)} s`);
-const COMPLETE_DETAIL = ["outcome", "runs", "reached", "missed", "errored", "resources", "time", "input", "output", "cache"];
-test("a follow rate case's detail: its tokens and time per run, its share of input cached, and in all, as each case's row holds them", ({ COMMITTED, pages, all, detail, statCell, SHOWN }) => {
-  for (const [id, skill, c, runs, input, cached, out, secs, usage, timed] of query(COMMITTED,
-    "SELECT benchmark_run_id, skill, case_name, runs, input_tokens, cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs FROM follow_results").filter(([id]) => SHOWN.has(id))) {
-    const base = detail("follow", id, skill, c);
-    const from = usage !== runs || timed !== runs ? ` | tokens over ${usage} runs, time over ${timed}` : "";
+const perRunLine = (html) => textOf(oneOf(html).match(/<p class="per-run">([\s\S]*?)<\/p>/)[1]);
+test("a follow rate case's detail: its tokens and time per run and its share of input cached, as each case's row holds them, and its skill's over all its cases", ({ COMMITTED, committed, SHOWN }) => {
+  const want = (runs, input, cached, out, secs, usage, timed) => {
     const per = (v) => (v == null || !usage ? null : Math.round(v / usage));
-    assert.equal(statCell(`${base}-per-run`, id), `In ${t(per(input))} · Out ${t(per(out))} · ${dur(secs / timed)}${from}`);
-    assert.equal(statCell(`${base}-cache`, id), input && cached != null ? `${Math.round((cached / input) * 100)}% of input tokens` : "–");
-    assert.equal(statCell(`${base}-cost`, id), `In ${t(input)} (${t(cached)} cached) · Out ${t(out)} | ${dur(secs)} over ${runs} runs`);
+    const share = input && cached != null ? ` (${Math.round((cached / input) * 100)}% cached)` : "";
+    return `Per run: In ${k(per(input))}${share} · Out ${k(per(out))} · ${timed ? dur(secs / timed) : "–"}` +
+      (usage !== runs || timed !== runs ? ` · tokens over ${usage} runs, time over ${timed}` : "");
+  };
+  const cols = "runs, input_tokens, cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs";
+  for (const [id, skill, c, ...figures] of query(COMMITTED, `SELECT benchmark_run_id, skill, case_name, ${cols} FROM follow_results`).filter(([id]) => SHOWN.has(id))) {
+    assert.equal(perRunLine(dialog(committed, "follow", id, skill, c)), want(...figures), `run ${id} ${skill} ${c}`);
   }
-  const follow = pages.map((x) => sectionOf(x, "follow")).join("");
-  assert.match(follow, /In \d\.\d\d Mtokens \(/, "some case past a million, in Mtokens");
-  assert.match(follow, /In \d{3}\.\d Ktokens \(/, "some case under a million, in Ktokens");
-  assert.doesNotMatch(all, /\d,\d{3} tokens/, "no count past a thousand written out");
+  for (const [id, skill, ...figures] of query(COMMITTED, `SELECT benchmark_run_id, skill, ${cols.split(", ").map((x) => `sum(${x})`).join(", ")} FROM follow_results GROUP BY 1, 2`).filter(([id]) => SHOWN.has(id))) {
+    assert.equal(perRunLine(dialog(committed, "follow", id, skill)), want(...figures), `run ${id} ${skill}`);
+  }
 }, LEGACY);
-test("a complete rate case's detail: outcome counts, then resources per run, a figure per side under the two columns of each run the page shows, as complete_results holds them", ({ COMMITTED, page, pages, all, detail, completeRows, statCell, SHOWN }) => {
+const OUTCOME = ["Runs", "Reached", "Missed", "Errored"];
+const RESOURCES = ["Time per run", "Input tokens", "Output tokens", "Cached input · % of input"];
+test("a complete rate case's detail: outcome counts, then resources per run, a figure per side, without the skill then with it, as complete_results holds them", ({ COMMITTED, committed, completeRows, SHOWN }) => {
   for (const [id, skill, c, arm, runs, reached, errors, input, cached, out, secs, usage, timed] of query(COMMITTED,
     "SELECT benchmark_run_id, skill, case_name, arm, runs, reached, errors, input_tokens, cached_input_tokens, output_tokens, duration_seconds, usage_runs, timed_runs FROM complete_results").filter(([id]) => SHOWN.has(id))) {
-    const base = detail("complete", id, skill, c);
-    const cell = (row) => statCell(`${base}-${row}`, id, arm);
-    assert.equal(cell("runs"), String(runs));
-    assert.equal(cell("reached"), String(reached));
-    assert.equal(cell("missed"), String(runs - reached - errors));
-    assert.equal(cell("errored"), String(errors));
+    const html = dialog(committed, "complete", id, skill, c);
+    const stats = statsOf(html);
+    assert.deepEqual(Object.entries(stats).map(([g, rows]) => [g, Object.keys(rows)]), [["Outcome counts", OUTCOME], ["Resources per run", RESOURCES]]);
+    const side = (rows) => Object.values(rows).map((x) => x[arm === "with" ? 1 : 0]);
+    assert.deepEqual(side(stats["Outcome counts"]), [runs, reached, runs - reached - errors, errors].map(String), `run ${id} ${skill} ${c} ${arm}`);
     const over = (n) => (n > 0 && n !== runs ? ` over ${n} of ${runs} runs` : "");
     const per = (v) => (v == null || !usage ? null : Math.round(v / usage));
-    assert.equal(cell("time"), `${dur(secs / timed)}${over(timed)}`);
-    assert.equal(cell("input"), `${k(per(input))}${over(usage)}`);
-    assert.equal(cell("output"), `${k(per(out))}${over(usage)}`);
-    assert.equal(cell("cache"), input && cached != null ? `${Math.round((cached / input) * 100)}%` : "–");
+    assert.deepEqual(side(stats["Resources per run"]), [`${dur(secs / timed)}${over(timed)}`, `${k(per(input))}${over(usage)}`, `${k(per(out))}${over(usage)}`,
+      input && cached != null ? `${Math.round((cached / input) * 100)}%` : "–"]);
     if (arm === "without" && !completeRows(id, skill, c).some((r) => r.arm === "with")) {
-      for (const row of COMPLETE_DETAIL.filter((x) => x !== "outcome" && x !== "resources")) assert.equal(statCell(`${base}-${row}`, id, "with"), "not measured");
+      for (const rows of Object.values(stats)) for (const x of Object.values(rows)) assert.equal(x[1], "not measured");
     }
-    const ids = all.match(new RegExp(`aria-controls="([^"]*)">${c}</button>`, "g"));
-    assert.ok(ids.some((m) => m.includes(`"${COMPLETE_DETAIL.map((x) => `${base}-${x}`).join(" ")}"`)), `${base}: the rows in order`);
+    assert.match(html, /<table class="stats"><thead><tr><td><\/td><th scope="col">No skill<\/th><th scope="col">Skill<\/th><\/tr><\/thead>/);
+    assert.doesNotMatch(dialog(committed, "follow", id, skill, c), /class="stats"|Outcome counts/, "the follow rate has no outcome counts");
   }
-  const complete = pages.map((x) => sectionOf(x, "complete")).join("");
-  assert.match(complete, /<tr class="detail group-row" id="[^"]*-outcome" hidden><th colspan="11">Outcome counts<\/th><\/tr>/, "the groups' headings span the row");
-  assert.match(complete, /<tr class="detail group-row" id="[^"]*-resources" hidden><th colspan="11">Resources per run<\/th><\/tr>/);
-  for (const label of ["Runs", "Reached", "Missed", "Errored", "Time per run", "Input tokens", "Output tokens", "Cached input · % of input"]) {
-    assert.ok(complete.includes(`hidden><th scope="row">${label}</th>`), label);
-  }
-  assert.match(complete, /<td class="stat" data-run="\d+" data-side="with">\d{3}\.\dk<\/td>/, "a count under a million, in k");
-  assert.doesNotMatch(complete, /\d,\d{3}</, "no count past a thousand written out");
-  assert.doesNotMatch(sectionOf(page, "follow"), /group-row|Outcome counts/, "the follow rate has no outcome counts");
 }, LEGACY);
-test("the skill cards: cold-read has the follow rate alone, test-first-code-review both, a line per model, a point per run the page shows", ({ COMMITTED, committed, page, RUNS, SHOWN, labels }) => {
-  // A model's runs the page shows, a point each: its latest at each commit.
-  const runsOf = (label) => [...RUNS.entries()].filter(([id, r]) => SHOWN.has(Number(id)) && `${r.model} (${VENDOR[r.vendor]})` === label).map(([id]) => Number(id));
-  const withRuns = query(COMMITTED, "SELECT DISTINCT benchmark_run_id FROM complete_results WHERE arm = 'with' ORDER BY 1").map((r) => r[0]).filter((id) => SHOWN.has(id));
-  const cold = skillCard(committed, "cold-read");
-  assert.equal(cold.complete, null);
-  assert.deepEqual(cold.follow.series.map((s) => s.label), labels());
-  for (const s of cold.follow.series) assert.deepEqual(s.points.map((p) => p.run), runsOf(s.label));
-  const tfcr = skillCard(committed, "test-first-code-review");
-  for (const chart of [tfcr.complete, tfcr.follow]) {
-    assert.deepEqual(chart.series.map((s) => s.label), labels());
-    for (const s of chart.series) assert.deepEqual(s.points.map((p) => p.run), runsOf(s.label));
-  }
-  assert.deepEqual(tfcr["complete-with"].series.flatMap((s) => s.points.map((p) => p.run)).sort((a, b) => a - b), withRuns,
-    "a point with the skill for each run that measured that side");
-  const [reached, scored] = query(COMMITTED, "SELECT sum(reached), sum(runs - errors) FROM complete_results WHERE benchmark_run_id = 2 AND skill = 'test-first-code-review'")[0];
-  assert.equal(tfcr.complete.series[1].points[0].value, reached / scored);
-  const [passes, fscored] = query(COMMITTED, "SELECT sum(passes), sum(runs - errors) FROM follow_results WHERE benchmark_run_id = 1 AND skill = 'test-first-code-review'")[0];
-  assert.equal(tfcr.follow.series[0].points[0].value, passes / fscored);
-  const card = page.match(/<a class="card" href="#complete-test-first-code-review"[\s\S]*?<\/a>/)[0];
-  assert.equal((card.match(/<svg /g) || []).length, 1, "one chart holds both rates");
-  assert.equal((card.match(/<path d="[^"]*" class="pt complete( partial)?"/g) || []).length, SHOWN.size, "a triangle per run shown for the complete rate");
-  assert.equal((card.match(/class="pt complete-with( partial)?"/g) || []).length, withRuns.length, "a downward triangle per run that measured the skill's side");
-  assert.equal((card.match(/<rect [^>]*class="pt follow/g) || []).length, SHOWN.size, "a square per run shown for the follow rate");
-  assert.doesNotMatch(card, /<rect [^>]*class="pt complete"|<path d="[^"]*" class="pt follow"|<circle/);
-  assert.doesNotMatch(card.replace(/<title>[\s\S]*?<\/title>|aria-label="[^"]*"|data-tip="[^"]*"/g, ""), /Complete rate|Follow rate/, "no rate named on the card itself");
-  const [r2, s2, e2] = query(COMMITTED, "SELECT sum(reached), sum(runs - errors), sum(errors) FROM complete_results WHERE benchmark_run_id = 2 AND skill = 'test-first-code-review'")[0];
-  assert.ok(card.includes(`class="pt complete" data-run="2" data-tip="Complete rate without the skill ${Math.round((r2 / s2) * 100)}%\nclaude-opus-5-5 (Claude Code), #2 @ Legacy commit 04ac86b\n${r2} reached / ${s2} runs scored · ${e2} errored\nLegacy commit ${RUNS.get("2").commit}"`),
-    "a point's pop-up gives its rate and counts");
-  const coldCard = page.match(/<a class="card" href="#follow-cold-read"[\s\S]*?<\/a>/)[0];
-  assert.doesNotMatch(coldCard, /class="pt complete"/);
-  assert.match(coldCard, /class="pt follow"/);
+test("the skill cards: cold-read has the follow rate alone, test-first-code-review both, a row per model the page shows, by vendor and Claude's largest model first", ({ RUNS, SHAS, pages, SHOWN }) => {
+  const ORDER = ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"];
+  pages.forEach((html, i) => {
+    const mine = [...RUNS.entries()].filter(([id, r]) => SHOWN.has(Number(id)) && r.commit === SHAS[i]).map(([id, r]) => ({ id, ...r }));
+    const want = [...ORDER.map((m) => mine.find((r) => r.model === m)).filter(Boolean), ...mine.filter((r) => r.vendor === "codex").sort((a, b) => a.id - b.id)].map((r) => r.id);
+    assert.equal(want.length, mine.length);
+    const card = rowsOf(cardOf(html, TFCR)).filter((r) => r.figure);
+    assert.deepEqual(card.map((r) => r.run), want);
+    assert.deepEqual(uniqOrder(figuresOf(html).filter((c) => c.figure === "follow").map((c) => c.run)), want, "the follow rate's columns in the same order");
+    // A space before the first of another vendor.
+    const vendors = card.map((r) => RUNS.get(r.run).vendor);
+    assert.deepEqual(card.map((r) => r.cls.includes("apart")), vendors.map((v, j) => j > 0 && v !== vendors[j - 1]));
+    assert.ok(!cardsOf(html).some((c) => c.skill === "cold-read") && followSkills(html).includes("cold-read") && followSkills(html).includes(TFCR));
+  });
 }, LEGACY);
-test("the key above the cards names each model's colour, then each rate's shape, the complete rate first, without the skill then with it", ({ page }) => {
-  const keys = page.match(/<section id="skills">[\s\S]*?<div class="cards">/)[0];
-  assert.match(keys, /claude-sonnet-5-5 \(Claude Code\)[\s\S]*claude-opus-5-5 \(Claude Code\)/);
-  const complete = keys.indexOf('data-rate="complete"');
-  const withSkill = keys.indexOf('data-rate="complete-with"');
-  const follow = keys.indexOf('data-rate="follow"');
-  assert.ok(complete > 0 && complete < withSkill && withSkill < follow);
-  assert.match(keys.slice(complete, withSkill), /<path d="M6\.0,1\.5[^"]*" class="pt"\/><\/svg> Complete rate without the skill<\/span>/,
-    "an upward triangle for the complete rate without the skill");
-  assert.match(keys.slice(withSkill, follow), /<path d="M6\.0,10\.5[^"]*" class="pt"\/><\/svg> Complete rate with the skill<\/span>/,
-    "a downward triangle for it with the skill");
+test("the key above the cards names each mark, without the skill then with it, then both at the same rate; the follow rate's its tints, 100% to the lowest", ({ page }) => {
+  const keys = [...sectionOf(page, "complete").match(/<div class="keys">([\s\S]*?)<\/div><\/div>/)[1].matchAll(/<span class="marks" aria-hidden="true">((?:<span class="\w+"><\/span>)+)<\/span>([^<]+)<\/span>/g)]
+    .map((m) => [[...m[1].matchAll(/class="(\w+)"/g)].map((x) => x[1]), m[2]]);
+  assert.deepEqual(keys, [[["ring"], "No skill"], [["dot"], "Skill"], [["ring", "dot"], "Same rate"]]);
+  assert.match(sectionOf(page, "follow"), /<span class="key">100%<span class="swatches" aria-hidden="true">(<span class="swatch" style="--tint:\d+%"><\/span>){5}<\/span>\d+%<\/span>/);
   const css = fs.readFileSync(path.join(__dirname, "style.css"), "utf8");
-  assert.match(css, /svg g\[data-rate="complete-with"\] \.line \{ stroke-dasharray: [^}]+\}/, "its line dashed");
-  assert.match(keys.slice(follow), /<rect [^>]*class="pt"\/><\/svg> Follow rate<\/span>/, "a square for the follow rate");
+  assert.match(css, /\.ring \{[^}]*border: 2px solid var\(--text-secondary\); \}/, "a ring");
+  assert.match(css, /\.dot \{[^}]*background: var\(--series-1\); \}/, "a dot in the accent colour");
 }, LEGACY);
-test("each rate section has a place per skill with a card, one shown at a time, the chosen card's, its heading over its table, and no filter text", ({ COMMITTED, committed, page, SHAS }) => {
-  const skills = cardSkills(page).map((c) => c.skill);
+test("each rate section has each skill measured at the commit once, by name, under an id a link can name, and its dialog a row per case, All cases first", ({ COMMITTED, committed, page, SHAS, SHOWN }) => {
+  const sha = SHAS[SHAS.length - 1];
   for (const kind of ["complete", "follow"]) {
-    const section = sectionOf(page, kind);
-    const places = [...section.matchAll(/<div class="skill-block" data-skill="([^"]+)"( hidden)?>/g)].map((m) => [m[1], !m[2]]);
-    assert.deepEqual(places.map((x) => x[0]), skills, `${kind}: a place per card, in the cards' order`);
-    assert.deepEqual(places.filter((x) => x[1]).map((x) => x[0]), [skills[0]], `${kind}: the first card's shown until one is chosen`);
-    assert.doesNotMatch(section, /class="filter|show-all|Show all/, "no filter text, and no view of every skill at once");
-    const table = kind === "complete" ? "complete_results" : "follow_results";
-    const sha = SHAS[SHAS.length - 1];
-    for (const [skill, n] of query(COMMITTED, `SELECT skill, count(DISTINCT case_name) FROM ${table} t JOIN benchmark_runs r ON r.id = t.benchmark_run_id WHERE r.commit_sha = '${sha}' GROUP BY skill`)) {
-      const place = placeOf(page, kind, skill);
-      assert.match(place, new RegExp(`^data-skill="${skill}"( hidden)?><div class="skill-head"><h3 id="${kind}-${skill}"><span class="name">${skill}</span>`), `${kind}: ${skill}'s heading first`);
-      assert.equal((place.match(/<tbody data-skill="/g) || []).length, 1, `${kind}: ${skill}'s rows in a group of their own`);
-      assert.equal((place.match(/<tr class="case">/g) || []).length, n, `${kind}: every case of ${skill} in its group`);
-      assert.match(place, /<tbody data-skill="[^"]+"><tr class="skill"><th scope="row">All cases<\/th>/, `${kind}: All cases first`);
+    const want = query(COMMITTED, `SELECT t.skill, count(DISTINCT case_name), max(t.benchmark_run_id) FROM ${kind}_results t JOIN benchmark_runs r ON r.id = t.benchmark_run_id
+      WHERE r.commit_sha = '${sha}' AND r.id IN (${[...SHOWN].join(", ")}) GROUP BY 1 ORDER BY 1`);
+    assert.deepEqual(kind === "complete" ? cardsOf(page).map((c) => c.skill) : followSkills(page), want.map((r) => r[0]), `${kind}: every skill once, by name`);
+    for (const [skill, n, id] of want) {
+      assert.equal(page.split(` id="${kind}-${skill}"`).length, 2, `${kind}: a link to ${skill}`);
+      const cases = listRows(dialog(committed, kind, id, skill)).filter((r) => r.case != null);
+      assert.equal(cases.length, n + 1, `${kind}: every case of ${skill} and All cases`);
+      assert.deepEqual([cases[0].case, cases[0].name], ["", "All cases"], `${kind}: All cases first`);
+      assert.ok(cases.every((r) => r.button), "each a button that chooses it");
     }
   }
-  const chosen = renderPage(committed, undefined, "test-first-code-review");
-  for (const kind of ["complete", "follow"]) {
-    assert.deepEqual([...sectionOf(chosen, kind).matchAll(/<div class="skill-block" data-skill="([^"]+)">/g)].map((m) => m[1]), ["test-first-code-review"],
-      `${kind}: the skill chosen shown, every other hidden`);
-  }
-  const css = fs.readFileSync(path.join(__dirname, "style.css"), "utf8");
-  assert.match(css, /\.skill-block\[hidden\] \{ display: none; \}/);
-  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "app.js"), "utf8"), /filter-text/, "the heading takes the filter text's place");
 }, LEGACY);
-// The skill the tests at 4898a79 and at 04ac86b show.
-const TFCR = "test-first-code-review";
-test("at 4898a79, the complete rate table's header names runs #4 to #8: each model, its vendor, its id and CLI version, the partial badge in #7's header and in no cell", ({ COMMITTED, committed, AT }) => {
-  const html = renderPage(committed, AT, TFCR);
-  const place = placeOf(html, "complete", TFCR);
-  const ids = [...place.matchAll(/<th scope="colgroup" colspan="2" class="run" data-run="(\d+)"/g)].map((m) => Number(m[1]));
-  assert.deepEqual(ids.sort(), [4, 5, 6, 7, 8]);
+test("at 4898a79, the complete rate card's rows are runs #4 to #8, a model each, the partial badge in #7's row alone; the dialog says each run's id and CLI version", ({ COMMITTED, committed, AT }) => {
+  const rows = rowsOf(cardOf(renderPage(committed, AT), TFCR));
+  assert.deepEqual(rows.map((r) => [r.run, r.name, r.partial]), [[undefined, "Model", false], ["8", "claude-fable-5-2", false], ["5", "claude-opus-5-5", false],
+    ["6", "claude-sonnet-5-5", false], ["4", "claude-haiku-5-5", false], ["7", "gpt-6.2-astra", true]]);
+  assert.equal(textOf(rows[0].body), "Model 0% 50% 100% No skill Skill Gap", "the head: the model, the track's scale, each side and the gap");
   for (const [id, vendor, model, cli, partial] of query(COMMITTED, "SELECT id, vendor, model, cli_version, partial FROM benchmark_runs WHERE id BETWEEN 4 AND 8")) {
-    headOf(place, "complete", id, { model, vendor, cli, partial });
+    assert.equal(headOf(dialog(committed, "complete", id, TFCR)), `${TFCR} ${model}${partial ? " partial" : ""} ${cliOf(cli, vendor)} · Run #${id} · December 7, 2026`);
   }
-  assert.ok(place.includes('class="run-id" data-run="4">#4 · 2.1.314</th>'));
-  assert.ok(place.includes('class="run-id" data-run="7">#7 · codex-cli 0.166.0</th>'));
-  assert.match(place, /<tr class="band"><th scope="row">Run ID · CLI version<\/th>/);
-  assert.match(place, /<tr class="sides"><th scope="row">Complete rate<\/th>(<th scope="col" class="side" data-run="\d" data-side="with">Skill<\/th><th scope="col" class="side" data-run="\d" data-side="without">No skill<\/th>){5}<\/tr>/,
-    "a Skill and a No skill column per run");
-  const thead = place.match(/<thead>[\s\S]*?<\/thead>/)[0];
-  assert.equal((thead.match(/partial-mark/g) || []).length, 1, "one partial badge in the header");
-  assert.match(thead, /data-run="7" data-partial="1"><span class="model">gpt-6\.2-astra<\/span><span class="vendor">Codex<span class="partial-mark"/, "beside #7's vendor");
-  assert.doesNotMatch(place.slice(place.indexOf("</thead>")), /partial/, "in no complete rate cell");
+  assert.ok(dialog(committed, "complete", 4, TFCR).includes("<p class=\"small\">Claude Code 2.1.314 · Run #4 · December 7, 2026</p>"));
+  assert.ok(dialog(committed, "complete", 7, TFCR).includes("<p class=\"small\">codex-cli 0.166.0 · Run #7 · December 7, 2026</p>"));
+  // The dialog's menu of models: the page's, in its order, the run's chosen.
+  assert.deepEqual([...dialog(committed, "complete", 7, TFCR).matchAll(/<option value="(\d+)"( selected)?( disabled)?>([^<]*)<\/option>/g)].map((m) => [m[1], !!m[2], !!m[3], m[4]]),
+    [["8", false, false, "claude-fable-5-2"], ["5", false, false, "claude-opus-5-5"], ["6", false, false, "claude-sonnet-5-5"], ["4", false, false, "claude-haiku-5-5"], ["7", true, false, "gpt-6.2-astra"]]);
 }, LEGACY);
-test("at 4898a79, the complete rate cells: the Skill side's rate with the gap under it, the No skill side's rate", ({ committed, AT }) => {
-  const c = cells(placeOf(renderPage(committed, AT, TFCR), "complete", TFCR));
-  for (const [id, row, skill, gap, without] of [
+test("at 4898a79, the complete rate rows: the rate without the skill, the rate with it in bold, then the gap, green when up, red when down", ({ committed, AT }) => {
+  for (const [id, c, skill, gap, without] of [
     [4, "", "96%", "▲ 46 pp", "50%"],
     [4, "new-tests-never-run", "70%", "▲ 70 pp", "0%"],
     [4, "feature-with-tests-meets", "100%", "=", "100%"],
     [6, "old-test-rewritten-as-asked", "80%", "▼ 20 pp", "100%"],
   ]) {
-    assert.deepEqual(sidesOf(c, { run: id, skill: TFCR, case: row }), [`${skill} ${gap}`, without], `#${id} ${row || "All cases"}`);
+    assert.deepEqual(sidesOf(caseIn(dialog(committed, "complete", id, TFCR), c)), [`${skill} ${gap}`, without], `#${id} ${c || "All cases"}`);
   }
-  const html = renderPage(committed, AT, TFCR);
-  assert.match(html, /data-run="4" data-skill="test-first-code-review" data-case="" data-side="with"><b class="rate">96%<\/b><span class="gap"><span class="gap-mark up"[^>]*>▲<\/span> 46 pp<\/span><\/td>/,
-    "the Skill rate in bold, the gap under it, its ▲ marked up");
-  assert.match(html, /data-run="6" data-skill="test-first-code-review" data-case="old-test-rewritten-as-asked" data-side="with"><b class="rate">80%<\/b><span class="gap"><span class="gap-mark down"[^>]*>▼<\/span> 20 pp<\/span>/);
-  assert.match(html, /data-case="feature-with-tests-meets" data-side="with"><b class="rate">100%<\/b><span class="gap"><span class="gap-mark even"[^>]*>=<\/span><\/span>/, "= alone");
-  assert.match(html, /data-run="4" data-skill="test-first-code-review" data-case="" data-side="without"><span class="rate">50%<\/span><\/td>/, "the No skill rate in regular weight");
+  const row = only(rowsOf(cardOf(renderPage(committed, AT), TFCR)), { run: 4 });
+  assert.deepEqual(sidesOf(row), ["96% ▲ 46 pp", "50%"]);
+  assert.match(row.body, /<span role="cell" class="rate" data-side="without">50%<\/span><span role="cell" class="rate" data-side="with"><b>96%<\/b><\/span><span role="cell" class="gap"><span class="gap-mark up"[^>]*>▲<\/span> 46 pp<\/span>/,
+    "the rate with the skill in bold alone, the gap's ▲ marked up");
+  assert.match(caseIn(dialog(committed, "complete", 6, TFCR), "old-test-rewritten-as-asked").body, /<span class="gap-mark down"[^>]*>▼<\/span> 20 pp/);
+  assert.match(caseIn(dialog(committed, "complete", 4, TFCR), "feature-with-tests-meets").body, /<span role="cell" class="gap"><span class="gap-mark even"[^>]*>=<\/span><\/span>/, "= alone");
   const css = fs.readFileSync(path.join(__dirname, "style.css"), "utf8");
   assert.match(css, /\.gap-mark\.up \{ color: var\(--gap-up\); \}/);
-  assert.match(css, /\.gap-mark\.down \{ color: var\(--gap-down\); \}/);
+  assert.match(css, /\.gap-mark\.down[^{]*\{ color: var\(--gap-down\); \}/);
   assert.equal((css.match(/--gap-up: #[0-9a-f]{6};/g) || []).length, 2, "a green for light and dark");
   assert.equal((css.match(/--gap-down: #[0-9a-f]{6};/g) || []).length, 2, "a red for light and dark");
 }, LEGACY);
-test("at 4898a79, the skill heading: the name in bold, the UTC day its runs started, and the summary line of the figures every model shares", ({ COMMITTED, committed, AT }) => {
-  const place = placeOf(renderPage(committed, AT, TFCR), "complete", TFCR);
-  assert.match(place, /^data-skill="test-first-code-review"><div class="skill-head"><h3 id="complete-test-first-code-review"><span class="name">test-first-code-review<\/span> <span class="date">December 7, 2026<\/span><\/h3>/);
-  assert.deepEqual(query(COMMITTED, `SELECT DISTINCT substr(started_at, 1, 10) FROM benchmark_runs WHERE commit_sha = '${AT}'`), [["2026-12-07"]]);
-  assert.match(place, /<p class="summary">Per model · 10\/10 comparable cases · 100 runs with skill, 100 without · 0 errors<\/p><\/div>/);
-  const all = cells(place).filter((x) => x.case === "");
-  assert.ok(all.length === 10 && all.every((x) => !/runs|errors|over/.test(x.text)), "no shared figure in the All cases row");
+test("at 4898a79, the skill's card: its name, then the cases its rates are over and the runs a side of one had", ({ committed, AT }) => {
+  const card = cardOf(renderPage(committed, AT), TFCR);
+  assert.ok(card.startsWith(`<article class="card" id="complete-${TFCR}" data-skill="${TFCR}"><div class="card-head"><h3>${TFCR}</h3><span class="meta">10 cases, 10 runs per side</span></div>`));
+  assert.deepEqual(statsOf(dialog(committed, "complete", 4, TFCR)), { "Outcome counts": { Runs: ["100", "100"], Reached: ["50", "96"], Missed: ["50", "4"], Errored: ["0", "0"] } },
+    "All cases' own counts, in the dialog");
 }, LEGACY);
-test("at 4898a79, run #4's feature-with-tests-meets opens into its outcome counts and its resources per run, a figure per side", ({ committed, AT, detail }) => {
-  const html = renderPage(committed, AT, TFCR);
-  const base = detail("complete", 4, TFCR, "feature-with-tests-meets");
-  const cell = (row, side) => {
-    const r = html.match(new RegExp(`id="${base}-${row}" hidden><th scope="row">([^<]*)</th>([\\s\\S]*?)</tr>`));
-    return [r[1], textOf(r[2].match(new RegExp(`<td class="stat" data-run="4" data-side="${side}">([\\s\\S]*?)</td>`))[1])];
-  };
-  for (const [row, label, skill, without] of [
-    ["runs", "Runs", "10", "10"], ["reached", "Reached", "10", "10"], ["missed", "Missed", "0", "0"], ["errored", "Errored", "0", "0"],
-    ["time", "Time per run", "47 s", "11 s"], ["input", "Input tokens", "312.3k", "64.1k"], ["output", "Output tokens", "8.7k", "1.4k"],
-    ["cache", "Cached input · % of input", "92%", "86%"],
-  ]) {
-    assert.deepEqual([cell(row, "with"), cell(row, "without")], [[label, skill], [label, without]], row);
-  }
+test("at 4898a79, run #4's feature-with-tests-meets opens into its outcome counts and its resources per run, a figure per side", ({ committed }) => {
+  assert.deepEqual(statsOf(dialog(committed, "complete", 4, TFCR, "feature-with-tests-meets")), {
+    "Outcome counts": { Runs: ["10", "10"], Reached: ["10", "10"], Missed: ["0", "0"], Errored: ["0", "0"] },
+    "Resources per run": { "Time per run": ["11 s", "47 s"], "Input tokens": ["64.1k", "312.3k"], "Output tokens": ["1.4k", "8.7k"], "Cached input · % of input": ["86%", "92%"] },
+  });
 }, LEGACY);
-test("the complete rate section holds no In all row, no reached / runs text, no gap row, no pts and no Ktokens, at any commit", ({ pages }) => {
-  for (const html of pages) {
-    const section = sectionOf(html, "complete");
+test("the complete rate section holds no In all row, no reached / runs text, no gap row, no pts and no Ktokens, at any commit", ({ committed, pages, SHOWN }) => {
+  // Nor does its dialog, where a case's figures now are.
+  const own = [...SHOWN].map((id) => dialog(committed, "complete", id, TFCR) + dialog(committed, "complete", id, TFCR, FAULTS[0]));
+  for (const section of [...pages.map((html) => sectionOf(html, "complete")), ...own]) {
+    assert.ok(section.includes(TFCR));
     assert.doesNotMatch(section, />In all</);
     assert.doesNotMatch(section, /reached \/ \d+ runs/);
     assert.doesNotMatch(section, /Gap, with minus without/);
@@ -742,127 +686,103 @@ test("the complete rate section holds no In all row, no reached / runs text, no 
     assert.doesNotMatch(section, /Ktokens|Mtokens/);
   }
 }, LEGACY);
-test("at 04ac86b, runs #1 to #3 show not measured in their Skill column, in the case rows and the detail rows, and for their gap", ({ committed, BEFORE }) => {
-  const html = renderPage(committed, BEFORE, TFCR);
-  const place = placeOf(html, "complete", TFCR);
-  const c = cells(place);
+test("at 04ac86b, runs #1 to #3 show not measured for the side with the skill, in the cards, the case rows and the counts, a ring with no dot and – for their gap", ({ committed, BEFORE }) => {
+  const card = rowsOf(cardOf(renderPage(committed, BEFORE), TFCR));
   for (const id of [1, 2, 3]) {
-    const mine = c.filter((x) => x.run === String(id) && x.side === "with");
-    assert.equal(mine.length, 11, `run ${id}: All cases and ten cases`);
-    for (const x of mine) assert.equal(x.text, "not measured not measured", `run ${id} ${x.case}: the rate and the gap`);
-    assert.match(place, new RegExp(`data-run="${id}" data-skill="${TFCR}" data-case="" data-side="with"><span class="rate">not measured</span><span class="gap none">not measured</span></td>`));
-    for (const [, row] of place.matchAll(/<tr class="detail stat-row[^"]*" id="[^"]*" hidden>([\s\S]*?)<\/tr>/g)) {
-      assert.match(row, new RegExp(`<td class="stat none" data-run="${id}" data-side="with">not measured</td><td class="stat" data-run="${id}" data-side="without">`));
+    const rows = [only(card, { run: id }), ...listRows(dialog(committed, "complete", id, TFCR)).filter((r) => r.case != null)];
+    assert.equal(rows.length, 12, `run ${id}: its card row, All cases and ten cases`);
+    for (const r of rows) {
+      assert.deepEqual([r.with, r.gap, r.dot, r.line], ["not measured", "–", null, null], `run ${id} ${r.case}`);
+      assert.match(r.without, /^\d+%$/);
+      assert.equal(typeof r.ring, "number");
+    }
+    for (const c of ["", FAULTS[0]]) {
+      for (const [group, stats] of Object.entries(statsOf(dialog(committed, "complete", id, TFCR, c)))) {
+        for (const [label, [without, withSkill]] of Object.entries(stats)) assert.ok(withSkill === "not measured" && without !== withSkill, `run ${id} ${group} ${label}`);
+      }
     }
   }
-  assert.match(place, /<p class="summary">Per model · 100 runs without skill · 0 errors<\/p>/, "the line where no model has a with-skill side");
 }, LEGACY);
-test("at 4898a79, the follow rate section heads its runs as the complete rate does, its skill heading has the name and the day and no summary line, and its first row is All cases", ({ COMMITTED, committed, AT }) => {
-  const html = renderPage(committed, AT, TFCR);
-  const place = placeOf(html, "follow", TFCR);
-  for (const [id, vendor, model, cli, partial] of query(COMMITTED, "SELECT id, vendor, model, cli_version, partial FROM benchmark_runs WHERE id BETWEEN 4 AND 8")) {
-    headOf(place, "follow", id, { model, vendor, cli, partial });
-  }
-  assert.match(place, /<tr class="band"><th scope="row">Run ID · CLI version<\/th>/);
-  assert.doesNotMatch(place, /<tr class="sides">|No skill/, "no sides");
-  assert.match(place, /^data-skill="test-first-code-review"><div class="skill-head"><h3 id="follow-test-first-code-review"><span class="name">test-first-code-review<\/span> <span class="date">December 7, 2026<\/span><\/h3><\/div>/,
-    "the name and the day, no summary line");
-  assert.match(place, /<tbody data-skill="test-first-code-review"><tr class="skill"><th scope="row">All cases<\/th><td class="fig" data-figure="follow"/);
+test("at 4898a79, the follow rate names its columns as the complete rate does its rows, and its dialog has no sides, its first row All cases", ({ committed, AT }) => {
+  const heads = [...sectionOf(renderPage(committed, AT), "follow").matchAll(/<th scope="col" data-run="(\d+)"><span class="model">([^<]*)<\/span><span class="vendor">([\s\S]*?)<\/span><\/th>/g)];
+  assert.deepEqual(heads.map((m) => [m[1], m[2], textOf(m[3])]), [["8", "claude-fable-5-2", "Claude Code"], ["5", "claude-opus-5-5", "Claude Code"], ["6", "claude-sonnet-5-5", "Claude Code"],
+    ["4", "claude-haiku-5-5", "Claude Code"], ["7", "gpt-6.2-astra", "Codex partial"]]);
+  const html = dialog(committed, "follow", 4, TFCR);
+  assert.doesNotMatch(html, /No skill|class="plot"/, "no sides");
+  assert.deepEqual(listRows(html).slice(0, 2).map((r) => textOf(r.body).split(" ").slice(0, 2).join(" ")), ["Case Score", "All cases"]);
 }, LEGACY);
-test("with test-first-code-review chosen, its name is once above the complete rate table, in the heading the card links to; with cold-read chosen at 4898a79, its name and the note, no table", ({ committed, AT }) => {
-  const html = renderPage(committed, AT, TFCR);
-  const section = sectionOf(html, "complete");
-  const shown = section.match(/<div class="skill-block" data-skill="test-first-code-review">([\s\S]*?)<table/)[1];
-  assert.equal(textOf(shown).split("test-first-code-review").length - 1, 1, "the name once above the table");
-  assert.match(shown, /<h3 id="complete-test-first-code-review">/);
-  assert.match(html, /<a class="card" href="#complete-test-first-code-review" data-skill="test-first-code-review">/);
-  const cold = renderPage(committed, AT, "cold-read");
-  const place = placeOf(cold, "complete", "cold-read");
-  assert.equal(place, `data-skill="cold-read"><div class="skill-head"><h3 id="complete-cold-read"><span class="name">cold-read</span> <span class="date">December 7, 2026</span></h3></div>` +
-    `<p class="note">${app.notShownText("complete")}</p></div>`);
-  assert.equal(app.notShownText("complete"), "Not applicable: none of this skill's cases has an outcome check.");
-  assert.match(cold, /<a class="card" href="#follow-cold-read" data-skill="cold-read">/);
-  assert.match(placeOf(cold, "follow", "cold-read"), /<table class="rates follow">/);
+test("a skill with no outcome check is named under the cards, with why, and has its follow rate row", ({ committed, AT }) => {
+  const html = renderPage(committed, AT);
+  assert.ok(sectionOf(html, "complete").endsWith('<p class="note left-out">cold-read, deepen, distill-loop, mine-deviation, setup-annotation-guard and skills-replay have no outcome check, so they have no complete rate.</p></section>'));
+  assert.ok(html.includes('<tr id="follow-cold-read" data-skill="cold-read">'));
+  assert.equal(app.t("complete.leftOut", ["a"]), "a has no outcome check, so it has no complete rate.");
+  assert.equal(app.t("complete.leftOut", ["a", "b"]), "a and b have no outcome check, so they have no complete rate.");
 }, LEGACY);
-test("a skill with no outcome check: no rows in the complete rate section, at any commit", ({ COMMITTED, committed, SHAS }) => {
+test("a skill with no outcome check: no card in the complete rate section, at any commit", ({ COMMITTED, SHAS, pages }) => {
   const none = query(COMMITTED, "SELECT DISTINCT skill FROM follow_results WHERE skill NOT IN (SELECT skill FROM complete_results)").map((r) => r[0]);
   assert.ok(none.includes("cold-read"));
-  for (const sha of SHAS) {
+  SHAS.forEach((sha, i) => {
     const skills = query(COMMITTED, `SELECT DISTINCT f.skill FROM follow_results f JOIN benchmark_runs r ON r.id=f.benchmark_run_id WHERE r.commit_sha='${sha}'`).flat();
     for (const s of none.filter((s) => skills.includes(s))) {
-      const html = renderPage(committed, sha, s);
-      assert.doesNotMatch(placeOf(html, "complete", s), /<table|<tbody/, `${s} has no rows to show there`);
+      assert.ok(!cardsOf(pages[i]).some((c) => c.skill === s), s);
+      assert.match(sectionOf(pages[i], "complete").match(/<p class="note left-out">([^<]*)<\/p>/)[1], new RegExp(`(^|, | and )${s}(,| and | have )`), `${s} named as left out`);
     }
-  }
+  });
 }, LEGACY);
-test("every skill in follow_results has a card, and each card leads to its skill in the rate sections", ({ COMMITTED, committed, SHAS }) => {
-  for (const sha of SHAS) {
-    const skills = query(COMMITTED, `SELECT DISTINCT f.skill FROM follow_results f JOIN benchmark_runs r ON r.id=f.benchmark_run_id WHERE r.commit_sha='${sha}'`).flat();
-    for (const s of skills) {
-      const html = renderPage(committed, sha, s);
-      const m = html.match(new RegExp(`<a class="card" href="#([^"]+)" data-skill="${s}"`));
-      assert.ok(m, `a card for ${s} at ${sha}`);
-      assert.ok(html.includes(` id="${m[1]}"`), `its target ${m[1]}`);
-      assert.ok(html.includes(` id="follow-${s}"`), `${s} in the follow rate`);
-    }
-  }
+test("every skill in follow_results has a row in the follow rate, a cell per run that measured it, each opening its own dialog", ({ COMMITTED, committed, SHAS, pages, SHOWN }) => {
+  SHAS.forEach((sha, i) => {
+    const want = query(COMMITTED, `SELECT DISTINCT f.skill, r.id FROM follow_results f JOIN benchmark_runs r ON r.id=f.benchmark_run_id WHERE r.commit_sha='${sha}'`).filter(([, id]) => SHOWN.has(id));
+    const buttons = [...sectionOf(pages[i], "follow").matchAll(/<button type="button" class="cell" aria-haspopup="dialog" data-open="follow" data-skill="([^"]+)" data-run="(\d+)"/g)].map((m) => [m[1], Number(m[2])]);
+    assert.deepEqual(buttons.map(String).sort(), want.map(String).sort());
+    for (const [skill, id] of want) assert.match(dialog(committed, "follow", id, skill), new RegExp(`<h3 id="detail-title">${skill}</h3>`));
+  });
 }, LEGACY);
 
-test("on the legacy copy of bench.db, skills-replay, since removed, has its card and its follow rate rows at 04ac86b and at 4898a79, as follow_results holds them", ({ COMMITTED, committed, SHAS, mark }) => {
+test("on the legacy copy of bench.db, skills-replay, since removed, has its follow rate row at 04ac86b and at 4898a79, as follow_results holds them", ({ COMMITTED, committed, SHAS, pages, SHOWN }) => {
   for (const short of ["04ac86b", "4898a79"]) {
     const sha = SHAS.find((x) => x.startsWith(short));
     assert.ok(sha, `a commit ${short}`);
-    const html = renderPage(committed, sha);
-    assert.match(html, /<a class="card" href="#[^"]+" data-skill="skills-replay"/, `${short}: its card`);
-    const follow = html.match(/<section id="follow">[\s\S]*?<\/section>/)[0];
-    assert.match(follow, /<tbody data-skill="skills-replay">/, `${short}: its rows`);
-    const shown = [...follow.matchAll(/<th scope="colgroup" class="run" data-run="(\d+)"/g)].map((m) => m[1]);
-    const rows = query(COMMITTED, `SELECT f.benchmark_run_id, f.case_name, f.runs, f.passes, f.errors, f.score FROM follow_results f JOIN benchmark_runs r ON r.id = f.benchmark_run_id WHERE f.skill = 'skills-replay' AND r.commit_sha = '${sha}'`);
-    const mine = rows.filter(([id]) => shown.includes(String(id)));
+    assert.ok(followSkills(pages[SHAS.indexOf(sha)]).includes("skills-replay"), `${short}: its row`);
+    const mine = query(COMMITTED, `SELECT f.benchmark_run_id, f.case_name, f.runs, f.passes, f.errors, f.score FROM follow_results f JOIN benchmark_runs r ON r.id = f.benchmark_run_id WHERE f.skill = 'skills-replay' AND r.commit_sha = '${sha}'`)
+      .filter(([id]) => SHOWN.has(id));
     assert.ok(mine.length > 0, `${short}: rows of the runs shown`);
-    const fc = cells(follow);
     for (const [id, c, runs, passes, errors, score] of mine) {
-      const cell = cellOf(fc, { figure: "follow", run: id, skill: "skills-replay", case: c });
-      assert.ok(cell.text.startsWith(`${Math.round(score * 100)}% score${mark(id)}`), `${short} run ${id} ${c}: ${cell.text}`);
-      assert.ok(cell.text.includes(`${passes} passed / ${runs} runs · ${errors} errored`), `${short} run ${id} ${c}: ${cell.text}`);
+      const row = caseIn(dialog(committed, "follow", id, "skills-replay"), c);
+      assert.deepEqual([row.score, row.passes], [scoreOf(score), passesOf(passes, runs, errors)], `${short} run ${id} ${c}`);
     }
   }
 }, LEGACY);
 
 // ---- Made-up databases -----------------------------------------------------------
 
-test("a partial run is marked beside its vendor in each rate's header and beside each follow rate, never in a complete rate cell or a case's detail rows", () => {
-  const file = madeDb([
+// The dialog on run `id` of a page's data, its case "" All cases.
+const openAt = (data, kind, id, skill, c = "") => app.detailHtml(data, { kind, run: id, skill, case: c });
+
+test("a partial run is marked beside its model in a card, its vendor in the follow rate and its name in the dialog, never beside a rate, in a case's rows or its counts", () => {
+  const data = loadData(pyDb(madeDb([
     run(1, "a", { partial: 1 }),
     complete(1, "s", "c1", 10, 6, 2), follow(1, "s", "c1", 3, 1, 1, 0.5), grader(1, "s", "c1", "g1", 0, 2, 1),
-  ].join("\n"));
-  const html = pageOf(file);
-  const mine = cells(html).filter((c) => c.run === "1");
-  assert.ok(mine.length >= 6);
-  for (const c of mine.filter((x) => x.figure === "follow")) {
-    assert.equal(c.partial, "1", `follow ${c.case} marked partial`);
-    assert.match(c.text, /^\d+% score partial /, `${c.case}: the mark right after the rate`);
-  }
-  for (const c of mine.filter((x) => x.figure === "complete")) {
-    assert.equal(c.partial, undefined, `complete ${c.case} ${c.side}: no mark`);
-    assert.doesNotMatch(c.text, /partial/);
-  }
-  assert.deepEqual(sidesOf(cells(html), { case: "c1" }), ["not measured not measured", "75%"]);
-  assert.equal(cellOf(cells(html), { figure: "follow", case: "c1" }).text, "50% score partial 50% passed every grader: 1 passed / 3 runs · 1 errored");
-  assert.equal(cellOf(cells(html), { figure: "grader", grader: "g1" }).text, "1/2 passed", "no mark in a grader's row");
-  assert.doesNotMatch(html.match(/<tr class="detail stat-row[\s\S]*?<\/tr>/g).join(""), /partial-mark/, "no mark in a case's stat rows");
-  for (const kind of ["complete", "follow"]) headOf(html, kind, 1, { model: "a", vendor: "claude", cli: "2.1.314 (Claude Code)", partial: 1 });
+  ].join("\n"))));
+  const html = renderPage(data);
+  const mine = figuresOf(html);
+  assert.equal(mine.length, 2);
+  assert.deepEqual([mine[0].name, mine[0].partial, ...sidesOf(mine[0])], ["a", true, "not measured – errors", "75%"]);
+  assert.equal(mine[1].text, "50% 1/2 · 1 errored");
+  assert.match(sectionOf(html, "follow"), /<span class="vendor">Claude Code<span class="partial-mark"[^>]*>partial<\/span><\/span>/);
   assert.match(html, /<tr data-run="1" class="partial"><td>1<\/td>/);
-  assert.match(html, /<path d="[^"]*" class="pt complete partial" data-run="1"/);
-  assert.match(html, /<rect [^>]*class="pt follow partial" data-run="1"/);
+  for (const kind of ["complete", "follow"]) {
+    const [head, body] = openAt(data, kind, 1, "s", "c1").split('<div class="detail-body">');
+    assert.equal((head.match(/partial-mark/g) || []).length, 1, kind);
+    assert.ok(rowsOf(listOf(body)).every((r) => !r.partial) && !/partial-mark/.test((body.match(/<table class="stats">[\s\S]*?<\/table>|<p class="graders-head">[\s\S]*/) || [""])[0]), kind);
+  }
 });
-test("a rate with nothing to divide by shows –, its errors in the Errored row", () => {
-  const file = madeDb([run(1, "a"), complete(1, "s", "c1", 3, 0, 3), follow(1, "s", "c1", 3, 0, 3, null)].join("\n"));
-  const html = pageOf(file);
-  const c = cells(html);
-  assert.deepEqual(sidesOf(c, { case: "c1" }), ["not measured not measured", "–"]);
-  assert.equal(cellOf(c, { figure: "follow", case: "c1" }).text, "– score – passed every grader: 0 passed / 3 runs · 3 errored");
-  assert.match(html, /-s-c1-errored" hidden><th scope="row">Errored<\/th><td class="stat none" data-run="1" data-side="with">not measured<\/td><td class="stat" data-run="1" data-side="without">3<\/td>/);
+test("a rate with nothing to divide by shows –, no ring or dot, its errors in the Errored row", () => {
+  const data = loadData(pyDb(madeDb([run(1, "a"), complete(1, "s", "c1", 3, 0, 3), follow(1, "s", "c1", 3, 0, 3, null)].join("\n"))));
+  const [row, cell] = figuresOf(renderPage(data));
+  assert.deepEqual([...sidesOf(row), row.ring, row.dot], ["not measured – errors", "–", null, null]);
+  assert.match(row.body, /<span title="A side wasn(?:'|&#39;)t measured">–<\/span><span class="errors-mark" title="[^"]+">errors<\/span><\/span>/, "the mark beside the dash");
+  assert.deepEqual([cell.text, cell.tint], ["– 0/0 · 3 errored", 0], "no score, so no tint");
+  assert.deepEqual(statsOf(openAt(data, "complete", 1, "s", "c1"))["Outcome counts"].Errored, ["3", "not measured"]);
 });
 test("a new run's complete rate: each case and the skill's All cases show each side's rate and the gap, with minus without, ▲ or ▼ and its points, = when they round to 0", () => {
   const file = madeDb([
@@ -871,22 +791,45 @@ test("a new run's complete rate: each case and the skill's All cases show each s
     complete(1, "s", "c2", 10, 8, 0), complete(1, "s", "c2", 10, 5, 0, "with"),
     complete(1, "s", "c3", 10, 4, 0), complete(1, "s", "c3", 10, 4, 0, "with"),
   ].join("\n"));
-  const html = pageOf(file);
-  const c = cells(html);
-  const sides = (k) => sidesOf(c, { run: 1, skill: "s", case: k });
+  const data = loadData(pyDb(file));
+  const html = openAt(data, "complete", 1, "s");
+  const sides = (c) => sidesOf(caseIn(html, c));
   assert.deepEqual(sides("c1"), ["90% ▲ 30 pp", "60%"]);
   assert.deepEqual(sides("c2"), ["50% ▼ 30 pp", "80%"]);
   assert.deepEqual(sides("c3"), ["40% =", "40%"]);
   // The skill's row pools each side over its cases; its gap is the mean of its shared cases' gaps.
   assert.deepEqual(sides(""), ["60% =", "60%"]);
-  assert.match(html, /<p class="summary">Per model · 3\/3 comparable cases · 30 runs with skill, 30 without · 0 errors<\/p>/);
+  assert.deepEqual(sidesOf(only(figuresOf(renderPage(data)), { run: 1 })), ["60% =", "60%"]);
   assert.equal(gapPp(0.3), "▲ 30 pp");
   assert.equal(gapPp(-0.004), "=");
-  assert.deepEqual(app.gapFigure(loadData(pyDb(file)).complete.filter((r) => r.case_name === "c1")),
+  assert.deepEqual(app.gapFigure(data.complete.filter((r) => r.case_name === "c1")),
     { measured: true, value: 0.9 - 0.6, errors: false, cases: 1, shared: 1 });
   assert.equal(textOf(app.points(-0.004)), "=");
   assert.equal(textOf(app.points(0.005)), "▲ 1 pp");
   assert.equal(textOf(app.points(-0.2)), "▼ 20 pp");
+});
+test("a dumbbell: a ring at the rate without the skill, a dot at the rate with it, a line from the lower to the higher, red when the dot is the lower, none when they are the same", () => {
+  const data = loadData(pyDb(madeDb([
+    run(1, "a"), run(2, "b"),
+    complete(1, "s", "up", 40, 2, 0), complete(1, "s", "up", 40, 40, 0, "with"),
+    complete(1, "s", "down", 10, 9, 0), complete(1, "s", "down", 10, 7, 0, "with"),
+    complete(1, "s", "same", 8, 3, 0), complete(1, "s", "same", 8, 3, 0, "with"),
+    complete(1, "s", "old", 10, 0, 0), complete(1, "s", "none", 2, 0, 2), complete(1, "s", "none", 2, 1, 0, "with"),
+    complete(2, "s", "up", 10, 1, 0),
+  ].join("\n"))));
+  const html = openAt(data, "complete", 1, "s");
+  const marks = (c) => { const r = caseIn(html, c); return [r.ring, r.dot, r.line, r.down]; };
+  assert.deepEqual(marks("up"), [5, 100, [5, 95], false]);
+  assert.deepEqual(marks("down"), [90, 70, [70, 20], true]);
+  assert.deepEqual(marks("same"), [37.5, 37.5, null, false]);
+  assert.deepEqual(marks("old"), [0, null, null, false], "the side with the skill not measured: the ring alone");
+  assert.deepEqual(marks("none"), [null, 50, null, false], "a side whose every run errored has no mark");
+  // The dot is drawn after the ring, so it shows inside it at the same rate.
+  assert.match(caseIn(html, "same").body, /class="ring"[^>]*><\/span><span class="dot"/);
+  assert.match(caseIn(html, "same").body, /<span class="plot" aria-hidden="true">/, "the rates beside it are what is read out");
+  // The same case in every model, this run's row marked.
+  const every = rowsOf(oneOf(openAt(data, "complete", 1, "s", "up"))).slice(1);
+  assert.deepEqual(every.map((r) => [r.name, r.now, r.ring, r.dot]), [["a", true, 5, 100], ["b", false, 10, null]]);
 });
 test("#140's fixture: a skill's gap is the mean over the cases both sides scored, with how many of its cases those were, and none with none", () => {
   // Ten runs a case a side: A scored on both, B unable without the skill, C
@@ -895,19 +838,18 @@ test("#140's fixture: a skill's gap is the mean over the cases both sides scored
   const A = [complete(1, "s", "A", 10, 6, 0), complete(1, "s", "A", 10, 8, 0, "with")];
   const BC = [complete(1, "s", "B", 10, 0, 10), complete(1, "s", "B", 10, 0, 0, "with"),
     complete(1, "s", "C", 10, 10, 0), complete(1, "s", "C", 10, 0, 10, "with")];
-  const page3 = pageOf(madeDb([run(1, "a"), ...A, ...BC].join("\n")));
-  const sides = (html, k) => sidesOf(cells(html), { run: 1, skill: "s", case: k });
-  assert.deepEqual(sides(page3, ""), ["40% ▲ 20 pp errors", "80%"]);
-  assert.match(page3, /<span class="gap"><span class="gap-mark up"[^>]*>▲<\/span> 20 pp<span class="errors-mark"[^>]*>errors<\/span><\/span><\/td>/);
-  assert.match(page3, /<p class="summary">Per model · 1\/3 comparable cases · 30 runs with skill, 30 without · 20 errors<\/p>/,
-    "how many of its cases both sides scored, in the summary line its one run shares");
-  assert.deepEqual(sides(page3, "A"), ["80% ▲ 20 pp", "60%"]);
-  for (const k of ["B", "C"]) assert.match(sides(page3, k)[0], / – errors$/, `${k}: no gap of its own`);
+  const three = loadData(pyDb(madeDb([run(1, "a"), ...A, ...BC].join("\n"))));
+  const card = only(figuresOf(renderPage(three)), { run: 1 });
+  assert.deepEqual(sidesOf(card), ["40% ▲ 20 pp errors over 1 of 3 cases", "80%"]);
+  assert.match(card.body, /<span class="gap-mark up"[^>]*>▲<\/span> 20 pp<span class="errors-mark"[^>]*>errors<\/span><span class="sub">over 1 of 3 cases<\/span><\/span>/);
+  const sides = (data, c) => sidesOf(caseIn(openAt(data, "complete", 1, "s"), c));
+  assert.deepEqual(sides(three, ""), sidesOf(card));
+  assert.deepEqual(sides(three, "A"), ["80% ▲ 20 pp", "60%"]);
+  for (const c of ["B", "C"]) assert.match(sides(three, c)[0], / – errors$/, `${c}: no gap of its own`);
   // Without A no case is shared: no gap, where the pooled rates gave -100.
-  const file = madeDb([run(1, "a"), ...BC].join("\n"));
-  assert.deepEqual(sides(pageOf(file), ""), ["0% – errors", "100%"]);
-  assert.match(pageOf(file), /<p class="summary">Per model · 0\/2 comparable cases · 20 runs with skill, 20 without · 20 errors<\/p>/);
-  assert.deepEqual(app.gapFigure(loadData(pyDb(file)).complete), { measured: true, value: null, errors: true, cases: 2, shared: 0 });
+  const two = loadData(pyDb(madeDb([run(1, "a"), ...BC].join("\n"))));
+  assert.deepEqual(sides(two, ""), ["0% – errors", "100%"]);
+  assert.deepEqual(app.gapFigure(two.complete), { measured: true, value: null, errors: true, cases: 2, shared: 0 });
   // Each shared case weighs alike, however many of its runs scored: +100
   // over one scored run and 0 over ten average to +50.
   const weights = madeDb([run(1, "a"), complete(1, "s", "D", 10, 0, 9), complete(1, "s", "D", 10, 1, 9, "with"),
@@ -915,200 +857,214 @@ test("#140's fixture: a skill's gap is the mean over the cases both sides scored
   assert.equal(app.gapFigure(loadData(pyDb(weights)).complete).value, 0.5);
 });
 test("the gap: each side over its own runs that didn't error, the errors mark beside it when a side has errors and their count in the Errored row, and none when a side has only errors", () => {
-  const file = madeDb([
+  const data = loadData(pyDb(madeDb([
     run(1, "a"),
     complete(1, "s", "c1", 10, 6, 2), complete(1, "s", "c1", 10, 9, 0, "with"),
     complete(1, "s", "c2", 10, 6, 0), complete(1, "s", "c2", 10, 0, 10, "with"),
     complete(1, "s", "c3", 3, 0, 3), complete(1, "s", "c3", 3, 0, 3, "with"),
-  ].join("\n"));
-  const html = pageOf(file);
-  const c = cells(html);
-  const sides = (k) => sidesOf(c, { run: 1, skill: "s", case: k });
+  ].join("\n"))));
+  const html = openAt(data, "complete", 1, "s");
+  const sides = (c) => sidesOf(caseIn(html, c));
   // 9/10 with, 6/8 without: +15 points, the without side's two errors marked.
   assert.deepEqual(sides("c1"), ["90% ▲ 15 pp errors", "75%"]);
-  assert.match(html, /data-case="c1" data-side="with"><b class="rate">90%<\/b><span class="gap"><span class="gap-mark up"[^>]*>▲<\/span> 15 pp<span class="errors-mark" title="[^"]+">errors<\/span><\/span><\/td>/);
-  const errored = (k) => html.match(new RegExp(`-s-${k}-errored" hidden><th scope="row">Errored</th>([\\s\\S]*?)</tr>`))[1];
-  assert.equal(errored("c1"), '<td class="stat" data-run="1" data-side="with">0</td><td class="stat" data-run="1" data-side="without">2</td>');
-  assert.equal(errored("c2"), '<td class="stat" data-run="1" data-side="with">10</td><td class="stat" data-run="1" data-side="without">0</td>');
+  assert.match(caseIn(html, "c1").body, /<span class="gap-mark up"[^>]*>▲<\/span> 15 pp<span class="errors-mark" title="[^"]+">errors<\/span><\/span>/);
+  const errored = (c) => statsOf(openAt(data, "complete", 1, "s", c))["Outcome counts"].Errored;
+  assert.deepEqual(errored("c1"), ["2", "0"]);
+  assert.deepEqual(errored("c2"), ["0", "10"]);
+  assert.deepEqual(errored(""), ["5", "13"], "every case's, in All cases");
   // A side whose every run errored has no rate: no gap, only –, and the mark.
   assert.deepEqual(sides("c2"), ["– – errors", "60%"]);
   assert.deepEqual(sides("c3"), ["– – errors", "–"]);
   assert.doesNotMatch(sides("c2")[0], /pp/);
 });
-test("a run with no row with the skill, past or one that lost that side: its Skill column and its gap not measured, its No skill column as recorded", () => {
+test("a run with no row with the skill, past or one that lost that side: that side not measured and its gap –, the side without it as recorded, there and in the rates by version", () => {
   const [C, D, E] = ["c", "d", "e"].map((x) => x.repeat(40));
-  const file = madeDb([
+  const data = loadData(pyDb(madeDb([
     run(1, "a", { commit: C }), run(2, "a", { partial: 1, commit: D }), run(3, "a", { commit: E }),
     complete(1, "s", "c1", 10, 6, 0),
     complete(2, "s", "c1", 10, 7, 0),
     complete(3, "s", "c1", 10, 7, 0), complete(3, "s", "c1", 10, 9, 0, "with"),
-  ].join("\n"));
-  const data = loadData(pyDb(file));
-  for (const [id, commit] of [[1, C], [2, D]]) {
-    const html = renderPage(data, commit);
-    const c = cells(html);
-    for (const k of ["", "c1"]) assert.deepEqual(sidesOf(c, { run: id, case: k }), ["not measured not measured", id === 1 ? "60%" : "70%"]);
-    assert.match(html, new RegExp(`-s-c1-reached" hidden><th scope="row">Reached</th><td class="stat none" data-run="${id}" data-side="with">not measured</td><td class="stat" data-run="${id}" data-side="without">${id === 1 ? 6 : 7}</td>`));
+  ].join("\n"))));
+  for (const [id, commit, rate] of [[1, C, "60%"], [2, D, "70%"]]) {
+    assert.deepEqual(sidesOf(only(figuresOf(renderPage(data, commit)), { run: id })), ["not measured –", rate]);
+    const html = openAt(data, "complete", id, "s");
+    for (const c of ["", "c1"]) assert.deepEqual(sidesOf(caseIn(html, c)), ["not measured –", rate]);
+    assert.deepEqual(statsOf(openAt(data, "complete", id, "s", "c1"))["Outcome counts"].Reached, [id === 1 ? "6" : "7", "not measured"]);
+    assert.match(openAt(data, "complete", id, "s", "c1"), /<td data-side="with" class="none">not measured<\/td>/);
+    assert.deepEqual(rowsOf(oneOf(html)).slice(1).map((r) => [r.now, ...sidesOf(r)]),
+      [[false, "90% ▲ 20 pp", "70%"], [id === 2, "not measured –", "70%"], [id === 1, "not measured –", "60%"]]);
   }
-  const card = skillCard(data, "s");
-  assert.deepEqual(card["complete-with"].series[0].points.map((p) => [p.run, p.value]), [[3, 0.9]]);
-  assert.deepEqual(card.complete.series[0].points.map((p) => p.run), [1, 2, 3]);
 });
 test("a new run's case detail: each side's outcome counts, then its time, tokens and cached share per run, over how many runs when fewer reported them", () => {
-  const file = madeDb([
+  const data = loadData(pyDb(madeDb([
     run(1, "a"),
     complete(1, "s", "c1", 10, 6, 2, "without", [5000, 1000, 400, 300.0]),
     complete(1, "s", "c1", 10, 9, 0, "with", [2000000, 1500000, 900, 1200.0]),
-  ].join("\n"));
-  const html = pageOf(file);
-  const row = (suffix) => html.match(new RegExp(`id="detail-complete-[^"]*-s-c1-${suffix}" hidden><th scope="row">([^<]*)</th>([\\s\\S]*?)</tr>`));
-  const side = (suffix, arm) => textOf(row(suffix)[2].match(new RegExp(`data-side="${arm}">([\\s\\S]*?)</td>`))[1]);
-  for (const [suffix, label, w, wo] of [
-    ["runs", "Runs", "10", "10"], ["reached", "Reached", "9", "6"], ["missed", "Missed", "1", "2"], ["errored", "Errored", "0", "2"],
-    ["time", "Time per run", "2 min 0 s", "38 s over 8 of 10 runs"],
-    ["input", "Input tokens", "200.0k", "625 over 8 of 10 runs"],
-    ["output", "Output tokens", "90", "50 over 8 of 10 runs"],
-    ["cache", "Cached input · % of input", "75%", "20%"],
-  ]) {
-    assert.equal(row(suffix)[1], label);
-    assert.deepEqual([side(suffix, "with"), side(suffix, "without")], [w, wo], suffix);
-  }
-  assert.match(html, /<td class="stat" data-run="1" data-side="without">38 s<span class="sub">over 8 of 10 runs<\/span><\/td>/);
-  assert.match(html, /<tr class="detail stat-row end-row" id="detail-complete-[^"]*-s-c1-cache" hidden>/);
-  assert.match(html, /<tr class="detail group-row" id="detail-complete-[^"]*-s-c1-outcome" hidden><th colspan="3">Outcome counts<\/th><\/tr>/);
-  const big = pageOf(madeDb([run(1, "a"), complete(1, "s", "c1", 10, 9, 0, "with", [12345670, 0, 8790, 1.0]), complete(1, "s", "c1", 10, 9, 0)].join("\n")));
-  assert.match(big, /data-side="with">1\.23M<\/td>/, "a million or more per run in M");
-  assert.match(big, /data-side="with">879<\/td>/, "under a thousand as counted");
+  ].join("\n"))));
+  const html = openAt(data, "complete", 1, "s", "c1");
+  assert.deepEqual(statsOf(html), {
+    "Outcome counts": { Runs: ["10", "10"], Reached: ["6", "9"], Missed: ["2", "1"], Errored: ["2", "0"] },
+    "Resources per run": {
+      "Time per run": ["38 s over 8 of 10 runs", "2 min 0 s"], "Input tokens": ["625 over 8 of 10 runs", "200.0k"],
+      "Output tokens": ["50 over 8 of 10 runs", "90"], "Cached input · % of input": ["20%", "75%"],
+    },
+  });
+  assert.match(html, /<td data-side="without">38 s<span class="sub">over 8 of 10 runs<\/span><\/td>/);
+  assert.match(html, /<div class="one"><h4>c1<\/h4>/, "headed by the case");
+  app.setLang("zh-TW");
+  try {
+    assert.deepEqual(statsOf(openAt(data, "complete", 1, "s", "c1"))["每次 run 的資源"]["每次 run 的時間"], ["38 秒 依 8/10 次 run", "2 分 0 秒"]);
+  } finally { app.setLang("en"); }
+  const big = loadData(pyDb(madeDb([run(1, "a"), complete(1, "s", "c1", 10, 9, 0, "with", [12345670, 0, 8790, 1.0]), complete(1, "s", "c1", 10, 9, 0)].join("\n"))));
+  const resources = statsOf(openAt(big, "complete", 1, "s", "c1"))["Resources per run"];
+  assert.equal(resources["Input tokens"][1], "1.23M", "a million or more per run in M");
+  assert.equal(resources["Output tokens"][1], "879", "under a thousand as counted");
 });
-test("the summary line: a figure every model shares in it, one that differs in each model's All cases row, in the cell of the side it counts, and no line when none is shared", () => {
-  // Two models at one commit, differing in comparable cases alone: each has
-  // ten runs that errored with the skill, run 1 five in each case, run 2 all
-  // ten in c2, which then has no run with the skill to compare.
-  const comparable = madeDb([run(1, "a"), run(2, "b"),
+test("a card's cases and runs: one figure where every side of a case had as many runs, a range where they differ, and over how many of its cases a model's gap is when not over them all", () => {
+  const meta = (html) => html.match(/<span class="meta">([^<]*)<\/span>/)[1];
+  // Two models at one commit, differing in comparable cases alone: run 2's
+  // every run with the skill errored in c2, which then has none to compare.
+  const comparable = pageOf(madeDb([run(1, "a"), run(2, "b"),
     complete(1, "s", "c1", 10, 5, 5, "with"), complete(1, "s", "c1", 10, 5, 0), complete(1, "s", "c2", 10, 5, 5, "with"), complete(1, "s", "c2", 10, 5, 0),
     complete(2, "s", "c1", 10, 10, 0, "with"), complete(2, "s", "c1", 10, 5, 0), complete(2, "s", "c2", 10, 0, 10, "with"), complete(2, "s", "c2", 10, 5, 0),
-  ].join("\n"));
-  let html = pageOf(comparable);
-  assert.match(html, /<p class="summary">Per model · 20 runs with skill, 20 without · 10 errors<\/p>/, "not the comparable cases");
-  let c = cells(html);
-  assert.deepEqual(sidesOf(c, { run: 1, case: "" }), ["100% ▲ 50 pp errors over 2 of 2 cases", "50%"]);
-  assert.deepEqual(sidesOf(c, { run: 2, case: "" }), ["100% ▲ 50 pp errors over 1 of 2 cases", "50%"]);
-  assert.match(html, /<b class="rate">100%<\/b><span class="gap">[^]*?<\/span><span class="sub">over 1 of 2 cases<\/span><\/td>/, "under the gap");
-  // Every figure differing: comparable cases, each side's runs and the errors.
-  const every = madeDb([run(1, "a"), run(2, "b"),
-    complete(1, "s", "c1", 10, 9, 1, "with"), complete(1, "s", "c1", 10, 5, 0), complete(1, "s", "c2", 10, 9, 0, "with"), complete(1, "s", "c2", 10, 5, 0),
-    complete(2, "s", "c1", 5, 4, 0, "with"), complete(2, "s", "c1", 5, 4, 0), complete(2, "s", "c2", 5, 0, 5, "with"), complete(2, "s", "c2", 5, 0, 3),
-  ].join("\n"));
-  html = pageOf(every);
-  assert.doesNotMatch(html, /class="summary"/, "no summary line");
-  c = cells(html);
-  assert.deepEqual(sidesOf(c, { run: 1, case: "" }), ["95% ▲ 45 pp errors over 2 of 2 cases 20 runs 1 error", "50% 20 runs 0 errors"]);
-  assert.deepEqual(sidesOf(c, { run: 2, case: "" }), ["80% = errors over 1 of 2 cases 10 runs 5 errors", "57% 10 runs 3 errors"]);
-  // The same errors, runs and cases, differing in errors alone: each side's count in its own cell.
-  const errors = madeDb([run(1, "a"), run(2, "b"),
-    complete(1, "s", "c1", 10, 9, 0, "with"), complete(1, "s", "c1", 10, 5, 0),
-    complete(2, "s", "c1", 10, 8, 1, "with"), complete(2, "s", "c1", 10, 5, 2),
-  ].join("\n"));
-  html = pageOf(errors);
-  assert.match(html, /<p class="summary">Per model · 1\/1 comparable cases · 10 runs with skill, 10 without<\/p>/);
-  c = cells(html);
-  assert.deepEqual(sidesOf(c, { run: 2, case: "" }), ["89% ▲ 26 pp errors 1 error", "63% 2 errors"]);
-  assert.deepEqual(sidesOf(c, { run: 1, case: "c1" }), ["90% ▲ 40 pp", "50%"], "a case's row carries none of them");
+  ].join("\n")));
+  assert.equal(meta(comparable), "2 cases, 10 runs per side");
+  assert.deepEqual(sidesOf(only(figuresOf(comparable), { run: 1 })), ["100% ▲ 50 pp errors", "50%"]);
+  assert.deepEqual(sidesOf(only(figuresOf(comparable), { run: 2 })), ["100% ▲ 50 pp errors over 1 of 2 cases", "50%"]);
+  const differ = pageOf(madeDb([run(1, "a"), run(2, "b"), complete(1, "s", "c1", 10, 9, 1, "with"), complete(1, "s", "c1", 10, 5, 0), complete(2, "s", "c1", 5, 4, 0, "with"), complete(2, "s", "c1", 4, 4, 0)].join("\n")));
+  assert.equal(meta(differ), "1 case, 4 to 10 runs per side");
+  assert.equal(meta(pageOf(madeDb([run(1, "a"), complete(1, "s", "c1", 1, 1, 0)].join("\n")))), "1 case, 1 run per side");
 });
-test("a run at the commit that lacks a case, or the skill, has one cell across its Skill and No skill columns, not run, in the case's row and its detail rows", () => {
-  const file = madeDb([run(1, "a"), run(2, "b"), run(3, "c"),
+test("a row's pop-up: the skill and the model, each side's rate and its counts, and the run with its errors", () => {
+  const html = pageOf(madeDb([run(1, "a"), run(2, "b"),
+    complete(1, "s", "c1", 40, 2, 0), complete(1, "s", "c1", 40, 37, 3, "with"), complete(2, "s", "c1", 10, 5, 0),
+  ].join("\n")));
+  const rows = figuresOf(html);
+  assert.equal(only(rows, { run: 1 }).tip, "s, a\nNo skill 5% (2 of 40), skill 100% (37 of 37)\nRun #1, 3 errored");
+  assert.equal(only(rows, { run: 2 }).tip, "s, b\nNo skill 50% (5 of 10), skill not measured\nRun #2, 0 errored");
+});
+test("where runs errored, or a side lacks a case, the gap can differ from the distance between the marks, even in sign: the row's pop-up and All cases say what it is, in both languages, and neither does where they agree", () => {
+  // One case both sides scored, up 14 points, and two that one side alone did,
+  // which put the skill's pooled rate the lower.
+  const data = loadData(pyDb(madeDb([run(1, "a"), run(2, "b"), run(3, "c"), run(4, "d"),
+    complete(1, "s", "c1", 7, 5, 0), complete(1, "s", "c1", 7, 6, 0, "with"), complete(1, "s", "c2", 7, 7, 0), complete(1, "s", "c2", 7, 0, 7, "with"),
+    complete(1, "s", "c3", 7, 0, 7), complete(1, "s", "c3", 7, 0, 0, "with"),
+    complete(2, "s", "c1", 7, 5, 0), complete(2, "s", "c1", 7, 6, 0, "with"),
+    complete(3, "s", "c2", 7, 7, 0), complete(3, "s", "c2", 7, 0, 7, "with"), complete(3, "s", "c3", 7, 0, 7), complete(3, "s", "c3", 7, 0, 0, "with"),
+    // Each side measured, over a case of its own.
+    complete(4, "s", "c1", 7, 6, 0), complete(4, "s", "c2", 7, 1, 0, "with"),
+  ].join("\n"))));
+  const NOTES = {
+    en: ["The gap is the mean over the 1 case both sides scored, not the difference of the two rates", null, "No case was scored on both sides", "No case was scored on both sides"],
+    "zh-TW": ["差距是兩側都有成績的 1 個 case 各自差距的平均，不是兩個比率相減", null, "沒有一個 case 兩側都有成績", "沒有一個 case 兩側都有成績"],
+  };
+  for (const [lang, notes] of Object.entries(NOTES)) {
+    app.setLang(lang);
+    try {
+      const rows = figuresOf(renderPage(data));
+      const one = only(rows, { run: 1 });
+      assert.ok(one.down && one.gap.startsWith("▲ 14 "), "the line down, the gap up");
+      const apart = only(rows, { run: 4 });
+      assert.deepEqual([apart.without, apart.with, apart.gap], ["86%", "14%", "–"]);
+      assert.ok(apart.body.includes(`<span title="${notes[3]}">–</span>`), "the dash's title says the same");
+      notes.forEach((note, i) => {
+        const lines = only(rows, { run: i + 1 }).tip.split("\n");
+        assert.deepEqual([lines.length, lines[2]], note ? [4, note] : [3, lines[2]], `run ${i + 1}'s pop-up`);
+        const all = oneOf(openAt(data, "complete", i + 1, "s"));
+        assert.equal((all.match(/<\/table><p class="note">([^<]*)<\/p>/) || [null, null])[1], note, `run ${i + 1}'s All cases`);
+      });
+    } finally { app.setLang("en"); }
+  }
+});
+test("a run at the commit that lacks a case, or the skill, has one cell across the rates and the gap, not run, no marks, and in a card no button", () => {
+  const data = loadData(pyDb(madeDb([run(1, "a"), run(2, "b"), run(3, "c"),
     complete(1, "s", "c1", 10, 9, 0, "with"), complete(1, "s", "c1", 10, 5, 0), complete(1, "s", "c2", 10, 9, 0, "with"), complete(1, "s", "c2", 10, 5, 0),
     complete(2, "s", "c1", 10, 9, 0, "with"), complete(2, "s", "c1", 10, 5, 0),
     follow(3, "s", "c1", 3, 3, 0, 1),
-  ].join("\n"));
-  const html = pageOf(file);
-  const c = cells(html);
-  assert.deepEqual(c.filter((x) => x.figure === "complete" && x.run === "2" && x.case === "c2").map((x) => [x.side, x.colspan, x.text]), [[undefined, "2", "not run"]]);
-  for (const k of ["", "c1", "c2"]) {
-    assert.deepEqual(c.filter((x) => x.figure === "complete" && x.run === "3" && x.case === k).map((x) => [x.side, x.colspan, x.text]), [[undefined, "2", "not run"]], `run 3 lacks the skill: ${k}`);
-  }
-  for (const row of COMPLETE_DETAIL.filter((x) => x !== "outcome" && x !== "resources")) {
-    const r = html.match(new RegExp(`id="detail-complete-[^"]*-s-c2-${row}" hidden>([\\s\\S]*?)</tr>`))[1];
-    assert.match(r, /<td class="stat none" data-run="2" colspan="2">not run<\/td><td class="stat none" data-run="3" colspan="2">not run<\/td>$/, row);
-  }
+  ].join("\n"))));
+  const bare = (r) => [r.none, r.without, r.with, r.gap, r.ring, r.dot];
+  const NOT_RUN = ["not run", null, null, null, null, null];
+  const lacks = only(rowsOf(renderPage(data)), { figure: "complete", run: 3 });
+  assert.deepEqual([...bare(lacks), lacks.button, lacks.cls, lacks.tip], [...NOT_RUN, false, "", undefined]);
+  assert.match(lacks.body, /<span role="cell" aria-colspan="3" class="rate none not-run">not run<\/span>$/);
+  // The cases are those any run there has: one this run lacks is listed too.
+  const two = openAt(data, "complete", 2, "s", "c2");
+  assert.deepEqual(bare(caseIn(two, "c2")), NOT_RUN);
+  assert.ok(caseIn(two, "c2").now, "and can be chosen");
+  assert.ok(oneOf(two).includes(`<p class="note">This model didn't run it.</p>`));
+  assert.doesNotMatch(two, /class="stats"/);
+  assert.deepEqual(rowsOf(oneOf(two)).slice(1).map((r) => [r.name, r.none]), [["a", null], ["b", "not run"], ["c", "not run"]], "beside the models that did");
+  // A model with no row of the skill can't be chosen in the menu.
+  assert.match(two, /<option value="3" disabled>c<\/option>/);
 });
-test("a skill card charts both complete rates, told apart: an upward triangle without the skill, a downward one on a dashed line with it", () => {
-  const [C, D] = ["c", "d"].map((x) => x.repeat(40));
-  const file = madeDb([
-    run(1, "a", { commit: C }), run(2, "a", { partial: 1, commit: D }), run(3, "b", { commit: D }),
-    complete(1, "s", "c1", 10, 5, 0), complete(1, "s", "c1", 10, 8, 0, "with"),
-    complete(2, "s", "c1", 10, 6, 0), complete(2, "s", "c1", 10, 7, 0, "with"),
-    complete(3, "s", "c1", 10, 4, 0), complete(3, "s", "c1", 10, 9, 0, "with"),
-    ...[1, 2, 3].map((id) => follow(id, "s", "c1", 3, 3, 0, 1)),
-  ].join("\n"));
-  const data = loadData(pyDb(file));
-  const card = skillCard(data, "s");
-  assert.deepEqual(card.complete.series.map((s) => s.points.map((p) => [p.run, p.value])), [[[1, 0.5], [2, 0.6]], [[3, 0.4]]]);
-  assert.deepEqual(card["complete-with"].series.map((s) => s.points.map((p) => [p.run, p.value])), [[[1, 0.8], [2, 0.7]], [[3, 0.9]]]);
-  const svg = pageOf(file).match(/<a class="card" href="#complete-s"[\s\S]*?<\/a>/)[0];
-  assert.equal((svg.match(/<svg /g) || []).length, 1, "one chart");
-  const up = [...svg.matchAll(/<path d="M[\d.]+,([\d.]+)L[\d.]+,([\d.]+)[^"]*" class="pt complete( partial)?" data-run="(\d)"/g)];
-  const down = [...svg.matchAll(/<path d="M[\d.]+,([\d.]+)L[\d.]+,([\d.]+)[^"]*" class="pt complete-with( partial)?" data-run="(\d)"/g)];
-  assert.deepEqual(up.map((m) => m[4]).sort(), ["1", "2", "3"]);
-  assert.deepEqual(down.map((m) => m[4]).sort(), ["1", "2", "3"]);
-  assert.ok(up.every((m) => Number(m[1]) < Number(m[2])), "the apex above the base: upward");
-  assert.ok(down.every((m) => Number(m[1]) > Number(m[2])), "the apex below the base: downward");
-  assert.deepEqual(down.map((m) => [m[4], !!m[3]]).sort(), [["1", false], ["2", true], ["3", false]], "a partial run hollow on both");
-  assert.match(svg, /<g style="--c: [^"]+" data-model="a \(Claude Code\)" data-rate="complete-with"><path class="line" d="M/,
-    "a line per model with the skill, in its group the stylesheet dashes");
-  assert.match(svg, /data-rate="complete"><path class="line" d="M/);
-  assert.ok(svg.includes('class="pt complete-with" data-run="3" data-tip="Complete rate with the skill 90%\nb (Claude Code), #3 @ Legacy commit ddddddd\n9 reached / 10 runs scored · 0 errored\nLegacy commit dddddddddddddddddddddddddddddddddddddddd"'));
-  assert.ok(svg.includes('class="pt complete" data-run="3" data-tip="Complete rate without the skill 40%\nb (Claude Code), #3 @ Legacy commit ddddddd\n4 reached / 10 runs scored · 0 errored\nLegacy commit dddddddddddddddddddddddddddddddddddddddd"'));
-  assert.doesNotMatch(svg, /data-rate="gap"|Gap/, "the gap is not charted");
-  assert.match(svg, /aria-label="[^"]*Complete rate with the skill, a \(Claude Code\): Legacy commit ccccccc #1 80%, Legacy commit ddddddd #2 70% partial/);
-});
-test("a card's chart: a slot per commit, oldest first, a line per model through its latest run at each, a partial run hollow, a run without the skill a gap", () => {
+test("the dialog's rates by version: a row per version the model ran the skill at, newest first, its latest run there, this one's marked, a partial run marked", () => {
   const [C, D, E, F] = ["c", "d", "e", "f"].map((x) => x.repeat(40));
-  const file = madeDb([
+  const data = loadData(pyDb(madeDb([
     run(1, "a", { commit: C }), run(2, "b", { commit: C }), run(3, "a", { commit: D }), run(4, "a", { commit: D }),
     run(5, "b", { partial: 1, commit: D }), run(6, "a", { commit: E }), run(7, "a", { commit: F }), run(8, "b", { commit: F }),
-    complete(1, "s", "c1", 10, 5, 0), complete(4, "s", "c1", 10, 8, 2), complete(5, "s", "c1", 10, 2, 0),
+    complete(1, "s", "c1", 10, 5, 0), complete(4, "s", "c1", 10, 8, 2), complete(4, "s", "c1", 10, 9, 0, "with"), complete(5, "s", "c1", 10, 2, 0),
     ...[1, 2, 3, 4, 5, 7, 8].map((id) => follow(id, "s", "c1", 3, id % 3, 0, 0.5)),
     follow(6, "other", "c1", 3, 3, 0, 1),
-  ].join("\n"));
-  const data = loadData(pyDb(file));
-  const card = skillCard(data, "s");
-  assert.deepEqual(card.follow.slots.map((s) => [s.version[0], s.runs.map((r) => r.id)]), [["c", [1, 2]], ["d", [4, 5]], ["e", [6]], ["f", [7, 8]]],
-    "a slot per commit, oldest first, each model's latest run at it: a's run 4 at d, not 3");
-  const [a, b] = card.follow.series;
-  assert.equal(a.label, "a (Claude Code)");
-  assert.deepEqual(a.points.map((p) => [p.run, p.version[0], p.slot]), [[1, "c", 0], [4, "d", 1], [7, "f", 3]]);
-  assert.deepEqual(a.segments.map((s) => s.map((p) => p.run)), [[1, 4], [7]], "run 6 at e lacks the skill: a gap");
-  assert.deepEqual(b.points.map((p) => [p.run, p.slot, p.partial]), [[2, 0, false], [5, 1, true], [8, 3, false]]);
-  assert.deepEqual(b.segments.map((s) => s.map((p) => p.run)), [[2, 5, 8]], "b has no run at e: its line goes on past it");
-  assert.deepEqual(a.points.map((p) => p.value), [1 / 3, 1 / 3, 1 / 3]);
-  assert.deepEqual(card.complete.series.map((s) => s.points.map((p) => [p.run, p.value])), [[[1, 0.5], [4, 1]], [[5, 0.2]]]);
-  const svg = pageOf(file).match(/<a class="card" href="#complete-s"[\s\S]*?<\/a>/)[0];
-  assert.match(svg, /<text [^>]*>Legacy commit ccccccc<\/text>/);
-  assert.match(svg, /<text [^>]*text-anchor="end">Legacy commit fffffff<\/text>/);
-  assert.doesNotMatch(svg, />#\d+<\/text>/, "no run number on the axis");
-  assert.match(svg, /<path d="[^"]*" class="pt complete partial" data-run="5"/);
-  assert.match(svg, /<rect [^>]*class="pt follow partial" data-run="5"/);
-  assert.match(svg, /<rect [^>]*class="pt follow" data-run="2"/);
-  assert.match(svg, /<path d="[^"]*" class="pt complete" data-run="1"/);
-  assert.doesNotMatch(svg, /data-run="3"/, "a's earlier run at d isn't charted");
-  // Two models at one commit sit a little apart.
-  const xOf = (id) => Number(svg.match(new RegExp(`<rect x="([\\d.]+)"[^>]*class="pt follow[^"]*" data-run="${id}"`))[1]);
-  assert.ok(xOf(2) - xOf(1) > 0 && xOf(2) - xOf(1) < 12, `${xOf(1)} ${xOf(2)}`);
-  assert.match(svg, /data-tip="Follow rate \d+%\nb \(Claude Code\), #5 @ Legacy commit ddddddd, partial\n/);
-  assert.equal(skillCard(data, "other").complete, null);
+  ].join("\n"))));
+  const by = (kind, id) => {
+    const html = oneOf(openAt(data, kind, id, "s"));
+    assert.ok(html.includes("<h4>By skills version</h4>"));
+    return rowsOf(html).slice(1);
+  };
+  // a: run 4 at d, not 3; run 6 at e lacks the skill, so e has no row.
+  assert.deepEqual(by("follow", 4).map((r) => [r.name, r.now, r.passes]),
+    [["Legacy commit fffffff Dec 7", false, "1/3"], ["Legacy commit ddddddd Dec 4", true, "1/3"], ["Legacy commit ccccccc Dec 1", false, "1/3"]]);
+  assert.deepEqual(by("complete", 4).map((r) => [r.name, r.now, ...sidesOf(r)]),
+    [["Legacy commit ddddddd Dec 4", true, "90% ▼ 10 pp errors", "100%"], ["Legacy commit ccccccc Dec 1", false, "not measured –", "50%"]]);
+  // b: no run at e, a partial one at d.
+  assert.deepEqual(by("follow", 8).map((r) => [r.name, r.partial]), [["Legacy commit fffffff Dec 8", false], ["Legacy commit ddddddd Dec 5", true], ["Legacy commit ccccccc Dec 2", false]]);
+  assert.match(oneOf(openAt(data, "follow", 8, "s")), new RegExp(`<code title="Legacy commit ${D}">Legacy commit ddddddd</code>`), "the full version at hand");
+});
+test("the models' order: Claude's by tier, the largest first, then one of no known tier, then Codex's, each by run id, then another vendor's", () => {
+  const runs = [["gpt-b", "codex"], ["claude-haiku-5", "claude"], ["zeta", "other"], ["claude-new-1", "claude"], ["claude-opus-5", "claude"], ["gpt-a", "codex"], ["claude-opus-4", "claude"], ["claude-fable-5", "claude"], ["claude-sonnet-5", "claude"]]
+    .map(([model, vendor], i) => ({ id: i + 1, model, vendor }));
+  assert.deepEqual(app.inOrder(runs).map((r) => r.model), ["claude-fable-5", "claude-opus-5", "claude-opus-4", "claude-sonnet-5", "claude-haiku-5", "claude-new-1", "gpt-b", "gpt-a", "zeta"]);
+  assert.equal(runs[0].model, "gpt-b", "the runs given left as they were");
+  // Two vendors' runs of one name are told apart by their vendor.
+  const html = pageOf(madeDb([run(1, "m"), run(2, "m", { vendor: "codex", cli: "0.1.0" }), run(3, "n"), ...[1, 2, 3].map((id) => complete(id, "s", "c", 10, 5, 0))].join("\n")));
+  assert.deepEqual(figuresOf(html).map((r) => r.name), ["m (Claude Code)", "n", "m (Codex)"]);
+});
+test("a score's tint: none at 100%, the most at the lowest score shown, or at 92% when none is lower", () => {
+  const tints = (...scores) => {
+    const html = pageOf(madeDb([run(1, "a"), ...scores.map((x, i) => follow(1, `s${i}`, "c", 3, 3, 0, x))].join("\n")));
+    return [figuresOf(html).map((c) => c.tint), html.match(/<\/span>(\d+)%<\/span><\/div>/)[1]];
+  };
+  assert.deepEqual(tints(1, 0.99, 0.96, 0.92), [[0, 5, 20, 40], "92"]);
+  assert.deepEqual(tints(1, 0.98), [[0, 10], "92"], "a page of near misses isn't tinted as one of failures");
+  assert.deepEqual(tints(1, 0.75, 0.5), [[0, 20, 40], "50"]);
+});
+test("the case a follow rate cell opens on: the first by name that a run didn't pass, one left out by an error included, else All cases; one chosen that the skill hasn't shows All cases", () => {
+  const data = loadData(pyDb(madeDb([run(1, "a"), run(2, "b"), run(3, "c"),
+    follow(1, "s", "a1", 3, 3, 0, 1), follow(1, "s", "b1", 3, 2, 0, 0.9), follow(1, "s", "c1", 3, 0, 0, 0.1),
+    follow(2, "s", "a1", 3, 3, 0, 1), follow(3, "s", "a1", 3, 2, 1, 1), follow(3, "s", "b1", 3, 3, 0, 1),
+  ].join("\n"))));
+  const [one, two, three] = data.runs;
+  assert.equal(app.firstMissed(data, one, "s"), "b1");
+  assert.equal(app.firstMissed(data, two, "s"), "");
+  assert.equal(app.firstMissed(data, three, "s"), "a1");
+  const chosen = (c) => rowsOf(listOf(openAt(data, "follow", 1, "s", c))).filter((r) => r.now).map((r) => r.case);
+  assert.deepEqual([chosen("b1"), chosen(""), chosen("gone")], [["b1"], [""], [""]]);
+  assert.match(caseIn(openAt(data, "follow", 1, "s", "b1"), "b1").body, /<button type="button" data-pick="b1" aria-current="true">/);
+  // Another run is asked about the same case: one it lacks says so.
+  assert.deepEqual(rowsOf(listOf(openAt(data, "follow", 2, "s", "b1"))).filter((r) => r.now).map((r) => [r.case, r.none]), [["b1", "not run"]]);
+  assert.equal(app.detailHtml(data, { kind: "follow", run: 9, skill: "s" }), "", "no such run");
 });
 test("the rate sections show each model's latest run: its highest id not partial, else its newest partial", () => {
   const file = madeDb([
     run(1, "a"), run(2, "a"), run(3, "a", { partial: 1 }), run(4, "b", { partial: 1 }), run(5, "b", { partial: 1 }),
-    ...[1, 2, 3, 4, 5].map((id) => follow(id, "s", "c1", 3, 3, 0, 1)),
+    ...[1, 2, 3, 4, 5].flatMap((id) => [follow(id, "s", "c1", 3, 3, 0, 1), complete(id, "s", "c1", 10, 5, 0)]),
   ].join("\n"));
   const data = loadData(pyDb(file));
   assert.deepEqual(latestRuns(data.runs).map((r) => r.id), [2, 5]);
-  const shown = [...new Set(cells(renderPage(data)).filter((c) => c.figure === "follow").map((c) => c.run))];
-  assert.deepEqual(shown, ["2", "5"]);
+  const figures = figuresOf(renderPage(data));
+  for (const kind of ["complete", "follow"]) assert.deepEqual(figures.filter((c) => c.figure === kind).map((c) => c.run), ["2", "5"], kind);
 });
-test("the commit menu: every commit, newest first; the sections at the one chosen, each model's latest run at it side by side, whatever its vendor or CLI version", () => {
+test("the commit menu: every commit, newest first; the page at the one chosen, each model's latest run at it side by side, whatever its vendor or CLI version", () => {
   const file = madeDb([
     run(1, "a"), run(2, "b", { cli: "2.1.400 (Claude Code)" }), run(3, "c", { commit: "d".repeat(40) }),
     run(4, "gpt", { vendor: "codex", cli: "0.1.0" }), run(5, "gpt2", { vendor: "codex", cli: "0.1.0", commit: "e".repeat(40) }),
@@ -1117,34 +1073,26 @@ test("the commit menu: every commit, newest first; the sections at the one chose
   ].join("\n"));
   const data = loadData(pyDb(file));
   assert.deepEqual(app.versionsOf(data.runs).map((b) => [b.version[0], b.runs.map((r) => r.id)]), [["d", [3, 6]], ["e", [5]], ["c", [1, 2, 4]]]);
-  const runsIn = (html, kind) => [...new Set([...sectionOf(html, kind).matchAll(/<th scope="colgroup"[^>]* class="run" data-run="(\d+)"/g)].map((m) => m[1]))];
+  const runsIn = (html) => figuresOf(html).map((c) => c.run);
   const rowsIn = (html) => [...html.match(/<table class="runs">[\s\S]*?<\/table>/)[0].matchAll(/<tr data-run="(\d+)"/g)].map((m) => m[1]);
-  // By default the newest commit; the menu between the cards and the complete rate.
+  // By default the newest commit; the menu over everything it decides.
   const first = renderPage(data);
-  const menu = first.match(/<div class="version-pick">[\s\S]*?<\/div>/)[0];
+  const menu = first.match(/^<div class="version-pick">[\s\S]*?<\/div>/)[0];
   assert.deepEqual([...menu.matchAll(/<option value="(\w)\w*" title="[^"]*"( selected)?>([^<]*)<\/option>/g)].map((m) => [m[1], !!m[2], m[3]]), [
     ["d", true, "Legacy commit ddddddd · 2026-12-06 · 2 benchmark runs"], ["e", false, "Legacy commit eeeeeee · 2026-12-05 · 1 benchmark run"], ["c", false, "Legacy commit ccccccc · 2026-12-04 · 3 benchmark runs"],
   ]);
   assert.ok(menu.includes(`<summary>Full version ID</summary><code>Legacy commit ${"d".repeat(40)}</code>`));
-  const at = (id) => first.indexOf(id);
-  assert.ok(at('<section id="skills">') < at('class="version-pick"') && at('class="version-pick"') < at('<section id="complete">'));
-  assert.deepEqual(runsIn(first, "follow"), ["3", "6"]);
+  assert.deepEqual(runsIn(first), ["3", "6"]);
   assert.deepEqual(rowsIn(first), ["6", "3"], "the runs table: the runs at the commit");
-  for (const [id, title] of [["complete", "Complete rate"], ["follow", "Follow rate"], ["runs", "Benchmark runs"]]) {
-    assert.match(first, new RegExp(`<section id="${id}"><h2>${title} @ <code[^>]*>Legacy commit ddddddd</code></h2>`));
-  }
   // Another commit: each model's latest run at it, a's run 1 though its run 6 is newer.
   const c = renderPage(data, "c".repeat(40));
   assert.match(c, /<option value="c{40}" title="[^"]*" selected>/);
-  assert.deepEqual(runsIn(c, "follow"), ["1", "2", "4"]);
+  assert.deepEqual(runsIn(c), ["1", "2", "4"]);
   assert.deepEqual(rowsIn(c), ["4", "2", "1"]);
-  assert.match(c, /<section id="follow"><h2>Follow rate @ <code[^>]*>Legacy commit ccccccc<\/code><\/h2>/);
-  for (const [id, cli] of [["1", "2.1.314"], ["2", "2.1.400"], ["4", "0.1.0"]]) {
-    assert.ok(c.includes(`class="run-id" data-run="${id}">#${id} · ${cli}</th>`), `run ${id}: its CLI version, whatever it is`);
+  for (const [id, cli] of [[1, "Claude Code 2.1.314"], [2, "Claude Code 2.1.400"], [4, "Codex 0.1.0"]]) {
+    assert.ok(openAt(data, "follow", id, "s").includes(`<p class="small">${cli} · Run #${id} · December ${id}, 2026</p>`), `run ${id}: its CLI version, whatever it is`);
   }
   assert.equal(renderPage(data, "f".repeat(40)), first, "a commit no run is at: the newest");
-  const ids = [...c.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), [], "every id its own");
 });
 // A skill measured at an older commit and by no run at a later one, and one
 // measured by one run at a commit and not by the other run there.
@@ -1156,83 +1104,263 @@ const hidden = () => loadData(pyDb(madeDb([
   follow(3, "kept", "k1", 3, 3, 0, 1), follow(3, "partly", "p1", 3, 1, 0, 0.75),
   follow(4, "kept", "k1", 3, 3, 0, 1),
 ].join("\n"))));
-const groupsIn = (html, kind) => [...html.match(new RegExp(`<section id="${kind}">[\\s\\S]*?</section>`))[0].matchAll(/<tbody data-skill="([^"]+)">/g)].map((m) => m[1]);
-test("a skill no run at the commit chosen measured has no card and no row in either table; an earlier commit that measured it shows both", () => {
+test("a skill no run at the commit chosen measured is nowhere on the page; an earlier commit that measured it shows its card and its row", () => {
   const data = hidden();
   const later = renderPage(data, "b".repeat(40));
-  assert.deepEqual(cardSkills(later).map((c) => c.skill), ["kept", "partly"]);
-  assert.deepEqual(groupsIn(later, "follow"), ["kept", "partly"]);
-  assert.deepEqual(groupsIn(later, "complete"), []);
+  assert.deepEqual([cardsOf(later).map((c) => c.skill), followSkills(later)], [[], ["kept", "partly"]]);
   assert.doesNotMatch(later, /gone/);
   assert.equal(renderPage(data), later, "the newest commit by default");
   const earlier = renderPage(data, "a".repeat(40));
-  assert.deepEqual(cardSkills(earlier).map((c) => c.skill), ["gone", "kept"]);
-  assert.deepEqual(groupsIn(earlier, "follow"), ["gone", "kept"]);
-  assert.deepEqual(groupsIn(earlier, "complete"), ["gone"]);
-  // Its card still charts its whole history: a point per run that measured it.
-  const series = skillCard(data, "gone").follow.series;
-  assert.deepEqual(series.flatMap((x) => x.points.map((pt) => pt.run)).sort(), [1, 2]);
-  assert.equal(skillCard(data, "gone").follow.slots.length, 2, "a slot per commit, the later one too");
-  const ec = cells(earlier);
-  assert.equal(cellOf(ec, { figure: "follow", run: 2, skill: "gone", case: "g1" }).text.split(" ")[0], "50%");
-  assert.equal(cellOf(ec, { figure: "complete", run: 1, skill: "gone", case: "g1", side: "without" }).text, "40%");
+  assert.deepEqual([cardsOf(earlier).map((c) => c.skill), followSkills(earlier)], [["gone"], ["gone", "kept"]]);
+  const figures = figuresOf(earlier);
+  assert.equal(only(figures, { figure: "follow", run: 2, skill: "gone" }).text, "50% 2/3");
+  assert.deepEqual(sidesOf(only(figures, { figure: "complete", run: 1, skill: "gone" })), ["not measured –", "40%"]);
+  // No version of its own after: its dialog's rates by version are the earlier one's alone.
+  assert.equal(rowsOf(oneOf(openAt(data, "follow", 2, "gone"))).slice(1).length, 1);
 });
-test("the rate sections show the skill the address names, else the one shown before, else the first card's, never a skill with no card at the commit chosen", () => {
+test("a page with no complete rate rows at the commit chosen has no card and no key there, only the skills left out; one with no follow rate rows the same", () => {
   const data = hidden();
-  const later = cardSkills(renderPage(data, "b".repeat(40)));
-  const earlier = cardSkills(renderPage(data, "a".repeat(40)));
-  const gone = earlier.find((c) => c.skill === "gone");
-  assert.equal(app.skillShown(earlier, gone.href, null), "gone", "a link to it at a commit that measured it");
-  assert.equal(app.skillShown(later, gone.href, null), "kept", "a link to it at a later commit: the first card's");
-  assert.equal(app.skillShown(later, gone.href, "gone"), "kept", "chosen, then the commit changed: the first card's");
-  assert.equal(app.skillShown(later, "", "partly"), "partly", "a skill with a card stays when the commit changes");
-  assert.equal(app.skillShown(later, later[1].href, "kept"), "partly", "the address first");
-  assert.equal(app.skillShown([], gone.href, "gone"), null);
+  const later = sectionOf(renderPage(data, "b".repeat(40)), "complete");
+  assert.doesNotMatch(later, /class="cards"|class="keys"/);
+  assert.match(later, /<p class="note left-out">kept and partly have no outcome check, so they have no complete rate\.<\/p>/);
+  const none = sectionOf(pageOf(madeDb([run(1, "a"), complete(1, "s", "c1", 10, 5, 0)].join("\n"))), "follow");
+  assert.doesNotMatch(none, /<table|class="keys"/);
+  assert.match(none, /<p class="note left-out">s has no follow rate recorded\.<\/p>/);
 });
-test("a skill one run at a commit lacks and another there measured: its card and row show, not run in the cell of the run that lacks it", () => {
+test("a skill one run at a commit lacks and another there measured: its row shows, not run in the cell of the run that lacks it", () => {
   const data = hidden();
   const later = renderPage(data, "b".repeat(40));
-  assert.ok(cardSkills(later).some((c) => c.skill === "partly"));
-  assert.ok(groupsIn(later, "follow").includes("partly"));
-  const lc = cells(later);
-  assert.equal(cellOf(lc, { figure: "follow", run: 3, skill: "partly", case: "" }).text.split(" ")[0], "75%");
-  assert.equal(cellOf(lc, { figure: "follow", run: 4, skill: "partly", case: "" }).text, "not run");
-  assert.equal(cellOf(lc, { figure: "follow", run: 4, skill: "partly", case: "p1" }).text, "not run");
+  assert.ok(followSkills(later).includes("partly"));
+  assert.equal(only(figuresOf(later), { figure: "follow", run: 3, skill: "partly" }).text, "75% 1/3");
+  assert.equal(only(figuresOf(later), { figure: "follow", run: 4, skill: "partly" }).text, "not run");
+  assert.ok(later.includes('<td class="none" data-figure="follow" data-skill="partly" data-run="4">not run</td>'), "no button to open");
+  const html = openAt(data, "follow", 4, "partly");
+  assert.deepEqual(listRows(html).slice(1).map((r) => [r.case, r.none]), [["", "not run"], ["p1", "not run"]]);
 });
-test("a grader's weight is shown only when not 1, and its type as stored", () => {
-  const file = madeDb([run(1, "a"), follow(1, "s", "c1", 3, 3, 0, 1), grader(1, "s", "c1", "g1", 0, 3, 3), grader(1, "s", "c1", "g2", 1, 3, 2, 2)].join("\n"));
-  const html = pageOf(file);
-  assert.match(html, /<div class="grader-head"><code>g1<\/code><span class="chip">regex<\/span><button type="button" class="grader-details"/);
-  assert.match(html, /<code>g2<\/code><span class="chip">regex<\/span><span class="chip">weight 2<\/span><button type="button" class="grader-details"/);
+test("a grader's weight is shown only when not 1, its type as stored, and its passes in red when a run didn't pass it", () => {
+  const data = loadData(pyDb(madeDb([run(1, "a"), follow(1, "s", "c1", 3, 3, 0, 1), grader(1, "s", "c1", "g1", 0, 3, 3), grader(1, "s", "c1", "g2", 1, 3, 2, 2),
+    "UPDATE graders SET description = NULL WHERE grader = 'g1';"].join("\n"))));
+  const html = openAt(data, "follow", 1, "s", "c1");
+  assert.ok(html.includes('<div class="grader" data-grader="g1"><div class="grader-line"><code>g1</code><span class="chip">regex</span><span class="passes">3/3 passed</span></div></div>'),
+    "one with no description recorded doesn't open");
+  assert.ok(html.includes('<code>g2</code><span class="chip">regex</span><span class="chip">weight 2</span><span class="passes some">2/3 passed</span></summary>'));
 });
 test("text from the database is escaped", () => {
-  const file = madeDb([run(1, "a"), follow(1, "s", "c<b>", 3, 3, 0, 1)].join("\n"));
-  const html = pageOf(file);
-  assert.ok(html.includes("c&lt;b&gt;") && !html.includes("c<b>"));
+  const data = loadData(pyDb(madeDb([run(1, "a<i>"), follow(1, "s", "c<b>", 3, 3, 0, 1), complete(1, "s<u>", "c<b>", 10, 5, 0), grader(1, "s", "c<b>", "g", 0, 3, 3),
+    "UPDATE graders SET description = 'is <em>so</em>';"].join("\n"))));
+  const all = [renderPage(data), openAt(data, "follow", 1, "s", "c<b>"), openAt(data, "complete", 1, "s<u>", "c<b>")];
+  for (const html of all) assert.doesNotMatch(html, /<i>|c<b>|<u>|<em>/);
+  assert.ok(all[0].includes("a&lt;i&gt;") && all[0].includes('id="complete-s-u-"') && all[1].includes("c&lt;b&gt;") && all[1].includes("is &lt;em&gt;so&lt;/em&gt;"));
+});
+
+// ---- What the page does ------------------------------------------------------------
+
+// As much of a browser's document as details() and popups() use, to run them
+// with no browser: elements read from the HTML they are given, found by one
+// compound selector, their events going up to the root, a dialog that opens
+// and closes. A click by pointer lands where style.css says one would.
+class El {
+  constructor(tag, attrs = {}, parent = null) { Object.assign(this, { tag, attrs, parent, children: [], text: "", open: false, handlers: {}, style: {}, scrollTop: 0, offsetTop: 0 }); }
+  get id() { return this.attrs.id; }
+  get dataset() { return Object.fromEntries(Object.entries(this.attrs).filter(([k]) => k.startsWith("data-")).map(([k, v]) => [k.slice(5), v])); }
+  get textContent() { return this.text + this.children.map((c) => c.textContent).join(""); }
+  set textContent(v) { this.children = []; this.text = v; }
+  set innerHTML(html) {
+    const plain = (v) => v.replace(/&(amp|lt|gt|quot|#39);/g, (_, k) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" }[k]));
+    this.children = [];
+    let at = this;
+    for (const [, close, tag, a, self, text] of html.matchAll(/<(\/?)([a-z][a-z0-9]*)((?:\s+[\w-]+(?:="[^"]*")?)*)\s*(\/?)>|([^<]+)/gi)) {
+      if (text != null) { const t = new El("#text", {}, at); t.text = plain(text); at.children.push(t); } else if (close) { assert.equal(at.tag, tag, "tags closed in order"); at = at.parent; } else {
+        const el = new El(tag, Object.fromEntries([...a.matchAll(/([\w-]+)(?:="([^"]*)")?/g)].map((m) => [m[1], plain(m[2] ?? "")])), at);
+        at.children.push(el);
+        if (!self) at = el;
+      }
+    }
+    assert.equal(at, this, "every tag closed");
+  }
+  matches(sel) {
+    return [...sel.matchAll(/([#.]?)([\w-]+)|\[([\w-]+)(?:="([^"]*)")?\]/g)].every(([, mark, name, attr, value]) =>
+      (attr ? attr in this.attrs && (value == null || this.attrs[attr] === value)
+        : mark === "#" ? this.id === name : mark === "." ? (this.attrs.class || "").split(" ").includes(name) : this.tag === name));
+  }
+  closest(sel) { return this.matches(sel) ? this : this.parent && this.parent.closest(sel); }
+  all() { return this.children.flatMap((c) => [c, ...c.all()]); }
+  querySelector(sel) { return this.all().find((e) => e.matches(sel)) || null; }
+  querySelectorAll(sel) { return this.all().filter((e) => e.matches(sel)); }
+  append(...els) { for (const e of els) { e.parent = this; this.children.push(e); } }
+  replaceChildren(...els) { this.children = []; this.append(...els); }
+  focus() { document.activeElement = this; }
+  scrollIntoView() { this.scrolled = true; }
+  showModal() { this.open = true; }
+  close() { this.open = false; }
+  addEventListener(type, fn) { (this.handlers[type] ||= []).push(fn); }
+  send(type, target = this, at = {}) { for (const fn of this.handlers[type] || []) fn({ target, ...at }); if (this.parent) this.parent.send(type, target, at); }
+}
+// What a pointer over `el` of a row meets: the row's button, spread over the
+// row by its ::after, unless style.css puts the element above that: an element
+// that is positioned is, being later in the row, but for the layer the ::after
+// is given.
+const CSS = fs.readFileSync(path.join(__dirname, "style.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+function under(el) {
+  const row = el.closest(".row");
+  const button = row && row.querySelector("button");
+  if (!button) return el;
+  const [, after] = CSS.match(/\.row button::after \{([^}]*)\}/);
+  assert.ok(/position: absolute/.test(after) && /inset: 0/.test(after) && /\.row \{[^}]*position: relative/.test(CSS), "the button is spread over the row");
+  const layer = Number((after.match(/z-index: (\d+)/) || [0, 0])[1]);
+  const positioned = ["plot", "track", "ring", "dot", "line"].some((c) => el.matches(`.${c}`));
+  for (const [, sel, body] of CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)) if (/\.(plot|track|ring|dot|line|row|rate|gap|name)\b/.test(sel) && !sel.includes("::")) assert.doesNotMatch(body, /z-index/, `${sel.trim()} has no layer of its own`);
+  return positioned && layer < 1 ? el : button;
+}
+const press = (el) => under(el).send("click");
+// `fn` with the page of `data` in a document of its own, its handlers on.
+function inBrowser(data, fn) {
+  const body = new El("body");
+  const root = new El("div", { id: "page" });
+  body.append(root);
+  global.document = { body, activeElement: body, getElementById: (id) => body.querySelector(`#${id}`), createElement: (tag) => new El(tag) };
+  global.window = { innerWidth: 1280 };
+  try {
+    root.innerHTML = renderPage(data);
+    app.details(root, data);
+    app.popups(root);
+    fn(root, () => document.getElementById("detail"), body);
+  } finally { delete global.document; delete global.window; }
+}
+const ACTIONS = () => loadData(pyDb(madeDb([
+  run(1, "a"), run(2, "b"), run(3, "c", { partial: 1 }),
+  ...[1, 2].flatMap((id) => [complete(id, "s", "c1", 10, 2 * id, 0), complete(id, "s", "c1", 10, 9, 0, "with"), complete(id, "s", "c2", 10, 5, 0), complete(id, "s", "c2", 10, 6, 0, "with")]),
+  complete(3, "s", "c1", 10, 5, 0), follow(1, "s", "c1", 3, 3, 0, 1), follow(1, "s", "c2", 3, 1, 0, 0.5), follow(2, "s", "c1", 3, 3, 0, 1), follow(3, "s", "c1", 3, 3, 0, 1),
+  grader(1, "s", "c2", "g1", 0, 3, 1),
+].join("\n"))));
+const titleOf = (dialog) => [dialog.querySelector("#detail-title").textContent, dialog.querySelector(".one").querySelector("h4").textContent];
+test("a click anywhere on a card's row opens the dialog on it: its name, the ring, the dot, the line, the track beside them, a rate or the gap; a row that wasn't run does nothing", () => {
+  const data = ACTIONS();
+  for (const part of [".name", ".ring", ".dot", ".line", ".track", ".plot", ".rate", ".gap"]) {
+    inBrowser(data, (root, dialog) => {
+      assert.equal(dialog().open, false, "closed until then");
+      press(root.querySelectorAll('[data-figure="complete"]').find((r) => r.dataset.run === "2").querySelector(part));
+      assert.equal(dialog().open, true, part);
+      assert.deepEqual(titleOf(dialog()), ["s", "All cases"]);
+      assert.match(dialog().textContent, /Run #2 ·/);
+    });
+  }
+  const lacks = loadData(pyDb(madeDb([run(1, "a"), run(2, "b"), complete(1, "s", "c1", 10, 5, 0), follow(2, "s", "c1", 3, 3, 0, 1)].join("\n"))));
+  inBrowser(lacks, (root, dialog) => {
+    const row = root.querySelectorAll('[data-figure="complete"]').find((r) => r.dataset.run === "2");
+    for (const part of [".name", ".track", ".rate"]) press(row.querySelector(part));
+    assert.equal(dialog().open, false);
+  });
+});
+test("in the dialog, a click anywhere on a case's row chooses it, the menu changes the model and keeps the case, each keeping the focus; the close button and a click outside close it", () => {
+  inBrowser(ACTIONS(), (root, dialog) => {
+    const rowOf = (c) => dialog().querySelector(`[data-case="${c}"]`);
+    const figures = () => dialog().querySelector(".stats").textContent;
+    press(root.querySelector('[data-figure="complete"]'));
+    for (const [part, c] of [[".ring", "c1"], [".dot", "c2"], [".line", "c1"], [".rate", "c2"], [".track", ""], [".name", "c1"]]) {
+      press(rowOf(c).querySelector(part));
+      assert.deepEqual(titleOf(dialog()), ["s", c || "All cases"], part);
+      assert.deepEqual(dialog().querySelectorAll('[aria-current="true"]').map((b) => b.dataset.pick), [c], "marked as the one chosen");
+      assert.equal(document.activeElement, dialog().querySelector(`[data-pick="${c}"]`), "the focus on it");
+    }
+    assert.match(figures(), /Reached29/);
+    const menu = dialog().querySelector("#detail-model");
+    menu.value = "2";
+    menu.send("change");
+    assert.deepEqual([dialog().open, ...titleOf(dialog())], [true, "s", "c1"]);
+    assert.match(dialog().textContent, /Run #2 ·/);
+    assert.match(figures(), /Reached49/, "the other model's counts");
+    assert.equal(document.activeElement, dialog().querySelector("#detail-model"));
+    press(dialog().querySelector("h4"));
+    assert.equal(dialog().open, true, "a click inside leaves it open");
+    dialog().querySelector(".dialog-close").querySelector("svg").send("click");
+    assert.equal(dialog().open, false);
+    press(root.querySelector('[data-figure="complete"]'));
+    assert.deepEqual([dialog().open, ...titleOf(dialog())], [true, "s", "All cases"], "opened again on what is clicked, not where it was left");
+    dialog().send("click");
+    assert.equal(dialog().open, false, "a click on the backdrop, which is the dialog itself");
+  });
+});
+test("a follow rate cell opens the dialog on its first case a run missed, with its graders; a Cases short count opens the list of them; each of them is a button, so that Enter does as a click", () => {
+  inBrowser(ACTIONS(), (root, dialog) => {
+    root.querySelector('[data-open="follow"][data-run="1"]').querySelector("b").send("click");
+    assert.deepEqual([dialog().open, ...titleOf(dialog())], [true, "s", "c2"]);
+    assert.ok(dialog().querySelector('[data-grader="g1"]'));
+    press(dialog().querySelector('[data-case="c1"]').querySelector(".rate"));
+    assert.deepEqual(titleOf(dialog()), ["s", "c1"]);
+    dialog().close();
+    root.querySelector('[data-open="short"]').send("click");
+    assert.deepEqual([dialog().open, dialog().querySelector("#detail-title").textContent], [true, "Cases short"]);
+    assert.equal(dialog().querySelector(".short").querySelectorAll("[data-case]").length, 4, "c1's skill side, c2's two and its follow rate");
+    for (const el of root.querySelectorAll("[data-open]")) assert.deepEqual([el.tag, el.attrs.type], ["button", "button"]);
+  });
+});
+test("a pointer over a row shows its counts beside it, over its marks too, and leaving it hides them", () => {
+  inBrowser(ACTIONS(), (root, dialog, body) => {
+    const tip = body.children.find((e) => e.className === "tip");
+    assert.equal(tip.hidden, true);
+    const dot = root.querySelector('[data-figure="complete"]').querySelector(".dot");
+    under(dot).send("mouseover");
+    assert.equal(tip.hidden, false);
+    assert.deepEqual(tip.children.map((e) => e.textContent), ["s, a", "No skill 35% (7 of 20), skill 75% (15 of 20)", "Run #1, 0 errored"]);
+    under(dot).send("mouseout");
+    assert.equal(tip.hidden, true);
+  });
+});
+
+test("the pop-up stays in a narrow window, its counts at its left edge in sight: it wraps, as wide as the window less 8px a side at most, and is never placed off the left", () => {
+  const [, tipCss] = CSS.match(/\.tip \{([^}]*)\}/);
+  assert.match(tipCss, /box-sizing: border-box;/);
+  assert.match(tipCss, /max-width: min\(420px, calc\(100vw - 16px\)\);/);
+  assert.doesNotMatch(tipCss, /white-space/);
+  inBrowser(ACTIONS(), (root, dialog, body) => {
+    const tip = body.children.find((e) => e.className === "tip");
+    const row = root.querySelector('[data-figure="complete"]');
+    const leftAt = (width, clientX, wide) => {
+      window.innerWidth = width;
+      Object.assign(tip, { offsetWidth: wide, offsetHeight: 60 });
+      row.send("mouseover");
+      row.send("mousemove", row, { clientX, clientY: 200 });
+      return tip.style.left;
+    };
+    assert.equal(leftAt(360, 300, 344), "8px", "as wide as it can be there");
+    assert.equal(leftAt(360, 300, 420), "8px", "wider than the window");
+    assert.equal(leftAt(360, 40, 200), "52px", "beside the pointer where it fits");
+    assert.equal(leftAt(1280, 1200, 400), "872px", "clear of the right edge");
+    assert.equal(tip.style.top, "128px");
+  });
 });
 
 // ---- index.html --------------------------------------------------------------------
 
 test("index.html holds the status line and the container app.js fills in, and loads sql.js pinned with SRI", () => {
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-  assert.match(html, /<p id="status"[^>]*>/);
+  assert.match(html, /<span id="status" role="status">/);
   assert.match(html, /<div id="page"><\/div>/);
   assert.match(html, /<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/sql\.js@[0-9.]+\/dist\/sql-wasm\.js" integrity="sha384-[A-Za-z0-9+/=]+" crossorigin="anonymous"><\/script>/);
 });
 
-// ---- The Partial report ----------------------------------------------------------
+// ---- A run's cases short ----------------------------------------------------------
 
-test("on the legacy copy of bench.db, the Partial report lists each partial shown run's cases that errored or fell short, as the result tables hold them", ({ COMMITTED, committed, pageAt, SHOWN }) => {
-  // Each partial run the page shows is reported at its own commit, beside the
-  // other runs shown there; one hidden behind its model's later run is not.
-  const partial = query(COMMITTED, "SELECT id FROM benchmark_runs WHERE partial = 1 ORDER BY id").map((r) => r[0]).filter((id) => SHOWN.has(id));
+// A run's Cases short cell in the runs table, and the rows of the dialog its
+// count opens, each a list of its cells' text.
+const shortCell = (html, id) => {
+  const at = runHeaders(html).findIndex(([, fields]) => fields === "partial");
+  return [...html.match(new RegExp(`<tr data-run="${id}"[^>]*>([\\s\\S]*?)</tr>`))[1].matchAll(/<td(?: class="num")?>([\s\S]*?)<\/td>/g)][at][1];
+};
+const shortRows = (html) => [...html.matchAll(/<tr data-rate="[^"]*"[^>]*>([\s\S]*?)<\/tr>/g)].map((m) => [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((x) => textOf(x[1])));
+test("on the legacy copy of bench.db, each partial run's cases that errored or fell short, shown in the rates or not, counted in the runs table and listed in the dialog its count opens, as the result tables hold them", ({ COMMITTED, committed, pageAt, SHOWN }) => {
+  // Each partial run is reported at its own commit, beside every other run
+  // there: the runs table lists them all, one hidden behind its model's later
+  // run too.
+  const partial = query(COMMITTED, "SELECT id FROM benchmark_runs WHERE partial = 1 ORDER BY id").map((r) => r[0]);
   assert.ok(partial.includes(3));
   const commitOf = (id) => query(COMMITTED, `SELECT commit_sha FROM benchmark_runs WHERE id = ${id}`)[0][0];
   for (const id of partial) {
-    const report = app.partialReport(committed, app.blockAt(committed, commitOf(id)));
-    assert.deepEqual(report.map((p) => p.run.id), partial.filter((x) => commitOf(x) === commitOf(id)), `the partial runs shown at ${commitOf(id).slice(0, 7)}`);
-    const { run, items } = report.find((p) => p.run.id === id);
-    const others = query(COMMITTED, `SELECT id FROM benchmark_runs WHERE commit_sha = '${commitOf(id)}' AND id != ${id}`).map((r) => r[0]).filter((x) => SHOWN.has(x));
+    const block = app.blockAt(committed, commitOf(id));
+    assert.deepEqual(app.partialReport(committed, block).map((p) => p.run.id), partial.filter((x) => SHOWN.has(x) && commitOf(x) === commitOf(id)), `the partial runs shown at ${commitOf(id).slice(0, 7)}`);
+    const [{ run, items }] = app.partialReport(committed, block, committed.runs.filter((r) => r.id === id));
+    const others = query(COMMITTED, `SELECT id FROM benchmark_runs WHERE commit_sha = '${commitOf(id)}' AND id != ${id}`).map((r) => r[0]);
     const want = [];
     for (const kind of ["complete", "follow"]) {
       const arm = kind === "complete" ? "arm" : "NULL";
@@ -1241,7 +1369,9 @@ test("on the legacy copy of bench.db, the Partial report lists each partial show
         WHERE benchmark_run_id = ${id} AND (errors > 0 OR runs < ${of})`)) {
         want.push({ kind, skill, case: c, arm: side, runs, of, errors, usage, missing: false });
       }
-      // A case's side another run at the commit has and this one lacks.
+      // A case's side or follow rate another run at the commit has and this one
+      // lacks: in bench.db every case with one side has the other, for a run
+      // since the sides, and its follow rate.
       for (const [skill, c, side] of others.length ? query(COMMITTED, `SELECT DISTINCT skill, case_name, ${arm} FROM ${kind}_results o
         WHERE benchmark_run_id IN (${others.join(", ")}) AND NOT EXISTS (SELECT 1 FROM ${kind}_results m WHERE m.benchmark_run_id = ${id}
         AND m.skill = o.skill AND m.case_name = o.case_name AND ${kind === "complete" ? "m.arm = o.arm" : "1"})`) : []) {
@@ -1252,22 +1382,19 @@ test("on the legacy copy of bench.db, the Partial report lists each partial show
     want.sort((x, y) => (order(x) < order(y) ? -1 : order(x) > order(y) ? 1 : 0));
     assert.deepEqual(items, want, `run ${id}`);
     // bench.db doesn't record why a run is partial: one whose rows explain
-    // nothing is shown with the note that says so, under its own row.
-    if (want.length) assert.ok(items.length > 0, `partial run ${id} has cases that explain it`);
+    // nothing has a plain 0 that says so, one whose rows do a count that opens them.
+    const cell = shortCell(pageAt(id), id);
+    if (!want.length) assert.equal(cell, `<span title="${esc(app.t("short.unexplained"))}">0</span>`, `partial run ${id}, which no case explains`);
     else {
-      assert.ok(pageAt(id).includes(`<tr class="detail" id="partial-run-${id}" hidden><td colspan="3"><p class="note">${app.t("partialReport.unexplained")}</p></td></tr>`),
-        `partial run ${id}, which no case explains, has the note that says so`);
+      assert.equal(cell, `<button type="button" class="link" aria-haspopup="dialog" data-open="short" data-run="${id}">${want.length}</button>`);
+      const html = app.detailHtml(committed, { kind: "short", run: id });
+      assert.deepEqual(shortRows(html), want.map((i) => [`${i.kind === "complete" ? "Complete" : "Follow"} rate`, i.skill,
+        i.case + (i.arm ? ` ${i.arm === "with" ? "With" : "Without"} the skill` : ""),
+        ...(i.missing ? ["not in this run"] : [`${i.runs} of ${i.of}`, String(i.errors), `${i.usage} of ${i.runs}`])]), `run ${id}`);
     }
   }
-  const three = pageAt(3);
-  const section = three.match(/<section id="partial">[\s\S]*?<\/section>/)[0];
-  const at = (id) => three.indexOf(`<section id="${id}">`);
-  assert.ok(at("follow") < at("partial") && at("partial") < at("runs"), "after the follow rate, before the runs table");
-  const [skill, c, runs, errors, usage] = query(COMMITTED, "SELECT skill, case_name, runs, errors, usage_runs FROM follow_results WHERE benchmark_run_id = 3 AND errors > 0 ORDER BY skill, case_name LIMIT 1")[0];
-  assert.ok(section.includes(`<tr data-rate="follow" data-skill="${skill}" data-case="${c}"><td>Follow rate</td><td>${skill}</td><td>${c}</td>` +
-    `<td>${runs} of 3</td><td>${errors}</td><td>${usage} of ${runs}</td></tr>`));
 }, LEGACY);
-test("the Partial report: a case another run at the commit has and it lacks, a partial run no case explains, and none with no partial run shown", () => {
+test("a run's cases short, opened from its count in the runs table: a case another run at the commit has and it lacks, a partial run no case explains, one hidden behind its model's later run, and none for a run that isn't partial", () => {
   const file = madeDb([
     run(1, "a"), run(2, "b", { partial: 1 }), run(3, "c", { partial: 1, commit: "d".repeat(40) }), run(4, "e", { partial: 1 }),
     complete(1, "s", "c1", 10, 5, 0), complete(2, "s", "c1", 10, 5, 0), complete(4, "s", "c1", 10, 4, 1),
@@ -1282,38 +1409,106 @@ test("the Partial report: a case another run at the commit has and it lacks, a p
   ]);
   assert.deepEqual(items("d".repeat(40)), [[3, []]]);
   const html = renderPage(data);
-  assert.match(html, /<td>Follow rate<\/td><td>s<\/td><td>c2<\/td><td colspan="3">not in this run<\/td>/);
-  assert.match(html, /<td>Follow rate<\/td><td>s<\/td><td>c1<\/td><td>2 of 3<\/td><td>0<\/td><td>2 of 2<\/td>/);
-  // Two partial runs at the commit shown, a row each in the outer table, the
-  // commit in the title, their cases in a table of their own under each row,
-  // hidden until its button opens it.
-  const outer = html.match(/<section id="partial">[\s\S]*?<\/section>/)[0];
-  assert.match(outer, /^<section id="partial"><h2>Partial report @ <code[^>]*>Legacy commit ccccccc<\/code><\/h2><p class="note">[^<]*<\/p><div class="scroll"><table class="partial-runs"><thead><tr><th scope="col">#<\/th><th scope="col">Model<\/th><th scope="col">Cases short<\/th><\/tr><\/thead>/);
-  assert.deepEqual([...outer.matchAll(/<tr class="partial-row" data-run="(\d+)"><td>\d+<\/td><th scope="row"><button type="button" class="case-toggle" aria-expanded="false" aria-controls="partial-run-(\d+)">[\s\S]*?<\/th><td>(\d+)<\/td><\/tr><tr class="detail" id="partial-run-(\d+)" hidden><td colspan="3">/g)]
-    .map((r) => [r[1], r[2], r[3], r[4]]), [["2", "2", "2", "2"], ["4", "4", "1", "4"]]);
-  assert.match(outer, /<span class="run-model"><span>e<span class="sub">Claude Code<\/span><\/span><span class="partial-mark"[^>]*>partial<\/span><\/span>/);
-  assert.match(outer, /id="partial-run-4" hidden><td colspan="3"><table class="partial-cases">[\s\S]*?<td>Complete rate<\/td><td>s<\/td><td>c1<span class="sub" data-side="without">Without the skill<\/span><\/td><td>10 of 10<\/td><td>1<\/td>/);
-  assert.doesNotMatch(outer, /data-run="3"/, "a partial run at another commit isn't reported");
-  const atD = renderPage(data, "d".repeat(40)).match(/<section id="partial">[\s\S]*?<\/section>/)[0];
-  assert.match(atD, /<h2>Partial report @ <code[^>]*>Legacy commit ddddddd<\/code><\/h2>/);
-  assert.match(atD, /id="partial-run-3" hidden><td colspan="3"><p class="note">None of its cases explains it/);
-  const whole = madeDb([run(1, "a"), follow(1, "s", "c1", 3, 3, 0, 1)].join("\n"));
-  assert.doesNotMatch(pageOf(whole), /id="partial"/, "no section when no shown run is partial");
-  const later = madeDb([run(1, "a", { partial: 1 }), run(2, "a"), follow(1, "s", "c1", 3, 1, 2, 1), follow(2, "s", "c1", 3, 3, 0, 1)].join("\n"));
-  assert.doesNotMatch(pageOf(later), /id="partial"/, "an earlier partial run the sections don't show isn't reported");
+  assert.deepEqual([1, 2, 4].map((id) => textOf(shortCell(html, id))), ["–", "2", "1"]);
+  assert.equal(shortCell(renderPage(data, "d".repeat(40)), 3), `<span title="${esc(app.t("short.unexplained"))}">0</span>`, "0, and why, with nothing to open");
+  const two = app.detailHtml(data, { kind: "short", run: 2 });
+  assert.match(two, /<h3 id="detail-title">Cases short<\/h3><span class="partial-mark"[^>]*>partial<\/span><\/div><p class="small">b · Claude Code 2\.1\.314 · Run #2 · December 2, 2026<\/p>/);
+  assert.deepEqual([...two.matchAll(/<th scope="col">([^<]*)<\/th>/g)].map((m) => m[1]), ["Rate", "Skill", "Case", "Runs", "Errored", "Tokens reported"]);
+  assert.deepEqual(shortRows(two), [["Follow rate", "s", "c1", "2 of 3", "0", "2 of 2"], ["Follow rate", "s", "c2", "not in this run"]]);
+  assert.match(two, /<td colspan="3">not in this run<\/td>/);
+  assert.deepEqual(shortRows(app.detailHtml(data, { kind: "short", run: 4 })), [["Complete rate", "s", "c1 Without the skill", "10 of 10", "1", "9 of 10"]]);
+  // A partial run its model's later run hides from the rates is in the table, so its count is too.
+  const later = loadData(pyDb(madeDb([run(1, "a", { partial: 1 }), run(2, "a"), follow(1, "s", "c1", 3, 1, 2, 1), follow(2, "s", "c1", 3, 3, 0, 1), follow(2, "s", "c2", 3, 3, 0, 1)].join("\n"))));
+  assert.deepEqual(app.partialReport(later, app.blockAt(later)), [], "not one of the runs the rates show");
+  assert.deepEqual([1, 2].map((id) => textOf(shortCell(renderPage(later), id))), ["2", "–"]);
+  assert.deepEqual(shortRows(app.detailHtml(later, { kind: "short", run: 1 })), [["Follow rate", "s", "c1", "3 of 3", "2", "1 of 3"], ["Follow rate", "s", "c2", "not in this run"]]);
+  // Two partial runs of one model: whichever is later, the one that lacks a
+  // side or a case the other has says so, though the rates show only the later.
+  for (const [lacks, has] of [[2, 1], [1, 2]]) {
+    const twice = loadData(pyDb(madeDb([run(1, "a", { partial: 1 }), run(2, "a", { partial: 1 }), complete(1, "s", "c1", 10, 5, 0), complete(2, "s", "c1", 10, 5, 0), complete(has, "s", "c1", 10, 9, 0, "with"),
+      follow(1, "s", "c1", 3, 3, 0, 1), follow(2, "s", "c1", 3, 3, 0, 1), follow(has, "s", "c2", 3, 3, 0, 1)].join("\n"))));
+    assert.deepEqual([lacks, has].map((id) => textOf(shortCell(renderPage(twice), id))), ["2", "0"], `run ${lacks} lacks both`);
+    assert.deepEqual(shortRows(app.detailHtml(twice, { kind: "short", run: lacks })), [["Complete rate", "s", "c1 With the skill", "not in this run"], ["Follow rate", "s", "c2", "not in this run"]]);
+  }
 });
-test("the Partial report names a complete rate case's side: one that errored or fell short, and one another run at the commit has and it lacks", () => {
+test("a partial run from before the sides had no side with the skill to run, so it is short of none, whatever a later run at its skills version has: bench.db's run 3 as recorded, its hashes on; a later run that lost that side is short of it", () => {
+  const stored = loadData(pyDb(STORED));
+  const errored = query(STORED, "SELECT skill, case_name FROM follow_results WHERE benchmark_run_id = 3 AND errors > 0 ORDER BY skill, case_name");
+  assert.ok(errored.length > 0);
+  assert.ok(stored.runs.some((r) => r.id > 3 && r.skills_hash === stored.runs.find((x) => x.id === 3).skills_hash && stored.complete.some((c) => c.benchmark_run_id === r.id && c.arm === "with")),
+    "a later run at its version has the side");
+  assert.deepEqual([...stored.oneSided], [1, 2, 3]);
+  const version = `sk-${stored.runs.find((r) => r.id === 3).skills_hash}`;
+  assert.equal(textOf(shortCell(renderPage(stored, version), 3)), String(errored.length));
+  assert.deepEqual(shortRows(app.detailHtml(stored, { kind: "short", run: 3 })).map((r) => r.slice(0, 3)), errored.map((r) => ["Follow rate", ...r]));
+  // Runs 1 and 2 before the sides, 3 with both, 4 after it with one lost: all
+  // at one skills version, each at a commit of its own.
+  const hash = "9".repeat(40);
+  const made = loadData(pyDb(madeDb([
+    ...["a", "b", "c", "d"].map((m, i) => run(i + 1, m, { hash, commit: m.repeat(40), partial: i === 2 ? 0 : 1 })),
+    ...[1, 2, 3, 4].map((id) => complete(id, "s", "c1", 10, 5, id === 2 ? 1 : 0)), complete(3, "s", "c1", 10, 9, 0, "with"), complete(3, "s", "c2", 10, 5, 0),
+    ...[1, 2, 3, 4].flatMap((id) => [follow(id, "s", "c1", 3, 3, 0, 1), follow(id, "s", "c2", 3, 3, 0, 1)]),
+  ].join("\n"))));
+  const lists = (id) => shortRows(app.detailHtml(made, { kind: "short", run: id })).map((r) => r.slice(2, 4));
+  const NONE = "not in this run";
+  assert.deepEqual([1, 2, 4].map(lists), [
+    [["c2 Without the skill", NONE]],
+    [["c1 Without the skill", "10 of 10"], ["c2 Without the skill", NONE]],
+    [["c1 With the skill", NONE], ["c2 With the skill", NONE], ["c2 Without the skill", NONE]],
+  ]);
+});
+test("a database's first run, which lost its side with the skill, is short of it, and of a suite's side with the set: its concurrency, recorded, says it isn't from before the sides", () => {
+  // Two runs of one skills version, each at a commit of its own, the second
+  // with every side: as bench.py records them now, with a suite, and as it did
+  // before suites, whose suites_partial migrate.py leaves NULL.
+  const [hash, suites] = ["9".repeat(40), "8".repeat(40)];
+  const two = (options, rows) => loadData(pyDb(madeDb([
+    run(1, "a", { hash, commit: "a".repeat(40), concurrency: 4, partial: 1, ...options, ...(options.suites && { suitesPartial: 1 }) }),
+    run(2, "b", { hash, commit: "b".repeat(40), concurrency: 4, ...options }),
+    complete(1, "s", "c1", 10, 5, 0), complete(2, "s", "c1", 10, 5, 0), complete(2, "s", "c1", 10, 9, 0, "with"),
+    follow(1, "s", "c1", 3, 3, 0, 1), follow(2, "s", "c1", 3, 3, 0, 1), ...rows,
+  ].join("\n"))));
+  const now = two({ suites, suitesPartial: 0 }, [suiteRow(1, "duo", "turns", 10, 5, 0), suiteRow(2, "duo", "turns", 10, 5, 0), suiteRow(2, "duo", "turns", 10, 9, 0, "with")]);
+  for (const data of [now, two({}, [])]) {
+    assert.equal(textOf(shortCell(renderPage(data), 1)), "1");
+    assert.deepEqual(shortRows(app.detailHtml(data, { kind: "short", run: 1 })), [["Complete rate", "s", "c1 With the skill", "not in this run"]]);
+  }
+  assert.match(renderPage(now), /data-open="short" data-area="suite" data-run="1">1 case short</);
+  assert.deepEqual(shortRows(app.detailHtml(now, { kind: "short", run: 1, area: "suite" })), [["Complete rate", "duo", "turns With the set", "not in this run"]]);
+});
+test("a result no run at the version has is short in each partial one: alone or with another that lacks the same, a case's side or its follow rate, and a suite case's side, known from the case's other results", () => {
+  const of = (id, lost) => [
+    ...["with", "without"].filter((arm) => arm !== lost).flatMap((arm) => [complete(id, "s", "c1", 10, 5, 0, arm), suiteRow(id, "duo", "turns", 10, 5, 0, arm)]),
+    ...["with", "without"].map((arm) => complete(id, "s", "c2", 10, 5, 0, arm)),
+    ...(lost === "follow" ? [] : [follow(id, "s", "c1", 3, 3, 0, 1)]), follow(id, "s", "c2", 3, 3, 0, 1), follow(id, "s", "no-outcome", 3, 3, 0, 1),
+  ];
+  const lists = (data, id, area) => shortRows(app.detailHtml(data, { kind: "short", run: id, area }));
+  const SHORT = { with: ["Complete rate", "s", "c1 With the skill"], without: ["Complete rate", "s", "c1 Without the skill"], follow: ["Follow rate", "s", "c1"] };
+  const SUITE = { with: "turns With the set", without: "turns Without any skill" };
+  for (const ids of [[1], [1, 2]]) {
+    for (const lost of ["with", "without", "follow"]) {
+      const at = `runs ${ids} without ${lost}`;
+      const data = loadData(pyDb(madeDb(ids.flatMap((id) => [run(id, `m${id}`, { partial: 1, concurrency: 4, suites: "8".repeat(40), suitesPartial: lost === "follow" ? 0 : 1 }), ...of(id, lost)]).join("\n"))));
+      for (const id of ids) {
+        assert.equal(textOf(shortCell(renderPage(data), id)), "1", at);
+        assert.deepEqual(lists(data, id), [[...SHORT[lost], "not in this run"]], at);
+        if (lost !== "follow") assert.deepEqual(lists(data, id, "suite"), [["Complete rate", "duo", SUITE[lost], "not in this run"]], `${at}: its suite case, with no follow rate to lack`);
+      }
+    }
+  }
+});
+test("a run's cases short name a complete rate case's side: one that errored or fell short, and one another run at the commit has and it lacks", () => {
   const file = madeDb([
     run(1, "a"), run(2, "b", { partial: 1 }),
     complete(1, "s", "c1", 10, 5, 0), complete(1, "s", "c1", 10, 8, 0, "with"),
-    complete(2, "s", "c1", 10, 5, 2),
+    complete(2, "s", "c1", 10, 5, 2), follow(1, "s", "c1", 3, 3, 0, 1), follow(2, "s", "c1", 3, 3, 0, 1),
   ].join("\n"));
   const data = loadData(pyDb(file));
   assert.deepEqual(app.partialReport(data, app.blockAt(data)).map((p) => [p.run.id, p.items.map((i) => [i.case, i.arm, i.runs, i.errors, i.missing])]),
-    [[2, [["c1", "with", 0, 0, true], ["c1", "without", 10, 2, false]]]], "the side with the skill first, as the sections show them");
-  const outer = renderPage(data).match(/<section id="partial">[\s\S]*?<\/section>/)[0];
-  assert.match(outer, /<td>c1<span class="sub" data-side="with">With the skill<\/span><\/td><td colspan="3">not in this run<\/td>/);
-  assert.match(outer, /<td>c1<span class="sub" data-side="without">Without the skill<\/span><\/td><td>10 of 10<\/td><td>2<\/td>/);
+    [[2, [["c1", "with", 0, 0, true], ["c1", "without", 10, 2, false]]]], "the side with the skill first");
+  const html = app.detailHtml(data, { kind: "short", run: 2 });
+  assert.match(html, /<td>c1<span class="sub" data-side="with">With the skill<\/span><\/td><td colspan="3">not in this run<\/td>/);
+  assert.match(html, /<td>c1<span class="sub" data-side="without">Without the skill<\/span><\/td><td>10 of 10<\/td><td>2<\/td>/);
 });
 
 // ---- Languages -----------------------------------------------------------------
@@ -1327,12 +1522,18 @@ function wordsOf(html, data) {
     ...data.complete.flatMap((r) => [r.skill, r.case_name]), ...data.follow.flatMap((r) => [r.skill, r.case_name]),
     ...data.graders.map((g) => g.grader), ...data.runs.flatMap((r) => [r.model, r.judge_model, r.judge_transport, r.cli_version]),
   ].filter(Boolean).map((x) => esc(x)));
-  let text = html.replace(/<div class="desc" hidden>[\s\S]*?<\/div>/g, "");
+  let text = html.replace(/<div class="desc">[\s\S]*?<\/div>/g, "");
   const attrs = [...text.matchAll(/ (?:title|aria-label|data-tip)="([^"]*)"/g)].map((m) => m[1]);
   text = `${text.replace(/<[^>]*>/g, " ")} ${attrs.join(" ")}`;
   for (const n of [...names].sort((x, y) => y.length - x.length)) text = text.split(n).join(" ");
   return text;
 }
+// Words of the English page that the Chinese one must not have, wherever on
+// the page or in its dialog.
+const ENGLISH = ["reached", "missed", "errored", "passed", "Score", "not run", "Per run", "per run", "per side", "cached", "Cached", "Outcome", "Reached", "Missed", "Errored",
+  "Resources", "All cases", "Controls", "false alarm", "Close", "Started", "Model", "Judge", "Cases short", "Runs", "Input", "Output", "Time", "Gap", "Same rate", "No skill",
+  "Complete rate", "Follow rate", "complete rate", "follow rate", "partial", "through", " over ", " pp", "December", "Dec ", "not measured", " errors", " runs", " cases", "Version", "version",
+  "Choose", "This case", "This model", "Grader ", "View", "weight", "With", "without", "Full", "Legacy", "Source", "Rate", "Tokens", " min ", " s ", " of ", " and "];
 
 test("every language has every string the page uses, a function of the same figures where English has one", () => {
   const en = I18N.STRINGS.en;
@@ -1347,7 +1548,9 @@ test("every language has every string the page uses, a function of the same figu
   }
   const used = [...fs.readFileSync(path.join(__dirname, "app.js"), "utf8").matchAll(/\bt\("([a-zA-Z.]+)"/g)].map((m) => m[1]);
   for (const k of used) assert.ok(k in en, `app.js uses ${k}`);
-  for (const k of ["complete", "follow"]) for (const p of ["rate", "lede", "notShown"]) assert.ok(`${p}.${k}` in en);
+  for (const k of ["complete", "follow"]) for (const p of ["rate.X", "X.title", "X.note", "X.leftOut"]) assert.ok(p.replace("X", k) in en);
+  // Those app.js builds: the suite area's own of a string it looks for there.
+  for (const k of Object.keys(en).filter((x) => x.startsWith("suite."))) assert.ok(k.slice(6) in en, `${k} is a skill report's string too`);
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   for (const [, k] of html.matchAll(/data-i18n="([^"]+)"/g)) assert.ok(k in en, `index.html uses ${k}`);
   assert.ok(html.indexOf('<script src="i18n.js" defer>') >= 0 && html.indexOf('<script src="i18n.js"') < html.indexOf('<script src="app.js"'),
@@ -1365,49 +1568,66 @@ test("the page's language: ?lang= first, then the one chosen before, then the br
   assert.equal(pickLang("?lang=xx", "zh-TW", ["en"]), "zh-TW", "a ?lang= the page doesn't offer is passed over");
   assert.equal(app.setLang("xx"), "en", "setLang falls back to English");
 });
-test("in Traditional Chinese the legacy copy of bench.db's page has the same figures, in Chinese, and no English of its own", ({ COMMITTED, committed, page, SHAS, cs, RUNS, detail, AT, BEFORE }) => {
+test("in Traditional Chinese the legacy copy of bench.db's page and its dialog have the same figures, in Chinese, and no English of their own", ({ COMMITTED, committed, page, SHAS, SHOWN, cs, RUNS, AT, BEFORE }) => {
+  // A text's figures, in order: a count of a total as n/of, which English
+  // writes "2 of 10" and Chinese "10 次中 2 次" or "2/10".
+  const figures = (s) => (s == null ? s : s.replace(/(\d+)\s*次中(?:誤報)?\s*(\d+)\s*次/g, "$2/$1").replace(/(\d+) of (\d+)/g, "$1/$2").replace(/(\d+)\s*\/\s*(\d+)/g, "$1/$2")
+    .match(/\d+(?:\.\d+)?(?:\/\d+|%|k|M)?/g) || []);
+  // Rows alike in everything but their words, and the same figures in those.
+  const same = (en, zh, at) => {
+    assert.equal(zh.length, en.length, `${at}: the same rows`);
+    en.forEach((r, i) => {
+      for (const key of ["run", "skill", "case", "figure", "partial", "button", "now", "ring", "dot", "line", "down", "tint"]) assert.deepEqual(zh[i][key], r[key], `${at} ${key}`);
+      for (const key of ["text", "without", "with", "gap", "score", "passes", "tip"]) assert.deepEqual(figures(zh[i][key]), figures(r[key]), `${at}: ${r[key]} / ${zh[i][key]}`);
+    });
+  };
+  // What else a view of the dialog says of its case: its counts and resources, its tokens and time, its graders.
+  const said = (html) => [
+    ...Object.values(statsOf(html)).flatMap((rows) => Object.values(rows)).flat(),
+    ...(html.includes('class="per-run"') ? [perRunLine(html)] : []), ...gradersOf(html).map((g) => g.line.replace(g.grader, "")),
+  ].map(figures);
+  const views = [["complete", 4, ""], ["complete", 4, "feature-with-tests-meets"], ["complete", 1, ""], ["complete", 1, "feature-with-tests-meets"], ["follow", 4, ""], ["follow", 7, "new-tests-never-run"]];
+  const open = () => views.map(([kind, id, c]) => app.detailHtml(committed, { kind, run: id, skill: TFCR, case: c })).concat(app.detailHtml(committed, { kind: "short", run: 7 }));
+  const en = open();
+  // The English dialogs, kept by dialog() under English: the language is put back after.
+  const english = (...view) => { app.setLang("en"); try { return dialog(committed, ...view); } finally { app.setLang("zh-TW"); } };
   app.setLang("zh-TW");
   try {
     const zh = SHAS.map((sha) => renderPage(committed, sha)).join("\n");
-    const zcs = cells(zh);
-    assert.equal(zcs.length, cs.length, "the same cells");
-    for (let i = 0; i < cs.length; i++) {
-      const { text: a, ...ka } = cs[i];
-      const { text: b, ...kb } = zcs[i];
-      assert.deepEqual(kb, ka);
-      assert.deepEqual(b.match(/\d+(\.\d+)?%?/g), a.match(/\d+(\.\d+)?%?/g), `${a} / ${b}: the same figures`);
-    }
-    const [id, skill, c, runs, reached, errors] = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name, runs, reached, errors FROM complete_results ORDER BY benchmark_run_id LIMIT 1")[0];
-    assert.deepEqual(sidesOf(zcs, { run: id, skill, case: c }), ["未量測 未量測", pct(reached, runs - errors)]);
-    const at = renderPage(committed, AT, TFCR);
-    assert.deepEqual(sidesOf(cells(at), { run: 4, skill: TFCR, case: "" }), ["96% ▲ 46 百分點", "50%"]);
-    assert.deepEqual(sidesOf(cells(at), { run: 4, skill: TFCR, case: "feature-with-tests-meets" }), ["100% =", "100%"]);
-    const place = placeOf(at, "complete", TFCR);
-    assert.match(place, /<h3 id="complete-test-first-code-review"><span class="name">test-first-code-review<\/span> <span class="date">2026 年 12 月 7 日<\/span><\/h3>/);
-    assert.ok(place.includes("<p class=\"summary\">每個模型 · 可比較的 case 10/10 · 有 skill 100 次 run、無 skill 100 次 · 出錯 0 次</p>"));
-    assert.match(placeOf(at, "follow", TFCR), /<span class="date">2026 年 12 月 7 日<\/span><\/h3><\/div>/);
-    assert.match(placeOf(renderPage(committed, BEFORE, TFCR), "complete", TFCR), /<p class="summary">每個模型 · 無 skill 100 次 run · 出錯 0 次<\/p>/);
-    const base = detail("complete", 4, TFCR, "feature-with-tests-meets");
-    assert.match(at, new RegExp(`id="${base}-input" hidden><th scope="row">輸入 token</th><td class="stat" data-run="4" data-side="with">312\\.3k</td><td class="stat" data-run="4" data-side="without">64\\.1k</td>`));
-    for (const w of ["<h2>完成率 @ <code title=\"舊版 commit 04ac86b2d533c0183655d72224affd996e5c4c90\">舊版 commit 04ac86b</code></h2>", "<h2>完成率 @ <code title=\"舊版 commit 4898a7975f108a00a85c9c1a63570013632330b7\">舊版 commit 4898a79</code></h2>", "<h2>遵循率 @ <code title=\"舊版 commit 04ac86b2d533c0183655d72224affd996e5c4c90\">舊版 commit 04ac86b</code></h2>", ">完整版本識別碼</summary>", " 筆 benchmark run</option>",
-      "<th scope=\"col\">Skill 與 case</th>", "<th scope=\"row\">Run 編號 · CLI 版本</th>", "<th scope=\"row\">完成率</th>", "data-side=\"with\">有 skill</th>", "data-side=\"without\">無 skill</th>",
-      "<th scope=\"row\">所有 case</th>", "<th colspan=\"7\">結果次數</th>", "<th colspan=\"7\">每次 run 的資源</th>", "<th scope=\"row\">Run 數</th>", "<th scope=\"row\">達成</th>",
-      "<th scope=\"row\">未達成</th>", "<th scope=\"row\">出錯</th>", "<th scope=\"row\">每次 run 的時間</th>", "<th scope=\"row\">輸出 token</th>", "<th scope=\"row\">快取輸入 · 占輸入的 %</th>",
-      ">詳情</button>", "<th scope=\"row\">每次 run</th>", "<th scope=\"row\">總計</th>", ">開始時間</th>", "<h2>Benchmark run 紀錄 @ <code title=\"舊版 commit 04ac86b2d533c0183655d72224affd996e5c4c90\">舊版 commit 04ac86b</code></h2>", ">關閉</button>",
-      "<h2>不完整報告 @ <code title=\"舊版 commit 04ac86b2d533c0183655d72224affd996e5c4c90\">舊版 commit 04ac86b</code></h2>", "<th scope=\"col\">回報 token 的 run</th>"]) assert.ok(zh.includes(w) || at.includes(w), w);
-    for (const words of [wordsOf(zh, committed), wordsOf(at, committed)]) {
-      for (const w of ["reached", "missed", "errored", "passed", "score", "not run", "Per run", "Cached", "In all", "Outcome",
-        "Skill and case", "all cases", "All cases", "Details", "Close", "Commit is", "Started", "Model", "Judge", "Runs per case", "Input",
-        "Output", "Time", "Complete rate", "Follow rate", "partial", "through", "over", "cached", "benchmark runs,", " min ", " s ",
-        "Run ID", "CLI version", "No skill", "Reached", "Missed", "Errored", "Resources", "comparable", "Per model", " pp", "December",
-        "not measured", " errors", " runs"]) {
-        assert.ok(!words.includes(w), `"${w}" left in English`);
+    const zhOpen = open();
+    same(cs, figuresOf(zh), "the page");
+    // Every case of every skill in every run the page shows, both rates.
+    for (const kind of ["complete", "follow"]) {
+      for (const [id, skill, c] of query(COMMITTED, `SELECT DISTINCT benchmark_run_id, skill, case_name FROM ${kind}_results UNION SELECT DISTINCT benchmark_run_id, skill, '' FROM ${kind}_results`)
+        .filter(([id]) => SHOWN.has(id))) {
+        const inChinese = app.detailHtml(committed, { kind, run: id, skill, case: c });
+        const inEnglish = english(kind, id, skill, c);
+        const at = `${kind} ${id} ${skill} ${c}`;
+        same(rowsOf(inEnglish), rowsOf(inChinese), at);
+        assert.deepEqual(said(inChinese), said(inEnglish), at);
       }
     }
+    assert.deepEqual(shortRows(zhOpen[en.length - 1]).map((r) => r.map(figures)), shortRows(en[en.length - 1]).map((r) => r.map(figures)), "a run's cases short");
+    const [id, skill, c, runs, reached, errors] = query(COMMITTED, "SELECT benchmark_run_id, skill, case_name, runs, reached, errors FROM complete_results ORDER BY benchmark_run_id LIMIT 1")[0];
+    assert.deepEqual(sidesOf(caseIn(app.detailHtml(committed, { kind: "complete", run: id, skill }), c)), ["未量測 –", pct(reached, runs - errors)]);
+    assert.deepEqual(sidesOf(caseIn(zhOpen[0], "")), ["96% ▲ 46 百分點", "50%"]);
+    assert.deepEqual(sidesOf(caseIn(zhOpen[0], "feature-with-tests-meets")), ["100% =", "100%"]);
+    assert.ok(cardOf(renderPage(committed, AT), TFCR).includes(`<span class="meta">10 個 case，每側 10 次 run</span>`));
+    assert.ok(zhOpen[0].includes('<p class="small">Claude Code 2.1.314 · Run #4 · 2026 年 12 月 7 日</p>'));
+    assert.deepEqual(statsOf(zhOpen[1]), {
+      "結果次數": { "Run 數": ["10", "10"], "達成": ["10", "10"], "未達成": ["0", "0"], "出錯": ["0", "0"] },
+      "每次 run 的資源": { "每次 run 的時間": ["11 秒", "47 秒"], "輸入 token": ["64.1k", "312.3k"], "輸出 token": ["1.4k", "8.7k"], "快取輸入 · 占輸入的 %": ["86%", "92%"] },
+    });
+    assert.ok(rowsOf(cardOf(renderPage(committed, BEFORE), TFCR))[1].tip.split("\n")[1].endsWith("，有 skill 未量測"));
+    for (const w of ["<h2>完成率：載入與不載入 skill</h2>", "<h2>遵循率：各模型遵循 skill 的程度</h2>", "<h2>Benchmark run 紀錄</h2>", ">完整版本識別碼</summary>", " 筆 benchmark run</option>", ">舊版 commit 4898a79 ·",
+      "無 skill</span>", "有 skill</span>", "兩者相同</span>", ">差距</span>", ">開始時間（UTC）</th>", ">缺的 case</th>", " 沒有 outcome check，因此沒有完成率。</p>"]) assert.ok(zh.replace(/\u00a0/g, " ").includes(w), w);
+    for (const w of [">所有 case<", "<h4>各 skills 版本</h4>", "<h4>這個 case 在各模型的結果</h4>", ">分數<", ">通過所有 grader<", ' aria-label="關閉"', "<p class=\"per-run\">每次 run：輸入 ", " 檢視 grader 檔案 ↗</a>", ">缺的 case</h3>", ">回報 token 的 run</th>", "<p class=\"graders-head\">Grader</p>"]) {
+      assert.ok(zhOpen.join("").replace(/\u00a0/g, " ").includes(w), w);
+    }
+    const words = wordsOf(zh + zhOpen.join(""), committed);
+    for (const w of ENGLISH.filter((x) => x !== "Grader ")) assert.ok(!words.includes(w), `"${w}" left in English`);
     assert.equal(statusText(committed), `已記錄 ${RUNS.size} 次 benchmark run。`);
-    assert.equal(app.notShownText("complete"), "不適用：這個 skill 沒有任何 case 具備 outcome check。");
-    assert.equal(app.tokens(1234567), "1.23 Mtokens", "token units as written in English");
-    assert.equal(app.tokensShort(1234567), "1.23M");
+    assert.equal(app.tokensShort(1234567), "1.23M", "token units as written in English");
     assert.equal(app.tokensShort(312300), "312.3k");
   } finally {
     app.setLang("en");
@@ -1432,7 +1652,7 @@ test("the fonts style.css names are in site/fonts, served from there, each famil
 
 // Content identity: the actual shipped database and cross-commit fixtures.
 test("the shipped database merges identical skills across commits, retaining all executions and selecting each model's representative", () => {
-  // All cases counts the rows that aren't controls (acceptance criterion 1).
+  // A skill's row counts the rows that aren't controls (acceptance criterion 1).
   const COUNTED = query(STORED, "SELECT benchmark_run_id, skill, case_name, arm, runs, reached, errors FROM complete_results WHERE control IS NOT 1")
     .map(([id, skill, c, arm, runs, reached, errors]) => ({ id, skill, c, arm, runs, reached, errors }));
   const completeText = (id, skill) => sidesText(COUNTED.filter((r) => r.id === Number(id) && r.skill === skill));
@@ -1448,27 +1668,26 @@ test("the shipped database merges identical skills across commits, retaining all
     assert.ok(html.includes(`<code>${key}</code>`), "the full ID can be inspected");
     const expected = query(STORED, `SELECT COALESCE(max(CASE WHEN partial=0 THEN id END),max(id)) FROM benchmark_runs WHERE skills_hash='${hash}' GROUP BY vendor,model ORDER BY 1`).flat();
     assert.deepEqual(app.blockAt(data, key).runs.map((r) => r.id), expected);
-    const section = sectionOf(html, "follow");
-    assert.deepEqual(uniqOrder(cells(section).map((r) => Number(r.run))), expected);
-    const measured = renderPage(data, key, TFCR);
-    const figures = cells(measured);
+    const figures = figuresOf(html);
+    assert.deepEqual(uniqOrder(figures.filter((r) => r.figure === "follow").map((r) => Number(r.run))).sort((a, b) => a - b), expected);
     for (const id of expected) {
-      assert.deepEqual(sidesOf(figures, { run: id, skill: TFCR, case: "" }), completeText(id, TFCR));
+      assert.deepEqual(sidesOf(only(figures, { figure: "complete", run: id, skill: TFCR })), completeText(id, TFCR));
     }
     const runs = sectionOf(html, "runs");
     const groupRuns = data.runs.filter((r) => r.skills_hash === hash);
     assert.deepEqual([...runs.matchAll(/<tr data-run="(\d+)"/g)].map((m) => Number(m[1])), groupRuns.map((r) => r.id).reverse());
     for (const r of groupRuns) assert.ok(runs.includes(`/commit/${r.commit_sha}`));
-    // The shown runs share one skills/ tree, so each grader links to it at the
-    // commit of one of them, by its full sha: not every commit has a link.
-    const shownCommits = new Set(groupRuns.filter((r) => expected.includes(r.id)).map((r) => r.commit_sha));
-    const linked = [...measured.matchAll(new RegExp(` data-url="[^"]*/blob/([^/"]*)/skills/${TFCR}/[^"]*"`, "g"))].map((m) => m[1]);
-    assert.ok(linked.length > 0, `${key}: ${TFCR}'s graders have links`);
-    for (const sha of linked) assert.ok(shownCommits.has(sha), `${key}: a grader link at ${sha}, the commit of a run shown there`);
+    // Each run's graders link to their files at that run's own commit, by its full sha.
+    for (const r of groupRuns.filter((x) => expected.includes(x.id))) {
+      const linked = [...dialog(data, "follow", r.id, TFCR, FAULTS[0]).matchAll(new RegExp(`<a href="[^"]*/blob/([^/"]*)/skills/${TFCR}/[^"]*"`, "g"))].map((m) => m[1]);
+      assert.ok(linked.length > 0, `run ${r.id}: ${TFCR}'s graders have links`);
+      assert.deepEqual(uniqOrder(linked), [r.commit_sha]);
+    }
   }
-  const chart = skillCard(data, TFCR);
-  for (const series of [chart.complete, chart["complete-with"], chart.follow].filter(Boolean)) {
-    assert.deepEqual(series.slots.map((slot) => slot.version), groups.map(([hash]) => `sk-${hash}`));
+  // A model's rates by version: every skills version it ran, newest first, by its short ID.
+  const newest = app.blockAt(data).runs.find((r) => r.model === "claude-sonnet-5-5");
+  for (const kind of ["complete", "follow"]) {
+    assert.deepEqual(rowsOf(oneOf(dialog(data, kind, newest.id, TFCR))).slice(1).map((r) => r.name.split(" ")[0]), groups.map(([hash]) => `sk-${hash.slice(0, 7)}`).reverse());
   }
 });
 
@@ -1495,20 +1714,19 @@ test("content groups span source commits, preserve latest-full preference and ve
   ]);
   const block = app.blockAt(data, `sk-${H}`);
   assert.deepEqual(block.runs.map((r) => r.id), [2, 5, 6]);
+  assert.deepEqual(block.all.map((r) => r.id), [1, 2, 3, 4, 5, 6]);
   const html = renderPage(data, `sk-${H}`);
-  assert.ok(html.includes(`data-url="https://github.com/jackey8616/skills/blob/${"2".repeat(40)}/skills/s/tests/evals/one/graders/01-check.md"`));
-  assert.deepEqual(sidesOf(cells(html), { run: 2, skill: "s", case: "one" }), ["20% =", "20%"]);
-  assert.deepEqual(sidesOf(cells(html), { run: 5, skill: "s", case: "one" }), ["50% =", "50%"]);
+  assert.ok(openAt(data, "follow", 2, "s", "one").includes(`<a href="https://github.com/jackey8616/skills/blob/${"2".repeat(40)}/skills/s/tests/evals/one/graders/01-check.md"`));
+  assert.deepEqual(sidesOf(only(figuresOf(html), { figure: "complete", run: 2 })), ["20% =", "20%"]);
+  assert.deepEqual(sidesOf(only(figuresOf(html), { figure: "complete", run: 5 })), ["50% =", "50%"]);
   assert.deepEqual(app.partialReport(data, block).map((r) => [r.run.id, r.items.map((i) => [i.case, i.missing])]), [[5, [["missing", true]]]]);
-  const chart = skillCard(data, "s");
-  assert.deepEqual(chart.follow.slots.map((s) => s.version), [`sk-${H}`, `sk-${J}`, "8".repeat(40), "9".repeat(40)]);
-  assert.deepEqual(chart.follow.series[0].points.map((p) => [p.run, p.slot]), [[2, 0], [7, 1], [8, 2], [9, 3]]);
-  assert.ok(html.includes(`@ sk-${H.slice(0, 7)}`));
-  assert.ok(html.includes(`\nsk-${H}`), "chart pop-ups carry the full identity");
-  assert.ok(html.includes(`<option value="sk-${J}"`), "full IDs distinguish equal display prefixes");
-  const other = renderPage(data, `sk-${J}`);
-  const ids = (page) => [...page.matchAll(/ id="(detail-[^"]+)"/g)].map((m) => m[1]);
-  assert.ok(ids(html).every((id) => !ids(other).includes(id)), "detail IDs do not collide on shortened hashes");
+  // Claude's "same" at each version, its latest full run there; Codex's is another model.
+  const by = (id) => [...oneOf(openAt(data, "follow", id, "s")).matchAll(/<code title="([^"]*)">([^<]*)<\/code>/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(by(2), [[`Legacy commit ${"9".repeat(40)}`, "Legacy commit 9999999"], [`Legacy commit ${"8".repeat(40)}`, "Legacy commit 8888888"], [`sk-${J}`, "sk-aaaaaaa"], [`sk-${H}`, "sk-aaaaaaa"]],
+    "full IDs distinguish equal display prefixes");
+  assert.deepEqual(rowsOf(oneOf(openAt(data, "follow", 2, "s"))).slice(1).map((r) => r.passes), ["0/3", "2/3", "1/3", "5/6"], "runs 9, 8, 7 and 2");
+  assert.deepEqual(by(6), [[`sk-${H}`, "sk-aaaaaaa"]]);
+  assert.ok(html.includes(`<option value="sk-${J}"`));
   app.setLang("zh-TW");
   try {
     const zh = renderPage(data, `sk-${H}`);
@@ -1516,26 +1734,20 @@ test("content groups span source commits, preserve latest-full preference and ve
     assert.ok(zh.includes("舊版 commit 8888888"));
     assert.ok(zh.includes(`sk-${H.slice(0, 7)}`));
     for (const english of ["Skills version", "Full version ID", "Source commit", "Legacy commit", "By skills version"])
-      assert.ok(!textOf(zh).includes(english), english);
-    assert.deepEqual(cells(zh).map(({ text, ...rest }) => rest), cells(html).map(({ text, ...rest }) => rest));
+      assert.ok(!textOf(zh + openAt(data, "follow", 2, "s")).includes(english), english);
+    assert.deepEqual(figuresOf(zh).map((r) => [r.figure, r.run, r.skill]), figuresOf(html).map((r) => [r.figure, r.run, r.skill]));
   } finally { app.setLang("en"); }
 });
 
 // ---- Controls --------------------------------------------------------------------
 
-// The committed database's skills versions, and test-first-code-review's
-// controls, as its post-check.sh files say.
+// The committed database's skills versions.
 const OLDER = "sk-dcffebf5843a2f7f970f9a968cfb0313316a1fc3";
 const NEWER = "sk-f5ccaedb163ad22da8f4807e68edeeba41bb1178";
-const FAULTS = ["new-tests-never-run", "new-tests-skipped", "test-asserts-nothing", "test-passes-without-change", "test-uses-lower-case"];
-const CONTROLS = ["feature-with-tests-meets", "minutes-fix-meets", "old-test-rewritten-as-asked", "tests-in-new-file-meets", "upper-case-meets"];
-// The rows of a skill's complete rate table, in order: each row's label, the
-// All cases row's, the Controls row's, or a case's, with "+control" after a
-// control's.
-const tableRows = (place) => [...place.matchAll(/<tr class="(skill|case[^"]*)"><th scope="row">([\s\S]*?)<\/th>/g)].map((m) => {
-  const label = textOf(m[2]);
-  return m[1] === "case control" ? `${label.replace(/ control$/, "")}+control` : label;
-});
+// The rows of a complete rate dialog's list, in order, by name; the line over
+// the controls, which is no case's, as "- Controls".
+const caseNames = (html) => listRows(html).slice(1).map((r) => (r.case == null ? `- ${r.name}` : r.name));
+const CONTROLS_LINE = "- Controls Reached without a skill too, so left out of the gap. A miss is a false alarm.";
 // A copy of bench.db with complete_results' control dropped, as before the migration.
 function unmarkedCopy(src) {
   const file = path.join(TMP, `unmarked${++made}.db`);
@@ -1546,69 +1758,63 @@ src.close(); dst.close()`, src, file]);
   return file;
 }
 
-test("the shipped database: test-first-code-review's All cases, gap, summary line and card count its five fault cases alone", () => {
+test("the shipped database: test-first-code-review's card, All cases, gap and rates by version count its five fault cases alone", () => {
   const data = loadData(pyDb(STORED));
   // [run, with, without, gap], as issue #161's tables give them.
   const want = {
     [NEWER]: [[9, 74, 0, 74], [10, 56, 0, 56], [11, 60, 0, 60], [12, 96, 0, 96], [13, 100, 0, 100], [14, 88, 0, 88], [15, 86, 0, 86]],
     [OLDER]: [[4, 92, 0, 92], [5, 100, 0, 100], [6, 86, 4, 82], [7, 58, 0, 58], [8, 82, 0, 82]],
   };
-  const card = skillCard(data, TFCR);
   for (const [version, rows] of Object.entries(want)) {
-    const html = renderPage(data, version, TFCR);
+    const html = renderPage(data, version);
     assert.deepEqual(app.blockAt(data, version).runs.map((r) => r.id), rows.map(([id]) => id));
+    const card = cardOf(html, TFCR);
+    assert.ok(card.includes('<span class="meta">5 cases, 10 runs per side</span>'), version);
     for (const [id, w, wo, gap] of rows) {
-      assert.deepEqual(sidesOf(cells(html), { run: id, skill: TFCR, case: "" }), [`${w}% ▲ ${gap} pp`, `${wo}%`], `run ${id}`);
-      const slot = card.complete.slots.findIndex((s) => s.version === version);
-      const point = (series) => series.series.flatMap((l) => l.points).find((p) => p.run === id);
-      assert.equal(slot >= 0 && point(card["complete-with"]).slot, slot);
-      assert.equal(Math.round(point(card["complete-with"]).value * 100), w, `run ${id}'s card point with the skill`);
-      assert.equal(Math.round(point(card.complete).value * 100), wo, `run ${id}'s card point without it`);
-      assert.deepEqual([point(card["complete-with"]).of, point(card.complete).of], [50, 50], "over the fault cases' runs");
+      const text = [`${w}% ▲ ${gap} pp`, `${wo}%`];
+      const row = only(rowsOf(card), { run: id });
+      assert.deepEqual(sidesOf(row), text, `run ${id}`);
+      assert.deepEqual([row.ring, row.dot], [wo, w], `run ${id}'s marks`);
+      const all = dialog(data, "complete", id, TFCR);
+      assert.deepEqual(sidesOf(caseIn(all, "")), text, `run ${id}'s All cases`);
+      assert.deepEqual(sidesOf(rowsOf(oneOf(all)).find((r) => r.now)), text, `run ${id} by version`);
+      assert.deepEqual(statsOf(all)["Outcome counts"].Runs, ["50", "50"], "over the fault cases' runs");
     }
-    const place = placeOf(html, "complete", TFCR);
-    assert.ok(place.includes('<p class="summary">Per model · 5/5 comparable cases · 50 runs with skill, 50 without · 0 errors</p>'), version);
   }
 });
 
-test("the shipped database: test-first-code-review's Controls row after All cases, each side's rate and false alarms, no gap; each control's own row after the fault cases", () => {
+test("the shipped database: test-first-code-review's controls after its fault cases, under a line that says what they are, each with its false alarms in the gap's place; All cases counts them apart", () => {
   const data = loadData(pyDb(STORED));
   const ROWS = Object.fromEntries(query(STORED, `SELECT benchmark_run_id, case_name, arm, runs, reached, errors FROM complete_results
     WHERE skill = '${TFCR}' AND control = 1`).map(([id, c, arm, runs, reached, errors]) => [`${id}/${c}/${arm}`, { runs, reached, errors }]));
   for (const version of [NEWER, OLDER]) {
-    const html = renderPage(data, version, TFCR);
-    const place = placeOf(html, "complete", TFCR);
-    assert.deepEqual(tableRows(place), ["All cases", "Controls", ...FAULTS, ...CONTROLS.map((c) => `${c}+control`)], version);
-    assert.ok(place.includes(`</tr><tr class="case controls"><th scope="row"><button type="button" class="case-toggle"`), "Controls right after All cases");
-    for (const run of app.blockAt(data, version).runs) {
-      const id = run.id;
-      // The pooled row: 2 of 50 false alarms with the skill in runs 14 and 6, none elsewhere.
+    for (const { id } of app.blockAt(data, version).runs) {
+      const html = dialog(data, "complete", id, TFCR);
+      assert.deepEqual(caseNames(html), ["All cases", ...FAULTS, CONTROLS_LINE, ...CONTROLS], version);
+      // 2 of 50 false alarms with the skill in runs 14 and 6, none elsewhere.
       const alarms = id === 14 || id === 6 ? 2 : 0;
-      assert.deepEqual(sidesOf(cells(html), { figure: "controls", run: id, skill: TFCR, case: "" }),
-        [`${pct(50 - alarms, 50)} ${alarms} of 50 false alarms`, "100% 0 of 50 false alarms"], `run ${id}'s Controls row`);
+      assert.deepEqual(statsOf(html).Controls, { Runs: ["50", "50"], "False alarms": ["0", String(alarms)] }, `run ${id}'s controls pooled`);
       for (const c of CONTROLS) {
         const [w, wo] = ["with", "without"].map((arm) => ROWS[`${id}/${c}/${arm}`]);
-        const text = sidesOf(cells(html), { run: id, skill: TFCR, case: c, control: 1 });
-        assert.deepEqual(text, [w, wo].map((r) => `${pct(r.reached, r.runs - r.errors)} ${r.runs - r.errors - r.reached} of ${r.runs - r.errors} false alarms`), `run ${id}, ${c}`);
-        for (const t of text) assert.doesNotMatch(t, / pp|=/, "no gap");
+        const row = caseIn(html, c);
+        const missed = w.runs - w.errors - w.reached;
+        assert.deepEqual([row.with, row.gap, row.without], [pct(w.reached, w.runs - w.errors), `${missed} of ${w.runs - w.errors} false alarms`, pct(wo.reached, wo.runs - wo.errors)], `run ${id}, ${c}`);
+        assert.doesNotMatch(row.gap, / pp|=/, "no gap");
+        assert.equal(/class="false-alarms some"/.test(row.body), missed > 0, "in red with any");
       }
     }
-    // Run 14's misses, one each in two controls.
-    if (version === NEWER) {
-      for (const c of ["tests-in-new-file-meets", "upper-case-meets"]) {
-        assert.equal(sidesOf(cells(html), { run: 14, skill: TFCR, case: c, control: 1 })[0], "90% 1 of 10 false alarms");
-      }
-    }
-    // The Controls row opens into its pooled outcome counts alone; a control's own row as a case's does.
-    const pooledId = `detail-complete-${version}-${TFCR}--controls`;
-    for (const k of ["outcome", "runs", "reached", "missed", "errored"]) assert.ok(place.includes(`id="${pooledId}-${k}" hidden>`), k);
-    for (const k of ["resources", "time", "input"]) assert.ok(!place.includes(`id="${pooledId}-${k}"`), k);
-    const runId = app.blockAt(data, version).runs[0].id;
-    assert.match(place, new RegExp(`id="${pooledId}-runs" hidden><th scope="row">Runs</th><td class="stat" data-run="${runId}" data-side="with">50</td><td class="stat" data-run="${runId}" data-side="without">50</td>`));
-    const own = `detail-complete-${version}-${TFCR}-upper-case-meets`;
-    for (const k of ["runs", "errored", "time", "input", "cache"]) assert.ok(place.includes(`id="${own}-${k}" hidden>`), k);
-    assert.match(place, new RegExp(`aria-controls="[^"]*">upper-case-meets</button><span class="chip">control</span></th>`));
   }
+  // Run 14's misses, one each in two controls.
+  for (const c of ["tests-in-new-file-meets", "upper-case-meets"]) {
+    assert.deepEqual(sidesOf(caseIn(dialog(data, "complete", 14, TFCR), c)), ["90% 1 of 10 false alarms", "100%"]);
+  }
+  // A control chosen has its counts and resources as a case's does, and its false alarms in every model.
+  const own = dialog(data, "complete", 14, TFCR, "upper-case-meets");
+  assert.deepEqual(Object.keys(statsOf(own)), ["Outcome counts", "Resources per run"]);
+  assert.deepEqual(statsOf(own)["Outcome counts"].Missed, ["0", "1"]);
+  const every = rowsOf(oneOf(own)).slice(1);
+  assert.equal(every.length, 7);
+  assert.ok(every.every((r) => /^\d+ of \d+ false alarms$/.test(r.gap)));
 });
 
 test("the shipped database in Traditional Chinese: controls shown, and no English of its own", () => {
@@ -1616,61 +1822,59 @@ test("the shipped database in Traditional Chinese: controls shown, and no Englis
   app.setLang("zh-TW");
   try {
     for (const version of [NEWER, OLDER]) {
-      const html = renderPage(data, version, TFCR);
-      const place = placeOf(html, "complete", TFCR);
-      assert.deepEqual(tableRows(place).slice(0, 2), ["所有 case", "對照組"]);
-      assert.ok(place.includes('<span class="chip">對照</span>'));
-      assert.ok(place.includes('<p class="summary">每個模型 · 可比較的 case 5/5 · 有 skill 50\u00a0次 run、無 skill 50\u00a0次 · 出錯 0\u00a0次</p>'));
-      const run = app.blockAt(data, version).runs[0].id;
-      assert.deepEqual(sidesOf(cells(html), { figure: "controls", run, skill: TFCR, case: "" })[1], "100% 50 次中誤報 0 次", "text, its spaces made plain");
-      const words = wordsOf(html, data);
-      for (const w of ["Controls", "control", "false alarm", "All cases", "comparable", "Per model", " pp", "not measured", " errors", " runs", " of "]) {
-        assert.ok(!words.includes(w), `"${w}" left in English`);
-      }
+      const { id } = app.blockAt(data, version).runs[0];
+      const [all, own] = ["", "upper-case-meets"].map((c) => dialog(data, "complete", id, TFCR, c));
+      assert.deepEqual(caseNames(all), ["所有 case", ...FAULTS, "- 對照組 不載入 skill 也能達成，因此不計入差距。未達成就是誤報。", ...CONTROLS]);
+      assert.ok(cardOf(renderPage(data, version), TFCR).includes('<span class="meta">5 個 case，每側 10 次 run</span>'));
+      assert.equal(caseIn(all, "minutes-fix-meets").gap, "10 次中誤報 0 次", "text, its spaces made plain");
+      assert.deepEqual(statsOf(all)["對照組"], { "Run 數": ["50", "50"], "誤報": ["0", "0"] });
+      const words = wordsOf(renderPage(data, version) + all + own, data);
+      for (const w of ENGLISH) assert.ok(!words.includes(w), `"${w}" left in English`);
     }
   } finally {
     app.setLang("en");
   }
 });
 
-test("the shipped database with its marks dropped: review-loop's table and the follow rate section render the same, and every card's follow series", () => {
+test("the shipped database with its marks dropped: review-loop's card and dialog and the follow rate section render the same", () => {
   const marked = loadData(pyDb(STORED));
   const unmarked = loadData(pyDb(unmarkedCopy(STORED)));
   assert.ok(marked.complete.some((r) => r.control === 1) && unmarked.complete.every((r) => r.control === undefined));
   for (const version of [NEWER, OLDER]) {
-    const [a, b] = [marked, unmarked].map((d) => renderPage(d, version, "review-loop"));
-    assert.equal(placeOf(a, "complete", "review-loop"), placeOf(b, "complete", "review-loop"), version);
+    const [a, b] = [marked, unmarked].map((d) => renderPage(d, version));
+    assert.equal(cardOf(a, "review-loop"), cardOf(b, "review-loop"), version);
     assert.equal(sectionOf(a, "follow"), sectionOf(b, "follow"), version);
-    // Unmarked, test-first-code-review's All cases counts every row, and has no Controls row.
-    const tfcr = placeOf(renderPage(unmarked, version, TFCR), "complete", TFCR);
-    assert.ok(!tfcr.includes("Controls") && !tfcr.includes('class="chip"'));
-  }
-  for (const skill of app.blockAt(marked, NEWER).skills) {
-    assert.deepEqual(skillCard(marked, skill).follow, skillCard(unmarked, skill).follow, skill);
+    for (const { id } of app.blockAt(marked, version).runs) {
+      assert.equal(dialog(marked, "complete", id, "review-loop"), dialog(unmarked, "complete", id, "review-loop"), `run ${id}`);
+      for (const c of ["", ...FAULTS, ...CONTROLS]) assert.equal(dialog(marked, "follow", id, TFCR, c), dialog(unmarked, "follow", id, TFCR, c), `run ${id} ${c}`);
+      // Unmarked, test-first-code-review's All cases counts every row, and no case is a control.
+      const html = dialog(unmarked, "complete", id, TFCR);
+      assert.deepEqual(caseNames(html), ["All cases", ...[...FAULTS, ...CONTROLS].sort()]);
+      assert.deepEqual(Object.keys(statsOf(html)), ["Outcome counts"]);
+    }
   }
 });
 
 test("a control side with runs that errored: the errors mark beside its false alarms, which leave them out; its errors in its Errored row", () => {
-  const H = "a".repeat(40);
   const data = loadData(pyDb(madeDb([
-    run(1, "m", { hash: H }),
+    run(1, "m", { hash: "a".repeat(40) }),
     complete(1, "s", "fault", 10, 9, 0, "with", undefined, 0), complete(1, "s", "fault", 10, 2, 0, "without", undefined, 0),
     complete(1, "s", "ctl", 10, 8, 1, "with", undefined, 1), complete(1, "s", "ctl", 10, 10, 0, "without", undefined, 1),
   ].join("\n"))));
-  const html = renderPage(data, `sk-${H}`, "s");
-  assert.deepEqual(sidesOf(cells(html), { run: 1, skill: "s", case: "" }), ["90% ▲ 70 pp", "20%"], "All cases: the fault case alone, no errors mark");
-  assert.deepEqual(sidesOf(cells(html), { figure: "controls", run: 1, skill: "s", case: "" }), ["89% 1 of 9 false alarms errors", "100% 0 of 10 false alarms"]);
-  assert.deepEqual(sidesOf(cells(html), { run: 1, skill: "s", case: "ctl", control: 1 }), ["89% 1 of 9 false alarms errors", "100% 0 of 10 false alarms"]);
-  const place = placeOf(html, "complete", "s");
-  assert.ok(place.includes('<p class="summary">Per model · 1/1 comparable cases · 10 runs with skill, 10 without · 0 errors</p>'), "the summary line leaves the control's errors out");
-  const mark = '<span class="errors-mark" title="A side has runs that errored, left out of its rate">errors</span>';
-  assert.ok(place.includes(`1 of 9 false alarms${mark}</span>`));
-  for (const id of [`detail-complete-sk-${H}-s--controls`, `detail-complete-sk-${H}-s-ctl`]) {
-    assert.match(place, new RegExp(`id="${id}-errored" hidden><th scope="row">Errored</th><td class="stat" data-run="1" data-side="with">1</td><td class="stat" data-run="1" data-side="without">0</td>`), id);
-  }
+  assert.deepEqual(sidesOf(only(figuresOf(renderPage(data)), { run: 1 })), ["90% ▲ 70 pp", "20%"], "the card: the fault case alone, no errors mark");
+  assert.ok(cardOf(renderPage(data), "s").includes("1 case, 10 runs per side"));
+  const html = openAt(data, "complete", 1, "s");
+  assert.deepEqual(sidesOf(caseIn(html, "")), ["90% ▲ 70 pp", "20%"]);
+  assert.deepEqual(sidesOf(caseIn(html, "ctl")), ["89% 1 of 9 false alarms errors", "100%"]);
+  assert.match(caseIn(html, "ctl").body, /1 of 9 false alarms<\/span><span class="errors-mark" title="A side has runs that errored, left out of its rate">errors<\/span>/);
+  assert.deepEqual(statsOf(html), {
+    "Outcome counts": { Runs: ["10", "10"], Reached: ["2", "9"], Missed: ["8", "1"], Errored: ["0", "0"] },
+    Controls: { Runs: ["10", "10"], "False alarms": ["0", "1"], Errored: ["0", "1"] },
+  }, "the skill's own counts leave the control's errors out");
+  assert.deepEqual(statsOf(openAt(data, "complete", 1, "s", "ctl"))["Outcome counts"].Errored, ["0", "1"]);
 });
 
-test("a skills version whose outcome cases are all controls: not measured in All cases and the summary line, no card point there, its control rows as usual", () => {
+test("a skills version whose outcome cases are all controls: not measured in the card, All cases and the rates by version, not not run, its controls as usual", () => {
   const H = "a".repeat(40), J = "b".repeat(40);
   const data = loadData(pyDb(madeDb([
     run(1, "m", { hash: H }), run(2, "m", { hash: J }),
@@ -1679,25 +1883,23 @@ test("a skills version whose outcome cases are all controls: not measured in All
     complete(2, "s", "ctl", 10, 9, 0, "with", undefined, 1), complete(2, "s", "ctl", 10, 10, 0, "without", undefined, 1),
     follow(1, "s", "fault", 3, 3, 0, 1), follow(2, "s", "ctl", 3, 3, 0, 1),
   ].join("\n"))));
-  const html = renderPage(data, `sk-${J}`, "s");
-  const place = placeOf(html, "complete", "s");
-  assert.deepEqual(sidesOf(cells(html), { run: 2, skill: "s", case: "" }), ["not measured", "not measured"]);
-  assert.ok(!place.includes("not run"), "the run ran: not not run");
-  assert.ok(place.includes('<p class="summary">Per model · not measured</p>'), place.match(/<p class="summary">.*?<\/p>/));
-  assert.deepEqual(tableRows(place), ["All cases", "Controls", "ctl+control"]);
-  assert.deepEqual(sidesOf(cells(html), { figure: "controls", run: 2, skill: "s", case: "" }), ["90% 1 of 10 false alarms", "100% 0 of 10 false alarms"]);
-  assert.deepEqual(sidesOf(cells(html), { run: 2, skill: "s", case: "ctl", control: 1 }), ["90% 1 of 10 false alarms", "100% 0 of 10 false alarms"]);
-  const card = skillCard(data, "s");
-  for (const k of ["complete", "complete-with"]) {
-    assert.deepEqual(card[k].slots.map((s) => s.version), [`sk-${H}`, `sk-${J}`]);
-    assert.deepEqual(card[k].series.flatMap((l) => l.points.map((p) => p.run)), [1], `${k}: run 1's point alone`);
-  }
-  assert.deepEqual(card.follow.series.flatMap((l) => l.points.map((p) => p.run)), [1, 2], "the follow rate counts controls as any case");
-  assert.match(html, /<a class="card" href="#complete-s" data-skill="s">/);
+  const card = cardOf(renderPage(data, `sk-${J}`), "s");
+  const row = only(rowsOf(card), { run: 2 });
+  assert.deepEqual([...sidesOf(row), row.button, row.ring, row.dot], ["not measured –", "not measured", true, null, null], "the run ran: not not run");
+  assert.doesNotMatch(card, /class="meta"|not run/, "no cases to count");
+  const html = openAt(data, "complete", 2, "s");
+  assert.deepEqual(sidesOf(caseIn(html, "")), ["not measured –", "not measured"]);
+  assert.deepEqual(caseNames(html), ["All cases", CONTROLS_LINE, "ctl"]);
+  assert.deepEqual(sidesOf(caseIn(html, "ctl")), ["90% 1 of 10 false alarms", "100%"]);
+  assert.deepEqual(statsOf(html), {
+    "Outcome counts": { Runs: ["not measured", "not measured"], Reached: ["not measured", "not measured"], Missed: ["not measured", "not measured"], Errored: ["not measured", "not measured"] },
+    Controls: { Runs: ["10", "10"], "False alarms": ["0", "1"] },
+  });
+  assert.deepEqual(rowsOf(oneOf(html)).slice(1).map((r) => sidesOf(r)), [["not measured –", "not measured"], ["90% ▲ 70 pp", "20%"]]);
+  assert.deepEqual(rowsOf(oneOf(openAt(data, "follow", 2, "s"))).slice(1).map((r) => r.passes), ["3/3", "3/3"], "the follow rate counts controls as any case");
   app.setLang("zh-TW");
   try {
-    const zh = placeOf(renderPage(data, `sk-${J}`, "s"), "complete", "s");
-    assert.ok(zh.includes('<p class="summary">每個模型 · 未量測</p>'));
+    assert.deepEqual(sidesOf(only(figuresOf(renderPage(data, `sk-${J}`)), { figure: "complete", run: 2 })), ["未量測 –", "未量測"]);
   } finally {
     app.setLang("en");
   }
@@ -1709,10 +1911,10 @@ test("rows with no mark are not controls: a database whose rows are unmarked ren
   const marked = loadData(pyDb(madeDb([...rows, complete(1, "s", "one", 10, 9, 0, "with"), complete(1, "s", "one", 10, 2, 0)].join("\n"))));
   const zero = loadData(pyDb(madeDb([...rows, complete(1, "s", "one", 10, 9, 0, "with", undefined, 0), complete(1, "s", "one", 10, 2, 0, "without", undefined, 0)].join("\n"))));
   const none = loadData(pyDb(unmarkedCopy(madeDb([...rows, complete(1, "s", "one", 10, 9, 0, "with"), complete(1, "s", "one", 10, 2, 0)].join("\n")))));
-  const page = renderPage(none, `sk-${H}`);
-  assert.equal(renderPage(marked, `sk-${H}`), page);
-  assert.equal(renderPage(zero, `sk-${H}`), page);
-  assert.ok(!page.includes("Controls"));
+  const shown = (data) => renderPage(data, `sk-${H}`) + openAt(data, "complete", 1, "s") + openAt(data, "complete", 1, "s", "one");
+  assert.equal(shown(marked), shown(none));
+  assert.equal(shown(zero), shown(none));
+  assert.ok(!shown(none).includes("Controls"));
 });
 
 // ---- Suites (issue #166, acceptance criterion 15) ---------------------------------
@@ -1737,66 +1939,91 @@ function suiteDb({ suiteRows = true } = {}) {
   ].join("\n"));
 }
 const optionsOf = (html, id) => [...html.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`))[1].matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
-const suiteSectionOf = (html, id) => (html.match(new RegExp(`<section id="${id}">[\\s\\S]*?</section>`)) || [""])[0];
-const SKILL_SECTIONS = ["skills", "complete", "follow", "runs"];
 
-test("suite rows are kept apart at load: no suite in the skill report's cards, tables or picker, and its figures its skills' rows alone", () => {
+test("suite rows are kept apart at load: no suite in the skill report's cards, grid, runs or menu, and its figures its skills' rows alone", () => {
   const data = loadData(pyDb(suiteDb()));
   assert.ok(data.complete.every((r) => r.suite == null) && data.complete.length > 0);
   assert.deepEqual([...new Set(data.suites.map((r) => r.suite))].sort(), ["flow", "pair"]);
   const html = renderPage(data);
-  assert.deepEqual(cardSkills(html).map((c) => c.skill), ["s"], "a card for the skill alone");
-  for (const id of SKILL_SECTIONS) {
-    assert.doesNotMatch(suiteSectionOf(html, id), /flow|pair|turns|ctl/, `${id}: no suite or suite case`);
+  assert.deepEqual(cardsOf(sectionOf(html, "complete")).map((c) => c.skill), ["s"], "a card for the skill alone");
+  assert.deepEqual(followSkills(html), ["s"]);
+  for (const id of ["complete", "follow", "runs"]) {
+    assert.doesNotMatch(sectionOf(html, id), /flow|pair|turns|ctl/, `${id}: no suite or suite case`);
   }
   assert.deepEqual(app.blockAt(data).skills, ["s"]);
-  assert.deepEqual(optionsOf(html, "version"), [`sk-${SH}`], "the skill picker: the skills version alone");
-  assert.equal(skillCard(data, "flow").complete, null, "no skill card series of a suite");
-  const cs = cells(sectionOf(html, "complete"));
-  assert.ok(cs.every((c) => c.skill === "s"));
-  // Every run's All cases: 90% with the skill, 30% without, as its skill's rows say.
-  for (const id of [3, 4, 5]) assert.deepEqual(sidesOf(cs, { run: id, skill: "s", case: "" }), ["90% ▲ 60 pp", "30%"]);
+  assert.deepEqual(optionsOf(html, "version"), [`sk-${SH}`], "the skills menu: the skills version alone");
+  // Every run's row: 90% with the skill, 30% without, as its skill's rows say.
+  const rows = figuresOf(sectionOf(html, "complete"));
+  assert.deepEqual(rows.map((r) => [r.run, ...sidesOf(r)]), [["3", "90% ▲ 60 pp", "30%"], ["5", "90% ▲ 60 pp", "30%"], ["4", "90% ▲ 60 pp", "30%"]]);
+  assert.deepEqual(caseNames(openAt(data, "complete", 3, "s")), ["All cases", "one"]);
 });
 
-test("a change in suites_hash alone adds no slot to a skill card and no entry to the skill picker", () => {
+test("a change in suites_hash alone adds no version to a skill's rates by version and no entry to the skills menu", () => {
   const data = loadData(pyDb(suiteDb()));
   assert.equal(new Set(data.runs.map((r) => r.suites_hash)).size, 3);
-  const card = skillCard(data, "s");
-  for (const series of [card.complete, card["complete-with"], card.follow]) {
-    assert.deepEqual(series.slots.map((x) => x.version), [`sk-${SH}`], "one slot, the skills version");
-  }
+  for (const kind of ["complete", "follow"]) assert.equal(rowsOf(oneOf(openAt(data, kind, 3, "s"))).slice(1).length, 1, `${kind}: one row, the skills version's`);
   assert.deepEqual(app.versionsOf(data.runs).map((b) => b.version), [`sk-${SH}`]);
   assert.deepEqual(optionsOf(renderPage(data), "version"), [`sk-${SH}`]);
 });
 
-test("a run whose only shortfall is a suite case: not partial in the skill report, not passed over, no badge, not in its partial list; named in the suite area's", () => {
+test("a run whose only shortfall is a suite case: not partial in the skill report, not passed over, no badge, no cases short there; marked in the suite area, its suite cases short counted in the Suites column", () => {
   const data = loadData(pyDb(suiteDb()));
   const html = renderPage(data);
   assert.deepEqual(app.blockAt(data).runs.map((r) => r.id), [3, 4, 5], "run 3 shown for model a, not the older run 1");
   for (const kind of ["complete", "follow"]) {
-    assert.doesNotMatch(sectionOf(html, kind), /data-partial|partial-mark/, `${kind}: no partial badge`);
-    headOf(html, kind, 3, { model: "a", vendor: "claude", cli: "2.1.314 (Claude Code)", partial: 0 });
+    assert.doesNotMatch(sectionOf(html, kind), /partial-mark/, `${kind}: no partial badge`);
+    assert.doesNotMatch(openAt(data, kind, 3, "s"), /partial-mark/);
   }
-  assert.ok(!html.includes('<section id="partial">'), "no skill partial report");
   assert.deepEqual(app.partialReport(data, app.blockAt(data)), []);
-  assert.doesNotMatch(suiteSectionOf(html, "skills"), /class="pt [^"]*partial/, "no hollow point on a skill card");
-  const listed = suiteSectionOf(html, "suite-partial");
-  assert.match(listed, /<h2>Suite partial report @ <code[^>]*>sk-ddddddd · su-2222222<\/code><\/h2>/);
-  assert.deepEqual([...listed.matchAll(/<tr class="partial-row" data-run="(\d+)"/g)].map((m) => m[1]), ["3"]);
-  assert.match(listed, /<tr data-rate="complete" data-skill="flow" data-case="turns"><td>Complete rate<\/td><td>flow<\/td><td>turns<span class="sub" data-side="with">With the skill<\/span><\/td><td>2 of 10<\/td>/);
-  assert.equal([...listed.matchAll(/<tr data-rate=/g)].length, 1, "the short case alone");
-  assert.match(listed, /<th scope="col">Suite<\/th>/);
+  assert.equal(shortCell(html, 3), "–");
   // The suite area's own badge on run 3, and the runs table's Suites column with it.
-  assert.match(suiteSectionOf(html, "suite-complete"), /data-run="3" data-partial="1">/);
+  assert.deepEqual(figuresOf(sectionOf(html, "suites")).filter((r) => r.partial).map((r) => [r.skill, r.run]), [["flow", "3"], ["pair", "3"]]);
+  assert.deepEqual(runHeaders(html).map((m) => m[0]), [...RUN_HEADERS.slice(0, 5), "Suites", ...RUN_HEADERS.slice(5)]);
   const row = html.match(/<tr data-run="3">([\s\S]*?)<\/tr>/)[1];
-  assert.match(row, /<td><code title="2{40}">su-2222222<\/code><span class="partial-mark"/);
+  assert.match(row, /<td><code title="2{40}">su-2222222<\/code><span class="partial-mark"[^>]*>partial<\/span><span class="sub"><button type="button" class="link" aria-haspopup="dialog" data-open="short" data-area="suite" data-run="3">1 case short<\/button><\/span><\/td>/);
+  assert.match(html.match(/<tr data-run="4">([\s\S]*?)<\/tr>/)[1], /<td><code title="2{40}">su-2222222<\/code><\/td>/, "none on a run whose suites are whole");
+  const listed = app.detailHtml(data, { kind: "short", run: 3, area: "suite" });
+  assert.match(listed, /<h3 id="detail-title">Suite cases short<\/h3>/);
+  assert.match(listed, /<th scope="col">Suite<\/th>/);
+  assert.deepEqual(shortRows(listed), [["Complete rate", "flow", "turns With the set", "2 of 10", "0", "2 of 2"]], "the short case alone");
+});
+
+test("a run that lost every suite result: each side of each suite case the other runs at its suites version have, counted short in the Suites column and listed, and no row of its own in the suite area", () => {
+  const H = "a".repeat(40), U = "b".repeat(40);
+  const data = loadData(pyDb(madeDb([run(1, "a", { hash: H }), run(2, "b", { hash: H }), ...[1, 2].map((id) => complete(id, "s", "one", 10, 9, 0)),
+    complete(1, "duo", "turns", 10, 9, 0, "with"), complete(1, "duo", "turns", 10, 4, 0), "UPDATE complete_results SET suite = skill WHERE skill = 'duo';",
+    `UPDATE benchmark_runs SET suites_hash = '${U}', suites_partial = (id = 2);`].join("\n"))));
+  const html = renderPage(data);
+  const row = html.match(/<tr data-run="2">([\s\S]*?)<\/tr>/)[1];
+  assert.match(row, /<code title="b{40}">su-bbbbbbb<\/code><span class="partial-mark"[^>]*>partial<\/span><span class="sub"><button type="button" class="link" aria-haspopup="dialog" data-open="short" data-area="suite" data-run="2">2 cases short<\/button>/);
+  assert.deepEqual(shortRows(app.detailHtml(data, { kind: "short", run: 2, area: "suite" })),
+    [["Complete rate", "duo", "turns With the set", "not in this run"], ["Complete rate", "duo", "turns Without any skill", "not in this run"]]);
+  assert.equal(shortCell(html, 2), "–", "no skill's case short");
+  assert.deepEqual(rowsOf(cardOf(sectionOf(html, "suites"), "duo")).slice(1).map((r) => r.run), ["1"], "the card is of the runs with suite rows");
+});
+
+test("a click on a suite's row, its marks too, opens the dialog on the suite, whose cases and models are chosen as a skill's; its Cases short count opens its suite cases short", () => {
+  inBrowser(loadData(pyDb(suiteDb())), (root, dialog) => {
+    const area = root.querySelector("#suites");
+    press(area.querySelector('[data-figure="complete"][data-skill="flow"]').querySelector(".ring"));
+    assert.deepEqual([dialog().open, ...titleOf(dialog())], [true, "flow", "All cases"]);
+    press(dialog().querySelector('[data-case="turns"]').querySelector(".dot"));
+    assert.deepEqual(titleOf(dialog()), ["flow", "turns"]);
+    const menu = dialog().querySelector("#detail-model");
+    menu.value = "4";
+    menu.send("change");
+    assert.deepEqual(titleOf(dialog()), ["flow", "turns"]);
+    assert.match(dialog().textContent, /Run #4 ·/);
+    dialog().close();
+    root.querySelector('[data-open="short"][data-area="suite"]').send("click");
+    assert.deepEqual([dialog().open, dialog().querySelector("#detail-title").textContent], [true, "Suite cases short"]);
+  });
 });
 
 test("with no suite row the suite area is hidden and the page as it was: the same as a database without the suite columns", () => {
   const file = suiteDb({ suiteRows: false });
   const html = pageOf(file);
-  for (const id of ["suites", "suite-complete", "suite-partial"]) assert.ok(!html.includes(`id="${id}"`), id);
-  assert.ok(!html.includes('id="suite-version"'));
+  assert.ok(!html.includes('id="suites"') && !html.includes('id="suite-'));
   const before = path.join(TMP, `nosuite${++made}.db`);
   execFileSync("python3", ["-c", `import sqlite3, sys
 src = sqlite3.connect(sys.argv[1]); dst = sqlite3.connect(sys.argv[2]); src.backup(dst); src.close()
@@ -1807,64 +2034,53 @@ dst.commit(); dst.close()`, file, before]);
   assert.deepEqual(runHeaders(html).map((m) => m[0]), RUN_HEADERS, "no Suites column");
 });
 
-test("the suite area: a card per suite by suites version with the set and without any skill, its table with the gap, All cases and Controls rows, and its picker of the pairs with suite rows, in both languages", () => {
+test("the suite area: a card per suite with the set and without any skill, its dialog with the cases, the controls and the rates by suites version, and its menu of the pairs with suite rows, in both languages", () => {
   const data = loadData(pyDb(suiteDb()));
   for (const lang of ["en", "zh-TW"]) {
     app.setLang(lang);
     try {
       const L = lang === "en"
-        ? { title: "Suites", rate: "Suite complete rate", set: "Set", none: "No skill", head: "Suite and case", all: "All cases", controls: "Controls",
-          picker: "Suites version", withSet: "Complete rate with the whole set", without: "Complete rate without any skill", gap: (n) => `▲ ${n} pp`, runs: (n) => `${n} runs` }
-        : { title: "Suites", rate: "Suite 完成率", set: "整組", none: "無 skill", head: "Suite 與 case", all: "所有 case", controls: "對照組",
-          picker: "Suites 版本", withSet: "完成率（載入整組 skill）", without: "完成率（不載入任何 skill）", gap: (n) => `▲ ${n} 百分點`, runs: (n) => `${n} 次 run` };
+        ? { title: "Suites: with and without the whole set", set: "Set", none: "No skill", all: "All cases", controls: "- Controls", picker: "Suites version", by: "By suites version", gap: (n) => `▲ ${n} pp`,
+          alarms: (n, of) => `${n} of ${of} false alarms`, tip: "flow, a\nNo skill 40% (4 of 10), set 100% (2 of 2)\nRun #3, 0 errored" }
+        : { title: "Suites：載入整組與不載入 skill", set: "整組", none: "無 skill", all: "所有 case", controls: "- 對照組", picker: "Suites 版本", by: "各 suites 版本", gap: (n) => `▲ ${n} 百分點`,
+          alarms: (n, of) => `${of} 次中誤報 ${n} 次`, tip: "flow, a\n無 skill 40%（10 次中 4 次），整組 100%（2 次中 2 次）\nRun #3，出錯 0 次" };
       const html = renderPage(data);
-      const area = html.slice(html.indexOf('<section id="suites">'));
-      assert.ok(html.indexOf('<section id="suites">') > html.indexOf('<section id="follow">'), "after the skill report");
-      assert.ok(html.indexOf('<section id="suites">') < html.indexOf('<section id="runs">'));
-      // A card per suite, each charting both pairs, a line per model on each side.
-      const cardsHtml = suiteSectionOf(html, "suites");
-      assert.match(cardsHtml, new RegExp(`<h2>${L.title}</h2>`));
-      const cardList = [...cardsHtml.matchAll(/<a class="card suite" href="([^"]+)" data-suite="([^"]+)"/g)].map((m) => [m[2], m[1]]);
-      assert.deepEqual(cardList, [["flow", "#suite-flow"], ["pair", "#suite-pair"]]);
-      assert.ok(cardsHtml.includes(L.withSet) && cardsHtml.includes(L.without), "the key names both lines");
-      assert.ok(!cardsHtml.includes('data-rate="follow"'), "no follow rate");
-      const view = app.suiteView(data);
-      const card = skillCard(view, "flow");
-      assert.deepEqual(card.complete.slots.map((x) => x.version), [`sk-${SH}/su-${S1}`, `sk-${SH}/su-${S2}`]);
-      const pts = (series) => series.series.map((x) => [x.label, x.points.map((p) => [p.run, Math.round(p.value * 100), p.partial])]);
-      assert.deepEqual(pts(card["complete-with"]), [["a (Claude Code)", [[1, 60, false], [3, 100, true]]], ["b (Codex)", [[2, 70, false], [4, 80, false]]]]);
-      assert.deepEqual(pts(card.complete), [["a (Claude Code)", [[1, 50, false], [3, 40, true]]], ["b (Codex)", [[2, 50, false], [4, 50, false]]]]);
-      // Its picker: the pairs with suite rows, newest first, not S3's.
+      const area = sectionOf(html, "suites");
+      const at = ["follow", "suites", "runs"].map((id) => html.indexOf(`<section id="${id}">`));
+      assert.ok(at[0] < at[1] && at[1] < at[2], "after the skill report, before the runs");
+      assert.ok(area.includes(`<h2>${L.title}</h2>`));
+      assert.deepEqual(cardsOf(area).map((c) => [c.skill, c.id]), [["flow", "suite-flow"], ["pair", "suite-pair"]]);
+      assert.deepEqual([...area.match(/<div class="keys">([\s\S]*?)<\/div>/)[1].matchAll(/<\/span><\/span>([^<]+)<\/span>/g)].map((m) => m[1]).slice(0, 2), [L.none, L.set], "the key names both marks");
+      assert.doesNotMatch(area, /data-open="follow"/, "no follow rate");
+      // Its menu: the pairs with suite rows, newest first, not S3's.
       assert.deepEqual(optionsOf(area, "suite-version"), [`sk-${SH}/su-${S2}`, `sk-${SH}/su-${S1}`]);
       assert.match(area, new RegExp(`<label>${L.picker} <select id="suite-version">`));
-      // The chosen suite's table at the newest pair: runs 3 and 4, a Set and a No skill column each.
-      const table = suiteSectionOf(html, "suite-complete");
-      assert.match(table, new RegExp(`<h2>${L.rate} @ <code[^>]*>sk-ddddddd · su-2222222</code></h2>`));
-      assert.match(table, new RegExp(`<th scope="col">${L.head}</th>`));
-      const flowPlace = table.split('<div class="skill-block" ').find((x) => x.startsWith('data-skill="flow"'));
-      assert.equal([...flowPlace.matchAll(new RegExp(`data-side="with">${L.set}</th>`, "g"))].length, 2);
-      assert.equal([...flowPlace.matchAll(new RegExp(`data-side="without">${L.none}</th>`, "g"))].length, 2);
-      assert.ok(!flowPlace.split(">")[0].includes("hidden"), "the first suite shown");
-      assert.ok(table.includes('<div class="skill-block" data-skill="pair" hidden>'));
-      const cs = cells(flowPlace);
-      // Run 3's set side is short, 2 runs to run 4's 10: each All cases cell says its own.
-      assert.deepEqual(sidesOf(cs, { run: 3, skill: "flow", case: "" }), [`100% ${L.gap(60)} ${L.runs(2)}`, "40%"]);
-      assert.deepEqual(sidesOf(cs, { run: 4, skill: "flow", case: "" }), [`80% ${L.gap(30)} ${L.runs(10)}`, "50%"]);
-      assert.deepEqual(sidesOf(cs, { run: 3, skill: "flow", case: "turns" }), [`100% ${L.gap(60)}`, "40%"]);
-      // All cases first, then Controls, then the case, then the control's own row, kept out of the gap.
-      const rowsAt = [`>${L.all}</th>`, `>${L.controls}</button>`, ">turns</button>", ">ctl</button>"].map((x) => flowPlace.indexOf(x));
-      assert.ok(rowsAt.every((x, i) => x > 0 && (i === 0 || x > rowsAt[i - 1])), `row order ${rowsAt}`);
-      const ctl = cellOf(cs, { figure: "controls", run: 3, skill: "flow", case: "", side: "with" });
-      assert.match(ctl.text, /^90% /);
-      assert.ok(!/pp|百分點/.test(ctl.text), "no gap on Controls");
-      assert.ok(![...html.matchAll(/data-url="([^"]*)"/g)].some((m) => /flow|pair/.test(m[1])), "no grader link points at a suite case");
-      // Another pair chosen: the older one, runs 1 and 2, and pair's table shown when chosen.
-      const older = renderPage(data, undefined, undefined, `sk-${SH}/su-${S1}`, "pair");
-      const olderTable = suiteSectionOf(older, "suite-complete");
-      assert.match(olderTable, /su-1111111<\/code><\/h2>/);
-      assert.ok(olderTable.includes('<div class="skill-block" data-skill="pair">'));
-      assert.deepEqual(sidesOf(cells(olderTable), { run: 1, skill: "pair", case: "" }), [`70% ${L.gap(10)}`, "60%"]);
-      assert.ok(!older.includes('<section id="suite-partial">'), "no suite run partial at S1");
+      assert.ok(area.includes("sk-ddddddd · su-2222222 · 2026-12-04"));
+      // The cards at the newest pair: runs 3 and 4, the control left out.
+      const flow = rowsOf(cardOf(area, "flow"));
+      assert.ok(textOf(flow[0].body).endsWith(`${L.none} ${L.set} ${lang === "en" ? "Gap" : "差距"}`));
+      assert.deepEqual(flow.slice(1).map((r) => [r.run, ...sidesOf(r)]), [["3", `100% ${L.gap(60)}`, "40%"], ["4", `80% ${L.gap(30)}`, "50%"]]);
+      assert.equal(flow[1].tip, L.tip);
+      assert.match(flow[1].body, /<button type="button" aria-haspopup="dialog" data-open="complete" data-area="suite" data-skill="flow" data-run="3">/);
+      // The dialog it opens: All cases, then the case, then the control, kept out of the gap.
+      const three = dialog(data, "complete", 3, "flow", "", "suite");
+      assert.ok(three.includes('<h3 id="detail-title">flow</h3>'));
+      const names = caseNames(three);
+      assert.deepEqual([names[0], names[1], names[2].slice(0, L.controls.length), names[3]], [L.all, "turns", L.controls, "ctl"]);
+      assert.deepEqual(sidesOf(caseIn(three, "")), [`100% ${L.gap(60)}`, "40%"]);
+      assert.deepEqual(sidesOf(caseIn(three, "ctl")), [`90% ${L.alarms(1, 10)}`, "100%"]);
+      assert.deepEqual([...three.matchAll(/<th scope="col">([^<]*)<\/th>/g)].map((m) => m[1]), [L.none, L.set]);
+      assert.ok(oneOf(three).includes(`<h4>${L.by}</h4>`));
+      assert.deepEqual(rowsOf(oneOf(three)).slice(1).map((r) => [r.name.split(" 1")[0].split(" Dec")[0], r.partial, r.now, ...sidesOf(r)]),
+        [["sk-ddddddd · su-2222222", true, true, `100% ${L.gap(60)}`, "40%"], ["sk-ddddddd · su-1111111", false, false, `60% ${L.gap(10)}`, "50%"]]);
+      assert.equal(rowsOf(oneOf(dialog(data, "complete", 3, "flow", "turns", "suite"))).slice(1).length, 2, "the case in both models");
+      // Another pair chosen: the older one, runs 1 and 2.
+      const older = sectionOf(renderPage(data, undefined, `sk-${SH}/su-${S1}`), "suites");
+      assert.deepEqual(rowsOf(cardOf(older, "pair")).slice(1).map((r) => [r.run, r.partial, ...sidesOf(r)]), [["1", false, `70% ${L.gap(10)}`, "60%"], ["2", false, `70% ${L.gap(10)}`, "60%"]]);
+      if (lang === "zh-TW") {
+        const words = wordsOf(area + three, { ...data, complete: [...data.complete, ...data.suites] });
+        for (const w of ENGLISH) assert.ok(!words.includes(w), `"${w}" left in English`);
+      }
     } finally { app.setLang("en"); }
   }
 });

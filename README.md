@@ -124,14 +124,13 @@ later commits do to its cases; a row whose run has no skills hash, or whose tree
 in the clone, stays empty until a later migration finds the tree. `bench.py` marks the
 rows it records the same way, from the tree it ran. A row with no mark is not a control.
 
-The dashboard keeps a skill's controls out of its gap, its All cases row, its summary
-line and its card's complete rate points: a control's right outcome needs no skill, so
-both sides reach it, and averaging it in would about halve the gap. It shows them apart:
-a Controls row right after All cases, each side's rate over the controls pooled and its
-false alarms, the runs that missed a control of those that didn't error, with no gap;
-and after the other cases, each control's own row, marked `control`. A skills version
-whose outcome cases are all controls shows its All cases row and summary line as not
-measured. The follow rate counts controls as any case.
+The dashboard keeps a skill's controls out of its card's rates and gap and out of All
+cases: a control's right outcome needs no skill, so both sides reach it, and averaging it
+in would about halve the gap. The dialog a card's row opens shows them apart: after the
+other cases, under Controls, each control's own row with its false alarms, the runs that
+missed it of those that didn't error, in the gap's place; and in All cases, the controls'
+runs and false alarms pooled, a figure per side. A skills version whose outcome cases are
+all controls shows as not measured. The follow rate counts controls as any case.
 
 </details>
 
@@ -219,6 +218,7 @@ It prints how many billed runs it will make and asks once. Then commit `site/ben
 
 - `bash bench.test.sh` tests `bench.py` offline, with fake evaluators, `claude` and `codex`.
 - The dashboard is `site/`: plain HTML and JS, with [sql.js](https://sql.js.org) from a CDN pinned by version and SRI hash. No build step.
+- The page shows each skill's complete rate as a dumbbell per model, a ring without the skill and a dot with it, and its follow rate as a cell per model. Click a row or a cell for its cases, counts and graders; in the runs table, a partial run's Cases short count opens the cases it fell short on.
 - View it locally: `cd site && python3 -m http.server`, then open http://localhost:8000.
 - `.github/workflows/pages.yml` publishes `site/` to GitHub Pages on each push to `main` that changes it. Enable Pages once: Settings → Pages → Source: "GitHub Actions".
 

@@ -7,17 +7,7 @@
   --grid: #e5e5e5;
   --border: #dddddd;
   --series-1: #257de0;
-  /* Model colours, the reference palette's categorical slots in order. */
-  --model-1: #257de0;
-  --model-2: #f47230;
-  --model-3: #00b894;
-  --model-4: #f2a600;
-  --model-5: #ee7fac;
-  --model-6: #008a17;
-  --model-7: #6a4ce2;
-  --model-8: #ec4647;
   --seq-low: #cce3fd;
-  --seq-high: #1757ac;
   /* The complete rate's gap: higher with the skill, lower with it. */
   --gap-up: #1a7f37;
   --gap-down: #cf222e;
@@ -31,16 +21,7 @@
     --grid: #2e2e2e;
     --border: #383838;
     --series-1: #338ced;
-    --model-1: #338ced;
-    --model-2: #e76624;
-    --model-3: #00a888;
-    --model-4: #d28e05;
-    --model-5: #e24d8b;
-    --model-6: #0aac23;
-    --model-7: #9887ef;
-    --model-8: #eb6263;
     --seq-low: #0e3d7e;
-    --seq-high: #84b9f3;
     --gap-up: #3fb950;
     --gap-down: #f85149;
   }
@@ -94,13 +75,12 @@ body {
     -apple-system, "Segoe UI", sans-serif;
   font-feature-settings: "cv11";
 }
-code, .grader-head code, #grader-dialog h3 {
+code {
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 /* Figures in a column line up: tabular digits in the cells that hold only
    figures. Inter's tabular forms widen a hyphen too, so never on names. */
-.rates td.fig, .rates td.stat, .runs td:is(:nth-child(1), :nth-child(7), :nth-child(8), :nth-child(9)),
-.partial-row td, .partial-cases td:nth-child(n+4) { font-variant-numeric: tabular-nums; }
+.rate, .gap, .cell, .stats td, .passes, .runs .num, .short td:nth-child(n+4) { font-variant-numeric: tabular-nums; }
 main {
   max-width: 1200px;
   margin: 0 auto;
@@ -110,11 +90,13 @@ main {
 h1 { font-size: 1.6rem; margin: 0 0 8px; }
 header .top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .lang { color: var(--text-secondary); font-size: 0.9em; white-space: nowrap; }
-.version-pick { margin: 28px 0 0; padding: 10px 14px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; }
+.version-pick { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 16px 0 0; }
 .version-pick label { font-weight: 600; }
-.version-pick select { font-weight: normal; }
-.version-pick a { margin-left: 8px; font-size: 0.9em; }
-.lang select, .version-pick select {
+.version-pick details { color: var(--text-secondary); font-size: 0.9em; overflow-wrap: anywhere; }
+.version-pick summary { cursor: pointer; }
+.version-pick label, .version-pick select { max-width: 100%; }
+.version-pick select { box-sizing: border-box; }
+.lang select, .version-pick select, #detail-model {
   margin-left: 4px;
   padding: 2px 6px;
   font: inherit;
@@ -130,8 +112,9 @@ code { font-size: 0.9em; }
 
 /* The dashboard. */
 h2 { font-size: 1.25rem; margin: 32px 0 4px; }
-h3 { font-size: 1rem; margin: 16px 0 8px; }
+.section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0 24px; }
 .sub { display: block; color: var(--text-secondary); font-size: 0.85em; font-weight: normal; }
+.small { color: var(--text-secondary); font-size: 0.85em; font-weight: normal; }
 .partial-mark {
   display: inline-block;
   margin-left: 6px;
@@ -144,6 +127,7 @@ h3 { font-size: 1rem; margin: 16px 0 8px; }
   border: 1px dashed var(--text-secondary);
   border-radius: 999px;
   vertical-align: middle;
+  white-space: nowrap;
 }
 .errors-mark {
   display: inline-block;
@@ -155,104 +139,6 @@ h3 { font-size: 1rem; margin: 16px 0 8px; }
   font-size: 0.75em;
   font-weight: normal;
 }
-.keys { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; }
-.keys + .keys { margin-bottom: 12px; }
-.key .shape { width: 12px; height: 12px; display: inline-block; vertical-align: -1px; --c: var(--text-secondary); }
-.sw { display: inline-block; width: 12px; height: 3px; vertical-align: middle; background: var(--c); }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-.card {
-  display: block;
-  padding: 10px 12px;
-  background: var(--surface-1);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: inherit;
-  text-decoration: none;
-}
-.card:hover, .card:focus-visible { border-color: var(--series-1); }
-.card .name { font-weight: 600; margin-bottom: 4px; }
-svg { width: 100%; height: auto; display: block; }
-svg text { fill: var(--text-secondary); font-size: 9px; }
-svg .gridline { stroke: var(--grid); stroke-width: 1; }
-svg .line { fill: none; stroke: var(--c); stroke-width: 2; }
-svg .pt { fill: var(--c); stroke: var(--c); stroke-width: 2; }
-svg .pt.partial { fill: var(--surface-1); }
-/* The complete rate with the skill: a dashed line, told apart from the one without it. */
-svg g[data-rate="complete-with"] .line { stroke-dasharray: 4 3; }
-.key .shape .pt { stroke-width: 1; }
-table { border-collapse: collapse; background: var(--surface-1); }
-th, td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
-thead th { font-weight: 600; }
-.rates { width: 100%; }
-.rates tr.skill th, .rates tr.skill td { border-top: 2px solid var(--border); }
-/* All cases: its label in bold, a size above the case names. */
-.rates tr.skill > th { font-weight: 700; font-size: 1.07em; }
-.rates tr.case th { padding-left: 24px; font-weight: normal; }
-/* Controls: a skill's controls pooled, under All cases, its label as All cases' is set. */
-.rates tr.case.controls > th { padding-left: 10px; font-weight: 600; }
-.fig b { font-size: 1.05em; }
-.fig.none { color: var(--text-secondary); }
-
-/* A skill's heading over its table: its name in bold, the day beside it and
-   the summary line under them in secondary text. One skill shows at a time. */
-.skill-block[hidden] { display: none; }
-.skill-head { margin: 16px 0 10px; }
-.skill-head h3 { margin: 0; font-size: 1.1rem; font-weight: 700; }
-.skill-head .date { margin-left: 6px; font-size: 0.8em; font-weight: normal; color: var(--text-secondary); }
-.skill-head .summary { margin: 2px 0 0; font-size: 0.9em; color: var(--text-secondary); }
-
-/* The column header, alike in both sections: the model in bold, the vendor
-   under it; a band of run ids and CLI versions on the page's grey ground; and
-   for the complete rate each side's column in secondary text. */
-.rates thead th { vertical-align: bottom; }
-.rates thead .model { display: block; font-weight: 700; white-space: nowrap; }
-.rates thead .vendor { display: block; font-weight: normal; white-space: nowrap; }
-.rates thead tr.band > * { background: var(--surface-0); font-size: 0.85em; font-weight: normal; white-space: nowrap; }
-.rates thead tr.sides > * { font-size: 0.85em; font-weight: normal; color: var(--text-secondary); white-space: nowrap; }
-.rates thead tr.sides > th:first-child { font-weight: 600; color: var(--text-primary); }
-
-/* The complete rate: a Skill and a No skill column per run, figures and their
-   header right-aligned so tabular digits line up; the Skill rate in bold, the
-   gap under it in smaller type, ▲ green, ▼ red; the No skill rate regular. A
-   gap between runs' column groups. */
-.rates.complete thead th:not(:first-child), .rates.complete td.fig, .rates.complete td.stat { text-align: right; }
-.rates.complete td.fig, .rates.complete td.stat { white-space: nowrap; padding-left: 6px; }
-.rates.complete :is(thead th.run, thead th.run-id, th[data-side="with"], td[data-side="with"], td[colspan]):not(:first-child) { padding-left: 22px; }
-.rates.complete td.fig .rate { font-size: 1.05em; }
-.rates.complete td.fig .gap { display: block; font-size: 0.8em; color: var(--text-secondary); }
-.rates.complete td.fig .gap .gap-mark.up { color: var(--gap-up); }
-.rates.complete td.fig .gap .gap-mark.down { color: var(--gap-down); }
-.rates.complete td.fig.none .rate { font-size: 1em; }
-.rates.complete td .sub { font-size: 0.8em; }
-.case-toggle {
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.case-toggle::before { content: "▸"; display: inline-block; width: 1em; color: var(--text-secondary); transition: transform 0.15s; }
-.case-toggle[aria-expanded="true"]::before { transform: rotate(90deg); }
-.case-toggle:hover { color: var(--series-1); }
-.rates tr.detail[hidden] { display: none; }
-.rates tr.detail > * { padding-top: 5px; padding-bottom: 5px; font-size: 0.85em; background: var(--surface-0); }
-.rates tr.detail > th { padding-left: 44px; font-weight: normal; white-space: nowrap; }
-.rates tr.stat-row > * { color: var(--text-secondary); }
-.rates tr.stat-row > th { font-style: italic; }
-.rates tr.cost-row > *, .rates tr.end-row > * { border-bottom-width: 2px; }
-/* A complete rate case's detail: the group headings in bold, their rows'
-   labels in italic secondary text under them, each side's figure in its own
-   column. */
-.rates tr.group-row > th { padding-left: 40px; font-weight: 700; color: var(--text-primary); }
-.rates.complete tr.stat-row > th { padding-left: 56px; }
-.rates.complete tr.stat-row > td { color: var(--text-primary); }
-.rates.complete tr.stat-row > td.none { color: var(--text-secondary); }
-.grader-head { display: flex; align-items: center; }
-/* The Details button sits at the right of the column; the chips stay by the name. */
-.grader-head .grader-details { margin-left: auto; }
-.grader-head .grader-details + .desc { display: none; }
 .chip {
   display: inline-block;
   margin-left: 6px;
@@ -265,68 +151,231 @@ thead th { font-weight: 600; }
   border-radius: 999px;
   vertical-align: 1px;
 }
-.grader-details {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 0 10px;
-  font: inherit;
-  font-size: 0.78em;
-  color: var(--series-1);
-  background: var(--surface-0);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+.keys { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; }
+.key { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.card, .panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { text-align: left; }
+.chevron { flex: none; width: 12px; height: 12px; fill: none; stroke: var(--text-secondary); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* The buttons that are a name, a cell or a count: what they sit in is what
+   looks like the button. */
+.row button, .cell, .link { padding: 0; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
+.link { color: var(--series-1); text-decoration: underline; }
+:is(.cell, .link, summary, .dialog-close, #detail-model):focus-visible { outline: 2px solid var(--series-1); outline-offset: 1px; }
+
+/* A dumbbell's marks: a 16px ring, the rate without the skill, a 10px dot, the
+   rate with it, and a 4px line between them. The dot is drawn last, so it
+   shows inside the ring when both are the same. */
+.ring, .dot, .line { position: absolute; top: 50%; }
+.ring, .dot { box-sizing: border-box; border-radius: 50%; transform: translate(-50%, -50%); }
+.ring { width: 16px; height: 16px; background: var(--surface-1); border: 2px solid var(--text-secondary); }
+.dot { width: 10px; height: 10px; background: var(--series-1); }
+.line { height: 4px; margin-top: -2px; background: var(--seq-low); }
+.line.down { background: var(--gap-down); opacity: 0.4; }
+.marks { position: relative; width: 16px; height: 16px; }
+.marks > * { left: 50%; }
+
+/* A table of rows on one grid: every row's cells, its head's too, share the
+   table's columns. A name's column, the track, each side's rate, the gap, and
+   on a card the chevron that says a row opens. The first and the last hold a
+   row's 8px padding too. */
+.rows { display: grid; }
+.row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; position: relative; padding: 0 8px; border-radius: 6px; }
+.rows.models { grid-template-columns: minmax(auto, 168px) minmax(80px, 1fr) minmax(58px, max-content) minmax(58px, max-content) minmax(64px, max-content) 28px; }
+.rows.cases { grid-template-columns: minmax(auto, 218px) minmax(60px, 1fr) minmax(54px, max-content) minmax(58px, max-content) minmax(78px, max-content); }
+.rows.small-rows { grid-template-columns: minmax(min-content, 132px) minmax(84px, 1fr) minmax(54px, max-content) minmax(46px, max-content) minmax(74px, max-content); }
+.rows.scores { grid-template-columns: minmax(auto, 1fr) minmax(60px, max-content) minmax(142px, max-content); }
+.models .row { min-height: 36px; }
+.cases .row { min-height: 33px; }
+.small-rows .row { min-height: 26px; font-size: 0.85em; }
+.small-rows .row .small { font-size: 1em; }
+.rows .row.head { min-height: 0; padding-bottom: 4px; align-items: end; }
+.row.head > * { color: var(--text-secondary); font-size: 0.85rem; }
+.small-rows .row.head > * { font-size: 1em; }
+.row.head > .name { color: var(--text-primary); font-weight: 600; }
+.row .name { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; overflow-wrap: anywhere; }
+.row .partial-mark { margin-left: 0; }
+.models .row:not(.opens, .head) .name { color: var(--text-secondary); }
+.row > :is(.rate, .gap, .small), .scores .row.head > :not(.name) { padding-left: 8px; text-align: right; }
+.row > :is(.rate, .gap) { white-space: nowrap; }
+.row .rate { font-size: 1.05em; }
+.small-rows .row .rate { font-size: 1em; }
+.row .rate.none { color: var(--text-secondary); font-size: 0.85em; }
+.small-rows .row .rate.none { font-size: 1em; }
+.row .not-run { grid-column: span 3; }
+.scores .row .not-run { grid-column: span 2; }
+.row .gap { color: var(--text-secondary); font-size: 0.8em; }
+.small-rows .row .gap { font-size: 0.94em; }
+.row.head .rate, .row.head .gap { font-size: 0.85rem; }
+.small-rows .row.head :is(.rate, .gap) { font-size: 1em; }
+.gap .gap-mark.up { color: var(--gap-up); }
+.gap .gap-mark.down, .false-alarms.some, .passes.some { color: var(--gap-down); }
+.row .chevron { justify-self: end; }
+/* The track, 0% to 100%, its ends 10px in so that a mark at one is whole, with
+   a hairline at 0%, 50% and 100%. */
+.plot { position: relative; align-self: stretch; }
+.track, .scale { position: absolute; inset: 0 10px; }
+.track::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--grid), var(--grid)) 0 0 / 1px 100% no-repeat, linear-gradient(var(--grid), var(--grid)) 50% 0 / 1px 100% no-repeat,
+    linear-gradient(var(--grid), var(--grid)) 100% 0 / 1px 100% no-repeat;
 }
-.grader-details:hover, .grader-details:focus-visible { border-color: var(--series-1); background: var(--surface-1); }
-#grader-dialog {
-  max-width: min(70ch, 90vw);
-  padding: 16px 20px;
+.scale > span { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 9px; }
+/* The first row of another vendor, its hairlines carried over the space. */
+.row.apart { margin-top: 12px; }
+.row.apart .track::before { top: -12px; }
+/* The whole of a row that opens, or that chooses a case, is its button: over
+   the dumbbell too, whose marks are positioned and would take the click. */
+.row button::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 6px; }
+.row.opens:hover { background: var(--surface-0); }
+.row button:focus-visible { outline: none; }
+.row button:focus-visible::after { outline: 2px solid var(--series-1); outline-offset: -2px; }
+.row.now, .row.now:hover { background: color-mix(in srgb, var(--series-1) 10%, transparent); }
+
+/* The complete rate: a card per skill, side by side when two fit. */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr)); gap: 16px; }
+.version-pick + .cards { margin-top: 12px; }
+.card { padding: 16px 12px 12px; }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; padding: 0 8px 10px; }
+.card h3, #detail-title { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.card .meta { color: var(--text-secondary); font-size: 0.9em; }
+.left-out { margin-top: 12px; max-width: none; }
+
+/* The follow rate: a row per skill, a column per model, a lower score's cell
+   tinted more. */
+.panel { padding: 16px 12px 12px; }
+.grid { width: 100%; border-collapse: separate; border-spacing: 2px; }
+.grid th, .grid td { padding: 0; text-align: center; white-space: nowrap; }
+.grid :is(th, td):first-child { position: sticky; left: 0; z-index: 1; padding: 0 8px; text-align: left; background: var(--surface-1); }
+.grid thead th { padding: 0 6px 8px; vertical-align: bottom; font-weight: 600; }
+.grid .model { display: block; font-weight: 700; }
+.grid .vendor { display: block; font-weight: normal; }
+.grid tbody th { font-weight: normal; }
+.grid td.none { color: var(--text-secondary); font-size: 0.85em; }
+.cell { display: block; width: 100%; min-height: 50px; padding: 3px 8px; border-radius: 4px; text-align: center; }
+.cell, .swatch { background: color-mix(in srgb, var(--series-1) var(--tint, 0%), transparent); }
+.cell:hover { outline: 1px solid var(--series-1); }
+.cell b { display: block; font-size: 1.05em; }
+.cell .small { display: block; }
+.swatches { display: inline-flex; gap: 2px; margin: 0 2px; }
+.swatch { box-sizing: border-box; width: 20px; height: 12px; border-radius: 2px; }
+.swatch:first-child { border: 1px solid var(--border); }
+
+/* The benchmark runs. */
+#runs h2 { margin-bottom: 12px; }
+#runs .panel { padding: 8px 12px 4px; }
+.runs { width: 100%; font-size: 0.85em; }
+.runs td, .runs th { padding: 6px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
+.runs tbody tr:last-child td { border-bottom: 0; }
+.runs th { font-weight: 600; }
+.runs .num { text-align: right; }
+.run-model { display: flex; align-items: center; }
+
+/* The dialog: its head stays, its body scrolls. The padding is the head's and
+   the body's, so that a click on the dialog itself is one outside it. */
+#detail {
+  box-sizing: border-box;
+  width: min(1080px, 100vw - 32px);
+  height: min(700px, 100dvh - 32px);
+  max-width: none;
+  max-height: min(700px, 100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
   color: var(--text-primary);
   background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
 }
-#grader-dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
-#grader-dialog h3 { margin: 0 0 2px; font-size: 0.95rem; }
-#grader-dialog .dialog-meta { margin: 0 0 12px; color: var(--text-secondary); font-size: 0.85em; }
-#grader-dialog .dialog-desc { white-space: pre-wrap; line-height: 1.55; }
-#grader-dialog form { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
-#grader-dialog .dialog-file { font-size: 0.9em; }
-#grader-dialog form button {
-  margin-left: auto;
-  padding: 4px 16px;
-  font: inherit;
-  color: var(--text-primary);
-  background: var(--surface-0);
+#detail[open] { display: flex; flex-direction: column; }
+/* A run's cases short are a short table: as high as it is. */
+#detail:has(.short) { height: fit-content; }
+#detail::backdrop { background: rgba(0, 0, 0, 0.4); }
+.detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 24px 16px; }
+.detail-head p { margin: 4px 0 0; }
+.detail-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.dialog-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: none;
   border: 1px solid var(--border);
   border-radius: 999px;
   cursor: pointer;
 }
-#grader-dialog form button:hover, #grader-dialog form button:focus-visible { border-color: var(--series-1); }
-.scroll { overflow-x: auto; }
-.runs { width: 100%; font-size: 0.85em; }
-.runs td, .runs th { vertical-align: middle; white-space: nowrap; }
-.run-model { display: flex; align-items: center; }
-.partial-runs { width: 100%; font-size: 0.85em; }
-.partial-runs > thead > tr > th:first-child { width: 1%; }
-.partial-runs td, .partial-runs th { vertical-align: middle; white-space: nowrap; }
-.partial-runs th[scope="row"] { font-weight: normal; }
-.partial-runs .case-toggle { display: inline-flex; align-items: center; }
-.partial-runs .case-toggle::before { flex: none; }
-.partial-runs tr.detail[hidden] { display: none; }
-/* A partial run's cases fill its row as a case's detail rows fill the rate
-   tables: edge to edge, on the same ground, the first column indented. */
-.partial-runs tr.detail > td { padding: 0; }
-.partial-cases { width: 100%; font-size: 1em; background: none; }
-.partial-cases td, .partial-cases th { padding-top: 5px; padding-bottom: 5px; background: var(--surface-0); }
-.partial-cases :is(td, th):first-child { padding-left: 44px; }
-.partial-cases tbody tr:last-child > td { border-bottom: 0; }
-.partial-cases td, .partial-cases th { white-space: nowrap; }
+.dialog-close:hover { border-color: var(--series-1); }
+.dialog-close svg { width: 12px; height: 12px; stroke: var(--text-secondary); stroke-width: 1.5; stroke-linecap: round; }
+.detail-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 20px; }
+.two { display: grid; align-items: start; gap: 24px; }
+.two.complete { grid-template-columns: minmax(0, 592fr) minmax(0, 416fr); }
+.two.follow { grid-template-columns: minmax(0, 420fr) minmax(0, 588fr); }
+.row.all .name { font-weight: 700; font-size: 1.07em; }
+.cases .row.group { min-height: 24px; margin-top: 12px; }
+.row.group > .name { display: block; grid-column: 1 / -1; }
+.row.group .small { margin-left: 4px; }
+.one h4 { margin: 0; font-size: 1rem; }
+.one h4:not(:first-child) { margin-top: 16px; }
+.stats { width: 100%; font-size: 0.85em; }
+.stats th, .stats td { padding: 2px 0; border-top: 1px solid var(--grid); vertical-align: top; }
+.stats :is(th, td):not(:first-child) { width: 90px; text-align: right; }
+.stats thead :is(th, td) { border-top: 0; color: var(--text-secondary); font-weight: normal; }
+.stats tbody th { padding-left: 16px; color: var(--text-secondary); font-weight: normal; font-style: italic; }
+.stats tr.group th { padding-left: 0; color: var(--text-primary); font-weight: 700; font-style: normal; }
+.stats td.none { color: var(--text-secondary); }
+.per-run { margin: 0; color: var(--text-secondary); font-size: 0.85em; }
+.graders-head { margin: 6px 0 4px; font-size: 0.85em; font-weight: 600; }
+.grader { border-top: 1px solid var(--grid); font-size: 0.85em; }
+.grader-line { display: flex; align-items: center; min-height: 29px; }
+.grader summary { cursor: pointer; list-style: none; }
+.grader summary::-webkit-details-marker { display: none; }
+.grader summary .chevron { margin-right: 8px; transition: transform 0.15s; }
+.grader[open] summary .chevron { transform: rotate(90deg); }
+.grader summary:hover code { color: var(--series-1); }
+div.grader-line { padding-left: 20px; }
+.grader code { overflow-wrap: anywhere; }
+.grader .passes { margin-left: auto; padding-left: 12px; white-space: nowrap; }
+.grader .desc { padding-left: 20px; font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.grader > a { display: inline-block; margin: 2px 0 10px 20px; }
+.short { width: 100%; font-size: 0.85em; }
+.short td, .short th { padding: 5px 10px 5px 0; border-bottom: 1px solid var(--border); vertical-align: top; white-space: nowrap; }
+.short th { font-weight: 600; }
+
+/* On a narrow screen the dialog fills it, with the case chosen under the
+   list. */
+@media (max-width: 860px) {
+  #detail { width: calc(100vw - 16px); height: calc(100dvh - 16px); max-height: calc(100dvh - 16px); }
+  .detail-head { padding: 16px 16px 12px; }
+  .detail-body { padding: 0 16px 16px; }
+  .two.complete, .two.follow { grid-template-columns: minmax(0, 1fr); }
+}
+/* On a phone a dumbbell's name has a line of its own, over its track and
+   figures. A gap's errors mark goes under it and "not measured" on two lines,
+   to leave the track room. */
+@media (max-width: 560px) {
+  .rows.models { grid-template-columns: minmax(60px, 1fr) repeat(3, max-content) 28px; }
+  .rows.cases, .rows.small-rows { grid-template-columns: minmax(60px, 1fr) repeat(3, max-content); }
+  .rows:not(.scores) .row { min-height: 0; padding-block: 4px; }
+  .rows:not(.scores) .name { grid-column: 1 / -1; }
+  .rows:not(.scores) .row:not(.group) .plot { min-height: 22px; margin-left: -2px; }
+  .rows:not(.scores) .errors-mark { display: table; margin: 2px 0 0 auto; }
+  .rows:not(.scores) .rate.none:not(.not-run) { justify-self: end; width: min-content; white-space: normal; }
+  .row.apart .track::before { top: 0; }
+  .track, .scale { inset: 0 12px 0 10px; }
+}
+
+/* The pop-up beside the pointer, its long lines wrapped to stay in the window. */
 .tip {
   position: fixed;
   z-index: 10;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 16px));
   pointer-events: none;
   padding: 6px 8px;
   background: var(--surface-1);
@@ -334,11 +383,5 @@ thead th { font-weight: 600; }
   border-radius: 6px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   font-size: 0.85em;
-  white-space: nowrap;
 }
 .tip[hidden] { display: none; }
-svg .pt { cursor: default; }
-.card.selected { border-color: var(--series-1); box-shadow: 0 0 0 1px var(--series-1); }
-tbody[hidden] { display: none; }
-
-.version-pick details { overflow-wrap: anywhere; }
