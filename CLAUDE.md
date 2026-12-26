@@ -8,6 +8,7 @@ Each skill's own tests are listed in its `skills/<name>/tests/README.md`, beside
 
 - `bash evaluator/evals.test.sh` — `evaluator/`: both evaluators and their `eval_runner` package, their flags, adapters, isolation and reports, with stand-in `claude` and `codex`
 - `bash install.test.sh` — `install.sh`, and that it installs no outcome check or hidden test
+- `bash plugin.test.sh` — `.claude-plugin/`: that the plugin and its marketplace entry agree, no version is pinned, every skill loads from `skills/`, claude.ai's limits hold, and README gives the install
 - `bash bench.test.sh` — `bench/bench.py` with fake evaluators and CLIs: its refusals, question, runs and database; skills content hashes and the independent offline `bench/migrate.py`, including historical backfill and unavailable sources; `site/`'s sql.js pins and `node site/app.test.js`
 - `bash check-evals.test.sh` — `check-evals.py`, the case check each skill's and each suite's `evals.test.sh` runs, on a made-up skill and suite and copies of them each check breaks
 - `bash lint-skills.test.sh` — `lint-skills.py`, one fixture per rule its docstring lists, and its `--list-tests`, the list CI runs
@@ -80,6 +81,8 @@ To hand-test a branch's skills in an ordinary session, in a fixture repo, withou
 - **Codex** lists both `.agents/skills/<name>` and `~/.agents/skills/<name>`, and a `$<name>` mention doesn't pick one. Move each installed copy out of `~/.agents/skills/` for the run, then put it back: `mv ~/.agents/skills/<name> ~/.agents/<name>.aside`, and afterwards `mv ~/.agents/<name>.aside ~/.agents/skills/<name>`.
 
 `claude plugin eval` needs none of this: each run gets its own home, with only the skill under test and the skills its cases list under `plugins:`.
+
+The repo is also a plugin, `.claude-plugin/plugin.json`, and the marketplace that lists it, `.claude-plugin/marketplace.json`. A new skill needs nothing there: `skills/` is the default directory. Leave `version` out of both: a pinned one keeps every install on its old copy until it's raised, and without one each commit on `main` is a new version. Never rename the plugin: its name is the skills' prefix and the install id. After changing either file, run `claude plugin validate .` too; it should end `Validation passed with warnings`. Expect its warnings that no version is set and that `CLAUDE.md` isn't loaded, and its plugin directory checks, a missing license and icon: those are for submitting to Anthropic's directory, which this repo hasn't done.
 
 ## Gotchas
 
