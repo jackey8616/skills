@@ -31,6 +31,29 @@ Test the installer (offline, throwaway `$HOME`): `bash install.test.sh`
 
 </details>
 
+### As a plugin
+
+The repo is also a Claude Code plugin, `clode-skills`, and the marketplace that lists it. Use this or `install.sh` on a machine, not both: with both, every skill is there twice.
+
+- **Your claude.ai account**: [Customize → Plugins](https://claude.ai/customize/plugins) → Add → Add marketplace → `jackey8616/skills`, then add `clode-skills`. It loads wherever you use that account: chat, Cowork, Claude Code, its cloud sessions, and Claude Duet.
+- **One machine, from the shell**:
+
+  ```bash
+  claude plugin marketplace add jackey8616/skills
+  claude plugin install clode-skills@jackey8616
+  ```
+
+<details>
+<summary>What differs from <code>install.sh</code></summary>
+
+- Names carry a prefix: `/clode-skills:review-loop`, not `/review-loop`.
+- Claude only. Codex needs `install.sh`.
+- Updates: every commit on `main` is a new version. On claude.ai, the marketplace's "Check for updates" pulls it, or turn on "Sync automatically"; in the shell, `claude plugin marketplace update jackey8616`, then `claude plugin update clode-skills@jackey8616`.
+- The whole repo is copied, tests and dashboard too. Only `skills/` loads.
+- The user-invoked skills need their name typed with the slash, as `/clode-skills:distill-loop`. Asked for in plain words, Claude can't start them.
+
+</details>
+
 ### Claude Code on the web
 
 Put this in your cloud environment's setup script (session title bar → cloud environment menu → Edit → Setup script):

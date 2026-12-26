@@ -6,14 +6,22 @@
 # 1. A manifest beside it: <parent>/.jackey8616-skills, written by this repo's
 #    install.sh, whose first line is "# <owner>/<repo> @ <ref>" and whose other
 #    lines name the skills it installed. It counts only if it names this one.
-# 2. Else a checkout: the git work tree the directory sits in, and its remote
+# 2. Else the plugin it came in: <parent>/../.claude-plugin/plugin.json, if
+#    <parent> is a skills/ directory, and the GitHub "repository" it gives. An
+#    installed plugin has no manifest and no .git. A plugin that is a checkout's
+#    top directory is left to 3, which knows the commit.
+# 3. Else a checkout: the git work tree the directory sits in, and its remote
 #    origin.
 #
 # One line per thing it looked at, "source.sh: …", then one status line last:
 #   SOURCE repo=<owner/repo> ref=<ref> via=manifest path=<manifest>        exit 0
+#   SOURCE repo=<owner/repo> ref=<ref> via=plugin path=<plugin.json>       exit 0
 #   SOURCE repo=<owner/repo> ref=<sha> via=checkout remote=<url> path=<top> exit 0
 #   SOURCE none manifest=<absent|no-entry|unreadable> checkout=<no-repo|no-remote|not-github> dir=<dir>   exit 3
 #   SOURCE refused reason=<usage|not-a-dir>                                exit 2
+# A plugin's <ref> is the version Claude Code named the installed copy's
+# directory after, <plugins>/cache/<marketplace>/<plugin>/<version>: a commit,
+# where the plugin sets no version. Anywhere else it is unknown.
 # It reads only: no file is written, no network is used.
 set -u
 
@@ -54,6 +62,30 @@ else
   fi
   echo "source.sh: manifest $manifest: from $repo, but doesn't name $name"
   m=no-entry
+fi
+
+root="$(dirname "$parent")"
+plugin="$root/.claude-plugin/plugin.json"
+if [ "$(basename "$parent")" != skills ] || [ ! -e "$plugin" ]; then
+  echo "source.sh: plugin: $dir is not in a plugin's skills/"
+elif [ -e "$root/.git" ]; then
+  echo "source.sh: plugin $plugin: at the top of a checkout, so the checkout says"
+elif ! json=$(cat "$plugin" 2>/dev/null); then
+  echo "source.sh: plugin $plugin: can't be read"
+else
+  # Read by pattern: this script needs nothing but bash and git. No other
+  # field of plugin.json holds a "repository".
+  repo=""
+  [[ "$json" =~ \"repository\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]] && repo="$(github_repo "${BASH_REMATCH[1]}")"
+  if [ -z "$repo" ]; then
+    echo "source.sh: plugin $plugin: gives no GitHub repository"
+  else
+    ref=unknown
+    [[ "$root" =~ /cache/[^/]+/[^/]+/([A-Za-z0-9._+-]+)$ ]] && ref="${BASH_REMATCH[1]}"
+    echo "source.sh: plugin $plugin: from $repo"
+    echo "SOURCE repo=$repo ref=$ref via=plugin path=$plugin"
+    exit 0
+  fi
 fi
 
 if ! top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)"; then

@@ -29,12 +29,13 @@ bash "${CLAUDE_SKILL_DIR}/scripts/source.sh" <the skill's directory>
 bash "$HOME/.agents/skills/mine-deviation/scripts/source.sh" <the skill's directory>
 ```
 
-It looks in two places, and prints a `source.sh:` line for each:
+It looks in three places, and prints a `source.sh:` line for each:
 1. A manifest beside the skill, `<parent>/.jackey8616-skills`, which this repo's installer writes. It counts if it names the skill, and gives `owner/repo @ ref`.
-2. Otherwise the checkout the directory sits in, and its `origin` remote.
+2. Otherwise the plugin the skill was installed in, and the GitHub `repository` its `.claude-plugin/plugin.json` gives. The ref is the installed copy's version, a commit where the plugin sets none, or `unknown`.
+3. Otherwise the checkout the directory sits in, and its `origin` remote.
 
 Its last line is what you act on:
-- `SOURCE repo=<owner/repo> ref=<ref> via=manifest|checkout …` → that repo is where the issue goes, and `<ref>` goes in the draft's Environment line.
+- `SOURCE repo=<owner/repo> ref=<ref> via=manifest|plugin|checkout …` → that repo is where the issue goes, and `<ref>` goes in the draft's Environment line.
 - `SOURCE none manifest=<…> checkout=<…> dir=<…>` (exit 3) → there is nowhere to file. Report the three lines with `report.sh`, outcome `reported` (see Reply), and say the skill has no source you can name, with why: the reasons the `source.sh:` lines give. Then stop. Write no draft, and don't run `draft.sh`: one with nowhere to go sits in a temp directory and is forgotten.
 
 ## 3. Check it isn't filed already

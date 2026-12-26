@@ -1,0 +1,11 @@
+{
+  "name": "jackey8616",
+  "description": "jackey8616's agent skills, as one plugin",
+  "owner": { "name": "jackey8616", "url": "https://github.com/jackey8616" },
+  "plugins": [
+    {
+      "name": "clode-skills",
+      "source": "./"
+    }
+  ]
+}
