@@ -35,7 +35,7 @@ Test the installer (offline, throwaway `$HOME`): `bash install.test.sh`
 
 The repo is also a Claude Code plugin, `clode-skills`, and the marketplace that lists it. Use this or `install.sh` on a machine, not both: with both, every skill is there twice.
 
-- **Your claude.ai account**: [Customize → Plugins](https://claude.ai/customize/plugins) → Add → Add marketplace → `jackey8616/skills`, then add `clode-skills`. It loads wherever you use that account: chat, Cowork, Claude Code, its cloud sessions, and Claude Duet.
+- **Your claude.ai account**: [Customize → Plugins](https://claude.ai/customize/plugins) → Add → Add marketplace → `jackey8616/skills`, then add `clode-skills`. It loads wherever you use that account: chat, Cowork, Claude Code and its cloud sessions. Claude Duet is untested.
 - **One machine, from the shell**:
 
   ```bash
