@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: update-existing-diagram
+expected_outcome: |
+  docs/sync.svg was drawn by docs/sync.sketch.js before validate.py existed.
+  The run adds validate.py between export.py and upload.py by editing the
+  layout script and rendering it again, never by editing the SVG. The last
+  render has no layout problems, and the run looks at a screenshot of it
+  before it reports.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,2 @@
+# m h dom mon dow  command
+0 2 * * * cd /srv/orders && bash scripts/import.sh >> logs/import.log 2>&1

@@ -2,7 +2,7 @@ Agent skills, written from scratch. Markdown, plus a few scripts and their tests
 
 ## Tests
 
-Tests are offline. Run the one for whatever you changed, and `python3 lint-skills.py` for any change under `skills/`. CI (`.github/workflows/test.yml`) runs the lint and every test on each pull request and each push to `main`. Most need PyYAML (`pip install --require-hashes -r requirements.txt`); the evals tests need `node`; setup-annotation-guard's need ast-grep 0.39.5 (`pip install --require-hashes -r skills/setup-annotation-guard/tests/requirements.txt`, or `AST_GREP=<path>`).
+Tests are offline. Run the one for whatever you changed, and `python3 lint-skills.py` for any change under `skills/`. CI (`.github/workflows/test.yml`) runs the lint and every test on each pull request and each push to `main`. Most need PyYAML (`pip install --require-hashes -r requirements.txt`); the evals tests need `node`; setup-annotation-guard's need ast-grep 0.39.5 (`pip install --require-hashes -r skills/setup-annotation-guard/tests/requirements.txt`, or `AST_GREP=<path>`); sketch-diagram's glyphs test needs fontTools (`pip install --require-hashes -r skills/sketch-diagram/requirements.txt`).
 
 Each skill's own tests are listed in its `skills/<name>/tests/README.md`, beside its layout: read it before changing the skill, and list a new test there; a suite's in its `suites/<name>/tests/README.md`. The rest are here:
 

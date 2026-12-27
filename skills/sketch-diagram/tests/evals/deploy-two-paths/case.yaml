@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: deploy-two-paths
+expected_outcome: |
+  The run draws the deploy workflow as docs/deploy.svg, keeping its layout
+  script as docs/deploy.sketch.js: the build job, then staging and production
+  side by side, each in a dashed frame, split from build and joined into the
+  Slack notice, with production's approval drawn as a person's step. The last
+  render has no layout problems, and the run looks at a screenshot of it
+  before it reports.
+context:
+  scaffold_script: place-files.sh

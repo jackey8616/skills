@@ -1,0 +1,5 @@
+interface:
+  display_name: "Sketch diagram"
+  short_description: "Draw a hand-drawn SVG diagram of how something really works"
+policy:
+  allow_implicit_invocation: false

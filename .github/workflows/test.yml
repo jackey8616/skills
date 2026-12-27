@@ -18,9 +18,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install ast-grep, PyYAML, and zsh
+      - name: Install ast-grep, PyYAML, fontTools, and zsh
         run: |
-          pip install --require-hashes -r skills/setup-annotation-guard/tests/requirements.txt -r requirements.txt
+          pip install --require-hashes -r skills/setup-annotation-guard/tests/requirements.txt -r requirements.txt -r skills/sketch-diagram/requirements.txt
           sudo apt-get update -q
           sudo apt-get install -y -q zsh
 

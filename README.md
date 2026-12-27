@@ -96,6 +96,7 @@ How they fit together, in four diagrams: [docs/how-the-skills-fit.md](docs/how-t
 | [`deepen`](skills/deepen/SKILL.md) | Rewrites a prompt into a deeper task, not a bigger one. |
 | [`distill-loop`](skills/distill-loop/SKILL.md) | Turns loose input into one document, through a few rounds of questions. |
 | [`setup-annotation-guard`](skills/setup-annotation-guard/SKILL.md) | Bans code comments with an ast-grep rule, and removes the ones already there. |
+| [`sketch-diagram`](skills/sketch-diagram/SKILL.md) | Draws a hand-drawn SVG diagram of how something really works, checked by script and by eye before it's handed over. |
 
 Each skill's `SKILL.md` has the details.
 

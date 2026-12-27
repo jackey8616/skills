@@ -1,0 +1,53 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.push.outputs.image }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: make test
+      - id: push
+        run: |
+          image=registry.example.com/web:${GITHUB_SHA::12}
+          docker build -t "$image" .
+          docker push "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+  deploy-staging:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v5
+      - run: helm upgrade web deploy/chart --namespace staging --set image=${{ needs.build.outputs.image }}
+      - run: bash deploy/smoke.sh https://staging.example.com
+
+  deploy-production:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    # The production environment requires a reviewer's approval before this job starts.
+    environment: production
+    steps:
+      - uses: actions/checkout@v5
+      - run: helm upgrade web deploy/chart --namespace production --set image=${{ needs.build.outputs.image }}
+      - run: bash deploy/smoke.sh https://www.example.com
+
+  notify:
+    needs: [deploy-staging, deploy-production]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsS -X POST "$SLACK_WEBHOOK" \
+            -d "{\"text\": \"deploy ${{ github.ref_name }}: staging ${{ needs.deploy-staging.result }}, production ${{ needs.deploy-production.result }}\"}"
+        env:
+          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}

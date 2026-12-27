@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: nightly-import-flow
+expected_outcome: |
+  The run sets up, reads the import, and draws it from cron to the dashboard
+  as docs/import.svg, its text drawn as glyph outlines, with its layout script
+  kept beside it as docs/import.sketch.js. The diagram has each step
+  import.sh runs, fetch.py, clean.py, load.py and summarize.py, with
+  summarize.py as a model's step and the rejected rows going to a person. The
+  last render has no layout problems, and the run looks at a screenshot of it
+  before it reports.
+context:
+  scaffold_script: place-files.sh
