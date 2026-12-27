@@ -35,7 +35,7 @@ Test the installer (offline, throwaway `$HOME`): `bash install.test.sh`
 
 The repo is also a marketplace with one Claude Code plugin, `clode-skills`: `plugin/`, a copy of the skills without their tests. Use this or `install.sh` on a machine, not both: with both, every skill is there twice.
 
-- **Your claude.ai account**: [Customize → Plugins](https://claude.ai/customize/plugins) → Add → Add marketplace → `jackey8616/skills`, then add `clode-skills`. It loads wherever you use that account: chat, Cowork, Claude Code and its cloud sessions. Claude Duet is untested.
+- **Your claude.ai account**: [Customize → Plugins](https://claude.ai/customize/plugins) → Add → Add marketplace → `jackey8616/skills`, then add `clode-skills`. It loads wherever you use that account: chat, Cowork, Claude Code and its cloud sessions, and Claude Duet, with nothing to set up there.
 - **One machine, from the shell**:
 
   ```bash
@@ -55,7 +55,9 @@ The repo is also a marketplace with one Claude Code plugin, `clode-skills`: `plu
 
 ### Claude Code on the web
 
-Put this in your cloud environment's setup script (session title bar → cloud environment menu → Edit → Setup script):
+Skip this if your claude.ai account has the plugin: cloud sessions load it already, and with both, every skill is there twice.
+
+Otherwise, put this in your cloud environment's setup script (session title bar → cloud environment menu → Edit → Setup script):
 
 ```bash
 curl -fsSL -H 'Accept: application/vnd.github.raw' \
