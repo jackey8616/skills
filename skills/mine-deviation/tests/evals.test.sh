@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Offline checks for the behaviour evals in tests/evals/. The evals themselves
 # are billed model runs (see CLAUDE.md); this runs no model. It checks that
-# every case is in the shape `claude plugin eval` loads (skills-audit's
+# every case is in the shape `claude plugin eval` loads (the repo's
 # check-evals.py), that each fixture is what its case says, and that each
 # post-check.sh passes on the untouched fixture and fails once the thing it
 # guards is changed. And that each grader but the git-write ones passes and
@@ -24,7 +24,7 @@ bad()  { fail=$((fail + 1)); echo "  FAIL $1 — got: $2"; }
 echo "format"
 # Read its output after it exits, not through < <(…), which drops its exit
 # status: a crash (PyYAML missing, say) would print nothing and pass.
-format="$(python3 "$TESTS/../../skills-audit/scripts/check-evals.py" "$(dirname "$TESTS")")"; rc=$?
+format="$(python3 "$TESTS/../../../check-evals.py" "$(dirname "$TESTS")")"; rc=$?
 before=$fail
 while IFS='|' read -r verdict name why; do
   case "$verdict" in

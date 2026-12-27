@@ -7,16 +7,21 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/sql-wasm.js" integrity="sha384-DJiKBv+LC78e5InEB+MvFIAH079ynMK/ERTtFUCpDzXhH1Bht7aVfpg3yOVsuYl9" crossorigin="anonymous"></script>
+  <script src="i18n.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
   <main class="viz-root">
     <header>
-      <h1>Skills eval benchmark</h1>
-      <p class="lede">Each benchmark run measures one model on the skills' cases two ways: the complete rate, how often it
-        reaches a task's outcome with no skill loaded, and the follow rate, how well it follows a skill's instructions
-        with the skill loaded. Read from <a href="bench.db">bench.db</a> in the browser.
-        Source: <a href="https://github.com/jackey8616/skills">jackey8616/skills</a>.</p>
+      <div class="top">
+        <h1 data-i18n="page.title">Skills eval benchmark</h1>
+        <label class="lang"><span data-i18n="lang.label">Language</span> <select id="lang"></select></label>
+      </div>
+      <p class="lede"><span data-i18n="page.lede">Each benchmark run measures one model on the skills' cases two ways: the
+        complete rate, how often it reaches a task's outcome with no skill loaded, and the follow rate, how well it follows
+        a skill's instructions with the skill loaded.</span>
+        <span id="read-from">Read from <a href="bench.db">bench.db</a> in the browser.
+        Source: <a href="https://github.com/jackey8616/skills">jackey8616/skills</a>.</span></p>
       <p id="status" class="note" role="status">No data yet.</p>
     </header>
     <div id="page"></div>

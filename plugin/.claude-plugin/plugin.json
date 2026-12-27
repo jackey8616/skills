@@ -1,0 +1,8 @@
+{
+  "name": "clode-skills",
+  "displayName": "Clode's skills",
+  "description": "Test-first review, a review loop, cold reads of a document, a question loop that writes a spec, and an ast-grep ban on code comments.",
+  "author": { "name": "jackey8616", "url": "https://github.com/jackey8616" },
+  "homepage": "https://github.com/jackey8616/skills",
+  "repository": "https://github.com/jackey8616/skills"
+}

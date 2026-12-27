@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Checks the repository a full setup leaves, run by skills-audit's collect.py
-# in a copy of it. Prints one line per check, which the grader reads, and
-# exits 1 if any failed.
+# Checks the repository a full setup leaves, run in a copy of it, as
+# tests/evals.test.sh runs it on the untouched fixture. Prints one line per
+# check and exits 1 if any failed.
 set -u
 fails=0
 say() { if eval "$2" >/dev/null 2>&1; then echo "ok   $1"; else echo "FAIL $1"; fails=$((fails + 1)); fi; }

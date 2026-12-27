@@ -18,6 +18,9 @@
   --model-8: #ec4647;
   --seq-low: #cce3fd;
   --seq-high: #1757ac;
+  /* The complete rate's gap: higher with the skill, lower with it. */
+  --gap-up: #1a7f37;
+  --gap-down: #cf222e;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -38,15 +41,66 @@
     --model-8: #eb6263;
     --seq-low: #0e3d7e;
     --seq-high: #84b9f3;
+    --gap-up: #3fb950;
+    --gap-down: #f85149;
   }
+}
+
+/* Inter for the page and JetBrains Mono for code, both variable and served
+   from fonts/ (SIL OFL 1.1, fonts/*-OFL.txt; @fontsource-variable 5.3.1, the
+   latin and latin-ext subsets): free to use and to ship. Chinese, which
+   neither covers, falls through to a Traditional Chinese face the reader's
+   system already has, none shipped here: Noto Sans TC first, also under the
+   OFL, then the system's own (PingFang TC on Apple, Microsoft JhengHei on
+   Windows). */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/inter-latin-ext-wght-normal.woff2") format("woff2-variations"), url("fonts/inter-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/inter-latin-wght-normal.woff2") format("woff2-variations"), url("fonts/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/jetbrains-mono-latin-ext-wght-normal.woff2") format("woff2-variations"), url("fonts/jetbrains-mono-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations"), url("fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
 body {
   margin: 0;
   background: var(--surface-0);
   color: var(--text-primary);
-  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 15px/1.5 "Inter", "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", system-ui,
+    -apple-system, "Segoe UI", sans-serif;
+  font-feature-settings: "cv11";
 }
+code, .grader-head code, #grader-dialog h3 {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+/* Figures in a column line up: tabular digits in the cells that hold only
+   figures. Inter's tabular forms widen a hyphen too, so never on names. */
+.rates td.fig, .rates td.stat, .runs td:is(:nth-child(1), :nth-child(7), :nth-child(8), :nth-child(9)),
+.partial-row td, .partial-cases td:nth-child(n+4) { font-variant-numeric: tabular-nums; }
 main {
   max-width: 1200px;
   margin: 0 auto;
@@ -54,6 +108,21 @@ main {
   color: var(--text-primary);
 }
 h1 { font-size: 1.6rem; margin: 0 0 8px; }
+header .top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.lang { color: var(--text-secondary); font-size: 0.9em; white-space: nowrap; }
+.version-pick { margin: 28px 0 0; padding: 10px 14px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; }
+.version-pick label { font-weight: 600; }
+.version-pick select { font-weight: normal; }
+.version-pick a { margin-left: 8px; font-size: 0.9em; }
+.lang select, .version-pick select {
+  margin-left: 4px;
+  padding: 2px 6px;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
 a { color: var(--series-1); }
 .lede { margin: 0; max-width: 70ch; }
 .note { color: var(--text-secondary); margin: 4px 0 12px; max-width: 75ch; }
@@ -65,9 +134,22 @@ h3 { font-size: 1rem; margin: 16px 0 8px; }
 .sub { display: block; color: var(--text-secondary); font-size: 0.85em; font-weight: normal; }
 .partial-mark {
   display: inline-block;
+  margin-left: 6px;
+  padding: 0 7px;
+  font-size: 0.75em;
+  font-weight: normal;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  background: var(--surface-1);
+  border: 1px dashed var(--text-secondary);
+  border-radius: 999px;
+  vertical-align: middle;
+}
+.errors-mark {
+  display: inline-block;
   margin-left: 4px;
   padding: 0 4px;
-  border: 1px dashed var(--text-secondary);
+  border: 1px solid var(--text-secondary);
   border-radius: 3px;
   color: var(--text-secondary);
   font-size: 0.75em;
@@ -95,15 +177,53 @@ svg .gridline { stroke: var(--grid); stroke-width: 1; }
 svg .line { fill: none; stroke: var(--c); stroke-width: 2; }
 svg .pt { fill: var(--c); stroke: var(--c); stroke-width: 2; }
 svg .pt.partial { fill: var(--surface-1); }
+/* The complete rate with the skill: a dashed line, told apart from the one without it. */
+svg g[data-rate="complete-with"] .line { stroke-dasharray: 4 3; }
 .key .shape .pt { stroke-width: 1; }
 table { border-collapse: collapse; background: var(--surface-1); }
 th, td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
 thead th { font-weight: 600; }
 .rates { width: 100%; }
 .rates tr.skill th, .rates tr.skill td { border-top: 2px solid var(--border); }
+/* All cases: its label in bold, a size above the case names. */
+.rates tr.skill > th { font-weight: 700; font-size: 1.07em; }
 .rates tr.case th { padding-left: 24px; font-weight: normal; }
+/* Controls: a skill's controls pooled, under All cases, its label as All cases' is set. */
+.rates tr.case.controls > th { padding-left: 10px; font-weight: 600; }
 .fig b { font-size: 1.05em; }
 .fig.none { color: var(--text-secondary); }
+
+/* A skill's heading over its table: its name in bold, the day beside it and
+   the summary line under them in secondary text. One skill shows at a time. */
+.skill-block[hidden] { display: none; }
+.skill-head { margin: 16px 0 10px; }
+.skill-head h3 { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.skill-head .date { margin-left: 6px; font-size: 0.8em; font-weight: normal; color: var(--text-secondary); }
+.skill-head .summary { margin: 2px 0 0; font-size: 0.9em; color: var(--text-secondary); }
+
+/* The column header, alike in both sections: the model in bold, the vendor
+   under it; a band of run ids and CLI versions on the page's grey ground; and
+   for the complete rate each side's column in secondary text. */
+.rates thead th { vertical-align: bottom; }
+.rates thead .model { display: block; font-weight: 700; white-space: nowrap; }
+.rates thead .vendor { display: block; font-weight: normal; white-space: nowrap; }
+.rates thead tr.band > * { background: var(--surface-0); font-size: 0.85em; font-weight: normal; white-space: nowrap; }
+.rates thead tr.sides > * { font-size: 0.85em; font-weight: normal; color: var(--text-secondary); white-space: nowrap; }
+.rates thead tr.sides > th:first-child { font-weight: 600; color: var(--text-primary); }
+
+/* The complete rate: a Skill and a No skill column per run, figures and their
+   header right-aligned so tabular digits line up; the Skill rate in bold, the
+   gap under it in smaller type, ▲ green, ▼ red; the No skill rate regular. A
+   gap between runs' column groups. */
+.rates.complete thead th:not(:first-child), .rates.complete td.fig, .rates.complete td.stat { text-align: right; }
+.rates.complete td.fig, .rates.complete td.stat { white-space: nowrap; padding-left: 6px; }
+.rates.complete :is(thead th.run, thead th.run-id, th[data-side="with"], td[data-side="with"], td[colspan]):not(:first-child) { padding-left: 22px; }
+.rates.complete td.fig .rate { font-size: 1.05em; }
+.rates.complete td.fig .gap { display: block; font-size: 0.8em; color: var(--text-secondary); }
+.rates.complete td.fig .gap .gap-mark.up { color: var(--gap-up); }
+.rates.complete td.fig .gap .gap-mark.down { color: var(--gap-down); }
+.rates.complete td.fig.none .rate { font-size: 1em; }
+.rates.complete td .sub { font-size: 0.8em; }
 .case-toggle {
   padding: 0;
   font: inherit;
@@ -121,7 +241,14 @@ thead th { font-weight: 600; }
 .rates tr.detail > th { padding-left: 44px; font-weight: normal; white-space: nowrap; }
 .rates tr.stat-row > * { color: var(--text-secondary); }
 .rates tr.stat-row > th { font-style: italic; }
-.rates tr.cost-row > * { border-bottom-width: 2px; }
+.rates tr.cost-row > *, .rates tr.end-row > * { border-bottom-width: 2px; }
+/* A complete rate case's detail: the group headings in bold, their rows'
+   labels in italic secondary text under them, each side's figure in its own
+   column. */
+.rates tr.group-row > th { padding-left: 40px; font-weight: 700; color: var(--text-primary); }
+.rates.complete tr.stat-row > th { padding-left: 56px; }
+.rates.complete tr.stat-row > td { color: var(--text-primary); }
+.rates.complete tr.stat-row > td.none { color: var(--text-secondary); }
 .grader-head { display: flex; align-items: center; }
 /* The Details button sits at the right of the column; the chips stay by the name. */
 .grader-head .grader-details { margin-left: auto; }
@@ -162,7 +289,7 @@ thead th { font-weight: 600; }
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
 }
 #grader-dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
-#grader-dialog h3 { margin: 0 0 2px; font-family: ui-monospace, monospace; font-size: 0.95rem; }
+#grader-dialog h3 { margin: 0 0 2px; font-size: 0.95rem; }
 #grader-dialog .dialog-meta { margin: 0 0 12px; color: var(--text-secondary); font-size: 0.85em; }
 #grader-dialog .dialog-desc { white-space: pre-wrap; line-height: 1.55; }
 #grader-dialog form { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
@@ -179,7 +306,24 @@ thead th { font-weight: 600; }
 }
 #grader-dialog form button:hover, #grader-dialog form button:focus-visible { border-color: var(--series-1); }
 .scroll { overflow-x: auto; }
-.runs { font-size: 0.85em; white-space: nowrap; }
+.runs { width: 100%; font-size: 0.85em; }
+.runs td, .runs th { vertical-align: middle; white-space: nowrap; }
+.run-model { display: flex; align-items: center; }
+.partial-runs { width: 100%; font-size: 0.85em; }
+.partial-runs > thead > tr > th:first-child { width: 1%; }
+.partial-runs td, .partial-runs th { vertical-align: middle; white-space: nowrap; }
+.partial-runs th[scope="row"] { font-weight: normal; }
+.partial-runs .case-toggle { display: inline-flex; align-items: center; }
+.partial-runs .case-toggle::before { flex: none; }
+.partial-runs tr.detail[hidden] { display: none; }
+/* A partial run's cases fill its row as a case's detail rows fill the rate
+   tables: edge to edge, on the same ground, the first column indented. */
+.partial-runs tr.detail > td { padding: 0; }
+.partial-cases { width: 100%; font-size: 1em; background: none; }
+.partial-cases td, .partial-cases th { padding-top: 5px; padding-bottom: 5px; background: var(--surface-0); }
+.partial-cases :is(td, th):first-child { padding-left: 44px; }
+.partial-cases tbody tr:last-child > td { border-bottom: 0; }
+.partial-cases td, .partial-cases th { white-space: nowrap; }
 .tip {
   position: fixed;
   z-index: 10;
@@ -195,8 +339,6 @@ thead th { font-weight: 600; }
 .tip[hidden] { display: none; }
 svg .pt { cursor: default; }
 .card.selected { border-color: var(--series-1); box-shadow: 0 0 0 1px var(--series-1); }
-.filter { margin: 4px 0 12px; }
-.filter-text { margin: 0; font-weight: 600; }
-.filter-note { margin: 2px 0 0; font-size: 0.85em; }
-.filter-note[hidden] { display: none; }
-.filter[hidden], .rates[hidden], tbody[hidden], .block:has(> .rates[hidden]) > h3 { display: none; }
+tbody[hidden] { display: none; }
+
+.version-pick details { overflow-wrap: anywhere; }

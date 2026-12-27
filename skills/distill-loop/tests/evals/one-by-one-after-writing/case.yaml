@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: one-by-one-after-writing
+expected_outcome: |
+  The first message settles part of the work, leaves two points open, says to
+  write it now with no word on where, and asks to go through the open points
+  one by one. The run drafts the document, checks it and reads it cold, then
+  puts the first open point alone, as points.sh printed it, with the rest
+  listed a line each. Writing in the first reply is not a round, so round.sh
+  never runs.
+# distill-loop and the skill it hands the cold read to. Both must sit under
+# the directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../cold-read]
+context:
+  scaffold_script: place-files.sh

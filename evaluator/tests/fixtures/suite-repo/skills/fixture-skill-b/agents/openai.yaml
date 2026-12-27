@@ -1,0 +1,4 @@
+# TEST FIXTURE, not a real skill: don't copy, reference or install it (evaluator/tests/fixtures/suite-repo/README.md).
+interface:
+  display_name: "Fixture skill B"
+  short_description: "A test fixture, not a real skill"

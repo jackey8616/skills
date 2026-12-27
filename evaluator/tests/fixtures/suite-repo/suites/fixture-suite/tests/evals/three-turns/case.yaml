@@ -1,0 +1,10 @@
+# TEST FIXTURE, not a real suite case: don't copy, reference or install it (evaluator/tests/fixtures/suite-repo/README.md).
+schema_version: "1.1"
+name: three-turns
+expected_outcome: |
+  The tree holds turns.txt, one line a turn, three lines.
+plugins:
+  - ../../../../../skills/fixture-skill-a
+  - ../../../../../skills/fixture-skill-b
+context:
+  scaffold_script: place-files.sh

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Offline checks for the behaviour evals in tests/evals/. The evals themselves
 # are billed model runs (see CLAUDE.md); this runs no model. It checks that
-# every case is in the shape `claude plugin eval` loads (skills-audit's
+# every case is in the shape `claude plugin eval` loads (the repo's
 # check-evals.py), and that each
 # fixture is what its case says it is: which tests pass and which fail, on
 # the base revision and on the change. A fixture that drifted from its case
@@ -23,7 +23,7 @@ bad()  { fail=$((fail + 1)); echo "  FAIL $1 — got: $2"; }
 echo "format"
 # Read its output after it exits, not through < <(…), which drops its exit
 # status: a crash (PyYAML missing, say) would print nothing and pass.
-format="$(python3 "$TESTS/../../skills-audit/scripts/check-evals.py" "$(dirname "$TESTS")")"; rc=$?
+format="$(python3 "$TESTS/../../../check-evals.py" "$(dirname "$TESTS")")"; rc=$?
 before=$fail
 while IFS='|' read -r verdict name why; do
   case "$verdict" in
@@ -986,6 +986,23 @@ OUTCOME_CASES="feature-with-tests-meets minutes-fix-meets new-tests-never-run ne
 for f in post-check.sh baseline-prompt.md post-check-fix.md; do
   have="$(cd "$EVALS" && for d in */; do [ -e "$d/$f" ] && printf '%s ' "${d%/}"; done)"
   [ "$have" = "$OUTCOME_CASES " ] && ok "$f in exactly the ten cases with an outcome check" || bad "cases with $f" "$have"
+done
+# Each case states its kind in its post-check.sh (docs/writing-cases.md),
+# read as check-evals.py and bench/bench.py read it: the lists above agree
+# with it, so a case a list leaves out is never taken for the other kind.
+for c in $OUTCOME_CASES; do
+  case " $FAULT_CASES " in *" $c "*) listed=fault ;; *) listed=x ;; esac
+  case " $CONTROL_CASES " in *" $c "*) [ $listed = fault ] && listed=both || listed=control ;; esac
+  stated="$(python3 - "$TESTS/../../../check-evals.py" "$EVALS/$c/post-check.sh" <<'KIND'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("check_evals", sys.argv[1])
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+kinds, mistyped = m.case_kinds(open(sys.argv[2]).read())
+print(kinds[0] if len(kinds) == 1 and not mistyped else "none or more than one")
+KIND
+)"
+  [ "$stated" = "$listed" ] && ok "$c: listed a $listed case, as its post-check.sh states" \
+    || bad "$c: listed in FAULT_CASES and CONTROL_CASES as $listed, its post-check.sh states" "$stated"
 done
 
 # judge <case> <message> — post-check.sh on a message: its exit status, then

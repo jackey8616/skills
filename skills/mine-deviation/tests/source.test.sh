@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Offline tests for scripts/source.sh, which finds where to file an issue
-# against a skill: a manifest that names it, a checkout with a GitHub origin,
+# against a skill: a manifest that names it, the plugin it was installed in, a
+# checkout with a GitHub origin,
 # each way of finding neither, the refusals, and that it writes nothing.
 #
 #   bash skills/mine-deviation/tests/source.test.sh
@@ -57,6 +58,47 @@ run "$WORK/src/skills/ship-check"
   && ok "a manifest that doesn't name the skill falls through to the checkout" || bad "no-entry" "rc=$RC out=$OUT"
 rm "$WORK/src/skills/.jackey8616-skills"
 
+echo "an installed plugin"
+# plugin <root> [fields] [more fields] — a plugin at
+# <root> with one skill, no .git, no manifest: what Claude Code's cache holds.
+plugin() {
+  skill "$1/skills/ship-check"; mkdir -p "$1/.claude-plugin"
+  printf '{\n  "name": "p",\n  %s%s"description": "d"\n}\n' "${2:-}" "${3:-}" > "$1/.claude-plugin/plugin.json"
+}
+R='"repository": "https://github.com/example-skills-org/skills",'
+expect() { # expect <root> <ref> <label>
+  run "$1/skills/ship-check"
+  [ "$RC" -eq 0 ] && [ "$LAST" = "SOURCE repo=example-skills-org/skills ref=$2 via=plugin path=$1/.claude-plugin/plugin.json" ] \
+    && ok "$3" || bad "$3" "rc=$RC out=$OUT"
+}
+plugin "$WORK/cache/m/p/0123456789ab" "$R"
+expect "$WORK/cache/m/p/0123456789ab" 0123456789ab "the ref is the commit the copy's directory is named after"
+plugin "$WORK/cache/m/p/1.2.0" '"dependencies": [{"name": "q", "version": "9.9.9"}],' '"version": "1.2.0", '"$R"
+expect "$WORK/cache/m/p/1.2.0" 1.2.0 "or the plugin's version, never a dependency's"
+plugin "$WORK/synced/p" "$R"
+expect "$WORK/synced/p" unknown "unknown for a copy outside the cache"
+plugin "$WORK/synced/ssh" '"repository":"git@github.com:example-skills-org/skills.git",'
+expect "$WORK/synced/ssh" unknown "a repository given as an ssh remote, with no space after the colon"
+git init -q "$WORK/dotfiles" && git -C "$WORK/dotfiles" remote add origin https://github.com/me/dotfiles.git
+plugin "$WORK/dotfiles/plugins/p" "$R"
+expect "$WORK/dotfiles/plugins/p" unknown "before a checkout that only surrounds the plugin"
+printf '# o/r @ 1\nship-check\n' > "$WORK/synced/ssh/skills/.jackey8616-skills"
+run "$WORK/synced/ssh/skills/ship-check"
+[ "$RC" -eq 0 ] && printf '%s' "$LAST" | grep -q '^SOURCE repo=o/r ref=1 via=manifest' \
+  && ok "after a manifest that names the skill" || bad "manifest first" "rc=$RC out=$OUT"
+mkdir -p "$WORK/src/.claude-plugin" && cp "$WORK/synced/p/.claude-plugin/plugin.json" "$WORK/src/.claude-plugin/"
+run "$WORK/src/skills/ship-check"
+[ "$RC" -eq 0 ] && printf '%s' "$LAST" | grep -q "^SOURCE repo=example-skills-org/skills ref=$sha via=checkout" \
+  && ok "a plugin at a checkout's top is left to the checkout" || bad "plugin checkout" "rc=$RC out=$OUT"
+rm -r "$WORK/src/.claude-plugin"
+none() { # none <root> <why, in the plugin line> <label>
+  run "$1/skills/ship-check"
+  [ "$RC" -eq 3 ] && [ "$LAST" = "SOURCE none manifest=absent checkout=no-repo dir=$1/skills/ship-check" ] \
+    && printf '%s' "$OUT" | grep -q "^source.sh: plugin .*$2" && ok "$3" || bad "$3" "rc=$RC out=$OUT"
+}
+plugin "$WORK/norepo"; none "$WORK/norepo" "gives no GitHub repository" "a plugin that gives no repository"
+plugin "$WORK/lab" '"repository": "https://gitlab.com/o/r",'; none "$WORK/lab" "gives no GitHub repository" "a repository that isn't on GitHub"
+
 echo "nowhere to file: exit 3, SOURCE none, and why"
 skill "$WORK/plain/ship-check"
 run "$WORK/plain/ship-check"
@@ -88,7 +130,7 @@ run "$WORK/missing"; [ "$RC" -eq 2 ] && [ "$OUT" = "SOURCE refused reason=not-a-
 
 echo "reads only"
 st="$(git -C "$WORK/src" status --porcelain --ignored)"; before="$(snapshot)"
-run "$WORK/src/skills/ship-check"; run "$WORK/home/cwd/installed/ship-check"; run "$WORK/inst/ship-check"
+run "$WORK/src/skills/ship-check"; run "$WORK/home/cwd/installed/ship-check"; run "$WORK/inst/ship-check"; run "$WORK/synced/p/skills/ship-check"
 after="$(snapshot)"
 [ "$after" = "$before" ] && [ "$(git -C "$WORK/src" status --porcelain --ignored)" = "$st" ] \
   && ok "no file written or touched" || bad "writes" "changed"

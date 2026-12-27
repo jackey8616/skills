@@ -1,0 +1,5 @@
+# TEST FIXTURE, not a real case: don't copy, reference or install it (evaluator/tests/fixtures/suite-repo/README.md).
+schema_version: "1.1"
+name: writes-the-note
+expected_outcome: |
+  The tree holds note.txt.
