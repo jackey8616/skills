@@ -81,6 +81,8 @@ def selected_skills(case):
 # so such a run sends none.
 PROFILE = 'eval-without-skill'
 
+REPO = Path(__file__).resolve().parents[2]
+
 
 def skill_names(case):
     """Every name a case's skill goes by: each name selected_skills gives
@@ -101,10 +103,11 @@ def denied(case, output, auth_home):
        (skills-app-auth-*) among them, and review-loop's run directories,
        under $REVIEW_LOOP_HOME, $TMPDIR/review-loop and /tmp/review-loop;
     2. the skills installed for the evaluator's own user: ~/.agents/skills,
-       the skills/ of its CODEX_HOME, ~/.claude/skills and
-       $CLAUDE_CONFIG_DIR/skills;
+       the skills/ of its CODEX_HOME, and the skills/ and plugins/ of
+       ~/.claude and $CLAUDE_CONFIG_DIR;
     3. each of the case's skills and plugins in the checkout, whole, tests/
-       included, and for a suite's case, its suite's folder, whole.
+       included, each such skill's copy in plugin/skills/, and for a suite's
+       case, its suite's folder, whole.
 
     The fourth, the places Codex itself finds skills in, is checked by
     skills/list before the prompt goes (case_skills_listed).
@@ -121,9 +124,11 @@ def denied(case, output, auth_home):
         os.makedirs(os.environ['REVIEW_LOOP_HOME'], exist_ok=True)
     places = [tmp, '/tmp', output.parent,
               os.environ.get('REVIEW_LOOP_HOME'), tmp and Path(tmp, 'review-loop'), '/tmp/review-loop',
-              Path.home() / '.agents/skills', auth_home / 'skills', Path.home() / '.claude/skills',
-              os.environ.get('CLAUDE_CONFIG_DIR') and Path(os.environ['CLAUDE_CONFIG_DIR'], 'skills'),
+              Path.home() / '.agents/skills', auth_home / 'skills',
+              *(Path(config, d) for config in (Path.home() / '.claude', os.environ.get('CLAUDE_CONFIG_DIR')) if config
+                for d in ('skills', 'plugins')),
               *selected_skills(case).values(), *case['plugins'],
+              *(REPO / 'plugin/skills' / path.name for path in selected_skills(case).values()),
               *([case['skill']] if case.get('suite') else [])]
     found = []
     for place in places:

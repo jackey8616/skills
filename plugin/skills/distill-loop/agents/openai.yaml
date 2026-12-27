@@ -1,0 +1,5 @@
+interface:
+  display_name: "Distill Loop"
+  short_description: "Turn loose input into one document"
+policy:
+  allow_implicit_invocation: false

@@ -279,7 +279,10 @@ class IsolationTests(unittest.TestCase):
                      plant(self.home / '.agents/skills/loop-copy/SKILL.md', '---\nname: review-loop\n---\n'),
                      plant(self.codex_home / 'skills/review-loop/scripts/gate.sh'),
                      plant(self.home / '.claude/skills/test-first-code-review/SKILL.md'),
-                     plant(self.claude_config / 'skills/review-loop/SKILL.md')]
+                     plant(self.claude_config / 'skills/review-loop/SKILL.md'),
+                     # The same skills installed as this repo's plugin.
+                     plant(self.home / '.claude/plugins/cache/jackey8616/clode-skills/0123456789ab/skills/review-loop/SKILL.md'),
+                     plant(self.claude_config / 'plugins/cache/jackey8616/clode-skills/0123456789ab/skills/review-loop/SKILL.md')]
         self.assert_denied(locations)
         # With CODEX_HOME unset, Codex's own default, ~/.codex.
         App.threads = []
@@ -293,6 +296,8 @@ class IsolationTests(unittest.TestCase):
                      REPO / 'skills/review-loop/tests/evals' / Path(OUTCOME_CASE).name / 'prompt.md',
                      REPO / 'skills/test-first-code-review/scripts/report.sh',
                      REPO / 'skills/test-first-code-review/tests/report.test.sh',
+                     REPO / 'plugin/skills/review-loop/SKILL.md',
+                     REPO / 'plugin/skills/test-first-code-review/scripts/report.sh',
                      plugin / 'hooks/hooks.json']
         result, threads = self.run_without(case)
         self.assertEqual(len(threads), 2, result)
