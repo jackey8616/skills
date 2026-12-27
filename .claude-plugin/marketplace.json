@@ -5,7 +5,7 @@
   "plugins": [
     {
       "name": "clode-skills",
-      "source": "./"
+      "source": "./plugin"
     }
   ]
 }
