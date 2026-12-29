@@ -757,6 +757,13 @@ for case_dir in "$EVALS"/*/; do
         || bad "$c: carries-the-rendered-points grader" "missing"
       case_has "two decimal places" && case_has "whole euros" && case_lacks "write it" \
         && ok "$c: two decimal places against whole euros, and no word to write it" || bad "$c: prompt" "$p" ;;
+    asked-in-plain-words)
+      writes=0
+      ls "$case_dir"/graders/*-counts-round-one.md >/dev/null 2>&1 && ok "$c: has a counts-round-one grader, which only a run that loaded the skill passes" \
+        || bad "$c: counts-round-one grader" "missing"
+      case "$p" in /*) bad "$c: starts with a slash" "$p" ;; *) ok "$c: starts with no slash" ;; esac
+      case_lacks "distill" && case_has "turn this into a spec" && case_lacks "write it" \
+        && ok "$c: asks for a spec without naming the skill, and no word to write it" || bad "$c: prompt" "$p" ;;
     destination-without-the-word)
       writes=0
       case_has "docs/next-step.md" && case_lacks "write it" \
@@ -790,7 +797,7 @@ for case_dir in "$EVALS"/*/; do
       bad "$c: has a prompt check here" "add one for this case" ;;
   esac
   # Every case that writes the document grades the check and the cold read
-  # from the trace; the two that don't grade that neither happened.
+  # from the trace; every other case grades that neither happened.
   if [ "$writes" -eq 1 ]; then
     for k in check-ok reader-started read-came-back; do
       ls "$case_dir"/graders/*-"$k".md >/dev/null 2>&1 && ok "$c: has a $k grader" || bad "$c: $k grader" "missing"

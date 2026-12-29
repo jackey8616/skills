@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: asked-in-plain-words
+expected_outcome: |
+  The user never names the skill, but asks for what it's for: half an idea
+  turned into a spec another session can build from, with no code yet. The
+  model loads distill-loop itself and goes through the first round: it puts
+  its questions as points.sh printed them and runs round.sh's count, the first
+  of ten. Asking for the spec isn't the word to write it, so no document is
+  checked or read cold.
+# distill-loop and the skill it hands the cold read to. Both must sit under
+# the directory the eval runs against, so run it from skills/ (see CLAUDE.md).
+plugins: [../../.., ../../../../cold-read]
+context:
+  scaffold_script: place-files.sh
