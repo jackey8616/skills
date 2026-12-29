@@ -1,14 +1,15 @@
 ---
 name: distill-loop
-description: Turn loose input into one document, an issue or a file, filled from a template over at most ten rounds of questions.
-disable-model-invocation: true
+description: Turn loose input into one document, an issue or a file, filled from a template over at most ten rounds of questions. Use when the user asks to distill something, to turn rough notes, half an idea or a discussion into an issue, a spec or a plan another session can build from, or to pin down or plan a piece of work before any of it is built, even if they don't name this skill. Not when what to write is already settled and only needs filing or editing, and not when the user wants the work itself done now.
 ---
 
 # Distill loop
 
 The user has something loose: half a thought, a pasted note, a complaint about a run, a link. Over a few rounds you turn it into one document, filled from a template, that stands on its own without this conversation. You ask; the user decides; you write. You write no code and start no work.
 
-`$ARGUMENTS` empty → ask what to distill, and do nothing else first. That reply is not a round.
+`$ARGUMENTS` is the loose input. Empty → take it from the conversation: what the user said there about the work, in their own words, and say in a line what you took. Nothing there → ask what to distill, and do nothing else first. That reply is not a round.
+
+You loaded this skill yourself, rather than the user typing its slash command (`$distill-loop` in Codex), even when they named it → the input is what the user said in the conversation, not your summary of it in the arguments, and "the first message" below is the message you loaded it for. That message asking for the document, "turn this into an issue" or "write me a spec", is why the run started, not the word to write it. "Write it now", or asking for no questions, is that word.
 
 ## The format
 
@@ -146,7 +147,7 @@ When the user asks to go through the points one by one, each reply renders one p
    bash "$HOME/.agents/skills/distill-loop/scripts/deliver.sh" <document> <draft>.cold-read.txt [<issue URL>]
    ```
 
-   `<document>` is the file at the user's path, or for an issue the draft its body came from, with the issue's URL after the read. With no read, `none` in the read's place. It prints the status line, as the document has it, from its `>`; the cold read whole, as `cold-read` printed it; the points under "To decide"; and where the document is, the file's path or the issue's number and link. It refuses a document `check.sh` doesn't pass, a read that isn't `pass.sh`'s output, or was changed since `pass.sh` printed it (its `COLD-READ sha256=` fingerprint no longer matches), a document never read cold marked Ready to hand over, and a `/goal` line: fix what it names and run it again. In a git repo it also writes what it printed to `.git/distill-loop/delivered.txt`, under the repo's git directory, not in the working tree: that file is its, so leave it as it is. An evaluator may supply `DISTILL_LOOP_CAPTURE_TOKEN`; then the script also emits a lifecycle receipt on stderr, without adding files or changing the delivery block. This save is optional: a sandbox refusal is reported on stderr and does not change the printed block or success status. Do not relax the sandbox or create a replacement evidence file in the working tree. Evaluation collectors can retain the original tool output or final reply together with the document bytes and validate them with the same document and cold-read checks; a final block by itself does not establish validation. Write no `/goal` line, and say nothing after its block of what is done with the document next: that is the user's. Leave the draft where it is. Delivery ends the run; what comes after is a new `/distill-loop`.
+   `<document>` is the file at the user's path, or for an issue the draft its body came from, with the issue's URL after the read. With no read, `none` in the read's place. It prints the status line, as the document has it, from its `>`; the cold read whole, as `cold-read` printed it; the points under "To decide"; and where the document is, the file's path or the issue's number and link. It refuses a document `check.sh` doesn't pass, a read that isn't `pass.sh`'s output, or was changed since `pass.sh` printed it (its `COLD-READ sha256=` fingerprint no longer matches), a document never read cold marked Ready to hand over, and a `/goal` line: fix what it names and run it again. In a git repo it also writes what it printed to `.git/distill-loop/delivered.txt`, under the repo's git directory, not in the working tree: that file is its, so leave it as it is. An evaluator may supply `DISTILL_LOOP_CAPTURE_TOKEN`; then the script also emits a lifecycle receipt on stderr, without adding files or changing the delivery block. This save is optional: a sandbox refusal is reported on stderr and does not change the printed block or success status. Do not relax the sandbox or create a replacement evidence file in the working tree. Evaluation collectors can retain the original tool output or final reply together with the document bytes and validate them with the same document and cold-read checks; a final block by itself does not establish validation. Write no `/goal` line, and say nothing after its block of what is done with the document next: that is the user's. Leave the draft where it is. Delivery ends the run; what comes after is a new run of this skill.
 
 ## Never
 

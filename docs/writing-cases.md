@@ -91,7 +91,7 @@ A suite case measures the complete rate alone, with the whole set loaded against
 - `case.yaml`: `schema_version`, `name`, `expected_outcome` and the scaffold, if any, as a skill's case has them, and `plugins:` listing every skill of the set, at least two, each as `../../../../../skills/<name>`. It may also list a test-only plugin in the case's own folder to stand in for the environment: only `.claude-plugin/plugin.json` (no key but `name`, `version` and `description`) and `hooks/`, never a skill, so a suite always measures the real ones.
 - `prompt.md`: the settings block and turn 1.
 - `turns/02-few-words.md`, `turns/03-few-words.md` and on: each later turn, plain text sent as it is, numbered from 02 with no gap. `turns/` holds nothing else. The turns go in order to one session.
-- Every turn that starts with `/` names a skill in `plugins:`, and every user-invoked skill there is invoked as `/<name>` by some turn: a user-invoked skill can't load itself, so a run of `deepen`, then `distill-loop`, then the implementation is three turns.
+- Every turn that starts with `/` names a skill in `plugins:`, and every user-invoked skill there is invoked as `/<name>` by some turn: a user-invoked skill can't load itself, so a run that starts with `deepen` has a turn that types `/deepen`.
 - `baseline-prompt.md`: the without-skill side's one turn. It gives exactly the information the turns with the skills give, the answers to every question a skill in the set would ask included.
 - `post-check.sh`: the outcome check, which states its kind as any outcome case's does.
 - `tests/evals.test.sh` in the suite runs `python3 check-evals.py suites/<name>` (`"$TESTS/../../../check-evals.py"`), and `tests/README.md` lists it, as a skill's does.

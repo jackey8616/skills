@@ -49,7 +49,7 @@ The repo is also a marketplace with one Claude Code plugin, `clode-skills`: `plu
 - Names carry a prefix: `/clode-skills:review-loop`, not `/review-loop`.
 - Claude only. Codex needs `install.sh`.
 - Updates: every commit on `main` is a new version. On claude.ai, the marketplace's "Check for updates" pulls it, or turn on "Sync automatically"; in the shell, `claude plugin marketplace update jackey8616`, then `claude plugin update clode-skills@jackey8616`.
-- The user-invoked skills need their name typed with the slash, as `/clode-skills:distill-loop`. Asked for in plain words, Claude can't start them.
+- The user-invoked skills need their name typed with the slash, as `/clode-skills:deepen`. Asked for in plain words, Claude can't start them.
 
 </details>
 
@@ -86,6 +86,7 @@ How they fit together, in four diagrams: [docs/how-the-skills-fit.md](docs/how-t
 | ----- | ------------ |
 | [`test-first-code-review`](skills/test-first-code-review/SKILL.md) | Reviews a change by running its tests first, then reading the code. Never edits. |
 | [`review-loop`](skills/review-loop/SKILL.md) | Repeats review → fix until a fresh reviewer passes it; the verdict is recorded on disk and `verify.sh` re-checks it. Pairs with `/goal`. |
+| [`distill-loop`](skills/distill-loop/SKILL.md) | Turns loose input into one document, through a few rounds of questions. |
 | [`cold-read`](skills/cold-read/SKILL.md) | A fresh reader lists what a document leaves it to guess. |
 | [`mine-deviation`](skills/mine-deviation/SKILL.md) | When an agent didn't follow a skill, drafts an issue for its maintainer. |
 
@@ -94,7 +95,6 @@ How they fit together, in four diagrams: [docs/how-the-skills-fit.md](docs/how-t
 | Skill | What it does |
 | ----- | ------------ |
 | [`deepen`](skills/deepen/SKILL.md) | Rewrites a prompt into a deeper task, not a bigger one. |
-| [`distill-loop`](skills/distill-loop/SKILL.md) | Turns loose input into one document, through a few rounds of questions. |
 | [`setup-annotation-guard`](skills/setup-annotation-guard/SKILL.md) | Bans code comments with an ast-grep rule, and removes the ones already there. |
 
 Each skill's `SKILL.md` has the details.
